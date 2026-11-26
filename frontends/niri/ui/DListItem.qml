@@ -27,6 +27,7 @@ AbstractButton {
     Keys.onEnterPressed: root.clicked()
     Accessible.role: Accessible.ListItem
     Accessible.name: primaryText
+    Accessible.description: secondaryText
     Accessible.selected: isSelected
 
     background: Rectangle {
