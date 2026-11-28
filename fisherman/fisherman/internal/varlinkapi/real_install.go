@@ -11,8 +11,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/tuna-os/fisherman/internal/crypt"
@@ -366,7 +368,8 @@ func (c *installRun) partition(ctx context.Context) error {
 	}
 	args = append(args, disk)
 	c.rep.Progress(StepPartition, 10, "Copying the installer image")
-	out, err := c.runCmd(ctx, CmdOpts{OnStderr: c.repartProgress()}, "systemd-repart", args...)
+	cp := c.newCopyProgress()
+	out, err := c.runCmd(ctx, CmdOpts{OnStderr: cp.onStderr, OnNotify: cp.onNotify}, "systemd-repart", args...)
 	if err != nil {
 		return c.stepFail(err, ReasonRepartError, ActionRetry, "systemd-repart failed")
 	}
@@ -383,47 +386,119 @@ func (c *installRun) partition(ctx context.Context) error {
 }
 
 // repartCopyRe matches the progress line of a block copy:
-// "/dev/sda3 → /run/.../03-copy.conf 1.2G/14.8G  8%".
-var repartCopyRe = regexp.MustCompile(`^.* → (\S+) \d+(\.\d+)?[KMGT]?/\d+(\.\d+)?[KMGT]?\s+(\d+)%\s*$`)
+// "/dev/sda3 → /run/.../03-copy.conf 1.2G/14.8G  8%". systemd 263 puts the
+// throughput between the sizes and the percentage ("1.2G/14.8G 120M/s  8%").
+var repartCopyRe = regexp.MustCompile(`^.* → (\S+) \d+(\.\d+)?[KMGT]?/\d+(\.\d+)?[KMGT]?(\s+\S+/s)?\s+(\d+)%\s*$`)
 
-// repartProgress turns systemd-repart's copy percentages into progress of
+// copyProgress turns systemd-repart's copy percentages into progress of
 // the partition step: the copy takes 10 to 95 % of it. The partitions are
 // copied one after the other and the percentage restarts for each, so the
 // share is weighed by the size of the medium partition each definition
 // mirrors: the small ESP and /boot must not fill the bar before the root
 // starts. Only a changed value is sent; the reporter never lets the bar
 // run back.
-func (c *installRun) repartProgress() func(string) {
-	size := map[string]float64{}
-	var total float64
+//
+// Two sources carry the percentages, and the first one heard wins:
+//   - stderr lines, which repart draws only when stdout AND stderr are
+//     terminals (systemd 257 of the EL10 base prints them to a pipe, the
+//     upstream 263 of the medium's pinned tools does not: the bar stayed at
+//     its first value for the whole copy, runs 46185991965 and 46189487282);
+//   - sd_notify datagrams (X_SYSTEMD_PHASE_PROGRESS=N, with
+//     X_SYSTEMD_PHASE=copying-partition) on the NOTIFY_SOCKET the command
+//     runner gives repart. They name no partition, so the partitions are
+//     counted in definition order: a percentage below the last one starts
+//     the next partition.
+type copyProgress struct {
+	c     *installRun
+	mu    sync.Mutex
+	order []string           // definition file names, in the order repart copies
+	size  map[string]float64 // bytes of the medium partition each one mirrors
+	total float64
+	done  map[string]float64 // fraction of each partition copied
+	last  int                // last percentage sent for the step
+	src   string             // "stderr" or "notify": the first source heard
+	idx   int                // partition the notify percentages belong to
+	prev  int                // last notify percentage
+}
+
+func (c *installRun) newCopyProgress() *copyProgress {
+	p := &copyProgress{c: c, size: map[string]float64{}, done: map[string]float64{}, last: -1, idx: -1, prev: -1}
 	for _, d := range c.defs {
 		sz := float64(c.partitionOf(d).SizeBytes)
-		size[d.FileName] = sz
-		total += sz
+		p.order = append(p.order, d.FileName)
+		p.size[d.FileName] = sz
+		p.total += sz
 	}
-	done := map[string]float64{} // fraction of each partition copied
-	last := -1
-	return func(line string) {
-		m := repartCopyRe.FindStringSubmatch(line)
-		if m == nil || total <= 0 {
-			return
-		}
-		n, err := strconv.Atoi(m[4])
-		if err != nil {
-			return
-		}
-		done[filepath.Base(m[1])] = float64(n) / 100
-		var copied float64
-		for f, frac := range done {
-			copied += size[f] * frac
-		}
-		pct := 10 + int(copied/total*85)
-		if pct == last {
-			return
-		}
-		last = pct
-		c.rep.Progress(StepPartition, pct, "")
+	sort.Strings(p.order)
+	return p
+}
+
+// apply records that file is n percent copied and sends the step's progress.
+func (p *copyProgress) apply(file string, n int) {
+	if p.total <= 0 {
+		return
 	}
+	p.done[file] = float64(n) / 100
+	var copied float64
+	for f, frac := range p.done {
+		copied += p.size[f] * frac
+	}
+	pct := 10 + int(copied/p.total*85)
+	if pct == p.last {
+		return
+	}
+	p.last = pct
+	p.c.rep.Progress(StepPartition, pct, "")
+}
+
+func (p *copyProgress) onStderr(line string) {
+	m := repartCopyRe.FindStringSubmatch(line)
+	if m == nil {
+		return
+	}
+	n, err := strconv.Atoi(m[5])
+	if err != nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.src == "notify" {
+		return
+	}
+	p.src = "stderr"
+	p.apply(filepath.Base(m[1]), n)
+}
+
+// onNotify reads one sd_notify datagram of repart.
+func (p *copyProgress) onNotify(msg string) {
+	copying, pct := false, -1
+	for _, line := range strings.Split(msg, "\n") {
+		switch k, v, _ := strings.Cut(line, "="); k {
+		case "X_SYSTEMD_PHASE":
+			copying = v == "copying-partition"
+		case "X_SYSTEMD_PHASE_PROGRESS":
+			if n, err := strconv.Atoi(v); err == nil {
+				pct = n
+			}
+		}
+	}
+	if !copying || pct < 0 || pct > 100 || len(p.order) == 0 {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.src == "stderr" {
+		return
+	}
+	p.src = "notify"
+	switch {
+	case p.idx < 0:
+		p.idx = 0
+	case pct < p.prev && p.idx < len(p.order)-1:
+		p.idx++
+	}
+	p.prev = pct
+	p.apply(p.order[p.idx], pct)
 }
 
 // assignPartitions maps the partitions repart created to their roles by the
