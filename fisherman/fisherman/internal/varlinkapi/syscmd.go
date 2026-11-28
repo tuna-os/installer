@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -27,6 +29,11 @@ type CmdOpts struct {
 	// is written (a carriage return ends a line too, as progress output uses
 	// it). The lines are still kept for the error.
 	OnStderr func(line string)
+	// OnNotify, when set, gives the command a NOTIFY_SOCKET and receives each
+	// datagram it sends (sd_notify text, KEY=VALUE lines). systemd-repart
+	// reports the copy percentages that way: it draws them on stderr only
+	// when stdout and stderr are terminals.
+	OnNotify func(msg string)
 }
 
 // Commander is the one seam the real executor runs host programs through:
@@ -87,6 +94,17 @@ func (systemCommander) Run(ctx context.Context, name string, args []string, o Cm
 		cmd.Stderr = io.MultiWriter(&stderr, lw)
 		defer lw.flush()
 	}
+	if o.OnNotify != nil {
+		// A failure to listen costs the progress, never the command.
+		if nl, err := listenNotify(o.OnNotify); err == nil {
+			defer nl.close()
+			env := hc.Env
+			if env == nil {
+				env = os.Environ()
+			}
+			cmd.Env = append(env, "NOTIFY_SOCKET="+nl.path)
+		}
+	}
 	if err := cmd.Run(); err != nil {
 		ce := &CmdError{Name: name, Err: err}
 		if ctx.Err() != nil {
@@ -122,6 +140,51 @@ func (w *lineWriter) flush() {
 		w.on(string(w.buf))
 		w.buf = w.buf[:0]
 	}
+}
+
+// notifyListener is the NOTIFY_SOCKET of one command: a datagram socket in a
+// private directory, read until close.
+type notifyListener struct {
+	dir, path string
+	conn      *net.UnixConn
+	done      chan struct{}
+}
+
+func listenNotify(on func(string)) (*notifyListener, error) {
+	dir, err := os.MkdirTemp("", "fishermand-notify-")
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(dir, "n")
+	conn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: path, Net: "unixgram"})
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, err
+	}
+	l := &notifyListener{dir: dir, path: path, conn: conn, done: make(chan struct{})}
+	go func() {
+		defer close(l.done)
+		buf := make([]byte, 4096)
+		for {
+			n, _, err := conn.ReadFromUnix(buf)
+			if n > 0 {
+				on(string(buf[:n]))
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	return l, nil
+}
+
+// close reads what the command sent before it exited, then removes the
+// socket.
+func (l *notifyListener) close() {
+	_ = l.conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+	<-l.done
+	_ = l.conn.Close()
+	_ = os.RemoveAll(l.dir)
 }
 
 // tail keeps the last line of s that says something, at most 300 bytes.
