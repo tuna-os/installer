@@ -2242,8 +2242,10 @@ fn welcome(app: &TunaInstaller) -> Element<'_, Message> {
     // with the screen reader and the display scale. Buttons inside, not a
     // switch and a list: Tab reaches a button, and the switch and the
     // dropdown of libcosmic take no keyboard focus. Super+Alt+S works with
-    // the panel closed (the compositor's shortcut).
-    let toggle = widget::button::text(tr(A11Y_BUTTON))
+    // the panel closed (the compositor's shortcut). A standard button, as
+    // Try: the accent text of a text button was too faint to read (and the
+    // e2e OCR did not read it, run 46306658590).
+    let toggle = widget::button::standard(tr(A11Y_BUTTON))
         .leading_icon(widget::icon::from_name("preferences-desktop-accessibility-symbolic"))
         .on_press(Message::ToggleA11yPanel);
     let mut top = widget::column::with_children(vec![widget::row::with_children(vec![
