@@ -34,15 +34,16 @@ pub mod copy {
     pub const BACK: &str = "Back";
     pub const CONTINUE: &str = "Continue";
 
-    pub const WELCOME_BODY: &str =
-        "Welcome. This assistant will guide you through installing {product} onto this computer.";
-    pub const WELCOME_CAPTION: &str = "You will choose a target disk and a few options, and create \
-         your account. Nothing is written to any disk until you confirm on the last step.";
+    /// The one sentence of the first page, under its title.
+    pub const WELCOME_CAPTION: &str =
+        "Nothing is written to any disk until you confirm on the last step.";
     /// The live-session choice (screens.yaml `try-or-install`): quits the
     /// wizard, the session keeps running. `{product}` fills in the view.
     pub const TRY_SYSTEM: &str = "Try {product}";
-    // The first page: a screen reader and a display scale, for this session
-    // and the installed system (tunaOS#5012).
+    // The first page's Accessibility button and its panel: a screen reader
+    // and a display scale, for this session and the installed system
+    // (tunaOS#5012).
+    pub const A11Y_BUTTON: &str = "Accessibility";
     pub const A11Y_SCREEN_READER: &str = "Screen reader";
     pub const A11Y_SCREEN_READER_HINT: &str = "Reads the screen aloud. Super+Alt+S turns it on or off.";
     pub const A11Y_SCALE: &str = "Display scale";
@@ -107,12 +108,6 @@ pub mod copy {
     pub const DETAILS_SHOW: &str = "Show details";
     pub const DETAILS_HIDE: &str = "Hide details";
 
-    // The step rail: the parts of the install.
-    pub const RAIL_START: &str = "Start";
-    pub const RAIL_BASICS: &str = "Basics";
-    pub const RAIL_DISK: &str = "Disk";
-    pub const RAIL_REVIEW: &str = "Review";
-    pub const RAIL_INSTALL: &str = "Install";
     // A disk that names no vendor and no model.
     pub const DISK_BUS_TITLE: &str = "{bus} disk";
     pub const DISK_TOO_SMALL: &str = "{disk} \u{2014} needs at least {minimum}";
@@ -144,7 +139,6 @@ pub mod copy {
     pub const DONE_FAIL_DETAIL: &str = "The installation did not finish.";
     pub const DONE_CLOSE: &str = "Close";
     pub const DONE_COPY_LOG: &str = "Copy log";
-    pub const EXIT_BUTTON: &str = "Exit";
 
     // The exit confirm (BootcWindow.__on_exit_clicked): leaving loses
     // progress, and leaving mid-install kills the install.
@@ -436,21 +430,18 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
             t
         }
         Page::TryOrInstall => {
-            let mut t = vec![t_line("welcome_title"), with_product(&tr(WELCOME_BODY))];
-            let sub = t_line("welcome_subtitle");
-            if !sub.is_empty() {
-                t.push(sub);
-            }
-            t.push(tr(WELCOME_CAPTION));
+            let mut t = vec![tr(A11Y_BUTTON), t_line("welcome_title"), tr(WELCOME_CAPTION)];
             t.extend(crate::probe::requirements_lines(app.unmet()));
-            t.extend([
-                tr(A11Y_SCREEN_READER),
-                tr(A11Y_SCREEN_READER_HINT),
-                if app.screen_reader() { tr(A11Y_TURN_OFF) } else { tr(A11Y_TURN_ON) },
-                tr(A11Y_SCALE),
-                tr(A11Y_SCALE_HINT),
-            ]);
-            t.extend(crate::a11y::SCALES.iter().map(|p| tr_with(A11Y_SCALE_VALUE, &[("n", &p.to_string())])));
+            if app.a11y_panel_open() {
+                t.extend([
+                    tr(A11Y_SCREEN_READER),
+                    tr(A11Y_SCREEN_READER_HINT),
+                    if app.screen_reader() { tr(A11Y_TURN_OFF) } else { tr(A11Y_TURN_ON) },
+                    tr(A11Y_SCALE),
+                    tr(A11Y_SCALE_HINT),
+                ]);
+                t.extend(crate::a11y::SCALES.iter().map(|p| tr_with(A11Y_SCALE_VALUE, &[("n", &p.to_string())])));
+            }
             t.push(t_line("welcome_button"));
             t.push(with_product(&tr(TRY_SYSTEM)));
             t
@@ -984,78 +975,6 @@ fn installing_percent(app: &TunaInstaller) -> String {
     tr_with(INSTALLING_PERCENT, &[("n", &percent.to_string())])
 }
 
-/// The step rail: the groups of this install, and where it is. A group with
-/// no page is not there.
-fn rail(app: &TunaInstaller) -> Element<'static, Message> {
-    let spacing = cosmic::theme::active().cosmic().spacing;
-    let pages = app.shown_pages();
-    let here = app.page().group();
-    let mut row = widget::row::with_capacity(12)
-        .spacing(spacing.space_xs)
-        .align_y(Alignment::Center);
-    for (i, group) in crate::Group::ORDER
-        .into_iter()
-        .filter(|g| pages.iter().any(|p| p.group() == *g))
-        .enumerate()
-    {
-        if i > 0 {
-            row = row.push(
-                widget::container(widget::space::horizontal().width(Length::Fixed(20.0)))
-                    .height(Length::Fixed(1.0))
-                    .class(fill_class(Tint::Line)),
-            );
-        }
-        let tint = match group.cmp(&here) {
-            std::cmp::Ordering::Less => Tint::Past,
-            std::cmp::Ordering::Equal => Tint::Accent,
-            std::cmp::Ordering::Greater => Tint::Line,
-        };
-        row = row.push(
-            widget::container(widget::space::horizontal().width(Length::Fixed(8.0)))
-                .height(Length::Fixed(8.0))
-                .class(fill_class(tint)),
-        );
-        let name = tr(group.title());
-        row = row.push(if group == here {
-            widget::text::caption_heading(name).class(cosmic::theme::Text::Accent)
-        } else {
-            widget::text::caption(name)
-        });
-    }
-    row.into()
-}
-
-/// The fills of the rail.
-#[derive(Clone, Copy)]
-enum Tint {
-    Accent,
-    Past,
-    Line,
-}
-
-fn fill_class(tint: Tint) -> cosmic::theme::Container<'static> {
-    cosmic::theme::Container::custom(move |theme| {
-        let cosmic = theme.cosmic();
-        let mut colour: cosmic::iced::Color = match tint {
-            Tint::Accent | Tint::Past => cosmic.accent_color().into(),
-            Tint::Line => cosmic.on_bg_color().into(),
-        };
-        match tint {
-            Tint::Accent => {}
-            Tint::Past => colour.a = 0.5,
-            Tint::Line => colour.a = 0.25,
-        }
-        cosmic::iced::widget::container::Style {
-            background: Some(colour.into()),
-            border: cosmic::iced::Border {
-                radius: 4.0.into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        }
-    })
-}
-
 /// The disks that cannot hold the install, with the minimum: in view, never
 /// to pick.
 fn too_small_lines(app: &TunaInstaller) -> Vec<String> {
@@ -1465,9 +1384,8 @@ pub fn view(app: &TunaInstaller) -> Element<'_, Message> {
     // place in the tree, and Confirm opened scrolled to where the account
     // form had been left, with the erase warning out of sight.
     let content = widget::id_container(content, widget::Id::new(app.page().slug()));
-    widget::container(
-        widget::column::with_children(vec![rail(app), content.into()]).spacing(spacing.space_s),
-    )
+    // One progress indicator: the step line in the header bar.
+    widget::container(content)
     .width(Length::Fill)
     .height(Length::Fill)
     .padding([spacing.space_s, spacing.space_l, spacing.space_m, spacing.space_l])
@@ -2296,18 +2214,12 @@ pub fn source_reuse_text(progress: &crate::progress::Progress) -> Vec<String> {
 fn welcome(app: &TunaInstaller) -> Element<'_, Message> {
     let spacing = cosmic::theme::active().cosmic().spacing;
 
-    let hero = widget::column::with_children(vec![
+    // The logo, the title and one sentence.
+    let mut hero = widget::column::with_children(vec![
         welcome_logo(),
         widget::text::title1(t_line("welcome_title")).into(),
-        widget::text::body(with_product(&tr(WELCOME_BODY))).into(),
+        widget::text::body(tr(WELCOME_CAPTION)).into(),
     ]);
-    let subtitle = t_line("welcome_subtitle");
-    let hero = if subtitle.is_empty() {
-        hero
-    } else {
-        hero.push(widget::text::body(subtitle))
-    };
-    let mut hero = hero.push(widget::text::caption(tr(WELCOME_CAPTION)));
     // fisherman's minimum requirements (RAM, CPU cores, UEFI). A warning,
     // not a gate: shared/probe/README.md.
     let warning = crate::probe::requirements_lines(app.unmet());
@@ -2326,40 +2238,57 @@ fn welcome(app: &TunaInstaller) -> Element<'_, Message> {
         .align_x(Alignment::Center)
         .width(Length::Fill);
 
-    // Before anything else, for a person who needs it to go on. Buttons, not
-    // a switch and a list: Tab reaches a button, and the switch and the
-    // dropdown of libcosmic take no keyboard focus. They come before Try and
-    // Get started in the Tab order.
-    let reader = widget::button::standard(if app.screen_reader() {
-        tr(A11Y_TURN_OFF)
-    } else {
-        tr(A11Y_TURN_ON)
-    })
-    .on_press(Message::ScreenReaderToggled(!app.screen_reader()));
-    let mut scales = widget::row::with_capacity(crate::a11y::SCALES.len()).spacing(spacing.space_xxs);
-    for (i, p) in crate::a11y::SCALES.iter().enumerate() {
-        let label = tr_with(A11Y_SCALE_VALUE, &[("n", &p.to_string())]);
-        // The chosen one is a filled button; never the accent, which is the
-        // button that goes on.
-        let button = if app.scale_index() == Some(i) {
-            widget::button::standard(label)
+    // One Accessibility button, first in the Tab order, opens a small panel
+    // with the screen reader and the display scale. Buttons inside, not a
+    // switch and a list: Tab reaches a button, and the switch and the
+    // dropdown of libcosmic take no keyboard focus. Super+Alt+S works with
+    // the panel closed (the compositor's shortcut). A standard button, as
+    // Try: the accent text of a text button was too faint to read (and the
+    // e2e OCR did not read it, run 46306658590).
+    let toggle = widget::button::standard(tr(A11Y_BUTTON))
+        .leading_icon(widget::icon::from_name("preferences-desktop-accessibility-symbolic"))
+        .on_press(Message::ToggleA11yPanel);
+    let mut top = widget::column::with_children(vec![widget::row::with_children(vec![
+        widget::space::horizontal().into(),
+        toggle.into(),
+    ])
+    .into()])
+    .spacing(spacing.space_xs)
+    .align_x(Alignment::End)
+    .width(Length::Fill);
+    if app.a11y_panel_open() {
+        let reader = widget::button::standard(if app.screen_reader() {
+            tr(A11Y_TURN_OFF)
         } else {
-            widget::button::text(label)
-        };
-        scales = scales.push(button.on_press(Message::ScaleSelected(i)));
+            tr(A11Y_TURN_ON)
+        })
+        .on_press(Message::ScreenReaderToggled(!app.screen_reader()));
+        let mut scales =
+            widget::row::with_capacity(crate::a11y::SCALES.len()).spacing(spacing.space_xxs);
+        for (i, p) in crate::a11y::SCALES.iter().enumerate() {
+            let label = tr_with(A11Y_SCALE_VALUE, &[("n", &p.to_string())]);
+            // The chosen one is a filled button; never the accent, which is
+            // the button that goes on.
+            let button = if app.scale_index() == Some(i) {
+                widget::button::standard(label)
+            } else {
+                widget::button::text(label)
+            };
+            scales = scales.push(button.on_press(Message::ScaleSelected(i)));
+        }
+        let panel = widget::settings::section()
+            .add(
+                widget::settings::item::builder(tr(A11Y_SCREEN_READER))
+                    .description(tr(A11Y_SCREEN_READER_HINT))
+                    .control(reader),
+            )
+            .add(
+                widget::settings::item::builder(tr(A11Y_SCALE))
+                    .description(tr(A11Y_SCALE_HINT))
+                    .control(scales),
+            );
+        top = top.push(widget::container(panel).max_width(520.0));
     }
-    let access = widget::settings::section()
-        .add(
-            widget::settings::item::builder(tr(A11Y_SCREEN_READER))
-                .description(tr(A11Y_SCREEN_READER_HINT))
-                .control(reader),
-        )
-        .add(
-            widget::settings::item::builder(tr(A11Y_SCALE))
-                .description(tr(A11Y_SCALE_HINT))
-                .control(scales),
-        );
-    let access = widget::container(access).max_width(560.0);
 
     let next = t_line("welcome_button");
     let footer = widget::row::with_children(vec![
@@ -2373,17 +2302,12 @@ fn welcome(app: &TunaInstaller) -> Element<'_, Message> {
     ])
     .align_y(Alignment::Center)
     .spacing(spacing.space_s);
-    // The hero and the accessibility rows scroll; the footer never does. In
-    // the window that cosmic-comp gives (880x560 on a 1280x800 screen) the
-    // page is taller than the window, and Get started was below its edge.
-    let content = widget::column::with_children(vec![
-        hero.into(),
-        widget::container(access).center_x(Length::Fill).into(),
-    ])
-    .spacing(spacing.space_m)
-    .width(Length::Fill);
+    // The hero scrolls; the footer never does. In the window that
+    // cosmic-comp gives (880x560 on a 1280x800 screen) an open panel makes
+    // the page taller than the window.
     widget::column::with_children(vec![
-        widget::container(widget::scrollable(content).width(Length::Fill))
+        top.into(),
+        widget::container(widget::scrollable(hero).width(Length::Fill))
             .width(Length::Fill)
             .center_y(Length::Fill)
             .into(),
