@@ -273,6 +273,34 @@ fn flow_a_failed_install_keeps_the_step_total_and_ends_on_the_last_step() {
 }
 
 #[test]
+fn flow_the_first_page_keeps_accessibility_behind_one_button() {
+    // Owner review: the welcome page showed the screen reader and display
+    // scale rows at all times. Now one Accessibility button opens them, and
+    // the screen reader still reaches the install (tunaOS#5012).
+    use crate::i18n::tr;
+    use crate::ui::copy::{A11Y_BUTTON, A11Y_SCREEN_READER, A11Y_TURN_OFF, A11Y_TURN_ON};
+    let mut w = wizard_or_skip!("happy");
+    assert_eq!(w.app.page(), Page::TryOrInstall);
+    let closed = crate::ui::page_text(&w.app);
+    assert_eq!(closed.first(), Some(&tr(A11Y_BUTTON)), "the button comes first: {closed:?}");
+    assert!(!closed.contains(&tr(A11Y_SCREEN_READER)), "{closed:?}");
+    w.send(Message::ToggleA11yPanel);
+    let open = crate::ui::page_text(&w.app);
+    assert!(open.contains(&tr(A11Y_SCREEN_READER)) && open.contains(&tr(A11Y_TURN_ON)), "{open:?}");
+    w.send(Message::ScreenReaderToggled(true));
+    assert!(w.app.screen_reader());
+    assert!(crate::ui::page_text(&w.app).contains(&tr(A11Y_TURN_OFF)));
+    // Closing the panel keeps the choice.
+    w.send(Message::ToggleA11yPanel);
+    assert!(w.app.screen_reader() && !w.app.a11y_panel_open());
+    // The window's close button asks first, as the old Exit button did.
+    assert!(matches!(
+        cosmic::Application::on_app_exit(&mut w.app),
+        Some(Message::RequestQuit)
+    ));
+}
+
+#[test]
 fn flow_a_refused_choice_leaves_the_install_page() {
     // ConfigureTarget refuses the locale before any disk step.
     let mut w = wizard_or_skip!("happy");
