@@ -355,3 +355,15 @@ install(FILES data/org.tunaos.InstallerKde.desktop DESTINATION share/application
 install(FILES data/org.tunaos.InstallerKde.metainfo.xml DESTINATION share/metainfo)
 install(FILES data/icons/hicolor/scalable/apps/org.tunaos.InstallerKde.svg
         DESTINATION share/icons/hicolor/scalable/apps)
+# The Noto Emoji fish (tuna-os/branding app-icon/): the symbolic outline for
+# panels and the PNG sizes for themes and software centres that do not
+# render SVG. data/icons/NOTICE names the licences.
+install(FILES data/icons/hicolor/symbolic/apps/org.tunaos.InstallerKde-symbolic.svg
+        DESTINATION share/icons/hicolor/symbolic/apps)
+foreach(size 16 22 24 32 48 64 128 256 512)
+    install(FILES data/icons/hicolor/${size}x${size}/apps/org.tunaos.InstallerKde.png
+            DESTINATION share/icons/hicolor/${size}x${size}/apps)
+endforeach()
+install(FILES data/icons/NOTICE data/icons/LICENSES/LICENSE-noto-emoji-images-Apache-2.0
+              data/icons/LICENSES/OFL-noto-emoji-font-1.1
+        DESTINATION share/licenses/org.tunaos.InstallerKde/icons)
