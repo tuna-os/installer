@@ -312,3 +312,34 @@ func TestCarrySession(t *testing.T) {
 		t.Error("a record without a session was carried")
 	}
 }
+
+// TestCarrySessionComposefs: a composefs deployment (<root>/state/deploy/<digest>,
+// Brussels) keeps /var in <root>/state/os/<name>/var, or links it from the
+// deployment. The record lands there (tunaOS run 46224785068).
+func TestCarrySessionComposefs(t *testing.T) {
+	for _, linked := range []bool{false, true} {
+		fx := newInstallFixture(t, false)
+		root := filepath.Join(fx.work, "install-1", "mnt", "root")
+		dep := filepath.Join(root, "state/deploy/abc123")
+		shared := filepath.Join(root, "state/os/default/var")
+		if err := os.MkdirAll(shared, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(dep, "etc/passwd"), "root:x:0:0:root:/root:/bin/bash\n")
+		writeFile(t, filepath.Join(dep, "etc/group"), "root:x:0:\n")
+		if linked {
+			if err := os.Symlink("../../os/default/var", filepath.Join(dep, "var")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		writeFile(t, filepath.Join(fx.root, "var/lib/AccountsService/users/liveuser"), "[User]\nSession=xfwl4\n")
+		if _, err := fx.real.configureTarget(context.Background(), root, []string{dep},
+			TargetConfig{User: &User{Username: "tester"}}); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(filepath.Join(shared, "lib/AccountsService/users/tester"))
+		if err != nil || string(b) != "[User]\nSession=xfwl4\nXSession=xfwl4\nSystemAccount=false\n" {
+			t.Errorf("linked=%v: record = %q, %v", linked, b, err)
+		}
+	}
+}

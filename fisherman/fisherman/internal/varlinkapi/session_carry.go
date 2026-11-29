@@ -19,8 +19,8 @@ const liveUser = "liveuser"
 // run 46211400923, brussels:xfce).
 //
 // Nothing carried, nothing written: no record for liveuser, or one without a
-// Session=, leaves the target alone, as does a deployment whose var is not an
-// ostree stateroot's. The record is root-owned, mode 0600.
+// Session=, leaves the target alone, as does a deployment whose /var cannot
+// be found. The record is root-owned, mode 0600.
 func (r Real) carrySession(d, user string) error {
 	host := r.Root
 	if host == "" {
@@ -51,12 +51,11 @@ func (r Real) carrySession(d, user string) error {
 	if strings.ContainsAny(session+xsession+user, "\n\r/") {
 		return fmt.Errorf("refusing to carry the session %q", session)
 	}
-	// <stateroot>/deploy/<checksum>.<n> is a deployment, <stateroot>/var its /var.
-	stateroot := filepath.Dir(filepath.Dir(d))
-	if filepath.Base(filepath.Dir(d)) != "deploy" {
+	varDir := deploymentVar(d)
+	if varDir == "" {
 		return nil
 	}
-	dir := filepath.Join(stateroot, "var/lib/AccountsService/users")
+	dir := filepath.Join(varDir, "lib/AccountsService/users")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
@@ -66,4 +65,33 @@ func (r Real) carrySession(d, user string) error {
 		return err
 	}
 	return os.Chmod(path, 0o600)
+}
+
+// deploymentVar is the directory the booted system sees as /var, on the
+// mounted root of the deployment d, or "" when there is none to be sure of:
+//   - ostree: <root>/ostree/deploy/<stateroot>/deploy/<id>.<n>, var in
+//     <stateroot>/var;
+//   - composefs: <root>/state/deploy/<digest>; its var, where the deployment
+//     has one (a link to the state's shared var counts), else the only
+//     <root>/state/os/*/var (bootc's composefs backend, Brussels).
+func deploymentVar(d string) string {
+	if filepath.Base(filepath.Dir(d)) == "deploy" {
+		stateroot := filepath.Dir(filepath.Dir(d))
+		if filepath.Base(filepath.Dir(stateroot)) == "deploy" && filepath.Base(filepath.Dir(filepath.Dir(stateroot))) == "ostree" {
+			return filepath.Join(stateroot, "var")
+		}
+		// state/deploy/<digest>: Dir(d) is state/deploy
+		if filepath.Base(filepath.Dir(filepath.Dir(d))) == "state" {
+			state := filepath.Dir(filepath.Dir(d))
+			if v, err := filepath.EvalSymlinks(filepath.Join(d, "var")); err == nil {
+				if rel, err := filepath.Rel(state, v); err == nil && !strings.HasPrefix(rel, "..") {
+					return v
+				}
+			}
+			if m, _ := filepath.Glob(filepath.Join(state, "os", "*", "var")); len(m) == 1 {
+				return m[0]
+			}
+		}
+	}
+	return ""
 }

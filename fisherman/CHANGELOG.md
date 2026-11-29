@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   image the new user got GNOME Shell and its tour: upstream GDM does not honour
   `DefaultSession=` of custom.conf (tunaOS run 46211400923, brussels:xfce).
   The configure step copies `Session=`/`XSession=` of liveuser's record into
-  the stateroot's var for the new user (root, mode 0600). Nothing to carry,
+  the deployment's /var for the new user (ostree stateroot var, or the composefs
+  state var), root, mode 0600. Nothing to carry,
   nothing written.
 - **The progress bar follows the image copy.** The real executor copies the
   whole medium root inside the partition step (systemd-repart `CopyBlocks=`),
