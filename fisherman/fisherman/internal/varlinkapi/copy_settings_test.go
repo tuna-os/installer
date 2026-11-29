@@ -343,3 +343,18 @@ func TestCarrySessionComposefs(t *testing.T) {
 		}
 	}
 }
+
+// TestGISHandoffComposefsStateDir: a composefs deployment dir has etc and no
+// usr; its /etc vendor file is the skip list to extend (run 46226872513).
+func TestGISHandoffComposefsStateDir(t *testing.T) {
+	fx, root, dep := gisFixture(t, map[string]string{"etc/locale.conf": "LANG=de_DE.UTF-8\n"})
+	os.RemoveAll(filepath.Join(dep, "usr"))
+	writeFile(t, filepath.Join(dep, gisEtcVendorConf), "[pages]\nskip=welcome;ubuntu_pro\n")
+	if _, err := fx.real.configureTarget(context.Background(), root, []string{dep}, TargetConfig{CopyLocale: true}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(dep, gisEtcVendorConf))
+	if string(got) != "[pages]\nskip=welcome;ubuntu_pro;language\n" {
+		t.Errorf("vendor.conf =\n%s", got)
+	}
+}
