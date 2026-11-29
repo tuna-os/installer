@@ -260,3 +260,55 @@ func TestCopyReplacesTheImagesOwnFiles(t *testing.T) {
 		t.Errorf("an explicit --locale lost the image's file: %v", seen)
 	}
 }
+
+// TestCarrySession: the account the installer creates gets the live
+// session's record in the stateroot's var, so GDM starts the image's desktop
+// (xfwl4) and not GNOME Shell (tunaOS run 46211400923, brussels:xfce).
+func TestCarrySession(t *testing.T) {
+	fx := newInstallFixture(t, false)
+	root := filepath.Join(fx.work, "install-1", "mnt", "root")
+	stateroot := filepath.Join(root, "ostree/deploy/default")
+	dep := filepath.Join(stateroot, "deploy/a.0")
+	writeFile(t, filepath.Join(dep, "etc/passwd"), "root:x:0:0:root:/root:/bin/bash\n")
+	writeFile(t, filepath.Join(dep, "etc/group"), "root:x:0:\n")
+	run := func() error {
+		_, err := fx.real.configureTarget(context.Background(), root, []string{dep},
+			TargetConfig{User: &User{Username: "tester"}})
+		return err
+	}
+	rec := filepath.Join(stateroot, "var/lib/AccountsService/users/tester")
+	// no live record: nothing written
+	if err := run(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(rec); err == nil {
+		t.Fatal("a record was written with nothing to carry")
+	}
+	writeFile(t, filepath.Join(fx.root, "var/lib/AccountsService/users/liveuser"), "[User]\nSession=xfwl4\nXSession=xfwl4\nSystemAccount=false\nIcon=x\n")
+	writeFile(t, filepath.Join(dep, "etc/passwd"), "root:x:0:0:root:/root:/bin/bash\n")
+	writeFile(t, filepath.Join(dep, "etc/group"), "root:x:0:\n")
+	if err := run(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b) != "[User]\nSession=xfwl4\nXSession=xfwl4\nSystemAccount=false\n" {
+		t.Errorf("record = %q", b)
+	}
+	if fi, _ := os.Stat(rec); fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %v", fi.Mode().Perm())
+	}
+	// a live record without a session carries nothing
+	os.Remove(rec)
+	writeFile(t, filepath.Join(fx.root, "var/lib/AccountsService/users/liveuser"), "[User]\nIcon=x\n")
+	writeFile(t, filepath.Join(dep, "etc/passwd"), "root:x:0:0:root:/root:/bin/bash\n")
+	writeFile(t, filepath.Join(dep, "etc/group"), "root:x:0:\n")
+	if err := run(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(rec); err == nil {
+		t.Error("a record without a session was carried")
+	}
+}

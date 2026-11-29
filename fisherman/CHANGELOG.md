@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- **The account the installer creates gets the live session's desktop.** GDM
+  reads the session of a user from `/var/lib/AccountsService/users/<user>`;
+  the medium writes that record for `liveuser` only, so on a Brussels (xfwl4)
+  image the new user got GNOME Shell and its tour: upstream GDM does not honour
+  `DefaultSession=` of custom.conf (tunaOS run 46211400923, brussels:xfce).
+  The configure step copies `Session=`/`XSession=` of liveuser's record into
+  the stateroot's var for the new user (root, mode 0600). Nothing to carry,
+  nothing written.
 - **The progress bar follows the image copy.** The real executor copies the
   whole medium root inside the partition step (systemd-repart `CopyBlocks=`),
   a step that had 5 % of the bar, so the bar sat near 1 % for minutes while
