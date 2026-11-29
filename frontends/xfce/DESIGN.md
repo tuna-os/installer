@@ -27,6 +27,19 @@ left-to-right with the 9 fisherman pipeline steps.
 
 That's the entire brand budget. It costs one `GtkDrawingArea` and no CPU.
 
+## App icon
+
+The Noto Emoji fish (U+1F41F), the canonical set of
+[tuna-os/branding `app-icon/`](https://github.com/tuna-os/branding/tree/main/app-icon):
+`data/icons/hicolor/scalable/apps/org.tunaos.InstallerXfce.svg` (colour),
+`symbolic/apps/org.tunaos.InstallerXfce-symbolic.svg` and PNGs at 16, 22, 24,
+32, 48, 64, 128, 256 and 512 px, byte for byte from the branding pin
+`0e5aea8c85f443b3e3f0422531cb64797b24aa4b`. Licences: Apache-2.0 (colour,
+Noto Emoji images) and OFL-1.1 (symbolic, Noto Emoji font), vendored under
+`data/icons/`; `NOTICE` names them. The window and the launcher use the themed
+icon `org.tunaos.InstallerXfce`; it is decorative, the application name is the
+accessible name. Branding `marks/<variant>.svg` is never the app icon.
+
 ## Tokens
 
 | Token | Value | Use |
