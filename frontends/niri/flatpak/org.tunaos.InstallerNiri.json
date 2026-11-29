@@ -87,7 +87,8 @@
         "chmod 755 /app/bin/tuna-installer-niri",
         "install -Dm644 data/org.tunaos.InstallerNiri.desktop /app/share/applications/org.tunaos.InstallerNiri.desktop",
         "install -Dm644 data/org.tunaos.InstallerNiri.metainfo.xml /app/share/metainfo/org.tunaos.InstallerNiri.metainfo.xml",
-        "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerNiri.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerNiri.svg"
+        "for f in $(cd data/icons && find hicolor -type f); do install -Dm644 \"data/icons/$f\" \"/app/share/icons/$f\"; done",
+        "install -Dm644 -t /app/share/licenses/org.tunaos.InstallerNiri data/icons/NOTICE data/icons/LICENSE-noto-emoji-images-Apache-2.0 data/icons/OFL-noto-emoji-font-1.1"
       ],
       "sources": [{ "type": "dir", "path": ".." }]
     }
