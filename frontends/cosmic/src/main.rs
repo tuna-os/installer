@@ -39,7 +39,7 @@ mod daemon_flow_tests;
 mod recipe_compliance;
 
 use cosmic::app::{Core, Settings, Task};
-use cosmic::iced::{Length, Size};
+use cosmic::iced::Size;
 use cosmic::prelude::*;
 use cosmic::widget;
 use cosmic::iced::futures::{SinkExt, Stream, StreamExt};
@@ -301,61 +301,6 @@ impl Page {
     fn index(self) -> usize {
         Page::ORDER.iter().position(|p| *p == self).unwrap_or(0)
     }
-
-    /// The part of the install that the page belongs to: the step rail.
-    pub const fn group(self) -> Group {
-        match self {
-            Page::Requirements | Page::TryOrInstall | Page::Image => Group::Start,
-            Page::Language
-            | Page::Keyboard
-            | Page::Timezone
-            | Page::Network
-            | Page::Prerelease
-            | Page::Eula => Group::Basics,
-            Page::Rst
-            | Page::DiskSelect
-            | Page::WipeOrFree
-            | Page::Encryption
-            | Page::Options => Group::Disk,
-            Page::Account => Group::Account,
-            Page::Tour | Page::Confirm => Group::Review,
-            Page::Installing | Page::RecoveryKey | Page::Handoff | Page::Done => Group::Install,
-        }
-    }
-}
-
-/// The named groups of the step rail, in order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Group {
-    Start,
-    Basics,
-    Disk,
-    Account,
-    Review,
-    Install,
-}
-
-impl Group {
-    pub const ORDER: [Group; 6] = [
-        Group::Start,
-        Group::Basics,
-        Group::Disk,
-        Group::Account,
-        Group::Review,
-        Group::Install,
-    ];
-
-    pub const fn title(self) -> &'static str {
-        use ui::copy;
-        match self {
-            Group::Start => copy::RAIL_START,
-            Group::Basics => copy::RAIL_BASICS,
-            Group::Disk => copy::RAIL_DISK,
-            Group::Account => copy::ACCOUNT_SECTION,
-            Group::Review => copy::RAIL_REVIEW,
-            Group::Install => copy::RAIL_INSTALL,
-        }
-    }
 }
 
 /// The encryption types offered right now, in display order: fisherman's
@@ -604,7 +549,7 @@ pub enum Message {
     PowerOff,
     /// Reboot into the firmware setup (poweroff dialog's firmware row).
     FirmwareSetup,
-    /// The header's Exit button: confirm first, then quit — killing the
+    /// The window's close button: confirm first, then quit — killing the
     /// install's process group on the way out when one is running
     /// (BootcWindow.__on_exit_clicked / __on_exit_response).
     RequestQuit,
@@ -623,7 +568,9 @@ pub enum Message {
     SelectTimezone(usize),
     /// The location switch on the timezone page (daemon path).
     LocationServicesToggled(bool),
-    /// The first page's screen reader switch.
+    /// The first page's Accessibility button: opens or closes its panel.
+    ToggleA11yPanel,
+    /// The accessibility panel's screen reader switch.
     ScreenReaderToggled(bool),
     /// The first page's display scale: an index of `a11y::SCALES`.
     ScaleSelected(usize),
@@ -861,6 +808,9 @@ pub struct TunaInstaller {
     /// The exit-confirm state (RequestQuit): the view renders the confirm
     /// instead of the current page until this clears.
     show_exit_dialog: bool,
+    /// The first page's accessibility panel (screen reader, display scale)
+    /// is open.
+    show_a11y_panel: bool,
     /// The install log is open on the install and failure pages.
     show_details: bool,
     /// Preflight lists and selections (localectl / timedatectl).
@@ -1072,6 +1022,9 @@ impl TunaInstaller {
     /// user turns it on (the daemon's default).
     pub fn screen_reader(&self) -> bool {
         self.screen_reader.unwrap_or(false)
+    }
+    pub fn a11y_panel_open(&self) -> bool {
+        self.show_a11y_panel
     }
     pub fn scale_index(&self) -> Option<usize> {
         self.scale_percent.and_then(|p| a11y::SCALES.iter().position(|s| *s == p))
@@ -2105,6 +2058,7 @@ impl cosmic::Application for TunaInstaller {
             live_leaf: None,
             hw_overrides: hardware::Overrides::default(),
             show_exit_dialog: false,
+            show_a11y_panel: false,
             show_details: false,
             locales: Vec::new(),
             selected_locale: None,
@@ -2171,6 +2125,10 @@ impl cosmic::Application for TunaInstaller {
             ));
         }
         app.set_header_title(window_title);
+        // One way out: the window's close button (on_app_exit asks first).
+        // An installer is not a window to keep in a corner or fill a screen.
+        app.core_mut().window.show_maximize = false;
+        app.core_mut().window.show_minimize = false;
 
         (app, Task::batch(tasks))
     }
@@ -2192,19 +2150,10 @@ impl cosmic::Application for TunaInstaller {
         .into()]
     }
 
-    fn header_end(&self) -> Vec<Element<'_, Message>> {
-        vec![
-            widget::progress_bar::determinate_linear(
-                self.step_position().0 as f32 / self.step_position().1 as f32,
-            )
-            .width(Length::Fixed(120.0))
-            .into(),
-            // GNOME's header exit (btn_exit): confirm first, and kill the
-            // install's process group when one is running.
-            widget::button::standard(i18n::tr(crate::ui::copy::EXIT_BUTTON))
-                .on_press(Message::RequestQuit)
-                .into(),
-        ]
+    /// The close button and the window manager's close come here: the same
+    /// confirm as GNOME's exit (RequestQuit), never a plain close.
+    fn on_app_exit(&mut self) -> Option<Message> {
+        Some(Message::RequestQuit)
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
@@ -2413,6 +2362,10 @@ impl cosmic::Application for TunaInstaller {
                 }
                 // fisherman checks the pick now, not at Install.
                 self.check_fields()
+            }
+            Message::ToggleA11yPanel => {
+                self.show_a11y_panel = !self.show_a11y_panel;
+                Task::none()
             }
             Message::ScreenReaderToggled(on) => {
                 self.screen_reader = Some(on);
