@@ -37,7 +37,10 @@
         "for catalog in i18n/*.json; do [ \"$catalog\" = i18n/template.json ] || install -Dm644 \"$catalog\" /app/share/tuna-installer-cosmic/locale/$(basename \"$catalog\"); done",
         "install -Dm644 data/org.tunaos.InstallerCosmic.desktop /app/share/applications/org.tunaos.InstallerCosmic.desktop",
         "install -Dm644 data/org.tunaos.InstallerCosmic.metainfo.xml /app/share/metainfo/org.tunaos.InstallerCosmic.metainfo.xml",
-        "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg"
+        "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg",
+        "install -Dm644 data/icons/hicolor/symbolic/apps/org.tunaos.InstallerCosmic-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.tunaos.InstallerCosmic-symbolic.svg",
+        "for n in 16 22 24 32 48 64 128 256 512; do install -Dm644 data/icons/hicolor/${n}x${n}/apps/org.tunaos.InstallerCosmic.png /app/share/icons/hicolor/${n}x${n}/apps/org.tunaos.InstallerCosmic.png; done",
+        "install -Dm644 -t /app/share/licenses/org.tunaos.InstallerCosmic/icon data/icons/NOTICE data/icons/LICENSE-noto-emoji-images-Apache-2.0 data/icons/OFL-noto-emoji-font-1.1"
       ],
       "sources": [
         { "type": "dir", "path": ".." },
