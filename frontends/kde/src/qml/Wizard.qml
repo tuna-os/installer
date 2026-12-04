@@ -139,27 +139,41 @@ Kirigami.Page {
         id: previousStepAnim
         duration: Kirigami.Units.longDuration * 2
         easing.type: Easing.OutExpo
-        onFinished: if (root.previousStepItemX !== 0 && root.previousStepItem) {
-            root.previousStepItem.visible = false;
-        }
+        onFinished: root.settle()
     }
 
     NumberAnimation on currentStepItemX {
         id: currentStepAnim
         duration: Kirigami.Units.longDuration * 2
         easing.type: Easing.OutExpo
+        onFinished: root.settle()
     }
 
     NumberAnimation on nextStepItemX {
         id: nextStepAnim
         duration: Kirigami.Units.longDuration * 2
         easing.type: Easing.OutExpo
-        onFinished: if (root.nextStepItemX !== 0 && root.nextStepItem) {
-            root.nextStepItem.visible = false;
-        }
+        onFinished: root.settle()
     }
 
     readonly property bool animating: previousStepAnim.running || currentStepAnim.running || nextStepAnim.running
+
+    // When no slide runs, the step at currentIndex is the only one on
+    // screen, whichever steps the slides came from. The visibility of the
+    // pages used to rest on the cached previous/current/next item refs,
+    // which could point at a step other than the one the header names (the
+    // header showed the next step over the page before it, installer#513).
+    function settle(): void {
+        if (animating) {
+            return;
+        }
+        for (let i = 0; i < stepsRepeater.count; ++i) {
+            const item = stepsRepeater.itemAt(i);
+            if (item) {
+                item.visible = (i === currentIndex);
+            }
+        }
+    }
 
     function activate(index: int): void {
         const item = stepsRepeater.itemAt(index);
@@ -174,6 +188,14 @@ Kirigami.Page {
     // (InstallerController.stepSkipped), where the backend tests pin them.
     function stepSkipped(index: int): bool {
         return InstallerController.stepSkipped(stepsModel.get(index).stepId);
+    }
+
+    // Show the page of a step by its index, not by the cached current item.
+    function showStep(index: int): void {
+        const item = stepsRepeater.itemAt(index);
+        if (item) {
+            item.visible = true;
+        }
     }
 
     function requestNextPage(): void {
@@ -201,7 +223,7 @@ Kirigami.Page {
         stepHeading.changeText(stepTitle(currentIndex));
 
         currentStepItemX = root.width;
-        currentStepItem.visible = true;
+        showStep(currentIndex);
 
         previousStepAnim.to = -root.width;
         previousStepAnim.restart();
@@ -232,7 +254,7 @@ Kirigami.Page {
         stepHeading.changeText(stepTitle(currentIndex));
 
         currentStepItemX = -root.width;
-        currentStepItem.visible = true;
+        showStep(currentIndex);
 
         nextStepAnim.to = root.width;
         nextStepAnim.restart();
