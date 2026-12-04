@@ -11,6 +11,7 @@
 
 #include <QClipboard>
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -2139,8 +2140,14 @@ void InstallerController::handoff()
         const bool started = reply.ok() && reply.parameters.value(QLatin1String("started")).toBool();
         m_sessionKeepsRunning = started && reply.parameters.value(QLatin1String("sessionKeepsRunning")).toBool();
         m_handoffState = started ? QStringLiteral("started") : QStringLiteral("failed");
+        if (!started && !reply.ok())
+            qWarning() << "Handoff failed:" << reply.error;
+        // A person cannot act on a D-Bus error name such as io.systemd.System:
+        // say what to do next, as the COSMIC and XFCE pages do. The name goes
+        // to the log only.
         m_handoffError = started ? QString()
-            : reply.ok() ? tr("The daemon did not start the handoff.") : daemonReplyError(reply);
+            : reply.timedOut ? tr("The installed system did not answer in time. Restart the computer to start it, or close the installer.")
+            : tr("The installation is complete, but the handoff failed. Restart the computer to start the installed system, or close the installer.");
         Q_EMIT handoffChanged();
     });
 }
