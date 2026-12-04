@@ -34,9 +34,29 @@ All files live in `/etc/bootc-installer/` on the live squashfs.
 /etc/bootc-installer/live-iso-mode
 ```
 
-An **empty file**. Its presence tells the installer it is running on a live ISO
-and activates offline install mode. When running inside a Flatpak sandbox the
-installer looks for this file at `/run/host/etc/bootc-installer/live-iso-mode`.
+An **empty file**. fisherman reads it on the host. The frontends do not read
+it: they get the live facts from `fisherman probe --json`
+([`shared/probe/README.md`](../shared/probe/README.md)). The file is one of
+the signals that tell fisherman that the host is live media
+([`fisherman/docs/PROBE.md`](../fisherman/docs/PROBE.md#live-detection)).
+
+The file also makes `media-input.json` (below) mandatory. Without a valid
+`media-input.json`, fisherman stops the install before it changes a disk.
+
+### `media-input.json`
+
+```
+/etc/bootc-installer/media-input.json
+```
+
+This file names the image on the media and the path of its verified read-only
+copy. It also names the ref that the installed system tracks for updates.
+fisherman installs from that copy only, and never from a registry.
+
+The tacklebox ISO builder writes this file. Another ISO builder must write it
+too. `fisherman/internal/mediainput/mediainput.go` defines the fields. The
+"Embedded live media" section of [`fisherman/README.md`](../fisherman/README.md)
+gives the checks.
 
 ### `images.json`
 
@@ -177,9 +197,9 @@ X-GNOME-Autostart-enabled=true
 ```
 
 **Important:** pass `BOOTC_CUSTOM_RECIPE` at the `/run/host/etc/...` path.
-Inside the Flatpak sandbox, the host `/etc` is bind-mounted at `/run/host/etc`;
-the installer's recipe loader uses this prefix automatically when the
-`live-iso-mode` flag is present.
+Inside the Flatpak sandbox, the host `/etc` is bind-mounted at `/run/host/etc`.
+The recipe loader adds this prefix to its own search paths inside the sandbox,
+but it uses the `BOOTC_CUSTOM_RECIPE` path as given.
 
 For the development channel build (`org.bootcinstaller.Installer.Devel`) use
 the Devel app ID instead.
@@ -441,6 +461,7 @@ AutomaticLogin=liveuser
 ## Summary checklist
 
 - [ ] `/etc/bootc-installer/live-iso-mode` (empty flag file)
+- [ ] `/etc/bootc-installer/media-input.json` for the embedded image (mandatory with `live-iso-mode`)
 - [ ] `/etc/bootc-installer/images.json` with `needs_user_creation: false` and correct `bootloader`/`filesystem`/`composefs`/`flatpak_var_path`
 - [ ] `/etc/bootc-installer/recipe.json` with distro branding
 - [ ] `/etc/xdg/autostart/bootc-installer.desktop` with `BOOTC_CUSTOM_RECIPE=/run/host/etc/...`
