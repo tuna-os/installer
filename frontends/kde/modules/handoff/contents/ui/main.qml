@@ -111,7 +111,7 @@ TunaComponents.SetupModule {
                 objectName: "handoffError"
                 type: Kirigami.MessageType.Error
                 visible: root.failed
-                text: qsTr("The handoff did not start: %1").arg(InstallerController.handoffError)
+                text: InstallerController.handoffError
                 actions: [
                     Kirigami.Action {
                         objectName: "handoffRestartAction"
