@@ -21,6 +21,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QFileInfo>
 #include <QIcon>
 #include <QProcess>
@@ -34,6 +35,7 @@
 #include <QTextStream>
 #include <QTimer>
 
+#include <functional>
 #include <memory>
 
 #include "installercontroller.h"
@@ -96,7 +98,8 @@ class Walk
 {
 public:
     Walk(const QString &name, const QString &scenario, const QByteArray &firstBootTool,
-         const QString &stepDelay = u"60ms"_s)
+         const QString &stepDelay = u"60ms"_s, const QString &osRelease = QString(),
+         const QString &eulaFile = QString())
         : m_name(name)
     {
         out << "walk " << name << " (scenario " << scenario << ")\n";
@@ -128,8 +131,11 @@ public:
         qunsetenv("BOOTC_INSTALLER_FAKE_PROBE");
         qputenv("TUNA_FIRSTBOOT_TOOL", firstBootTool);
         // A stable release with no terms: no disclaimer and no EULA step.
-        qputenv("TUNA_OS_RELEASE_FILE", WALK_TESTDATA_DIR "/os-release-stable");
-        qputenv("TUNA_EULA_FILE", "/nonexistent/eula.xml");
+        // A walk of the disclaimer or the terms names its own fixtures.
+        qputenv("TUNA_OS_RELEASE_FILE",
+                osRelease.isEmpty() ? QByteArray(WALK_TESTDATA_DIR "/os-release-stable") : osRelease.toLocal8Bit());
+        qputenv("TUNA_EULA_FILE",
+                eulaFile.isEmpty() ? QByteArray("/nonexistent/eula.xml") : eulaFile.toLocal8Bit());
 
         m_engine = std::make_unique<QQmlApplicationEngine>();
         m_engine->loadFromModule("org.tunaos.installer"_L1, "Main"_L1);
@@ -281,7 +287,10 @@ public:
 
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
-    void toDisk(bool rst = false)
+    // `between` runs once Next has left the time zone screen, for the screens
+    // that sit between it and the disk list (prerelease, eula). It returns
+    // false when there is no way on to the disk list.
+    void toDisk(bool rst = false, const std::function<bool()> &between = {})
     {
         at(u"try-or-install"_s);
         expect(shown(u"tryButton"_s), u"live media has no Try button"_s);
@@ -318,6 +327,8 @@ public:
         click(u"backButton"_s);
         at(u"keyboard"_s);
         next(u"timezone"_s);
+        if (between && !between())
+            return;
         if (rst) {
             next(u"rst"_s);
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
@@ -603,6 +614,64 @@ bool walkRst()
                      u"rst"_s, u"disk"_s});
 }
 
+// prerelease and eula: an experiment os-release and an image that ships
+// terms. The disclaimer is informational and shows the EXPERIMENT text. The
+// terms hold Next until the box is ticked. Both come after the time zone and
+// before the disk list (shared/flow/screens.yaml).
+bool walkTerms()
+{
+    Walk w(u"terms"_s, u"happy"_s, "none", u"60ms"_s, QStringLiteral(WALK_TESTDATA_DIR "/os-release-experiment"),
+           QStringLiteral(WALK_TESTDATA_DIR "/eula-agreement.xml"));
+    w.toDisk(false, [&w]() {
+        // The experiment's own text, not the generic pre-release one.
+        w.at(u"prerelease"_s);
+        if (!w.ok())
+            return false;
+        const QQuickItem *heading = w.item(u"prereleaseHeading"_s);
+        w.expect(heading && heading->isVisible(), u"the disclaimer screen has no heading"_s);
+        w.expect(w.controller()->isPrerelease() && w.controller()->experimentText().contains(u"is an experiment"_s),
+                 u"the disclaimer does not carry the EXPERIMENT text"_s);
+        w.expect(w.enabled(u"nextButton"_s), u"Next is held on the disclaimer"_s);
+        w.next(u"eula"_s);
+        w.expect(w.controller()->eulaAvailable() && w.controller()->eulaError().isEmpty(),
+                 u"the terms file does not load"_s);
+        w.expect(w.shown(u"eulaAcceptCheck"_s), u"the terms screen has no accept box"_s);
+        w.expect(!w.enabled(u"nextButton"_s), u"Next is live before the terms are accepted"_s);
+        if (w.ok())
+            w.controller()->setEulaAccepted(true);
+        settle(200);
+        w.expect(w.enabled(u"nextButton"_s), u"Next is held after the terms were accepted"_s);
+        return true;
+    });
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"prerelease"_s, u"eula"_s, u"disk"_s});
+}
+
+// eula-unreadable: the file exists and cannot be read. There is no way on
+// and the screen offers Power off.
+bool walkTermsUnreadable()
+{
+    QTemporaryDir dir;
+    QFile bad(dir.filePath(u"eula.xml"_s));
+    if (!bad.open(QIODevice::WriteOnly) || bad.write("<component><agreement type=\"eula\"><") < 0) {
+        out << "FAIL: no bad terms file\n";
+        return false;
+    }
+    bad.close();
+    Walk w(u"terms-unreadable"_s, u"happy"_s, "none", u"60ms"_s, QString(), bad.fileName());
+    w.toDisk(false, [&w]() {
+        w.at(u"eula"_s);
+        if (!w.ok())
+            return false;
+        w.expect(!w.controller()->eulaError().isEmpty(), u"an unreadable terms file shows no error"_s);
+        w.expect(w.shown(u"eulaPowerOffButton"_s), u"the unreadable terms screen has no Power off"_s);
+        w.expect(!w.enabled(u"nextButton"_s), u"Next is live on unreadable terms"_s);
+        return false;
+    });
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"eula"_s});
+}
+
 // low-ram: the wizard starts on the requirements screen and holds Next
 // until the person says to continue anyway.
 bool walkLowRam()
@@ -664,12 +733,14 @@ int main(int argc, char *argv[])
     failed += walkLowRam() ? 0 : 1;
     failed += walkNoUefi() ? 0 : 1;
     failed += walkRst() ? 0 : 1;
+    failed += walkTerms() ? 0 : 1;
+    failed += walkTermsUnreadable() ? 0 : 1;
     failed += walkHappy() ? 0 : 1;
     failed += walkMigrate() ? 0 : 1;
     failed += walkExistingDataNoTpm() ? 0 : 1;
     failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
     failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
     failed += walkCancel() ? 0 : 1;
-    out << (failed ? "FAILED: " : "PASSED: ") << (9 - failed) << " of 9 walks\n";
+    out << (failed ? "FAILED: " : "PASSED: ") << (11 - failed) << " of 11 walks\n";
     return failed ? 1 : 0;
 }
