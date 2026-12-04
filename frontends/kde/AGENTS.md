@@ -149,7 +149,7 @@ from one pinned commit of tuna-os/fisherman and sets
 
 `frontends/kde/tests/walk.cpp` (`tuna-installer-walk`, built with
 `BUILD_CAPTURE` and `BUILD_TESTING`) loads the real QML and clicks the
-wizard through nine walks. It starts its own mock and uses no other
+wizard through eleven walks. It starts its own mock and uses no other
 daemon. It reads the step id after each click. With no binary it exits 77,
 and ctest reports a skip.
 
