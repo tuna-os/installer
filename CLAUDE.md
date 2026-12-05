@@ -45,7 +45,7 @@ Root-level CLI that reads a JSON recipe and executes a disk install pipeline (th
   - **systemd-boot / Dakota:** 2-partition GPT (EFI + root). The root partition is tagged with the architecture-specific Linux root GUID for GPT auto-discovery.
   - **GRUB2 / Bluefin:** 3-partition GPT (EFI + ext4 `/boot` + root), even when the root is unencrypted. The separate ext4 `/boot` is required because GRUB cannot read modern XFS features (`nrext64`, `exchange`, `rmapbt`), and `bootupctl` inside bwrap needs the `/boot` UUID from a raw block device.
 - Scratch space is `/var/fisherman-tmp` (disk-backed, bind-mounted to `/var/tmp`). Do NOT change to `/run/*` — `/run` is tmpfs and too small.
-- `--skip-finalize` is passed to bootc so step 9 can manually finalize (fstrim → remount ro → fsfreeze/thaw), because `bootc install finalize` is a no-op upstream.
+- `--skip-finalize` is passed to bootc so fisherman's finalize step does it (fstrim → remount ro → fsfreeze/thaw), because `bootc install finalize` is a no-op upstream.
 
 ### bootc-installer (Python, `bootc_installer/`)
 GTK4/Adwaita GUI that collects user choices, builds a recipe, and pipes it to fisherman on stdin (`fisherman -`).
