@@ -73,7 +73,7 @@ The recipe sets which stages run: encryption, a data disk and TPM2 enrolment eac
 
 | Step | Action |
 |------|--------|
-| 1 | Partition disk (3-partition GPT: EFI + ext4 `/boot` + root) |
+| 1 | Partition disk (the layout follows the boot stack, see below) |
 | 2 | Format EFI (`mkfs.fat`) + `/boot` (`mkfs.ext4`) |
 | 3 | LUKS setup (optional: `cryptsetup luksFormat` + `luksOpen`) |
 | 4 | Format root (`mkfs.xfs` or `mkfs.btrfs`) |
@@ -82,7 +82,11 @@ The recipe sets which stages run: encryption, a data disk and TPM2 enrolment eac
 | 7 | Copy system Flatpaks, write hostname, WiFi/BT persistence, audio, OEM, caches |
 | 8 | Finalize: fstrim → remount ro → fsfreeze/thaw |
 
-**Why 3-partition layout always?** GRUB cannot read modern XFS (`nrext64`, `exchange`, `rmapbt`), so `/boot` must be ext4. `bootupctl` in its bwrap sandbox also needs to find `/boot` UUID from a raw block device (fails on LUKS mapper).
+**Partition layout.** The boot stack sets the layout (`autoLayout` in `fisherman/fisherman/cmd/fisherman/plan.go`):
+
+- **GRUB2 (Bluefin, Bazzite):** 3-partition GPT (EFI + ext4 `/boot` + root), also for unencrypted installs. GRUB cannot read modern XFS (`nrext64`, `exchange`, `rmapbt`), so `/boot` must be ext4. `bootupctl` runs in a bwrap sandbox and needs the `/boot` UUID from a raw block device. It fails on a LUKS mapper.
+- **systemd-boot (sealed composefs images such as Dakota):** 2-partition GPT (2 GiB FAT32 ESP + root). The kernel and initrd are on the ESP. The root partition has the architecture's root GPT type, so GPT auto-discovery finds it.
+- **ZFS:** 2-partition GPT (1 GiB ESP + ZFS pool), booted with systemd-boot.
 
 **Scratch space:** `/var/fisherman-tmp` (disk-backed, bind-mounted to `/var/tmp`). Never `/run/*` — that's tmpfs and too small for large OCI blobs.
 
@@ -284,9 +288,9 @@ The ISO overrides branding at runtime via:
 
 ## Key Design Constraints
 
-1. **Always 3-partition GPT** — even for unencrypted installs (GRUB ext4 + bootupctl UUID requirement)
+1. **3-partition GPT for GRUB2 installs**, also when unencrypted (GRUB ext4 + bootupctl UUID requirement). systemd-boot and ZFS installs use 2 partitions (ESP + root or pool).
 2. **Scratch at `/var/fisherman-tmp`** — never `/run/*` (tmpfs, too small)
-3. **`--skip-finalize` to bootc** — step 9 does fstrim/remount ro/fsfreeze manually
+3. **`--skip-finalize` to bootc**: the finalize step does fstrim/remount ro/fsfreeze manually
 4. **Flatpak archive sources only** — `"type": "archive"` with SHA256 in manifests; `git` sources fail in Flatpak sandbox (`safe.bareRepository=explicit`)
 5. **GStreamer video deferred to `map` signal** — call `set_muted()`/`play()` only after the widget's `map` signal fires to avoid `GstPlayer` CRITICAL errors
 6. **meson.build sources list** — every new `.py` file must be added to its subpackage's `sources = [...]` in `meson.build` or the Flatpak will fail with `ModuleNotFoundError` (caught by `test_meson_sources.py`)
