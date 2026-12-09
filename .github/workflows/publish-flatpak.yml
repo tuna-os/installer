@@ -20,7 +20,7 @@ on:
         required: true
         type: string
       publish:
-        description: Push to GHCR and the central index (false = build-only validation)
+        description: Push to GHCR (false = build-only validation)
         required: false
         type: boolean
         default: true
@@ -28,9 +28,6 @@ on:
         required: false
         type: string
         default: '["x86_64", "aarch64"]'
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY:
-        required: false
   workflow_dispatch:
     inputs:
       frontend:
@@ -39,7 +36,7 @@ on:
         type: choice
         options: [gnome, kde, cosmic, niri, xfce]
       publish:
-        description: Push to GHCR and the central index (false = build-only validation)
+        description: Push to GHCR (false = build-only validation)
         required: false
         type: boolean
         default: true
@@ -92,11 +89,9 @@ jobs:
       # Must track "runtime-version" in the manifest
       # (tests/unit/test_ci_frontend_table.py).
       flatpak-builder-image: ${{ needs.resolve.outputs.flatpak-builder-image }}
-      # aarch64 alongside x86_64: the tunaOS live-ISO build installs this
-      # Flatpak from the tuna-os remote on both architectures.
+      # aarch64 alongside x86_64: live-ISO builds pull this Flatpak on both
+      # architectures.
       archs: ${{ inputs.archs }}
       checkout-submodules: ${{ needs.resolve.outputs.checkout-submodules == 'true' }}
       also-latest: ${{ needs.resolve.outputs.also-latest == 'true' }}
       publish: ${{ inputs.publish }}
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}

@@ -3,8 +3,8 @@ name: Promote dev → prod
 # The auto-promotion gate. `dev` is where work lands; `prod` is what ships.
 # This workflow moves `prod` forward to a `dev` commit only once every check
 # on that commit has finished green, then dispatches release.yml on `prod`,
-# which cuts the GitHub release and publishes every frontend's Flatpak to the
-# tuna-os remote. docs/RELEASE.md is the human description.
+# which cuts the GitHub release and publishes every frontend's Flatpak to
+# ghcr.io/tuna-os/bootc-installer. docs/RELEASE.md is the human description.
 #
 # How it fires: whenever one of the validation workflows completes on dev
 # (workflow_run), hourly as a catch-up, and by hand. A firing that arrives

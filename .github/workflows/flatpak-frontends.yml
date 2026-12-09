@@ -87,8 +87,6 @@ jobs:
       frontend: kde
       publish: false
       archs: '["x86_64"]'
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   cosmic:
     needs: changes
@@ -101,8 +99,6 @@ jobs:
       frontend: cosmic
       publish: false
       archs: '["x86_64"]'
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   niri:
     needs: changes
@@ -115,8 +111,6 @@ jobs:
       frontend: niri
       publish: false
       archs: '["x86_64"]'
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   xfce:
     needs: changes
@@ -129,5 +123,3 @@ jobs:
       frontend: xfce
       publish: false
       archs: '["x86_64"]'
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}

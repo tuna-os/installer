@@ -67,11 +67,6 @@ on:
         required: false
         type: string
         default: tuna-os/bootc-installer
-    secrets:
-      # Write deploy key on tuna-os/docs (org secret); the expired
-      # FLATPAK_INDEX_TOKEN PAT failed every publish with HTTP 401.
-      FLATPAK_INDEX_DEPLOY_KEY:
-        required: false
 
 permissions:
   contents: read
@@ -197,24 +192,7 @@ jobs:
             if [ -n "$version_tag" ]; then echo "- \`${FRONTEND}-${version_tag}-<arch>\`"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The central Flatpak index (tuna-os/docs) keys entries by repo name;
-      # the frontend goes in the tags so five entries under one package do
-      # not overwrite each other's tag list.
-      - name: Update central index (x86_64)
-        if: contains(fromJSON(inputs.archs), 'x86_64')
-        uses: tuna-os/.github/.github/actions/publish-flatpak-index@main
-        with:
-          oci-dir: oci-${{ inputs.frontend }}-x86_64
-          repo-name: ${{ inputs.package }}
-          registry: ${{ inputs.registry }}
-          tags: ${{ inputs.frontend }}${{ inputs.also-latest && ' latest' || '' }}
-          ssh-key: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
-      - name: Update central index (aarch64)
-        if: contains(fromJSON(inputs.archs), 'aarch64')
-        uses: tuna-os/.github/.github/actions/publish-flatpak-index@main
-        with:
-          oci-dir: oci-${{ inputs.frontend }}-aarch64
-          repo-name: ${{ inputs.package }}
-          registry: ${{ inputs.registry }}
-          tags: ${{ inputs.frontend }}${{ inputs.also-latest && ' latest' || '' }}
-          ssh-key: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
+      # No central-index update: the tuna-os Flatpak remote
+      # (tunaos.org/flatpak, its index in tuna-os/docs) is retired. Consumers
+      # pull ghcr.io/tuna-os/bootc-installer:<frontend> or the release's
+      # bundles (docs/RELEASE.md, "Downstream contract").

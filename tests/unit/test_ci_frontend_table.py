@@ -181,9 +181,8 @@ class WorkflowsTest(unittest.TestCase):
                     f"      packages: write\n"
                     f"    uses: $/.github/workflows/publish-flatpak.yml\n"
                     f"    with:\n"
-                    f"      frontend: {name}\n"
-                    f"    secrets:\n"
-                    f"      FLATPAK_INDEX_DEPLOY_KEY: ${{{{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}}}\n", text)
+                    f"      frontend: {name}\n", text)
+                self.assertNotIn("FLATPAK_INDEX_DEPLOY_KEY", text)
         self.assertEqual(text.count("uses: $/.github/workflows/publish-flatpak.yml"), len(self.names))
         defaults = workflow("publish-flatpak.yml").split("  workflow_dispatch:")[0]
         self.assertRegex(defaults, r"      publish:\n(?:.*\n){3}        default: true\n")
