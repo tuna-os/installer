@@ -1,7 +1,7 @@
 name: Release
 
 # Cuts the GitHub release for a promoted `prod` commit and publishes every
-# frontend's Flatpak to the tuna-os remote. Dispatched by promote.yml after the
+# frontend's Flatpak to ghcr.io/tuna-os/bootc-installer. Dispatched by promote.yml after the
 # gate passes; also runs for a hand-pushed `v*` tag (hotfix path) and by hand
 # on `prod`. It refuses to run from any other branch.
 #
@@ -252,8 +252,6 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: gnome
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   publish-kde:
     name: Publish (kde)
@@ -265,8 +263,6 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: kde
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   publish-cosmic:
     name: Publish (cosmic)
@@ -278,8 +274,6 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: cosmic
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   publish-niri:
     name: Publish (niri)
@@ -291,8 +285,6 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: niri
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   publish-xfce:
     name: Publish (xfce)
@@ -304,8 +296,6 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: xfce
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
 
   publish-pantheon:
     name: Publish (pantheon)
@@ -317,5 +307,3 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: pantheon
-    secrets:
-      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}

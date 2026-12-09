@@ -30,9 +30,11 @@ name: Published freshness
 # job itself fails while anything is stale, so the red run is the signal and
 # the issue is the record.
 
+# Not scheduled any more: it reads the tuna-os Flatpak remote's index, which is
+# retired and no longer updated, so every frontend would read as stale. It
+# needs to read ghcr.io/tuna-os/bootc-installer's tags instead before it runs
+# daily again.
 on:
-  schedule:
-    - cron: "23 7 * * *"
   workflow_dispatch:
 
 permissions:

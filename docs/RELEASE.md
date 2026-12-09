@@ -16,7 +16,7 @@ are escape hatches, listed at the end.
 PR ──merge──▶ dev ──validate──▶ promote.yml ──fast-forward──▶ prod ──▶ release.yml
                                     ▲                                     │
                     Flatpak, Python Tests, Go Tests,                      ├─ GitHub release (GNOME bundles, --latest)
-                    Screenshots (×5), Flatpak (frontends),                └─ Publish Flatpak (×5) to the tuna-os remote
+                    Screenshots (×5), Flatpak (frontends),                └─ Publish Flatpak (×5) to GHCR
                     CI (niri backend), cargo-sources (cosmic),
                     and each other workflow that runs on dev
 ```
@@ -111,8 +111,9 @@ lose safely.
    `org.bootcinstaller.Installer.Devel.flatpak` and, when the aarch64 build
    produced one, `org.bootcinstaller.Installer-aarch64.flatpak`. It then
    verifies both `/releases/latest/download/` URLs resolve before continuing.
-3. Publishes each frontend's Flatpak to the tuna-os remote through the shared
-   `tuna-os/.github` reusable workflow, but only the frontends whose tree
+3. Publishes each frontend's Flatpak to `ghcr.io/tuna-os/bootc-installer:<frontend>`
+   (`publish-oci.yml`). It no longer updates the tuna-os Flatpak remote's
+   index (`tunaos.org/flatpak`), which is retired. It publishes only the frontends whose tree
    changed since the last commit that a release run published for that
    frontend (`shared/ci/release_changes.py`). An unchanged frontend is not
    republished. A frontend whose publish failed is published again by the
@@ -150,7 +151,8 @@ never a rolling name an immutable-release ruleset can permanently ban (see
 | The GNOME installer a live ISO installs | `/releases/latest/download/org.bootcinstaller.Installer.flatpak` | the last promoted `prod` commit |
 | The GNOME devel app id, same commit | `/releases/latest/download/org.bootcinstaller.Installer.Devel.flatpak` | the last promoted `prod` commit |
 | Bleeding edge, unvalidated | `/releases/download/latest-dev/org.bootcinstaller.Installer.Devel.flatpak` | every push to `dev` (pre-release) |
-| Any frontend from the tuna-os Flatpak remote | `https://tunaos.org/flatpak/index/static` | the last promoted `prod` commit |
+| Any frontend, as an OCI Flatpak | `ghcr.io/tuna-os/bootc-installer:<frontend>` (`-<arch>`) | the last promoted `prod` commit |
+| ~~Any frontend from the tuna-os Flatpak remote~~ | `https://tunaos.org/flatpak/index/static` | retired; frozen at its last entry, not updated |
 
 **What changed for downstreams:** before this flow, `/releases/latest/` and
 the Flatpak remote were rewritten on every push to `dev`, gated on nothing but
