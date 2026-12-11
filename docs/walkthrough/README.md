@@ -178,23 +178,23 @@ GTK3 / PyGObject. Source: `frontends/xfce/`.
 | | |
 |---|---|
 | <img src="xfce/01-welcome.png" width="360"> | **welcome**  <br><sub>Welcome to TunaOS This assistant installs TunaOS on this computer. You'll choose what to install and where; nothing is written to any disk u</sub> |
-| <img src="xfce/02-language.png" width="360"> | **language**  <br><sub>Language C.UTF-8 en_US.UTF-8</sub> |
-| <img src="xfce/03-keyboard.png" width="360"> | **keyboard**  <br><sub>Keyboard layout af al am ara at au az ba bd be bg br brai bt bw by ca cd ch cm cn custom cz de dk dz ee eg epo es et fi fo fr gb ge gh gn gr</sub> |
-| <img src="xfce/04-timezone.png" width="360"> | **timezone**  <br><sub>Time zone Africa/Abidjan Africa/Accra Africa/Addis_Ababa Africa/Algiers Africa/Asmara Africa/Asmera Africa/Bamako Africa/Bangui Africa/Banju</sub> |
+| <img src="xfce/02-language.png" width="360"> | **language**  <br><sub>Language Keep the image's setting English (US)</sub> |
+| <img src="xfce/03-keyboard.png" width="360"> | **keyboard**  <br><sub>Keyboard layout Dari Albanian Armenian Arabic German (Austria) English (Australia) Azerbaijani Bosnian Bangla Belgian Bulgarian Portuguese (</sub> |
+| <img src="xfce/04-timezone.png" width="360"> | **timezone**  <br><sub>Time zone Abidjan (Africa) Accra (Africa) Acre (Brazil) ACT (Australia) Adak (America) Addis Ababa (Africa) Adelaide (Australia) Aden (Asia)</sub> |
 | <img src="xfce/05-network.png" width="360"> | **network**  <br><sub>Network Network settings Network settings Recheck Recheck</sub> |
 | <img src="xfce/06-prerelease.png" width="360"> | **prerelease**  <br><sub>Disclaimer This is pre-release software. It may break, and it may lose data. Do not install it on a computer that matters.</sub> |
 | <img src="xfce/07-eula.png" width="360"> | **eula**  <br><sub>Terms of use The terms could not be loaded. I have read and accept the Terms of Use I have read and accept the Terms of Use Power off Power</sub> |
 | <img src="xfce/08-source.png" width="360"> | **source**  <br><sub>What do you want to install? Capture Desktop › Beta Capture Desktop › Beta ghcr.io/example/os:beta Capture Desktop › Edge Capture Desktop ›</sub> |
-| <img src="xfce/09-rst.png" width="360"> | **rst**  <br><sub>Intel RST This computer uses Intel RST (RAID mode). Linux cannot see disks behind it. Switch the storage to AHCI in the firmware settings, t</sub> |
+| <img src="xfce/09-rst.png" width="360"> | **rst**  <br><sub>Intel RST This computer uses Intel RST (RAID mode), which can hide disks. If the disk that you want is not in the list of the next step, swi</sub> |
 | <img src="xfce/10-destination.png" width="360"> | **destination**  <br><sub>Where should TunaOS be installed? Samsung SSD 870 EVO 500GB /dev/sda 465.8 GiB SATA Samsung SSD 870 EVO 500GB /dev/sda 465.8 GiB SATA Extrem</sub> |
 | <img src="xfce/11-wipe.png" width="360"> | **wipe**  <br><sub>Existing data found Samsung SSD 870 EVO 500GB holds a partitioned disk. Keep it and install into the free space, or erase the whole disk. In</sub> |
 | <img src="xfce/12-setup.png" width="360"> | **setup**  <br><sub>Disk encryption No encryption No encryption Anyone with the disk can read your files. Passphrase Passphrase You'll type it at every boot. TP</sub> |
-| <img src="xfce/13-identity.png" width="360"> | **identity**  <br><sub>Name this computer Hostname Confirm password Password Full name Username Your account Language: C.UTF-8; Keyboard: us; Time zone: Etc/UTC</sub> |
-| <img src="xfce/14-confirm.png" width="360"> | **confirm**  <br><sub>Confirm installation Target disk: /dev/sda Filesystem: btrfs Encryption: No encryption Hostname: example Image: ghcr.io/example/os:stable Us</sub> |
+| <img src="xfce/13-identity.png" width="360"> | **identity**  <br><sub>Name this computer Hostname Confirm password Password Full name Username Your account</sub> |
+| <img src="xfce/14-confirm.png" width="360"> | **confirm**  <br><sub>Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Zurich (Europe) Time zone: English (South Africa) Keyboar</sub> |
 | <img src="xfce/15-progress.png" width="360"> | **progress**  <br><sub>Installing TunaOS… Do not power off the computer. [1/8] Partitioning disk [2/8] Formatting EFI partition [3/8] Formatting root filesystem [4</sub> |
 | <img src="xfce/16-recovery.png" width="360"> | **recovery**  <br><sub>Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere sa</sub> |
 | <img src="xfce/17-handoff.png" width="360"> | **handoff**  <br><sub>Handoff The system is installed. Continuing restarts the computer into it; remove the install media when asked. Not now Not now Continue Con</sub> |
-| <img src="xfce/18-done.png" width="360"> | **done**  <br><sub>TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it. f</sub> |
+| <img src="xfce/18-done.png" width="360"> | **done**  <br><sub>TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it. T</sub> |
 | <img src="xfce/19-recovery.png" width="360"> | **recovery**  <br><sub>Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere sa</sub> |
 | <img src="xfce/20-cancelled.png" width="360"> | **cancelled**  <br><sub>Installation cancelled You stopped the installation. The target disk holds an incomplete system: start the installer again to use it. Full l</sub> |
 
