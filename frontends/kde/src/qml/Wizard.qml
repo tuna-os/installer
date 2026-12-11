@@ -310,98 +310,87 @@ Kirigami.Page {
         anchors.fill: parent
         spacing: 0
 
-        // Step indicator: "Step N of M · Name" and one dot per step, the
-        // way COSMIC's header and Niri's dots show it. The count is of the
-        // steps this install shows, in the order of shared/flow/screens.yaml. Colours come
-        // from Kirigami.Theme, sizes from Kirigami.Units.
-        RowLayout {
-            objectName: "stepIndicator"
-            spacing: Kirigami.Units.largeSpacing
+        // The page header, in the Header colour set: it continues the
+        // title bar KWin draws for the window (Breeze paints both from the
+        // same scheme colours), the way Kirigami pages of KDE apps look.
+        // The step is a small label above the title; there is no dot strip,
+        // which is no KDE convention (owner feedback 2026-11-29; Plasma
+        // Setup shows only a centred title). The counter text stays
+        // "Step N of M · Name": the e2e harness reads it (atspi_match
+        // STEP_RE) and so does tests/walk.cpp.
+        Rectangle {
+            objectName: "stepHeader"
 
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.colorSet: Kirigami.Theme.Header
+            color: Kirigami.Theme.backgroundColor
+
+            implicitHeight: headerColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.leftMargin: Kirigami.Units.gridUnit
-            Layout.rightMargin: Kirigami.Units.gridUnit
 
-            Label {
-                objectName: "stepCounter"
-                text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
-                    .arg(stepsModel.get(root.currentIndex).name)
-                color: Kirigami.Theme.disabledTextColor
-                elide: Text.ElideRight
+            ColumnLayout {
+                id: headerColumn
 
-                Layout.fillWidth: true
-            }
-
-            Row {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Kirigami.Units.gridUnit
+                anchors.rightMargin: Kirigami.Units.gridUnit
                 spacing: Kirigami.Units.smallSpacing
 
-                Accessible.role: Accessible.ProgressBar
-                Accessible.name: qsTr("Step %1 of %2").arg(root.shownPosition + 1).arg(root.shownSteps.length)
+                Label {
+                    objectName: "stepCounter"
+                    text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
+                        .arg(stepsModel.get(root.currentIndex).name)
+                    color: Kirigami.Theme.disabledTextColor
+                    font: Kirigami.Theme.smallFont
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
 
-                Repeater {
-                    model: root.shownSteps.length
+                    Layout.fillWidth: true
+                }
 
-                    delegate: Rectangle {
-                        required property int index
+                Kirigami.Heading {
+                    id: stepHeading
 
-                        readonly property bool current: index === root.shownPosition
+                    opacity: 0
+                    visible: !root.heroStep
+                    text: qsTr("Welcome")
+                    level: 1
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
 
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: current ? Kirigami.Units.gridUnit * 1.5 : Kirigami.Units.smallSpacing * 2
-                        height: Kirigami.Units.smallSpacing * 2
-                        radius: height / 2
-                        color: index <= root.shownPosition
-                            ? Kirigami.Theme.highlightColor
-                            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                                      Kirigami.Theme.textColor.b, 0.2)
+                    Layout.fillWidth: true
 
-                        Behavior on width {
-                            NumberAnimation { duration: Kirigami.Units.shortDuration }
+                    property string toText: ""
+
+                    function changeText(text: string): void {
+                        toText = text;
+                        toHidden.restart();
+                    }
+
+                    NumberAnimation on opacity {
+                        id: toHidden
+                        duration: Kirigami.Units.shortDuration
+                        to: 0
+                        onFinished: {
+                            stepHeading.text = stepHeading.toText;
+                            toShown.restart();
                         }
+                    }
+
+                    NumberAnimation on opacity {
+                        id: toShown
+                        running: true
+                        duration: Kirigami.Units.shortDuration
+                        to: 1
                     }
                 }
             }
         }
 
-        Label {
-            id: stepHeading
-
-            opacity: 0
-            visible: !root.heroStep
-            text: qsTr("Welcome")
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
-
+        Kirigami.Separator {
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.leftMargin: Kirigami.Units.gridUnit
-            Layout.rightMargin: Kirigami.Units.gridUnit
-
-            property string toText: ""
-
-            function changeText(text: string): void {
-                toText = text;
-                toHidden.restart();
-            }
-
-            NumberAnimation on opacity {
-                id: toHidden
-                duration: Kirigami.Units.shortDuration
-                to: 0
-                onFinished: {
-                    stepHeading.text = stepHeading.toText;
-                    toShown.restart();
-                }
-            }
-
-            NumberAnimation on opacity {
-                id: toShown
-                running: true
-                duration: Kirigami.Units.shortDuration
-                to: 1
-            }
         }
 
         Item {
