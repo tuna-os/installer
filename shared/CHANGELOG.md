@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-11: the flow statuses follow the code, shared handoff cases
+
+- Added: `probe/handoff-cases.json`, the values of `handoff.mode` and the
+  mode that each frontend selects. KDE, COSMIC, Niri and XFCE test their
+  own parser against it. GNOME does not use the daemon.
+- Changed: the statuses in `flow/screens.yaml` follow the code. All four
+  native frontends have a page for each screen. The text uses `soft_reboot`,
+  as the wire does.
+- Added: `e2e/receipt.py`, a receipt for each run of the VM canary.
+
+Contracts version: `2.4.0`
+Contracts sha256: `54c1ad2d1181b94527504c5dec084f5c9b43686e8bdabd3bff5c0f666ab78fef`
+
 ## 2026-12-11: the daemon keeps no unencrypted choice
 
 - Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the
