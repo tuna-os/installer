@@ -193,8 +193,8 @@
       "colours": 290,
       "flat": 0.8548616600790514,
       "ink": 0.03310935441370224,
-      "stddev": 0.14985761482678586,
-      "sha256": "9b873f544c61100957e50d7605db77fc13d527b1608513e91a7e156eb9f5ae49",
+      "stddev": 0.14985767259849103,
+      "sha256": "8f25a453ac6811d2ee6fb397928791ffd94c7a4c0df126facbdcde4aa2e903c9",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -223,11 +223,11 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 325,
-      "flat": 0.7092094861660079,
-      "ink": 0.013544137022397892,
-      "stddev": 0.06962043067565267,
-      "sha256": "3185620c179abdd0f620b285499633a3e5c802a5070771d3ede3341b4b8fc557",
+      "colours": 324,
+      "flat": 0.7092226613965744,
+      "ink": 0.008458498023715415,
+      "stddev": 0.06364741047599878,
+      "sha256": "428a3b366292a98ada190b6429fab947ad248cd62aa358fb23e9ed6a397c04ce",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -235,10 +235,10 @@
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
       "colours": 355,
-      "flat": 0.5575494071146245,
-      "ink": 0.010342555994729908,
-      "stddev": 0.06963062574600704,
-      "sha256": "e524e5992b49a6f5dc179ce1eb7841a76c71677c7eb763df8d9f3c8a792102e5",
+      "flat": 0.557536231884058,
+      "ink": 0.010382081686429512,
+      "stddev": 0.06972661011337072,
+      "sha256": "827ea305af3c692ac8cbdecccfad48f71eded2781628b7cb9231bcdfa1607bb5",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -267,12 +267,12 @@
       "name": "done",
       "png": "docs/screenshots/13-done.png",
       "rendered": true,
-      "colours": 251,
-      "flat": 0.9379183135704875,
-      "ink": 0.020500658761528328,
-      "stddev": 0.09067004659900722,
-      "sha256": "1e3e178c45dcb25d6731b54d735208f90e78f806652f4b86ae76fece2a23ca49",
-      "text_excerpt": "Capture Desktop is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nfisherman did not report an installation receipt for this installation. Show Log Show Log R"
+      "colours": 252,
+      "flat": 0.9393939393939394,
+      "ink": 0.020382081686429514,
+      "stddev": 0.09049066857994922,
+      "sha256": "1b0549bfb84361c55ea3b6da9e22bc39f2a4daa597f6976b9d5356aacc4c829c",
+      "text_excerpt": "Capture Desktop is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Show Log Show Log Restart now Restart now"
     }
   ],
   "transition_pixels": [
@@ -280,14 +280,14 @@
     27739,
     29291,
     27037,
-    70837,
-    63526,
+    70838,
+    63522,
     46736,
-    43790,
+    43763,
     42521,
-    37427,
+    37434,
     38578,
-    44391
+    43667
   ],
   "spec_drift": [],
   "notes": "GPU-less capture: pages are driven programmatically and text is read from the widget tree, so this reports SCREEN PARITY only. It does not measure keyboard navigation, compositor rendering, or that the frontend launches under its real desktop \u2014 those stay the VM walkthrough's job."
