@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-11: the daemon keeps no unencrypted choice
+
+- Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the
+  daemon keeps no unencrypted choice: it refuses `none` (#465). The question
+  was open; it is closed. Keys, fields and failure states do not change.
+- `flow/README.md`: the open question is closed (Markdown, not a contract file).
+
+Contracts version: `2.3.4`
+Contracts sha256: `4fa5cd2ea568d22dd72b282bf855cbccde688cbb6edd48d3d4de1691ac8e7fa6`
+
 ## 2026-11-25: no program names in the copy; the RST page warns
 
 - Changed text: the lines of `branding/copy-defaults.json` that named
