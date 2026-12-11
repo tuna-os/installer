@@ -172,7 +172,7 @@ dependencies:
             - 'actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd'
     'dtolnay/rust-toolchain@stable':
         ref: 'stable'
-        commit: 'sha1-39008827e6b4319a349e9a42dfc90579dd25f1ca'
+        commit: 'sha1-e3de266d830a87de7ef0d2a8fd0427848d6e58f1'
         owner_id: 1940490
         repo_id: 260749683
     'extractions/setup-crate@0551596312d4008a6dfbc4d3c38fa20eaef46d2d':
