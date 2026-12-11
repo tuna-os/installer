@@ -63,7 +63,7 @@ bootc_installer/
 
 ## Critical constraints
 
-1. **Always 3-partition GPT** (EFI + ext4 `/boot` + root) — GRUB can't read modern XFS
+1. **3-partition GPT for GRUB2 installs** (EFI + ext4 `/boot` + root): GRUB cannot read modern XFS. systemd-boot and ZFS installs use 2 partitions (ESP + root or pool)
 2. **Scratch at `/var/fisherman-tmp`** — never `/run/*` (tmpfs, too small)
 3. **Flatpak manifests:** use `"type": "archive"` with SHA256, never `"type": "git"` (sandbox rejects bare git repos)
 4. **GTK unit tests:** use `Cls.__new__(Cls)` + attribute injection with `_build_gi_stubs()` — never instantiate GTK widgets without a display
