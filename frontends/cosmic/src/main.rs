@@ -2129,6 +2129,30 @@ impl cosmic::Application for TunaInstaller {
         (app, Task::batch(tasks))
     }
 
+    /// The header bar's own close button. Without this it ended the process
+    /// at once, past the Exit button's question and, mid-install, past the
+    /// kill of the wrapper's process group. It now asks the same question.
+    fn on_app_exit(&mut self) -> Option<Message> {
+        Some(Message::RequestQuit)
+    }
+
+    /// Esc closes the question that is open (the exit and cancel dialogs and
+    /// the QR dialog), as Esc closes a dialog in the core COSMIC apps. It
+    /// answers "keep going" and never confirms; with no dialog open it does
+    /// nothing, so it cannot leave a page or stop an install.
+    fn on_escape(&mut self) -> Task<Message> {
+        if self.show_exit_dialog {
+            return self.update(Message::CancelQuit);
+        }
+        if self.show_cancel_dialog {
+            return self.update(Message::DismissCancelInstall);
+        }
+        if self.show_qr_dialog {
+            return self.update(Message::ToggleQrDialog);
+        }
+        Task::none()
+    }
+
     fn header_start(&self) -> Vec<Element<'_, Message>> {
         // The step indicator lives in the COSMIC header bar rather than being
         // drawn by hand in the page body, which is what makes this read as a
@@ -3951,6 +3975,26 @@ mod tests {
             let cancel = case["cancel_requested"] == serde_json::Value::Bool(true);
             assert_eq!(install_outcome(code, cancel), want, "{}", case["name"]);
         }
+    }
+
+    /// Esc answers a question that is open with "keep going", and the
+    /// header bar's close button asks the Exit question instead of ending
+    /// the process.
+    #[test]
+    fn escape_closes_a_dialog_and_the_close_button_asks_first() {
+        use cosmic::Application;
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut app, _task) = TunaInstaller::init(Core::default(), Flags { capture: None });
+        assert!(matches!(app.on_app_exit(), Some(Message::RequestQuit)));
+        let _ = app.update(Message::RequestQuit);
+        assert!(app.show_exit_dialog());
+        let _ = app.on_escape();
+        assert!(!app.show_exit_dialog());
+        // Esc with nothing open changes nothing.
+        let page = app.page();
+        let _ = app.on_escape();
+        assert_eq!(app.page(), page);
     }
 
     /// The cancel's whole path short of the UI: the wrapper's group is
