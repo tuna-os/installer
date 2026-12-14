@@ -95,7 +95,7 @@ Each message gets its translation in this order:
 Each frontend has a test that loads its catalog and translates a known
 string: `shippedCatalogLoadsAndTranslates` in KDE `test_backend`,
 `translations/tests/test_catalog.cpp` for Niri (the `Translations (niri)`
-job of `ci-niri.yml`), `tests/test_catalogs.py` for XFCE and
+job of `ci-niri.yml`), `frontends/xfce/tests/test_catalogs.py` for XFCE (and `frontends/pantheon/tests/test_catalogs.py` for Pantheon) and
 `the_shipped_french_catalog_loads_and_translates` in COSMIC `i18n.rs`.
 The tests prove the catalog and the code that loads it. Only the
 `<frontend> / publish / Build OCI` job of each frontend proves that the

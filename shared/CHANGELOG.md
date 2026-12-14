@@ -18,6 +18,22 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-14: the Pantheon frontend joins the frontend tables
+
+- Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,
+  `walkthrough/features.py`, `walkthrough/parity_report.py` and the frontend
+  enum of `walkthrough/features.schema.json`; a `pantheon` target in
+  `i18n/templates.py` and `i18n/catalogs.py`; `pantheon` rows in
+  `ci/frontends.json`, `ci/flatpak_sbom.py`, `ci/published_freshness.py` and
+  `e2e/test-credentials.json`.
+- Used by: the new Pantheon frontend (`frontends/pantheon/`). The other four
+  frontends read none of the new entries and do not change.
+- MINOR: a new value in the features schema is an addition that an old reader
+  cannot read.
+
+Contracts version: `2.4.0`
+Contracts sha256: `b47fc01ebdd9e0308de5ea29d560e4b6d91f22b0fb2e6e7188d69a7525785b06`
+
 ## 2026-12-11: the daemon keeps no unencrypted choice
 
 - Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the
