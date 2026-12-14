@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 
 // DankMaterialShell's design tokens, mirrored from dank-qml-common
 // (DankCommon/Common/Style.qml) so this installer reads as part of the DMS
@@ -96,9 +97,12 @@ QtObject {
     readonly property int fontWeightBold: Font.Bold
 
     // ── Motion (Appearance.anim) ────────────────────────────────────────────
-    readonly property int shortDuration: 150
-    readonly property int mediumDuration: 300
-    readonly property int longDuration: 500
+    // DESIGN.md "Quality floor": every animation is gated on TUNA_REDUCED_MOTION=1
+    // (Dux: Theme.reduceMotion). All durations go through here, so 0 = no motion.
+    readonly property bool reduceMotion: Quickshell.env("TUNA_REDUCED_MOTION") === "1"
+    readonly property int shortDuration: reduceMotion ? 0 : 150
+    readonly property int mediumDuration: reduceMotion ? 0 : 300
+    readonly property int longDuration: reduceMotion ? 0 : 500
     readonly property int standardEasing: Easing.OutCubic
     readonly property var standardCurve: [0.2, 0, 0, 1, 1, 1]
     readonly property var expressiveEffectsCurve: [0.34, 0.8, 0.34, 1, 1, 1]
