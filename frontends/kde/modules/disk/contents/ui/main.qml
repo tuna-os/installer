@@ -107,7 +107,7 @@ TunaComponents.SetupModule {
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
             }
 
-            TextField {
+            Kirigami.SearchField {
                 id: catalogSearch
                 visible: InstallerController.hasCatalog && !InstallerController.isLive
                 objectName: "catalogSearch"
