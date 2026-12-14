@@ -37,12 +37,14 @@ that has nothing to show.
 `TUNA_INSTALLER_BACKEND` selects the backend: `daemon` (the `fishermand`
 Varlink daemon), `legacy` (the recipe on the stdin of `fisherman -`) or
 `auto`. `auto` is the default: it uses the daemon when its socket is there.
-`TUNA_USE_FISHERMAND=1` still selects the daemon.
+`TUNA_USE_FISHERMAND=1` still selects the daemon. The tiers and the
+socket rules are the shared contract `shared/backend/`, which every
+native frontend tests.
 
 ```bash
 # The mock daemon of tuna-os/fisherman, then the installer on it.
 fishermand --mock --scenario no-tpm --socket-dir /tmp/fd &
-TUNA_INSTALLER_BACKEND=daemon FISHERMAN_SOCKET_DIR=/tmp/fd cargo run
+TUNA_INSTALLER_BACKEND=daemon FISHERMAND_SOCKET_DIR=/tmp/fd cargo run
 
 # The tests that drive the mock.
 FISHERMAND_BIN=/path/to/fishermand cargo test --locked mock_

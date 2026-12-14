@@ -6,12 +6,14 @@ The legacy backend shells out to `fisherman` (`fisherman probe`,
 terminated; `shared/client/README.md`). Passphrases and recovery keys pass
 through call parameters; neither this module nor its callers log them.
 
-Socket choice, in order: explicit paths, `$FISHERMAND_SOCKET_DIR`, then the
-defaults below. The daemon serves every interface on every socket, so one
-path is enough; four knobs exist because gnome-setup connects per
-interface. The spec (`shared/flow/screens.yaml`) leaves the Fisherman
-socket path unset, so every path here is configurable and tests inject a
-temporary directory.
+Socket choice, in order: a single socket ($TUNA_FISHERMAN_SOCKET, else
+$TUNA_FISHERMAND_SOCKET), then a socket directory ($FISHERMAND_SOCKET_DIR,
+else $FISHERMAN_SOCKET_DIR), then the defaults below. These are the
+shared backend contract's socket rules (shared/backend/). The daemon
+serves every interface on every socket, so one path is enough; four knobs
+exist because gnome-setup connects per interface. The spec
+(`shared/flow/screens.yaml`) leaves the Fisherman socket path unset, so
+every path here is configurable and tests inject a temporary directory.
 """
 
 import datetime
@@ -39,6 +41,16 @@ SOCKET_FILES = {
 }
 
 SOCKET_DIR_ENV = "FISHERMAND_SOCKET_DIR"
+_SOCKET_DIR_ALIAS_ENV = "FISHERMAN_SOCKET_DIR"
+_SINGLE_SOCKET_ENVS = ("TUNA_FISHERMAN_SOCKET", "TUNA_FISHERMAND_SOCKET")
+
+
+def _first_nonempty(env, names):
+    for name in names:
+        value = env.get(name)
+        if value:
+            return value
+    return None
 
 
 def _client_dir():
@@ -63,18 +75,47 @@ def _load_client():
     import varlink_client
     return varlink_client
 
-def resolve_sockets(socket_dir=None, **overrides):
-    """The four socket paths: explicit keywords win, then `socket_dir` (or
-    `$FISHERMAND_SOCKET_DIR`), then the defaults. Unknown keywords fail."""
-    unknown = set(overrides) - set(DEFAULT_SOCKETS)
+def resolve_sockets(socket_dir=None, *, env=None, sibling_exists=None,
+                    **overrides):
+    """The four socket paths of the shared backend contract. Explicit
+    keyword overrides win, then a single-socket env
+    ($TUNA_FISHERMAN_SOCKET, else $TUNA_FISHERMAND_SOCKET; empty counts as
+    absent), which serves the main interface directly and each other
+    interface from a sibling file when one exists, else from that same
+    socket. Then `socket_dir` or the directory env ($FISHERMAND_SOCKET_DIR,
+    else $FISHERMAN_SOCKET_DIR) joins each interface's file name. Unknown
+    keywords fail.
+
+    `env` defaults to os.environ. `sibling_exists` takes the sibling path
+    and answers whether it is there; the default is os.path.exists. A
+    boolean passes the same answer for every sibling (tests)."""
+    unknown = set(overrides) - set(SOCKET_FILES)
     if unknown:
         raise ValueError(f"unknown sockets: {sorted(unknown)}")
-    base = socket_dir or os.environ.get(SOCKET_DIR_ENV)
-    sockets = dict(DEFAULT_SOCKETS)
-    if base:
-        for name in sockets:
-            sockets[name] = os.path.join(base, SOCKET_FILES[name])
-    sockets.update({k: v for k, v in overrides.items() if v is not None})
+    if env is None:
+        env = os.environ
+    if sibling_exists is None:
+        sibling_exists = os.path.exists
+    elif isinstance(sibling_exists, bool):
+        answer = sibling_exists
+        sibling_exists = lambda _path: answer
+    single = _first_nonempty(env, _SINGLE_SOCKET_ENVS)
+    base = socket_dir or _first_nonempty(
+        env, (SOCKET_DIR_ENV, _SOCKET_DIR_ALIAS_ENV))
+    sockets = {}
+    for name, filename in SOCKET_FILES.items():
+        if name in overrides:
+            sockets[name] = overrides[name]
+        elif single:
+            if name == "fisherman":
+                sockets[name] = single
+            else:
+                sibling = os.path.join(os.path.dirname(single), filename)
+                sockets[name] = sibling if sibling_exists(sibling) else single
+        elif base:
+            sockets[name] = os.path.join(base, filename)
+        else:
+            sockets[name] = DEFAULT_SOCKETS[name]
     return sockets
 
 

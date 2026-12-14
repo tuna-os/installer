@@ -6,6 +6,7 @@
 # The mock-daemon tests at the end need build/fishermand and are skipped
 # without it.
 
+import json
 import os
 
 import pytest
@@ -190,33 +191,41 @@ class TestDaemonEventToLine:
         assert not daemon.is_terminal({"event": "progress"})
 
 
-# ─── backend switch ──────────────────────────────────────────────────────
+# ─── shared backend contract (shared/backend/cases.json) ───────────────────
 
 @pytest.fixture
 def recipe_backend(monkeypatch):
     monkeypatch.delenv(core.BACKEND_ENV, raising=False)
+    monkeypatch.delenv(core._BACKEND_ALIAS_ENV, raising=False)
     core.set_backend("recipe")
     yield
     monkeypatch.delenv(core.BACKEND_ENV, raising=False)
+    monkeypatch.delenv(core._BACKEND_ALIAS_ENV, raising=False)
     core.set_backend("recipe")
     core.reset_daemon()
 
 
 class TestBackend:
-    def test_default_is_recipe(self, recipe_backend):
-        assert core.backend() == "recipe"
+    def test_default_is_legacy(self, recipe_backend):
+        assert core.backend() == "legacy"
 
-    def test_unknown_backend_fails(self, recipe_backend, monkeypatch):
+    def test_set_backend_unknown_fails(self, recipe_backend):
         with pytest.raises(ValueError):
             core.set_backend("varlink")
+
+    def test_env_unknown_abstains_to_auto(self, recipe_backend, monkeypatch):
         monkeypatch.setenv(core.BACKEND_ENV, "varlink")
-        with pytest.raises(ValueError):
-            core.backend()
+        assert core.backend() == "legacy"
 
     def test_env_wins_over_flag(self, recipe_backend, monkeypatch):
         core.set_backend("daemon")
         monkeypatch.setenv(core.BACKEND_ENV, "recipe")
-        assert core.backend() == "recipe"
+        assert core.backend() == "legacy"
+
+    def test_flag_is_second_tier(self, recipe_backend, monkeypatch):
+        monkeypatch.delenv(core.BACKEND_ENV, raising=False)
+        core.set_backend("daemon")
+        assert core.backend() == "daemon"
 
     def test_daemon_backend_needs_no_plan_or_source(self, recipe_backend,
                                                     monkeypatch):
@@ -224,6 +233,64 @@ class TestBackend:
         monkeypatch.setattr(core, "request_plan", _REAL_REQUEST_PLAN)
         assert core.request_plan({}) == (None, "fishermand has no install plan")
         assert core.probe_source([]) is None
+
+
+# ─── shared backend contract (shared/backend/cases.json) ───────────────────
+
+@pytest.fixture
+def contract_cases():
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                        "shared", "backend", "cases.json")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+class TestBackendContract:
+    def test_cases(self, contract_cases, capsys):
+        saved = core._BACKEND_ARG["name"]
+        core._BACKEND_ARG["name"] = None
+        try:
+            for case in contract_cases["cases"]:
+                capsys.readouterr()
+                got = core.backend(
+                    env=dict(case.get("env", {})),
+                    socket_is_socket=case.get("socket_is_socket", False))
+                assert got == case["expect"], case["name"]
+                logged = capsys.readouterr().err
+                if case.get("log") == "unknown":
+                    assert "unknown" in logged, case["name"]
+                else:
+                    assert logged == "", case["name"]
+        finally:
+            core._BACKEND_ARG["name"] = saved
+
+    def test_socket_cases(self, contract_cases):
+        short = {filename: name for name, filename in daemon.SOCKET_FILES.items()}
+        for case in contract_cases["socket_cases"]:
+            got = daemon.resolve_sockets(
+                env=dict(case.get("env", {})),
+                sibling_exists=case.get("sibling_exists", False))
+            assert got[short[case["interface"]]] == case["expect"], case["name"]
+
+    def test_auto_probes_the_socket_path(self, contract_cases, tmp_path):
+        saved = core._BACKEND_ARG["name"]
+        core._BACKEND_ARG["name"] = None
+        try:
+            socket = tmp_path / "io.tunaos.Fisherman"
+            socket.write_text("")
+            assert core.backend(
+                env={"TUNA_FISHERMAN_SOCKET": str(socket)}) == "legacy"
+            socket.unlink()
+            import socket as socket_mod
+            srv = socket_mod.socket(socket_mod.AF_UNIX)
+            srv.bind(str(socket))
+            try:
+                assert core.backend(
+                    env={"TUNA_FISHERMAN_SOCKET": str(socket)}) == "daemon"
+            finally:
+                srv.close()
+        finally:
+            core._BACKEND_ARG["name"] = saved
 
 
 class TestParseBackend:

@@ -5,7 +5,9 @@ facts, recipe emission, validation and fisherman invocation. See
 import json
 import os
 import shlex
+import stat
 import subprocess
+import sys
 
 from bootc_shared import account as shared_account
 from bootc_shared import branding, fisherman_host, hardware, progress, redact
@@ -141,34 +143,64 @@ def fisherman_command(purpose, *, in_flatpak=None, live=None, host_path=None):
     return fisherman_host.command(purpose, in_flatpak=in_flatpak, live=bool(live),
                                   host_path=host_path)
 
-BACKEND_ENV = "BOOTC_INSTALLER_BACKEND"
-_BACKEND_ARG = {"name": "recipe"}
+BACKEND_ENV = "TUNA_INSTALLER_BACKEND"
+_BACKEND_ALIAS_ENV = "BOOTC_INSTALLER_BACKEND"
+_BACKEND_ARG = {"name": None}
 _daemon_cache = {}
 
 
 def set_backend(name):
-    """Pick the install backend: "recipe" (the legacy fisherman CLI, the
-    default until the daemon ships) or "daemon" (fishermand over Varlink).
-    Unknown names fail. Clears the probe and daemon caches, so a switch
-    never serves the other backend's answers."""
-    if name not in ("recipe", "daemon"):
-        raise ValueError(f"unknown backend {name!r}: want recipe or daemon")
-    _BACKEND_ARG["name"] = name
+    """Pick the backend from the --backend flag: "legacy" (the recipe
+    fisherman CLI) or "daemon" (fishermand over Varlink). "recipe" is the
+    old word for legacy. Unknown names fail. Clears the probe and daemon
+    caches, so a switch never serves the other backend's answers."""
+    if name not in ("recipe", "legacy", "daemon"):
+        raise ValueError(f"unknown backend {name!r}: want legacy or daemon")
+    _BACKEND_ARG["name"] = "legacy" if name == "recipe" else name
     _probe_cache.clear()
     _daemon_cache.clear()
 
 
-def backend():
-    """The install backend in force: $BOOTC_INSTALLER_BACKEND wins over the
-    --backend flag (set_backend), so harnesses can force one without
-    touching the launch line. Unknown values fail."""
-    env = os.environ.get(BACKEND_ENV, "")
-    if env:
-        if env not in ("recipe", "daemon"):
-            raise ValueError(
-                f"unknown backend {env!r} in ${BACKEND_ENV}: want recipe or daemon")
-        return env
-    return _BACKEND_ARG["name"]
+def _socket_is_socket(env):
+    """Auto tier: is the resolved Fisherman socket a UNIX socket?"""
+    path = daemon_client.resolve_sockets(env=env)["fisherman"]
+    try:
+        return stat.S_ISSOCK(os.stat(path).st_mode)
+    except OSError:
+        return False
+
+
+def backend(env=None, socket_is_socket=None):
+    """The install backend in force, per shared/backend/resolver.py:
+    the explicit env ($TUNA_INSTALLER_BACKEND, else the
+    $BOOTC_INSTALLER_BACKEND alias; presence counts even when empty, an
+    unknown value abstains and blocks the alias), then the --backend flag,
+    then capturing ($TUNA_CAPTURE_DIR -> legacy), then
+    $TUNA_USE_FISHERMAND=1 -> daemon, then auto: the daemon only when the
+    resolved Fisherman socket is a UNIX socket. Returns "legacy" or
+    "daemon"."""
+    if env is None:
+        env = os.environ
+    for var in (BACKEND_ENV, _BACKEND_ALIAS_ENV):
+        if var in env:
+            value = env[var].strip().lower()
+            if value == "daemon":
+                return "daemon"
+            if value in ("legacy", "recipe"):
+                return "legacy"
+            if value not in ("", "auto"):
+                print(f"shared/backend: unknown {var} value {value!r}; "
+                      "using auto", file=sys.stderr)
+            break  # present but abstains: this tier is consumed
+    if _BACKEND_ARG["name"] is not None:
+        return _BACKEND_ARG["name"]
+    if "TUNA_CAPTURE_DIR" in env:
+        return "legacy"
+    if env.get("TUNA_USE_FISHERMAND") == "1":
+        return "daemon"
+    if socket_is_socket is None:
+        socket_is_socket = _socket_is_socket(env)
+    return "daemon" if socket_is_socket else "legacy"
 
 
 def get_daemon():

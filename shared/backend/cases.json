@@ -1,0 +1,355 @@
+{
+  "comment": "Backend selection: TUNA_INSTALLER_BACKEND (canonical, wins), BOOTC_INSTALLER_BACKEND (alias), TUNA_USE_FISHERMAND=1 (alias). Values daemon/legacy; recipe aliases legacy. The first present of canonical/bootc decides the explicit tier; auto/empty/unknown abstains there (and blocks the other alias) but falls through to the fishermand flag. Capturing (TUNA_CAPTURE_DIR present) forces legacy below the explicit tier. Auto: daemon iff the Fisherman socket path is a UNIX socket. Socket resolution in \"socket_cases\". README.md.",
+  "cases": [
+    {
+      "name": "explicit-daemon",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon"
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "explicit-legacy",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "legacy"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "recipe-alias-legacy",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "recipe"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "case-and-space-insensitive",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "  DaEmOn  "
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "empty-is-auto-socket",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": ""
+      },
+      "socket_is_socket": true,
+      "expect": "daemon"
+    },
+    {
+      "name": "auto-no-socket",
+      "env": {},
+      "expect": "legacy"
+    },
+    {
+      "name": "auto-socket",
+      "env": {},
+      "socket_is_socket": true,
+      "expect": "daemon"
+    },
+    {
+      "name": "auto-regular-file-not-socket",
+      "env": {},
+      "socket_is_socket": false,
+      "socket_exists": true,
+      "expect": "legacy"
+    },
+    {
+      "name": "auto-directory-not-socket",
+      "env": {},
+      "socket_is_socket": false,
+      "socket_is_dir": true,
+      "expect": "legacy"
+    },
+    {
+      "name": "unknown-is-auto",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "banana"
+      },
+      "socket_is_socket": true,
+      "expect": "daemon",
+      "log": "unknown"
+    },
+    {
+      "name": "unknown-no-socket-is-legacy",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "banana"
+      },
+      "expect": "legacy",
+      "log": "unknown"
+    },
+    {
+      "name": "bootc-alias-daemon",
+      "env": {
+        "BOOTC_INSTALLER_BACKEND": "daemon"
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "bootc-alias-legacy",
+      "env": {
+        "BOOTC_INSTALLER_BACKEND": "legacy"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "bootc-alias-recipe",
+      "env": {
+        "BOOTC_INSTALLER_BACKEND": "recipe"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "bootc-unknown-is-auto",
+      "env": {
+        "BOOTC_INSTALLER_BACKEND": "banana"
+      },
+      "socket_is_socket": true,
+      "expect": "daemon",
+      "log": "unknown"
+    },
+    {
+      "name": "canonical-wins-over-bootc",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "legacy",
+        "BOOTC_INSTALLER_BACKEND": "daemon"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "canonical-auto-does-not-fall-through-to-bootc",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "auto",
+        "BOOTC_INSTALLER_BACKEND": "daemon"
+      },
+      "socket_is_socket": false,
+      "expect": "legacy"
+    },
+    {
+      "name": "canonical-empty-does-not-fall-through-to-bootc",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "",
+        "BOOTC_INSTALLER_BACKEND": "daemon"
+      },
+      "socket_is_socket": false,
+      "expect": "legacy"
+    },
+    {
+      "name": "canonical-unknown-does-not-fall-through-to-bootc",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "banana",
+        "BOOTC_INSTALLER_BACKEND": "daemon"
+      },
+      "socket_is_socket": false,
+      "expect": "legacy",
+      "log": "unknown"
+    },
+    {
+      "name": "fishermand-flag-daemon",
+      "env": {
+        "TUNA_USE_FISHERMAND": "1"
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "fishermand-flag-zero-is-auto",
+      "env": {
+        "TUNA_USE_FISHERMAND": "0"
+      },
+      "socket_is_socket": false,
+      "expect": "legacy"
+    },
+    {
+      "name": "fishermand-flag-any-other-is-auto",
+      "env": {
+        "TUNA_USE_FISHERMAND": "yes"
+      },
+      "socket_is_socket": true,
+      "expect": "daemon"
+    },
+    {
+      "name": "canonical-wins-over-fishermand-flag",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "legacy",
+        "TUNA_USE_FISHERMAND": "1"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "bootc-wins-over-fishermand-flag",
+      "env": {
+        "BOOTC_INSTALLER_BACKEND": "legacy",
+        "TUNA_USE_FISHERMAND": "1"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "captured-auto-stays-legacy",
+      "env": {
+        "TUNA_CAPTURE_DIR": "/tmp/cap"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "captured-explicit-daemon-wins",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon",
+        "TUNA_CAPTURE_DIR": "/tmp/cap"
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "captured-socket-is-legacy",
+      "env": {
+        "TUNA_CAPTURE_DIR": "/tmp/cap"
+      },
+      "socket_is_socket": true,
+      "expect": "legacy"
+    },
+    {
+      "name": "captured-flag-is-legacy",
+      "env": {
+        "TUNA_CAPTURE_DIR": "/tmp/cap",
+        "TUNA_USE_FISHERMAND": "1"
+      },
+      "expect": "legacy"
+    },
+    {
+      "name": "explicit-daemon-no-socket",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon"
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "explicit-legacy-with-socket",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "legacy"
+      },
+      "socket_is_socket": true,
+      "expect": "legacy"
+    },
+    {
+      "name": "canonical-auto-falls-through-to-fishermand-flag",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "auto",
+        "TUNA_USE_FISHERMAND": "1"
+      },
+      "expect": "daemon"
+    },
+    {
+      "name": "canonical-unknown-falls-through-to-fishermand-flag",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "banana",
+        "TUNA_USE_FISHERMAND": "1"
+      },
+      "expect": "daemon",
+      "log": "unknown"
+    }
+  ],
+  "socket_cases": [
+    {
+      "name": "default-fisherman",
+      "interface": "io.tunaos.Fisherman",
+      "env": {},
+      "expect": "/run/fisherman/io.tunaos.Fisherman"
+    },
+    {
+      "name": "default-sysinstall",
+      "interface": "io.systemd.SysInstall",
+      "env": {},
+      "expect": "/run/systemd/io.systemd.SysInstall"
+    },
+    {
+      "name": "default-cryptenroll",
+      "interface": "io.systemd.CryptEnroll",
+      "env": {},
+      "expect": "/run/systemd/io.systemd.CryptEnroll"
+    },
+    {
+      "name": "default-shutdown",
+      "interface": "io.systemd.Shutdown",
+      "env": {},
+      "expect": "/run/systemd/io.systemd.Shutdown"
+    },
+    {
+      "name": "dir-override-canonical",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "FISHERMAND_SOCKET_DIR": "/tmp/sock"
+      },
+      "expect": "/tmp/sock/io.tunaos.Fisherman"
+    },
+    {
+      "name": "dir-override-alias",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "FISHERMAN_SOCKET_DIR": "/tmp/sock"
+      },
+      "expect": "/tmp/sock/io.tunaos.Fisherman"
+    },
+    {
+      "name": "dir-canonical-wins-alias",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "FISHERMAND_SOCKET_DIR": "/a",
+        "FISHERMAN_SOCKET_DIR": "/b"
+      },
+      "expect": "/a/io.tunaos.Fisherman"
+    },
+    {
+      "name": "single-wins-over-dir",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "TUNA_FISHERMAN_SOCKET": "/x/one.sock",
+        "FISHERMAND_SOCKET_DIR": "/tmp/sock"
+      },
+      "expect": "/x/one.sock"
+    },
+    {
+      "name": "single-alias",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "TUNA_FISHERMAND_SOCKET": "/x/alias.sock"
+      },
+      "expect": "/x/alias.sock"
+    },
+    {
+      "name": "single-canonical-wins-alias",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "TUNA_FISHERMAN_SOCKET": "/x/canon.sock",
+        "TUNA_FISHERMAND_SOCKET": "/x/alias.sock"
+      },
+      "expect": "/x/canon.sock"
+    },
+    {
+      "name": "sibling-exists",
+      "interface": "io.systemd.SysInstall",
+      "env": {
+        "TUNA_FISHERMAN_SOCKET": "/x/main.sock"
+      },
+      "sibling_exists": true,
+      "expect": "/x/io.systemd.SysInstall"
+    },
+    {
+      "name": "sibling-missing-falls-back-to-single",
+      "interface": "io.systemd.SysInstall",
+      "env": {
+        "TUNA_FISHERMAN_SOCKET": "/x/main.sock"
+      },
+      "sibling_exists": false,
+      "expect": "/x/main.sock"
+    },
+    {
+      "name": "single-main-ignores-sibling",
+      "interface": "io.tunaos.Fisherman",
+      "env": {
+        "TUNA_FISHERMAN_SOCKET": "/x/main.sock"
+      },
+      "sibling_exists": true,
+      "expect": "/x/main.sock"
+    }
+  ]
+}

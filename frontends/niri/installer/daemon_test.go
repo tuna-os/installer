@@ -9,6 +9,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -44,15 +45,174 @@ func TestBackendModeOverride(t *testing.T) {
 func TestBackendModeAutoDetectsSocket(t *testing.T) {
 	dir := t.TempDir()
 	sock := filepath.Join(dir, "io.tunaos.Fisherman")
-	f, err := os.Create(sock)
+	ln, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	defer ln.Close()
 	t.Setenv(daemonEnvBackend, "")
 	t.Setenv(daemonEnvSocket, sock)
 	if got := backendMode(); got != "daemon" {
 		t.Fatalf("present socket: got %q, want daemon", got)
+	}
+	// A regular file at the path is not a daemon socket.
+	regular := filepath.Join(dir, "regular")
+	if err := os.WriteFile(regular, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(daemonEnvSocket, regular)
+	if got := backendMode(); got != "legacy" {
+		t.Fatalf("regular file at socket path: got %q, want legacy", got)
+	}
+}
+
+// backendContractCases replays shared/backend/cases.json against
+// backendMode: env tiers plus a staged socket path (socket, regular file,
+// directory, or absent) for the auto tier.
+func TestBackendContractCases(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "backend", "cases.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Cases []struct {
+			Name         string            `json:"name"`
+			Env          map[string]string `json:"env"`
+			SocketIsSock *bool             `json:"socket_is_socket"`
+			SocketExists *bool             `json:"socket_exists"`
+			SocketIsDir  *bool             `json:"socket_is_dir"`
+			Expect       string            `json:"expect"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	if len(fixture.Cases) < 30 {
+		t.Fatalf("too few backend cases: %d", len(fixture.Cases))
+	}
+	backendVars := []string{
+		daemonEnvBackend, daemonEnvBackendBootc, daemonEnvCaptureDir,
+		daemonEnvFishermandFlag, daemonEnvSocket, daemonEnvSocketAlias,
+		daemonEnvSocketDir, daemonEnvSocketDirAlias,
+	}
+	for _, c := range fixture.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			for _, k := range backendVars {
+				t.Setenv(k, "")
+				if err := os.Unsetenv(k); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for k, v := range c.Env {
+				t.Setenv(k, v)
+			}
+			sock := filepath.Join(t.TempDir(), "io.tunaos.Fisherman")
+			switch {
+			case c.SocketIsSock != nil && *c.SocketIsSock:
+				ln, err := net.Listen("unix", sock)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer ln.Close()
+			case c.SocketIsDir != nil && *c.SocketIsDir:
+				if err := os.MkdirAll(sock, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			case c.SocketExists != nil && *c.SocketExists:
+				if err := os.WriteFile(sock, nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// The probe result in the case describes the resolved Fisherman
+			// socket; point it at the staged path, never at a host socket.
+			t.Setenv(daemonEnvSocket, sock)
+			if got := backendMode(); got != c.Expect {
+				t.Fatalf("case %s: got %q, want %q (env=%v)", c.Name, got, c.Expect, c.Env)
+			}
+		})
+	}
+}
+
+func TestBackendModeLogsUnknownValue(t *testing.T) {
+	old := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	t.Setenv(daemonEnvBackend, "banana")
+	t.Setenv(daemonEnvSocket, filepath.Join(t.TempDir(), "none"))
+	backendMode()
+	w.Close()
+	os.Stderr = old
+	logged, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(logged), "unknown TUNA_INSTALLER_BACKEND") {
+		t.Fatalf("unknown value not logged: %q", logged)
+	}
+}
+
+func TestSocketContractCases(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "backend", "cases.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		SocketCases []struct {
+			Name          string            `json:"name"`
+			Interface     string            `json:"interface"`
+			Env           map[string]string `json:"env"`
+			SiblingExists *bool             `json:"sibling_exists"`
+			Expect        string            `json:"expect"`
+		} `json:"socket_cases"`
+	}
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	if len(fixture.SocketCases) < 13 {
+		t.Fatalf("too few socket cases: %d", len(fixture.SocketCases))
+	}
+	socketVars := []string{
+		daemonEnvSocket, daemonEnvSocketAlias,
+		daemonEnvSocketDir, daemonEnvSocketDirAlias,
+	}
+	for _, c := range fixture.SocketCases {
+		t.Run(c.Name, func(t *testing.T) {
+			for _, k := range socketVars {
+				t.Setenv(k, "")
+				if err := os.Unsetenv(k); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// Remap the fixture's /x scratch prefix into a temp dir so the
+			// sibling case can stage a real file.
+			tmp := t.TempDir()
+			remap := func(s string) string {
+				if strings.HasPrefix(s, "/x") {
+					return tmp + s[len("/x"):]
+				}
+				return s
+			}
+			for k, v := range c.Env {
+				t.Setenv(k, remap(v))
+			}
+			if c.SiblingExists != nil && *c.SiblingExists {
+				single := firstNonEmptyEnv(daemonEnvSocket, daemonEnvSocketAlias)
+				dir := filepath.Dir(single)
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, c.Interface), nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, want := daemonSocketPathForInterface(c.Interface), remap(c.Expect)
+			if got != want {
+				t.Fatalf("case %s: got %q, want %q (env=%v)", c.Name, got, want, c.Env)
+			}
+		})
 	}
 }
 

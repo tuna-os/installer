@@ -46,7 +46,7 @@ The wizard has the eighteen screens of `../../shared/flow/screens.yaml`, in the 
 
 ## Backends
 
-`TUNA_INSTALLER_BACKEND` selects the backend. It is the same switch in the Niri, XFCE and COSMIC frontends.
+`TUNA_INSTALLER_BACKEND` selects the backend. It is the same switch in the Niri, XFCE and COSMIC frontends: the shared contract `shared/backend/` has the tiers, the socket rules and the cases that each frontend tests.
 
 | Value | Backend |
 |---|---|

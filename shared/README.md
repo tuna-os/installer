@@ -26,6 +26,18 @@ the list that the GNOME frontend sends. A new frontend sends the list from
 `<etc>/bootc-installer/recipe.json`, and adds a test that fails when its copy
 of the list changes. See [account/README.md](account/README.md).
 
+## `backend/`
+
+The backend switch: `daemon` (fishermand over Varlink) or `legacy` (the
+recipe CLI). `backend/resolver.py` is the reference, and
+`tests/unit/test_shared_backend.py` runs each case of `backend/cases.json`
+against it. The tiers are the explicit variables (`TUNA_INSTALLER_BACKEND`,
+the `BOOTC_INSTALLER_BACKEND` alias), then the capture directory, then
+`TUNA_USE_FISHERMAND=1`, then the socket probe. The `socket_cases` pin the
+socket path rules. KDE, Niri, COSMIC and XFCE each implement the same
+tiers and run the same cases in their own tests. GNOME adopts it when it
+gets a daemon path. See [backend/README.md](backend/README.md).
+
 ## `branding/`
 
 The product identity: name, id, hostname stem, URLs, artwork, and each line
