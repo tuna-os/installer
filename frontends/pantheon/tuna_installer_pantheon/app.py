@@ -131,6 +131,10 @@ def terminate_process_group(pid):
 
 
 class InstallerWindow(Gtk.ApplicationWindow):
+    # Class defaults, so a test double without __init__ reads them too.
+    _asking = False
+    _closing = False
+
     def __init__(self, app, autoinstall_recipe=None):
         ui.init()
         super().__init__(application=app,
@@ -146,6 +150,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         # and the close guard see a running install in both backends.
         self._daemon_running = False
         self._closing = False
+        # A confirmation (cancel or exit) is up in a nested main loop.
+        self._asking = False
         self._autoinstall_pending = None
         # True once the person confirmed the progress page's Cancel: the
         # wrapper's death by signal is then a cancel, not a failure.
@@ -471,13 +477,26 @@ class InstallerWindow(Gtk.ApplicationWindow):
             return False
         if not (confirm or self._confirm_cancel)():
             return False
+        # The question runs a nested main loop (gates.run_dialog): the
+        # install can end while it is up. Cancelling a finished install, or
+        # one the window already closed, is a no-op, not a "cancelled" mark.
+        if self._closing or not (self._install_running() or self._dry_run_source):
+            return False
         self.cancel_install()
         return True
 
     def _confirm_cancel(self):
-        dialog = gates.ConfirmCancelDialog(self, self.cancel_question_body())
-        response = dialog.ask()
-        dialog.destroy()
+        # One question at a time: a second click or a close request while the
+        # first dialog is up must not open another nested loop on top of it.
+        if self._asking:
+            return False
+        self._asking = True
+        try:
+            dialog = gates.ConfirmCancelDialog(self, self.cancel_question_body())
+            response = dialog.ask()
+            dialog.destroy()
+        finally:
+            self._asking = False
         return response == Gtk.ResponseType.OK
 
     def cancel_question_body(self):
@@ -526,9 +545,16 @@ class InstallerWindow(Gtk.ApplicationWindow):
         the close through."""
         if not self._install_running():
             return False
-        dialog = gates.ConfirmExitDialog(self)
-        response = dialog.ask()
-        dialog.destroy()
+        if self._asking:
+            # A question is already up (cancel or exit): keep the window.
+            return True
+        self._asking = True
+        try:
+            dialog = gates.ConfirmExitDialog(self)
+            response = dialog.ask()
+            dialog.destroy()
+        finally:
+            self._asking = False
         if response == Gtk.ResponseType.OK:
             self._closing = True
             self.terminate_install()

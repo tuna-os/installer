@@ -498,3 +498,34 @@ def test_an_invalid_answer_without_problems_still_refuses(monkeypatch, tmp_path)
         assert "did not accept" in win.pages["done"].body.get_text()
     finally:
         win.destroy()
+
+
+def test_a_cancel_confirmed_after_the_install_ended_cancels_nothing(monkeypatch, tmp_path):
+    """The question runs a nested main loop, and the install can finish while
+    it is up: the answer must not mark a finished install cancelled."""
+    win = _window(monkeypatch, tmp_path)
+    monkeypatch.setenv("TUNA_INSTALLER_DRY_RUN", "1")
+    try:
+        win._enter(app.PAGE_ORDER.index("progress"))
+        assert win._dry_run_source
+
+        def answer_after_the_install_ended():
+            win._dry_run_source = None
+            return True
+
+        assert win.request_cancel(confirm=answer_after_the_install_ended) is False
+        assert not win._cancel_requested
+    finally:
+        win.destroy()
+
+
+def test_a_second_close_request_does_not_stack_a_question(monkeypatch, tmp_path):
+    win = _window(monkeypatch, tmp_path)
+    try:
+        monkeypatch.setattr(win, "_install_running", lambda: True)
+        win._asking = True
+        assert win._on_delete() is True  # the window stays, nothing new is asked
+        assert win._confirm_cancel() is False
+    finally:
+        win._asking = False
+        win.destroy()

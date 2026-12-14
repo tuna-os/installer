@@ -145,12 +145,6 @@ def _gate_body(key):
     return "\n\n".join(line for line in lines if line)
 
 
-def _gate_body(key):
-    lines = [core.BRANDING.text("requirements_title"),
-             core.BRANDING.text(key)]
-    return "\n\n".join(line for line in lines if line)
-
-
 def make_ram_gate():
     """Below-minimum-memory gate (GNOME's BootcRamWindow)."""
     win, actions = _gate_window(_("Not enough memory"),

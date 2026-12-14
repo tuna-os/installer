@@ -66,3 +66,4 @@ def test_exit_confirm_and_log_dialogs_build():
         dialog = dialog_cls(parent)
         dialog.destroy()
     parent.destroy()
+
