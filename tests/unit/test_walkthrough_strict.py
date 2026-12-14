@@ -418,7 +418,11 @@ COMMITTED = REPO / "docs" / "walkthrough"
 # A new frontend has no committed capture until its first push to dev: the
 # screenshots workflow commits docs/walkthrough/<name> after that run, and the
 # page reads the frontend as pending until then (aggregate.py).
-FLAVORS = [f for f, *_ in aggregate.FLAVORS if (COMMITTED / f).is_dir()]
+# Only a frontend that is new may lack one: a deleted directory of another
+# must fail here, not drop out of the list.
+NOT_CAPTURED_YET = {"pantheon"}
+FLAVORS = [f for f, *_ in aggregate.FLAVORS
+           if f not in NOT_CAPTURED_YET or (COMMITTED / f).is_dir()]
 
 
 def _committed_copy(tmp_path):
