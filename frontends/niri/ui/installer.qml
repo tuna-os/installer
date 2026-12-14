@@ -1754,6 +1754,17 @@ ApplicationWindow {
         onActivated: root.advance()
     }
     Shortcut { sequence: "Shift+Return"; onActivated: root.back() }
+    // Escape steps back out of a transient overlay (Dux convention). On the
+    // cancel confirmation it means "keep installing", the safe answer.
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.cancelOpen || root.qrOpen || root.tourOpen
+        onActivated: {
+            if (root.cancelOpen) root.cancelOpen = false
+            else if (root.qrOpen) root.qrOpen = false
+            else root.tourOpen = false
+        }
+    }
 
     // The done page's tone: installed, cancelled (a warning: the user chose
     // it) or failed.
@@ -1933,6 +1944,7 @@ ApplicationWindow {
                         StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText }
                         ComboBox {
                             id: keyCombo
+                            Accessible.name: qsTr("Keyboard")
                             objectName: "sessionKeyboard"
                             editable: true
                             model: root.keyboardModel.map(id => root.nameOf(root.keyboardNames, id))
@@ -1946,6 +1958,7 @@ ApplicationWindow {
                         StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText }
                         ComboBox {
                             id: localeCombo
+                            Accessible.name: qsTr("Language")
                             objectName: "sessionLocale"
                             editable: true
                             model: root.localeModel.map(id => root.nameOf(root.localeNames, id))
@@ -1957,6 +1970,7 @@ ApplicationWindow {
                         StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText }
                         ComboBox {
                             id: tzCombo
+                            Accessible.name: qsTr("Timezone")
                             objectName: "sessionTimezone"
                             editable: true
                             model: root.timezoneModel.map(id => root.nameOf(root.timezoneNames, id))
