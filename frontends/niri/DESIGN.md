@@ -24,14 +24,14 @@ Mirrors DMS `Style` for a dark Material 3 scheme.
 
 | Group | Values |
 |---|---|
-| Surfaces | `surface #141218`, `surfaceContainer #211F26`, `surfaceContainerHigh #2B2930`, `surfaceContainerHighest #36343B` |
+| Surfaces | `surface #141218`, `surfaceContainer #211F24`, `surfaceContainerHigh #2B292F`, `surfaceContainerHighest #36343B` |
 | Accent | `primary #D0BCFF` on `primaryText #381E72`, `primaryContainer #4F378B`, `secondary #CCC2DC` |
-| Signals | `error #F2B8B5`, `warning #FFB74D`, `success #81C995` |
+| Signals | `error #F2B8B5`, `warning #FF9800`, `success #4CAF50` |
 | Text | `surfaceText #E6E1E5`, secondary and disabled as 70 % / 38 % of it |
-| Radii | `cornerRadiusS 8`, `cornerRadius 12`, `cornerRadiusL 16`, `cornerRadiusXL 24` |
+| Radii | `cornerRadiusS 8`, `cornerRadius 12`, `cornerRadiusL 16`, `cornerRadiusXL 28` |
 | Sizes | `buttonHeightS 40`, `buttonHeightM 56`, `listItemHeight 56` |
-| Spacing | `spacingXS 4` … `spacingXXL 32` |
-| Motion | `shortDuration 150`, `mediumDuration 250`, standard easing; `pressScale 0.96` |
+| Spacing | `spacingXXS 2` … `spacingXL 24` |
+| Motion | `shortDuration 150`, `mediumDuration 300`, standard easing; `pressScale 0.98`; durations are 0 under `TUNA_REDUCED_MOTION=1` |
 
 Dark only, like the live-session shell it fronts. A future light scheme is a
 second token set, not a rewrite.
