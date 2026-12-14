@@ -67,6 +67,10 @@ msgstr ""
 msgid "Network settings"
 msgstr ""
 
+#: bootc_installer/gtk/default-conn-check.blp:41
+msgid "Check Again"
+msgstr ""
+
 #: bootc_installer/gtk/default-disk.blp:22
 #: bootc_installer/gtk/default-encryption.blp:21
 #: bootc_installer/gtk/default-image.blp:22
@@ -286,6 +290,8 @@ msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:87
 #: bootc_installer/gtk/dialog-credits.blp:5 bootc_installer/gtk/window.blp:56
+#: bootc_installer/windows/dialog_credits.py:211
+#: bootc_installer/windows/dialog_credits.py:217
 msgid "Credits"
 msgstr ""
 
@@ -359,6 +365,10 @@ msgstr ""
 msgid "Enable"
 msgstr ""
 
+#: bootc_installer/gtk/layout-yes-no.blp:48
+msgid "More Information"
+msgstr ""
+
 #: bootc_installer/gtk/progress.blp:77
 msgid "Installation Video Coming Soon!"
 msgstr ""
@@ -392,12 +402,24 @@ msgstr ""
 msgid "key"
 msgstr ""
 
+#: bootc_installer/gtk/window-cpu.blp:32
+msgid "Not Enough CPU Cores"
+msgstr ""
+
 #. Continue is a plain control label, not a line in the product's
 #. voice, and GNOME is the one frontend with this button (the others
 #. gate their Restart button instead), so it is not a contract key.
 #: bootc_installer/gtk/window-cpu.blp:52 bootc_installer/gtk/window-ram.blp:52
 #: bootc_installer/views/recovery_key.py:60
 msgid "Continue"
+msgstr ""
+
+#: bootc_installer/gtk/window-ram.blp:32
+msgid "Not Enough RAM"
+msgstr ""
+
+#: bootc_installer/gtk/window-unsupported.blp:32
+msgid "Cannot Install"
 msgstr ""
 
 #: bootc_installer/gtk/window.blp:20
@@ -503,6 +525,10 @@ msgstr ""
 
 #: bootc_installer/defaults/encryption.py:329
 msgid "Strong passphrase"
+msgstr ""
+
+#: bootc_installer/defaults/image.py:276
+msgid "Recipe Images"
 msgstr ""
 
 #: bootc_installer/defaults/qr_companion.py:163
@@ -953,6 +979,10 @@ msgstr ""
 
 #: bootc_installer/views/recovery_key.py:56
 msgid "I have saved my recovery key"
+msgstr ""
+
+#: bootc_installer/windows/dialog_credits.py:212
+msgid "Data not available"
 msgstr ""
 
 #: bootc_installer/windows/dialog_output.py:25

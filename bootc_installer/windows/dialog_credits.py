@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+from gettext import gettext as _
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
@@ -207,13 +208,13 @@ class BootcCreditsWindow(Adw.Window):
                 with open(credits_path) as f:
                     data = json.load(f)
             except (FileNotFoundError, json.JSONDecodeError):
-                self.header_title.set_label("Credits")
-                self.header_subtitle.set_label("Data not available")
+                self.header_title.set_label(_("Credits"))
+                self.header_subtitle.set_label(_("Data not available"))
                 return
 
         # Populate header
         header = data.get("header", {})
-        self.header_title.set_label(header.get("title", "Credits"))
+        self.header_title.set_label(header.get("title", _("Credits")))
         self.header_subtitle.set_label(header.get("subtitle", ""))
         quote_text = header.get("quote", "")
         if header.get("quote_author"):
