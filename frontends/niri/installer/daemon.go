@@ -34,31 +34,107 @@ const defaultDaemonSocket = "/run/fisherman/io.tunaos.Fisherman"
 // daemonEnvBackend selects the path: "daemon", "legacy", or unset ("auto").
 const daemonEnvBackend = "TUNA_INSTALLER_BACKEND"
 
-// daemonEnvSocket overrides the socket path (tests, live media layout).
+// daemonEnvBackendBootc is the alias for daemonEnvBackend.
+const daemonEnvBackendBootc = "BOOTC_INSTALLER_BACKEND"
+
+// daemonEnvCaptureDir forces the legacy backend when present (capturing).
+const daemonEnvCaptureDir = "TUNA_CAPTURE_DIR"
+
+// daemonEnvFishermandFlag forces the daemon backend when set to "1".
+const daemonEnvFishermandFlag = "TUNA_USE_FISHERMAND"
+
+// daemonEnvSocket overrides the Fisherman socket path (tests, live layout).
 const daemonEnvSocket = "TUNA_FISHERMAN_SOCKET"
+
+// daemonEnvSocketAlias is the older name of daemonEnvSocket.
+const daemonEnvSocketAlias = "TUNA_FISHERMAND_SOCKET"
+
+// daemonEnvSocketDir moves all four socket paths.
+const daemonEnvSocketDir = "FISHERMAND_SOCKET_DIR"
+
+// daemonEnvSocketDirAlias is the older name of daemonEnvSocketDir.
+const daemonEnvSocketDirAlias = "FISHERMAN_SOCKET_DIR"
 
 const daemonDialTimeout = 10 * time.Second
 
+func firstNonEmptyEnv(names ...string) string {
+	for _, name := range names {
+		if v := os.Getenv(name); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func daemonSocketPath() string {
-	if p := os.Getenv(daemonEnvSocket); p != "" {
+	if p := firstNonEmptyEnv(daemonEnvSocket, daemonEnvSocketAlias); p != "" {
 		return p
+	}
+	if dir := firstNonEmptyEnv(daemonEnvSocketDir, daemonEnvSocketDirAlias); dir != "" {
+		return strings.TrimRight(dir, "/") + "/io.tunaos.Fisherman"
 	}
 	return defaultDaemonSocket
 }
 
-// backendMode reports "daemon" or "legacy".
-func backendMode() string {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv(daemonEnvBackend))) {
-	case "daemon":
-		return "daemon"
-	case "legacy":
-		return "legacy"
-	default:
-		if st, err := os.Stat(daemonSocketPath()); err == nil && !st.IsDir() {
-			return "daemon"
+// daemonSocketPathForInterface resolves one interface socket:
+// a single-socket env wins (with a sibling when one exists), then the
+// socket directory, then the defaults.
+func daemonSocketPathForInterface(iface string) string {
+	if iface == "io.tunaos.Fisherman" {
+		return daemonSocketPath()
+	}
+	if single := firstNonEmptyEnv(daemonEnvSocket, daemonEnvSocketAlias); single != "" {
+		sibling := iface
+		if i := strings.LastIndex(single, "/"); i >= 0 {
+			sibling = strings.TrimRight(single[:i], "/") + "/" + iface
 		}
+		if _, err := os.Stat(sibling); err == nil {
+			return sibling
+		}
+		return single
+	}
+	if dir := firstNonEmptyEnv(daemonEnvSocketDir, daemonEnvSocketDirAlias); dir != "" {
+		return strings.TrimRight(dir, "/") + "/" + iface
+	}
+	return "/run/systemd/" + iface
+}
+
+// backendMode reports "daemon" or "legacy" for the shared backend
+// contract (shared/backend/resolver.py):
+//  1. Explicit: TUNA_INSTALLER_BACKEND, else BOOTC_INSTALLER_BACKEND.
+//     Presence counts even when empty; auto, empty and unknown abstain and
+//     block the other alias.
+//  2. Capturing: TUNA_CAPTURE_DIR present -> legacy.
+//  3. TUNA_USE_FISHERMAND=1 -> daemon.
+//  4. Auto: daemon iff the Fisherman socket is a UNIX socket.
+func backendMode() string {
+	for _, name := range []string{daemonEnvBackend, daemonEnvBackendBootc} {
+		if value, present := os.LookupEnv(name); present {
+			switch mode := strings.ToLower(strings.TrimSpace(value)); mode {
+			case "daemon":
+				return "daemon"
+			case "legacy", "recipe":
+				return "legacy"
+			default:
+				if mode != "" && mode != "auto" {
+					fmt.Fprintf(os.Stderr, "shared/backend: unknown %s value %q; using auto\n",
+						name, mode)
+				}
+				// The tier is consumed: it also blocks the other alias.
+			}
+			break
+		}
+	}
+	if _, present := os.LookupEnv(daemonEnvCaptureDir); present {
 		return "legacy"
 	}
+	if os.Getenv(daemonEnvFishermandFlag) == "1" {
+		return "daemon"
+	}
+	if st, err := os.Stat(daemonSocketPath()); err == nil && st.Mode()&os.ModeSocket != 0 {
+		return "daemon"
+	}
+	return "legacy"
 }
 
 func useDaemon() bool { return backendMode() == "daemon" }

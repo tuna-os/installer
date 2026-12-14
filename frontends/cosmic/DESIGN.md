@@ -64,8 +64,10 @@ reversible through Confirm. After the install starts, no page offers Back.
 The older `TUNA_USE_FISHERMAND=1` still selects the daemon when
 `TUNA_INSTALLER_BACKEND` names no backend. The capture mode and the unit
 tests do not follow the socket. `TUNA_FISHERMAN_SOCKET` names one socket
-for all calls, and `FISHERMAN_SOCKET_DIR` names a directory with the four
-sockets.
+for all calls, and `FISHERMAND_SOCKET_DIR` names a directory with the four
+sockets. The older `FISHERMAN_SOCKET_DIR` and `TUNA_FISHERMAND_SOCKET`
+remain aliases. These are the rules of the shared contract
+(`shared/backend/`).
 
 On the daemon backend:
 

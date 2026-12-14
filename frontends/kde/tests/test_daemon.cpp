@@ -17,7 +17,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
-#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QProcess>
@@ -134,6 +133,8 @@ private Q_SLOTS:
     // The switch and the mapping: no daemon needed.
     void backendSwitch();
     void socketPaths();
+    void backendContractCases();
+    void unknownBackendValueIsLogged();
     void handoffModeSpellings();
     void installConfigMapsTheRecipe();
     void privacyOnlyWhenChanged();
@@ -182,8 +183,13 @@ void DaemonTest::initTestCase()
 void DaemonTest::init()
 {
     qputenv("TUNA_INSTALLER_BACKEND", "legacy");
+    qunsetenv("BOOTC_INSTALLER_BACKEND");
     qunsetenv("TUNA_FISHERMAN_SOCKET");
+    qunsetenv("TUNA_FISHERMAND_SOCKET");
     qunsetenv("FISHERMAND_SOCKET_DIR");
+    qunsetenv("FISHERMAN_SOCKET_DIR");
+    qunsetenv("TUNA_CAPTURE_DIR");
+    qunsetenv("TUNA_USE_FISHERMAND");
     qunsetenv("TUNA_FIRSTBOOT_TOOL");
     qunsetenv(probe::FAKE_ENV);
 }
@@ -206,24 +212,134 @@ void DaemonTest::backendSwitch()
     qputenv("TUNA_INSTALLER_BACKEND", "recipe");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
 
-    // auto, unset and unknown: the daemon only when its socket is there.
+    // auto, unset and unknown: the daemon only when its socket is a UNIX socket.
     for (const char *value : {"auto", "", "something-else"}) {
         qputenv("TUNA_INSTALLER_BACKEND", value);
         QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
     }
     qunsetenv("TUNA_INSTALLER_BACKEND");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
-    QFile file(socket);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.close();
+    QLocalServer server;
+    QVERIFY(server.listen(socket));
     QCOMPARE(fishermand::backend(), fishermand::Backend::Daemon);
     qputenv("TUNA_INSTALLER_BACKEND", "auto");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Daemon);
+    // A regular file at the path is not a socket (shared/backend cases).
+    qputenv("TUNA_FISHERMAN_SOCKET", dir.filePath(QStringLiteral("regular")).toLocal8Bit());
+    QFile file(dir.filePath(QStringLiteral("regular")));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.close();
+    qputenv("TUNA_INSTALLER_BACKEND", "auto");
+    QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
     // A directory at the path is not a socket.
     qputenv("TUNA_FISHERMAN_SOCKET", dir.path().toLocal8Bit());
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
     qputenv("TUNA_INSTALLER_BACKEND", "legacy");
     qputenv("TUNA_FISHERMAN_SOCKET", socket.toLocal8Bit());
+    QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
+}
+
+void DaemonTest::backendContractCases()
+{
+    // shared/backend/cases.json is the one contract; every frontend's
+    // resolver must give its answer for every case.
+    const QString path = QFINDTESTDATA(QStringLiteral("../../../shared/backend/cases.json"));
+    QVERIFY2(!path.isEmpty(), "shared/backend/cases.json not found");
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+
+    const auto clearEnv = [] {
+        for (const char *var : {"TUNA_INSTALLER_BACKEND", "BOOTC_INSTALLER_BACKEND",
+                                "TUNA_USE_FISHERMAND", "TUNA_CAPTURE_DIR",
+                                "TUNA_FISHERMAN_SOCKET", "TUNA_FISHERMAND_SOCKET",
+                                "FISHERMAND_SOCKET_DIR", "FISHERMAN_SOCKET_DIR"})
+            qunsetenv(var);
+    };
+    const auto setEnv = [](const QJsonObject &env) {
+        for (auto it = env.begin(); it != env.end(); ++it)
+            qputenv(it.key().toUtf8().constData(), it.value().toString().toUtf8());
+    };
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    // The auto tier stats this path. Pick a path no test can create.
+    const QString socket = dir.filePath(QStringLiteral("io.tunaos.Fisherman"));
+    qputenv("TUNA_FISHERMAN_SOCKET", socket.toLocal8Bit());
+
+    for (const QJsonValue &value : root.value(QStringLiteral("cases")).toArray()) {
+        const QJsonObject c = value.toObject();
+        const QString name = c.value(QStringLiteral("name")).toString();
+        clearEnv();
+        setEnv(c.value(QStringLiteral("env")).toObject());
+        // The probe result in the case describes the resolved Fisherman
+        // socket; point it at the staged path, never at a host socket.
+        qputenv("TUNA_FISHERMAN_SOCKET", socket.toLocal8Bit());
+        QFile::remove(socket);
+        QDir().rmdir(socket);
+        QLocalServer server;
+        QFile regular(socket);
+        QDir asDir(socket);
+        if (c.value(QStringLiteral("socket_is_socket")).toBool()) {
+            QVERIFY2(server.listen(socket), qPrintable(name));
+        } else if (c.value(QStringLiteral("socket_is_dir")).toBool()) {
+            QVERIFY2(asDir.mkpath(QStringLiteral(".")), qPrintable(name));
+        } else if (c.value(QStringLiteral("socket_exists")).toBool()) {
+            QVERIFY2(regular.open(QIODevice::WriteOnly), qPrintable(name));
+            regular.close();
+        }
+        const QString want = c.value(QStringLiteral("expect")).toString();
+        const QString got = want == QLatin1String("daemon")
+            ? QStringLiteral("daemon")
+            : QStringLiteral("legacy");
+        const auto actual = fishermand::backend() == fishermand::Backend::Daemon
+            ? QStringLiteral("daemon")
+            : QStringLiteral("legacy");
+        QVERIFY2(actual == got, qPrintable(QStringLiteral("%1: got %2, want %3")
+                                               .arg(name, actual, want)));
+    }
+
+    for (const QJsonValue &value : root.value(QStringLiteral("socket_cases")).toArray()) {
+        const QJsonObject c = value.toObject();
+        const QString name = c.value(QStringLiteral("name")).toString();
+        const QString interface = c.value(QStringLiteral("interface")).toString();
+        clearEnv();
+        setEnv(c.value(QStringLiteral("env")).toObject());
+        QString want = c.value(QStringLiteral("expect")).toString();
+        // The resolver probes the filesystem for the sibling, so stage it
+        // under a temp path by remapping /x.
+        const QJsonObject env = c.value(QStringLiteral("env")).toObject();
+        for (auto it = env.begin(); it != env.end(); ++it) {
+            const QString value = it.value().toString();
+            if (value.startsWith(QLatin1String("/x")))
+                qputenv(it.key().toUtf8().constData(),
+                        (dir.path() + value.mid(2)).toUtf8());
+        }
+        want.replace(QLatin1String("/x"), dir.path());
+        const bool wantSibling = c.value(QStringLiteral("sibling_exists")).toBool();
+        if (wantSibling) {
+            const QString single = qEnvironmentVariable("TUNA_FISHERMAN_SOCKET").isEmpty()
+                ? qEnvironmentVariable("TUNA_FISHERMAND_SOCKET")
+                : qEnvironmentVariable("TUNA_FISHERMAN_SOCKET");
+            const QString sibling = QFileInfo(single).absolutePath()
+                + QLatin1Char('/') + interface;
+            QVERIFY2(QDir().mkpath(QFileInfo(single).absolutePath()), qPrintable(name));
+            QFile f(sibling);
+            QVERIFY2(f.open(QIODevice::WriteOnly), qPrintable(name));
+            f.close();
+        }
+        const QString got = fishermand::socketPath(interface);
+        QVERIFY2(got == want, qPrintable(QStringLiteral("%1: got %2, want %3")
+                                              .arg(name, got, want)));
+    }
+}
+
+void DaemonTest::unknownBackendValueIsLogged()
+{
+    QTest::ignoreMessage(QtWarningMsg, "shared/backend: unknown TUNA_INSTALLER_BACKEND value \"banana\"; using auto");
+    qputenv("TUNA_INSTALLER_BACKEND", "banana");
+    qunsetenv("TUNA_USE_FISHERMAND");
+    qunsetenv("TUNA_CAPTURE_DIR");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
 }
 

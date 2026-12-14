@@ -28,21 +28,24 @@ namespace fishermand
 
 // Which backend the frontend talks to. Recipe keeps the `fisherman -`
 // subprocess with the recipe on stdin; Daemon talks to fishermand over
-// Varlink. TUNA_INSTALLER_BACKEND selects it, the same switch as the Niri,
-// XFCE and COSMIC frontends: `daemon`, `legacy`, or `auto` (the default:
-// the daemon when its socket is there). Read once per call so tests can
-// flip it.
+// Varlink. shared/backend/ is the one contract of the four frontends:
+// explicit TUNA_INSTALLER_BACKEND (alias BOOTC_INSTALLER_BACKEND), then
+// capturing, then TUNA_USE_FISHERMAND=1, then auto (the daemon when its
+// socket path is a UNIX socket). Read once per call so tests can flip it.
 enum class Backend { Recipe, Daemon };
 Backend backend();
 
-// Where the io.tunaos.Fisherman socket lives. Every daemon socket serves
-// every interface, so one path is enough. TUNA_FISHERMAN_SOCKET wins, else
-// the daemon's own default (--fisherman-socket).
+// Where the io.tunaos.Fisherman socket lives (shared/backend/):
+// TUNA_FISHERMAN_SOCKET (alias TUNA_FISHERMAND_SOCKET) wins, then
+// FISHERMAND_SOCKET_DIR (alias FISHERMAN_SOCKET_DIR), then
+// /run/fisherman/io.tunaos.Fisherman. Every daemon socket serves every
+// interface, so one path is enough.
 QString socketPath();
 // The socket of one interface (io.systemd.CryptEnroll, io.systemd.Shutdown,
 // io.systemd.SysInstall). The real daemon serves one interface on each
 // socket. FISHERMAND_SOCKET_DIR moves all four; else a sibling of the
 // moved Fisherman socket; else /run/systemd/<interface>.
+// TUNA_FISHERMAND_SOCKET and FISHERMAN_SOCKET_DIR are the older aliases.
 QString socketPath(const QString &interface);
 // migrate, soft_reboot or reboot for any spelling of a handoff mode.
 QString normalHandoffMode(const QString &mode);

@@ -18,6 +18,25 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-14: one backend selection contract for the four native frontends
+
+- Added: `backend/cases.json` and `backend/resolver.py`, the one rule that
+  picks `daemon` or `legacy` and resolves the four socket paths.
+  `backend/README.md` (Markdown, not a contract file) and the
+  `backend/` section of `README.md` describe the tiers.
+- KDE, Niri, COSMIC and XFCE now implement the contract, and each test
+  reads `cases.json`. GNOME adopts it when it gets a daemon path.
+- Deprecated: `BOOTC_INSTALLER_BACKEND` and `--backend=` (XFCE), and
+  `TUNA_USE_FISHERMAND=1` (COSMIC) remain aliases for one release, read
+  after `TUNA_INSTALLER_BACKEND`. `TUNA_FISHERMAND_SOCKET` and
+  `FISHERMAN_SOCKET_DIR` (COSMIC) remain aliases of
+  `TUNA_FISHERMAN_SOCKET` and `FISHERMAND_SOCKET_DIR`. Removal is tracked
+  by #538.
+- MINOR: a new contract directory.
+
+Contracts version: `2.4.0`
+Contracts sha256: `87892bb5f3e2c44756e1d27ea052f0ecc863688dd2328b5b6a8f957e0e1881ec`
+
 ## 2026-12-11: the daemon keeps no unencrypted choice
 
 - Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the
