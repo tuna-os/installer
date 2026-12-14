@@ -6,21 +6,21 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
-  <name>Install TunaOS</name>
-  <summary>Set up TunaOS on this computer</summary>
+  <name>System Installer</name>
+  <summary>Set up the operating system on this computer</summary>
 
   <description>
     <p>
-      The Xfce front-end for the TunaOS installer. It walks through
+      The Xfce front-end for the bootc installer. It walks through
       picking a disk, choosing whether to encrypt it, and writing the system
-      image, then hands over to a first boot of TunaOS.
+      image, then hands over to a first boot of the installed system.
     </p>
     <p>
       Installation itself is carried out by the fisherman bootc backend, so
       every desktop front-end installs exactly the same system.
     </p>
     <p>
-      This front-end comes preinstalled on the TunaOS Xfce live image. You
+      This front-end comes preinstalled on the Xfce live image. You
       do not normally need to install it by hand.
     </p>
   </description>
@@ -33,25 +33,25 @@
 
   <!--
     These PNGs are regenerated and committed by
-    .github/workflows/screenshots.yml on every push to main, straight from the
+    .github/workflows/screenshots-xfce.yml at the repository root on every push to dev, straight from the
     real UI, so the URLs below always show the current app. Do not hand-edit
     the images; change the capture harness instead.
   -->
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-xfce/main/docs/screenshots/01-welcome.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/xfce/docs/screenshots/01-welcome.png</image>
       <caption>Starting the install assistant</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-xfce/main/docs/screenshots/03-destination.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/xfce/docs/screenshots/10-destination.png</image>
       <caption>Choosing which disk to install to</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-xfce/main/docs/screenshots/04-setup.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/xfce/docs/screenshots/12-setup.png</image>
       <caption>Choosing filesystem and encryption</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-xfce/main/docs/screenshots/07-progress.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/xfce/docs/screenshots/15-progress.png</image>
       <caption>Writing the system image</caption>
     </screenshot>
   </screenshots>
@@ -73,9 +73,9 @@
     <color type="primary" scheme_preference="dark">#14504B</color>
   </branding>
 
-  <url type="homepage">https://tunaos.org</url>
-  <url type="bugtracker">https://github.com/tuna-os/tuna-installer-xfce/issues</url>
-  <url type="vcs-browser">https://github.com/tuna-os/tuna-installer-xfce</url>
+  <url type="homepage">https://github.com/tuna-os/bootc-installer</url>
+  <url type="bugtracker">https://github.com/tuna-os/bootc-installer/issues</url>
+  <url type="vcs-browser">https://github.com/tuna-os/bootc-installer/tree/dev/frontends/xfce</url>
 
   <categories>
     <category>System</category>
@@ -84,7 +84,6 @@
   <keywords>
     <keyword>install</keyword>
     <keyword>installer</keyword>
-    <keyword>tunaos</keyword>
     <keyword>bootc</keyword>
   </keywords>
 </component>

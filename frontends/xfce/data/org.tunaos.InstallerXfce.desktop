@@ -1,9 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Install TunaOS
-Comment=Install TunaOS on this computer
+Name=System Installer
+Comment=Install the operating system on this computer
 Exec=tuna-installer-xfce
 Icon=org.tunaos.InstallerXfce
 Terminal=false
-Categories=System;
-Keywords=install;installer;tunaos;bootc;
+Categories=GTK;System;
+StartupNotify=true
+Keywords=install;installer;bootc;
