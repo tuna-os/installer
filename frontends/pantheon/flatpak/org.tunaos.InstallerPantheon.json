@@ -13,8 +13,7 @@
     "--device=all",
     "--filesystem=host",
     "--talk-name=org.freedesktop.Flatpak",
-    "--system-talk-name=org.freedesktop.PolicyKit1",
-    "--system-talk-name=org.freedesktop.Accounts"
+    "--system-talk-name=org.freedesktop.PolicyKit1"
   ],
   "build-options": {
     "append-path": "/usr/lib/sdk/vala/bin",
