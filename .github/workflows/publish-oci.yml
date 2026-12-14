@@ -38,7 +38,7 @@ on:
         required: true
         type: string
       flatpak-builder-image:
-        description: flathub-infra/flatpak-github-actions image tag matching the manifest's runtime-version
+        description: flathub-infra/flatpak-github-actions <tag>@sha256:<digest> matching the manifest's runtime-version
         required: true
         type: string
       archs:

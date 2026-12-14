@@ -23,6 +23,8 @@ import frontend_table as ft  # noqa: E402
 import published_freshness as pf  # noqa: E402
 
 WORKFLOWS = os.path.join(REPO, ".github", "workflows")
+RENOVATE = os.path.join(REPO, "renovate.json")
+BUILDER_REPOSITORY = "ghcr.io/flathub-infra/flatpak-github-actions"
 # flathub-infra/flatpak-github-actions names its images <family>-<version>.
 IMAGE_FAMILY = {
     "org.gnome.Platform": "gnome",
@@ -56,8 +58,41 @@ class TableTest(unittest.TestCase):
                 # The builder image must carry the SDK of the manifest's
                 # runtime, or the build fails after the promotion.
                 family = IMAGE_FAMILY[manifest["runtime"]]
-                self.assertEqual(row["flatpak-builder-image"],
-                                 f"{family}-{manifest['runtime-version']}")
+                tag, _, digest = row["flatpak-builder-image"].partition("@")
+                self.assertEqual(tag, f"{family}-{manifest['runtime-version']}")
+                # The digest is the image that runs. A tag alone is a name
+                # that its publisher can move under a release build.
+                self.assertRegex(digest, r"^sha256:[0-9a-f]{64}$")
+
+    def test_renovate_moves_the_digest_of_each_builder_image(self):
+        with open(RENOVATE, encoding="utf-8") as stream:
+            renovate = json.load(stream)
+        (manager,) = [m for m in renovate["customManagers"]
+                      if any("shared/ci/frontends" in p for p in m["managerFilePatterns"])]
+        self.assertEqual(manager["datasourceTemplate"], "docker")
+        self.assertEqual(manager["depNameTemplate"], BUILDER_REPOSITORY)
+        # publish-oci.yml puts the same repository in front of the value.
+        self.assertIn(
+            f"      image: {BUILDER_REPOSITORY}:${{{{ inputs.flatpak-builder-image }}}}\n",
+            workflow("publish-oci.yml"))
+        with open(ft.TABLE, encoding="utf-8") as stream:
+            text = stream.read()
+        found = []
+        for pattern in manager["matchStrings"]:
+            # Renovate regexes are JavaScript; this one uses only syntax
+            # that Python reads the same way, apart from the group names.
+            regex = re.compile(pattern.replace("(?<", "(?P<"))
+            found += [f"{m['currentValue']}@{m['currentDigest']}" for m in regex.finditer(text)]
+        self.assertEqual(found, [row["flatpak-builder-image"] for row in self.table.values()])
+        # A digest on GHCR has no release time, so no cooldown can hold it:
+        # a person merges the move, and timestamp-optional prevents the
+        # github-actions minimumReleaseAge rule from holding flatpak.yml forever.
+        rules = [r for r in renovate["packageRules"]
+                 if BUILDER_REPOSITORY in r.get("matchPackageNames", [])]
+        self.assertEqual([r.get("automerge") for r in rules], [False])
+        self.assertEqual(
+            [r.get("minimumReleaseAgeBehaviour") for r in rules],
+            ["timestamp-optional"])
 
     def test_a_manifest_that_builds_from_the_submodule_gets_it_checked_out(self):
         # Every manifest builds fisherman from the submodule (GNOME from
@@ -84,14 +119,14 @@ class OutputsTest(unittest.TestCase):
             ft.render_outputs(ft.row_for("gnome", ft.load())),
             "app-id=org.bootcinstaller.Installer\n"
             "manifest-path=flatpak/org.bootcinstaller.Installer.json\n"
-            "flatpak-builder-image=gnome-50\n"
+            f"flatpak-builder-image={ft.load()['gnome']['flatpak-builder-image']}\n"
             "checkout-submodules=true\n"
             "also-latest=true\n")
         self.assertEqual(
             ft.render_outputs(ft.row_for("cosmic", ft.load())),
             "app-id=org.tunaos.InstallerCosmic\n"
             "manifest-path=frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json\n"
-            "flatpak-builder-image=freedesktop-25.08\n"
+            f"flatpak-builder-image={ft.load()['cosmic']['flatpak-builder-image']}\n"
             "checkout-submodules=true\n"
             "also-latest=false\n")
 
@@ -104,7 +139,7 @@ class OutputsTest(unittest.TestCase):
             with open(out, encoding="utf-8") as stream:
                 text = stream.read()
         self.assertTrue(text.startswith("earlier=1\napp-id=org.tunaos.InstallerKde\n"))
-        self.assertIn("flatpak-builder-image=kde-6.11\n", text)
+        self.assertRegex(text, r"(?m)^flatpak-builder-image=kde-6\.11@sha256:[0-9a-f]{64}$")
 
     def test_an_unknown_frontend_fails_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -122,6 +157,9 @@ class OutputsTest(unittest.TestCase):
             {**good, "checkout-submodules": 0},
             {**good, "app-id": ""},
             {**good, "manifest-path": "a\nalso-latest=true"},        # would inject an output
+            {**good, "flatpak-builder-image": "kde-6.11"},           # a tag alone can move
+            {**good, "flatpak-builder-image": "kde-6.11@sha256:b0a8a2ac"},
+            {**good, "flatpak-builder-image": "@sha256:" + "0" * 64},
         ]
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "frontends.json")

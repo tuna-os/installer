@@ -2,35 +2,35 @@
   "gnome": {
     "app-id": "org.bootcinstaller.Installer",
     "manifest-path": "flatpak/org.bootcinstaller.Installer.json",
-    "flatpak-builder-image": "gnome-50",
+    "flatpak-builder-image": "gnome-50@sha256:78d76be2bc92dec9f793c5183e3a0fe0b6b04c2827d8ed2c5425d9643b5eab98",
     "checkout-submodules": true,
     "also-latest": true
   },
   "kde": {
     "app-id": "org.tunaos.InstallerKde",
     "manifest-path": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
-    "flatpak-builder-image": "kde-6.11",
+    "flatpak-builder-image": "kde-6.11@sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85",
     "checkout-submodules": true,
     "also-latest": false
   },
   "cosmic": {
     "app-id": "org.tunaos.InstallerCosmic",
     "manifest-path": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
-    "flatpak-builder-image": "freedesktop-25.08",
+    "flatpak-builder-image": "freedesktop-25.08@sha256:8847f8c477db83c5015a7e9215adcd130e269c2b8964683ffe1becd928ccff9f",
     "checkout-submodules": true,
     "also-latest": false
   },
   "niri": {
     "app-id": "org.tunaos.InstallerNiri",
     "manifest-path": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
-    "flatpak-builder-image": "kde-6.11",
+    "flatpak-builder-image": "kde-6.11@sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85",
     "checkout-submodules": true,
     "also-latest": false
   },
   "xfce": {
     "app-id": "org.tunaos.InstallerXfce",
     "manifest-path": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
-    "flatpak-builder-image": "gnome-49",
+    "flatpak-builder-image": "gnome-49@sha256:dd9b1d8832c4e45a4d86625f3619b60336f2b0dfad5e76379f6ecc8adc5fc5e0",
     "checkout-submodules": true,
     "also-latest": false
   }

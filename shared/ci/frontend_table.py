@@ -5,9 +5,13 @@ frontends.json, next to this file, has one row per frontend:
 
     app-id                 the Flatpak app id
     manifest-path          the Flatpak manifest, from the repository root
-    flatpak-builder-image  the flathub-infra/flatpak-github-actions image tag;
-                           it must track the manifest's runtime and
-                           runtime-version
+    flatpak-builder-image  the flathub-infra/flatpak-github-actions image as
+                           <tag>@sha256:<digest>. The tag must track the
+                           manifest's runtime and runtime-version. The digest
+                           is the image that runs: a tag is a name its
+                           publisher can move, and this container builds
+                           what the release publishes. Renovate moves the
+                           digest (renovate.json)
     checkout-submodules    true when the manifest builds from the fisherman
                            submodule; every manifest does today (GNOME from
                            ../fisherman, the others through
@@ -35,6 +39,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 
 TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontends.json")
@@ -45,6 +50,9 @@ COLUMNS = {
     "checkout-submodules": bool,
     "also-latest": bool,
 }
+# <tag>@sha256:<digest>. publish-oci.yml appends it to the image name, and
+# Docker then pulls by the digest whatever the tag points at.
+BUILDER_IMAGE = re.compile(r"[a-z][a-z0-9.-]*@sha256:[0-9a-f]{64}")
 
 
 class TableError(Exception):
@@ -64,6 +72,10 @@ def load(path=TABLE):
             value = row[column]
             if type(value) is not kind or (kind is str and (not value or "\n" in value)):
                 raise TableError(f"{path}: {name}.{column}: expected a {kind.__name__}, got {value!r}")
+        image = row["flatpak-builder-image"]
+        if not BUILDER_IMAGE.fullmatch(image):
+            raise TableError(f"{path}: {name}.flatpak-builder-image: expected "
+                             f"<tag>@sha256:<64 hex digits>, got {image!r}")
     return table
 
 

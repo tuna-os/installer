@@ -212,7 +212,7 @@ jobs:
     name: E2E (kde)
     runs-on: ubuntu-24.04
     container:
-      image: quay.io/fedora/fedora:45
+      image: quay.io/fedora/fedora:45@sha256:9e74c1bcea5afb52fea10ec755be5bb08454d4bcd8df496df82789d59129d725
       # shared/e2e/setup.sh attaches a loop device as the target disk:
       # fisherman refuses a regular file (disk_not_disk). A container gets
       # the loop devices only when it is privileged.

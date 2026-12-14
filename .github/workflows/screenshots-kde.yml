@@ -49,7 +49,7 @@ jobs:
   capture:
     name: Screenshots (kde)
     runs-on: ubuntu-24.04
-    container: quay.io/fedora/fedora:45
+    container: quay.io/fedora/fedora:45@sha256:9e74c1bcea5afb52fea10ec755be5bb08454d4bcd8df496df82789d59129d725
     permissions:
       contents: read
     defaults:

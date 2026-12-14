@@ -18,6 +18,14 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-13: build Flatpaks with Go 1.26.12
+
+- Changed: `flatpak/go.json`, `go1.26.1` to `go1.26.12` for both architectures
+  (#427). No manifest path or output changes.
+
+Contracts version: `2.3.5`
+Contracts sha256: `eac434c0df764f6d3f31d633c8867870a6cb21621240626978e3aef1a5cad39c`
+
 ## 2026-12-11: the daemon keeps no unencrypted choice
 
 - Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the

@@ -90,7 +90,7 @@ jobs:
     timeout-minutes: 30
     # Qt 6.5 or later: Ubuntu 24.04 has 6.4 (Screenshots (kde) uses the same
     # image).
-    container: quay.io/fedora/fedora:45
+    container: quay.io/fedora/fedora:45@sha256:9e74c1bcea5afb52fea10ec755be5bb08454d4bcd8df496df82789d59129d725
     defaults:
       run:
         working-directory: frontends/kde

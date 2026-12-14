@@ -70,9 +70,50 @@
       ],
       "groupName": "COSMIC wasm forks",
       "automerge": false
+    },
+    {
+      "description": "Flatpak build container digests (flatpak.yml and shared/ci/frontends.json): never automerge. This container builds what the release publishes. GHCR gives a digest no release time, so the 7-day github-actions cooldown would hold an update forever without timestamp-optional; a person reads the move instead.",
+      "matchPackageNames": [
+        "ghcr.io/flathub-infra/flatpak-github-actions"
+      ],
+      "groupName": "Flatpak build containers",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false
+    },
+    {
+      "description": "Fedora 45 CI container digests (workflows): Quay gives a digest no release time, so the 7-day github-actions cooldown would hold an update forever while Quay removes old untagged digests. Allow digest updates without a timestamp; the top-level digest rule automerges on green.",
+      "matchPackageNames": [
+        "quay.io/fedora/fedora"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "groupName": "Fedora 45 CI containers",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Go toolchain of every Flatpak (shared/flatpak/go.json). It compiles fisherman, which runs as root. The two archives move in one PR: every manifest needs one version on both architectures. A patch release of the pinned line is its own PR and merges on green like every patch; a new minor line is a second PR that a person merges.",
+      "matchPackageNames": [
+        "go-linux-amd64",
+        "go-linux-arm64"
+      ],
+      "groupName": "Go toolchain",
+      "separateMinorPatch": true
     }
   ],
   "customManagers": [
+    {
+      "description": "The Flatpak build container of each frontend in shared/ci/frontends.json, as <tag>@sha256:<digest>. Renovate moves the digest of the tag. A new runtime version changes the tag by hand, with the manifest (tests/unit/test_ci_frontend_table.py).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^shared/ci/frontends\\.json$/"
+      ],
+      "matchStrings": [
+        "\"flatpak-builder-image\": \"(?<currentValue>[a-z][a-z0-9.-]*)@(?<currentDigest>sha256:[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "ghcr.io/flathub-infra/flatpak-github-actions",
+      "datasourceTemplate": "docker"
+    },
     {
       "description": "COSMIC wasm fork pins on the master branch of tuna-os/libcosmic and tuna-os/rust-atomicwrites.",
       "customType": "regex",
@@ -96,6 +137,33 @@
       ],
       "currentValueTemplate": "cosmic-wasm/5fc4372",
       "datasourceTemplate": "git-refs"
+    },
+    {
+      "description": "The Go archives in shared/flatpak/go.json, one per architecture: the version in the URL and the sha256 under it. go.dev publishes both in one index (customDatasources), so Renovate moves the checksum with the version.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^shared/flatpak/go\\.json$/"
+      ],
+      "matchStrings": [
+        "\"url\": \"https://go\\.dev/dl/go(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.linux-(?<arch>amd64|arm64)\\.tar\\.gz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "go-linux-{{{arch}}}",
+      "datasourceTemplate": "custom.go-linux-{{{arch}}}",
+      "versioningTemplate": "semver"
     }
-  ]
+  ],
+  "customDatasources": {
+    "go-linux-amd64": {
+      "defaultRegistryUrlTemplate": "https://go.dev/dl/?mode=json&include=all",
+      "transformTemplates": [
+        "{\"releases\": $[stable].{\"version\": $substringAfter(version, \"go\"), \"digest\": files[os = \"linux\" and arch = \"amd64\" and kind = \"archive\"].sha256}}"
+      ]
+    },
+    "go-linux-arm64": {
+      "defaultRegistryUrlTemplate": "https://go.dev/dl/?mode=json&include=all",
+      "transformTemplates": [
+        "{\"releases\": $[stable].{\"version\": $substringAfter(version, \"go\"), \"digest\": files[os = \"linux\" and arch = \"arm64\" and kind = \"archive\"].sha256}}"
+      ]
+    }
+  }
 }
