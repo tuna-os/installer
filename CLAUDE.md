@@ -21,7 +21,7 @@ Workflows live only in the root `.github/workflows/`; per-frontend ones are name
 
 ## Release flow (read docs/RELEASE.md before touching CI)
 
-`dev` → every check green + soak → `promote.yml` fast-forwards `prod` → `release.yml` cuts the GitHub release and publishes all five Flatpaks to the one package `ghcr.io/tuna-os/bootc-installer:<frontend>` (`publish-oci.yml`). Nothing on `dev` reaches `/releases/latest/` or the Flatpak remote. `prod` is never pushed by hand. The checks include `e2e.yml` (`shared/e2e/`): every frontend drives its real backend path and the recipe it produced is installed and booted in a VM.
+`dev` → every check green + soak → `promote.yml` fast-forwards `prod` → `release.yml` cuts the GitHub release and publishes all five Flatpaks to the one package `ghcr.io/tuna-os/bootc-installer:<frontend>` (`publish-oci.yml`). Nothing on `dev` reaches `/releases/latest/` or the Flatpak remote. A writer can still push `prod` by hand (the ruleset work in #529 blocks only deletion and non-fast-forward moves). The checks include `e2e.yml` (`shared/e2e/`): every frontend drives its real backend path and the recipe it produced is installed and booted in a VM.
 
 ## Build commands
 
@@ -91,7 +91,7 @@ would take, with the failing build output for COSMIC.
 - **Don't use `/run/*` for scratch space.** Always use `/var/fisherman-tmp`.
 - **Don't skip the submodule push.** Changes in `fisherman/` must be pushed before updating the parent pointer, or CI breaks.
 - **Don't write the recipe to a file.** Every frontend pipes it to `fisherman -` on stdin through its wrapper (`bash -c 'pkexec /usr/local/bin/fisherman -; exit $?'`, with `flatpak-spawn --host` in front in a Flatpak) and closes stdin; the recipe holds the LUKS passphrase. Leave `additionalImageStores` out unless the ISO's recipe names stores (fisherman finds the host's), take live media from `fisherman probe --json`, and check fields with `fisherman validate --json --partial -`. See `shared/recipe/README.md`.
-- **Don't push to `prod` or cut releases from `dev`.** `promote.yml` owns `prod`; `release.yml` owns tags and the Flatpak remote. Rolling release tags (`latest-stable`) are banned by ruleset history.
+- **Don't push to `prod` or cut releases from `dev`.** `promote.yml` owns `prod`; `release.yml` owns tags and the Flatpak remote. Option A of #529 blocks deletion and non-fast-forward moves only. A writer can still push `prod` by hand until option B lands. Rolling release tags (`latest-stable`) are banned by ruleset history.
 - **Don't add a `.github/` under `frontends/<name>/`.** Workflows only run from the root.
 - **Don't hardcode a product.** No "TunaOS", "Bluefin", image ref, hostname, URL, vendor, quote, tagline, store or artwork in any frontend: read `shared/branding/README.md` and go through that frontend's branding resolver (`copy` keys for every rebrandable line, `assets` for artwork). The screenshot workflows set `BOOTC_INSTALLER_PRODUCT_NAME` for the docs; the bundled GNOME `recipe.json` carries no product strings and no image ref: its `image` step offers the catalog, and `tests/unit/test_bundled_recipe.py` holds it to that; Bluefin's live in `shared/branding/examples/bluefin/`, which the live ISO ships. `docs/PARITY.md` says what each frontend renders. Its Features table is generated: edit `frontends/<name>/features.json` (GNOME: `shared/walkthrough/features-gnome.json`), then run `python3 shared/walkthrough/features.py`.
 

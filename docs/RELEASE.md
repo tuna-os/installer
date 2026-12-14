@@ -5,10 +5,35 @@ This repository ships five installer frontends from two branches:
 | Branch | Role | Who pushes to it |
 |---|---|---|
 | `dev` | Integration. Every PR targets it. | People, via PRs. Bots push `[skip ci]` screenshot refreshes. |
-| `prod` | What ships. Always a fast-forward of `dev`. | Only `promote.yml`. Nobody pushes to `prod` by hand. |
+| `prod` | What ships. | `promote.yml` after the gate, or a writer by hand. See "Release ref protection". |
 
 Everything between the two is automated. The only manual actions that exist
 are escape hatches, listed at the end.
+
+### Release ref protection
+
+`release.yml` trusts two names: the `prod` branch and a `v*` tag. The baseline
+organization ruleset has the default branch only. Issue #529 records the
+accepted rules for the two names.
+
+Until the owner applies them, an account with write access can do these steps:
+
+- Push `prod` by hand, force-push it, or delete it.
+- Push a `v*` tag on any commit.
+
+A manual release run on `prod`, or the tag push, ships that commit.
+
+The accepted direction for #529 is option A. The owner adds these rules to the
+organization ruleset:
+
+- `prod`: `deletion` and `non_fast_forward`. `promote.yml` only moves `prod`
+  forward, so the rules do not stop it. A writer can still fast-forward `prod`
+  by hand. Option B (`restrict updates` with a deploy-key bypass) stops that.
+- `v*` tags: `deletion` and `update`. A tag cannot move after the push. The
+  hotfix path can still create tags.
+
+The rules block a rewind and a deletion, which are irreversible. They do not
+limit who can push.
 
 ## The pipeline
 
