@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 01:00+0000\n"
+"POT-Creation-Date: 2026-12-14 04:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -24,12 +24,11 @@ msgid "bootc Installer"
 msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:7
-msgid "Install TunaOS on your computer"
+msgid "Install an operating system on your computer"
 msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:9
-msgid ""
-"A graphical installer for TunaOS and other bootc-based operating systems."
+msgid "A graphical installer for bootc-based operating systems."
 msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:24
@@ -184,8 +183,7 @@ msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:41
 msgid ""
-"Select a BootcOS image to install, or enter a custom bootc-compatible image "
-"URL."
+"Select an image to install, or enter a custom bootc-compatible image URL."
 msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:54
@@ -278,6 +276,7 @@ msgstr ""
 #: bootc_installer/gtk/default-welcome.blp:58
 #: bootc_installer/gtk/dialog-poweroff.blp:5
 #: bootc_installer/gtk/dialog-poweroff.blp:22
+#: bootc_installer/gtk/window-unsupported.blp:52
 msgid "Power Off"
 msgstr ""
 
@@ -368,12 +367,12 @@ msgstr ""
 msgid "Installation will continue normally. Feel free to browse around. Rawr."
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:860
-#: bootc_installer/views/progress.py:937
+#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:859
+#: bootc_installer/views/progress.py:936
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:868
+#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:867
 msgid "0:00 elapsed"
 msgstr ""
 
@@ -393,12 +392,12 @@ msgstr ""
 msgid "key"
 msgstr ""
 
+#. Continue is a plain control label, not a line in the product's
+#. voice, and GNOME is the one frontend with this button (the others
+#. gate their Restart button instead), so it is not a contract key.
 #: bootc_installer/gtk/window-cpu.blp:52 bootc_installer/gtk/window-ram.blp:52
-msgid "Continue..."
-msgstr ""
-
-#: bootc_installer/gtk/window-unsupported.blp:52
-msgid "Power Off..."
+#: bootc_installer/views/recovery_key.py:60
+msgid "Continue"
 msgstr ""
 
 #: bootc_installer/gtk/window.blp:20
@@ -582,7 +581,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: bootc_installer/defaults/timezone.py:229
+#: bootc_installer/defaults/timezone.py:232
 #, python-format
 msgid "(at %s, %s)"
 msgstr ""
@@ -956,13 +955,6 @@ msgstr ""
 msgid "I have saved my recovery key"
 msgstr ""
 
-#. Continue is a plain control label, not a line in the product's
-#. voice, and GNOME is the one frontend with this button (the others
-#. gate their Restart button instead), so it is not a contract key.
-#: bootc_installer/views/recovery_key.py:60
-msgid "Continue"
-msgstr ""
-
 #: bootc_installer/windows/dialog_output.py:25
 msgid "Log not available."
 msgstr ""
@@ -1008,29 +1000,29 @@ msgstr ""
 msgid "Exit"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:686
+#: bootc_installer/windows/main_window.py:696
 msgid "Cancel the installation?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:687
+#: bootc_installer/windows/main_window.py:697
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:690
+#: bootc_installer/windows/main_window.py:700
 msgid "Continue Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:691
+#: bootc_installer/windows/main_window.py:701
 msgid "Cancel Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:751
+#: bootc_installer/windows/main_window.py:761
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:760
+#: bootc_installer/windows/main_window.py:770
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""
