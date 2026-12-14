@@ -13,7 +13,7 @@ AbstractButton {
     property bool destructive: false
     property real buttonHeight: Theme.buttonHeightS
     property color backgroundColor: destructive ? Theme.error : (tonal ? Theme.surfaceContainerHigh : Theme.primary)
-    property color textColor: destructive ? "#601410" : (tonal ? Theme.surfaceText : Theme.primaryText)
+    property color textColor: destructive ? Theme.errorText : (tonal ? Theme.surfaceText : Theme.primaryText)
     readonly property color contentColor: enabled ? textColor : Theme.surfaceText38
     readonly property real sidePadding: buttonHeight <= Theme.buttonHeightS ? Theme.spacingL : Theme.spacingXL
 

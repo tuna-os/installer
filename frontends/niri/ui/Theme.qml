@@ -36,13 +36,14 @@ QtObject {
     property color primaryContainerText: "#EADDFF"
     property color secondary: "#CCC2DC"
     property color error: "#F2B8B5"
+    property color errorText: "#601410"
     property color warning: "#FF9800"
     property color success: "#4CAF50"
 
     // State layers (Style.stateLayer*)
     readonly property real stateLayerHover: 0.08
-    readonly property real stateLayerFocus: 0.12
-    readonly property real stateLayerPressed: 0.12
+    readonly property real stateLayerFocus: 0.10
+    readonly property real stateLayerPressed: 0.10
     function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     readonly property color surfaceText38: withAlpha(surfaceText, 0.38)
     readonly property color surfaceText12: withAlpha(surfaceText, 0.12)
@@ -75,8 +76,8 @@ QtObject {
     readonly property real fieldHeight: 42
     readonly property real outlineWidth: 1
     readonly property real outlineWidthFocused: 2
-    readonly property real focusRingWidth: 2
-    readonly property real focusRingOffset: 4
+    readonly property real focusRingWidth: 1.5
+    readonly property real focusRingOffset: 3
     readonly property real pressScale: 0.98
 
     // ── Type (Style.fontFamily / monoFontFamily; DMS's Fonts.sans/mono) ─────
