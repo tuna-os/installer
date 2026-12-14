@@ -38,7 +38,7 @@ def load_logo(value, in_flatpak, size=96):
             if theme.has_icon(value):
                 return theme.lookup_icon(
                     value, None, size, 1, Gtk.TextDirection.NONE,
-                    Gtk.IconLookupFlags.NONE)
+                    Gtk.IconLookupFlags(0))
     except GLib.Error:
         pass
     return None
