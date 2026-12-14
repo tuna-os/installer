@@ -20,7 +20,11 @@ DESKTOP = DATA / "org.tunaos.InstallerPantheon.desktop"
 METAINFO = DATA / "org.tunaos.InstallerPantheon.metainfo.xml"
 ICON = DATA / "icons/hicolor/scalable/apps/org.tunaos.InstallerPantheon.svg"
 
-PRODUCT = re.compile(r"tunaos|bluefin", re.I)
+# The catalog's families and the images a product is built on: any of them in
+# a file that every product ships is a hardcoded product.
+PRODUCT = re.compile(
+    r"tunaos|bluefin|aurora|bazzite|yellowfin|albacore|bonito|skipjack|"
+    r"fedora|centos|almalinux|ubuntu|debian", re.I)
 
 
 def _desktop_fields():

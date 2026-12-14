@@ -140,3 +140,13 @@ def test_the_window_has_a_header_bar_and_no_menu_button():
         assert menus == [], "the installer has no settings to reach: no menu button"
     finally:
         win.destroy()
+
+
+def test_a_header_label_has_one_title_class():
+    """Granite 7.7+ puts `title-4` on the widget; a second title-N would fight it."""
+    for level in (1, 2, 3):
+        classes = [c for c in ui.header_label("Heading", level=level).get_css_classes()
+                   if c.startswith("title-")]
+        assert classes == [f"title-{level}"], (level, classes)
+    assert len([c for c in ui.header_label("Heading").get_css_classes()
+                if c.startswith("title-")]) <= 1

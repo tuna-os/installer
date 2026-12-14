@@ -1,9 +1,9 @@
-"""tuna_installer_pantheon/branding.py against the shared fixtures.
+"""bootc_shared.branding against the shared fixtures.
 
-The module is a byte-identical copy of shared/branding/branding.py (the
-monorepo's tests/unit/test_shared_branding.py enforces that); this test
-proves the copy this tree ships resolves the contract's cases, so the Pantheon
-CI job catches a drift on its own.
+The resolver is the one copy in shared/python/bootc_shared (the monorepo's
+tests/unit/test_shared_branding.py holds it to the contract); this test
+proves it resolves the contract's cases for this frontend's job, so the
+Pantheon CI job catches a drift on its own.
 """
 
 import json

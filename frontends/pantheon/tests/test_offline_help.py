@@ -159,3 +159,11 @@ def test_the_tool_runs_on_the_host_from_a_flatpak(monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", lambda argv, **kwargs: started.append(argv))
     core.host_spawn(["nm-connection-editor"])
     assert started == [["flatpak-spawn", "--host", "nm-connection-editor"]]
+
+
+def test_pantheon_has_only_its_settings_uri(monkeypatch):
+    """elementary OS has no editor of the other desktops: Settings opens a pane
+    from its `settings://` URI, which `gio open` hands to it."""
+    spawned, _ = _host(monkeypatch, {"gio"})
+    assert core.open_network_settings() == "gio"
+    assert spawned == [["gio", "open", "settings://network"]]

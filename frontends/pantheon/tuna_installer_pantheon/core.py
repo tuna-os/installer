@@ -498,14 +498,19 @@ def host_run(argv, **kwargs):
 
 
 # The desktop's own network tool, in the order tried: the NetworkManager
-# editor an Pantheon session ships, then the settings panels of the other
-# desktops this installer runs on. Best effort (#301): the confirm page
-# says so when the host has none of them.
+# editor a session ships, then the settings panels of the desktops this
+# installer runs on, and last Pantheon's Settings through its URI. Best
+# effort (#301): the confirm page says so when the host has none of them.
 NETWORK_TOOLS = (
     ("nm-connection-editor",),
     ("gnome-control-center", "wifi"),
     ("systemsettings", "kcm_networkmanagement"),
     ("cosmic-settings", "network"),
+    # elementary OS ships no editor to name: the `settings://` URI is how an
+    # app opens a pane of its Settings (Granite.SettingsUri.NETWORK;
+    # pantheon-gui-spec, skills/dialogs-feedback). Last, because `gio`
+    # exists on every desktop and would otherwise hide the others.
+    ("gio", "open", "settings://network"),
 )
 
 

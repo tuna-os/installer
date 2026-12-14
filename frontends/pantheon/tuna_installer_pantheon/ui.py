@@ -72,7 +72,12 @@ def header_label(text, secondary=None, level=4):
     label = Granite.HeaderLabel(label=text)
     if secondary:
         label.set_property("secondary_text", secondary)
-    if level in (1, 2, 3):
+    # Granite 7.7+ puts `title-4` on the widget itself (its `size` default); a
+    # second `title-N` would fight it in the stylesheet. Keep exactly one.
+    had_default = label.has_css_class(TITLE[4])
+    for css_class in TITLE.values():
+        label.remove_css_class(css_class)
+    if level != 4 or had_default:
         label.add_css_class(TITLE[level])
     label.set_halign(Gtk.Align.START)
     return label
