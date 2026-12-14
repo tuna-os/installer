@@ -981,10 +981,12 @@ class SetupPage(Page):
         a11y_name(self.pass2, _("Confirm passphrase"))
         for e in (self.pass1, self.pass2):
             e.connect("changed", self._sync)
-        grid.attach(Gtk.Label(label=_("Passphrase"), xalign=0), 0, 0, 1, 1)
-        grid.attach(self.pass1, 1, 0, 1, 1)
-        grid.attach(Gtk.Label(label=_("Confirm"), xalign=0), 0, 1, 1, 1)
-        grid.attach(self.pass2, 1, 1, 1, 1)
+        for row, (text, entry) in enumerate(((_("Passphrase"), self.pass1),
+                                             (_("Confirm"), self.pass2))):
+            label = Gtk.Label(label=text, xalign=0)
+            label.set_mnemonic_widget(entry)  # the ATK labelled-by relation
+            grid.attach(label, 0, row, 1, 1)
+            grid.attach(entry, 1, row, 1, 1)
         self.pass_grid = grid
         self.pack_start(grid, False, False, 0)
         # fisherman's answer for the encryption and filesystem choice: an
@@ -1013,7 +1015,9 @@ class SetupPage(Page):
         self._load_filesystems(None)
         self.fs_combo.connect("changed", self._on_fs_changed)
         fsrow = Gtk.Box(spacing=8)
-        fsrow.pack_start(Gtk.Label(label=_("Filesystem"), xalign=0), False, False, 0)
+        fs_label = Gtk.Label(label=_("Filesystem"), xalign=0)
+        fs_label.set_mnemonic_widget(self.fs_combo)
+        fsrow.pack_start(fs_label, False, False, 0)
         fsrow.pack_start(self.fs_combo, False, False, 0)
         advbox.pack_start(fsrow, False, False, 0)
         self.subvol_check = Gtk.CheckButton(
@@ -1134,7 +1138,9 @@ class IdentityPage(Page):
                                   width_chars=28, activates_default=True)
         a11y_name(self.hostname, _("Hostname"))
         self.hostname.connect("changed", self._on_hostname_changed)
-        grid.attach(Gtk.Label(label=_("Hostname"), xalign=0), 0, 0, 1, 1)
+        host_label = Gtk.Label(label=_("Hostname"), xalign=0)
+        host_label.set_mnemonic_widget(self.hostname)
+        grid.attach(host_label, 0, 0, 1, 1)
         grid.attach(self.hostname, 1, 0, 1, 1)
         self.hostname_problem = problem_label()
         grid.attach(self.hostname_problem, 1, 1, 1, 1)
@@ -1156,7 +1162,9 @@ class IdentityPage(Page):
                                           (_("Full name"), self.fullname),
                                           (_("Password"), self.password),
                                           (_("Confirm password"), self.password2))):
-            ug.attach(Gtk.Label(label=lbl, xalign=0), 0, i * 2, 1, 1)
+            field_label = Gtk.Label(label=lbl, xalign=0)
+            field_label.set_mnemonic_widget(entry)
+            ug.attach(field_label, 0, i * 2, 1, 1)
             ug.attach(entry, 1, i * 2, 1, 1)
             entry.connect("changed", self._on_account_changed)
         self.username_problem = problem_label()
