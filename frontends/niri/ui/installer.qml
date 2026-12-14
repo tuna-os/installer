@@ -1791,7 +1791,7 @@ ApplicationWindow {
                         required property int index
                         width: index === root.flowPos ? 24 : 8
                         height: 8
-                        radius: 4
+                        radius: height / 2
                         color: index <= root.flowPos ? Theme.primary : Theme.surfaceContainerHighest
                         Behavior on width { NumberAnimation { duration: Theme.mediumDuration; easing.type: Theme.standardEasing } }
                         Behavior on color { ColorAnimation { duration: Theme.mediumDuration } }
@@ -2485,7 +2485,7 @@ ApplicationWindow {
 
                         StyledText { text: qsTr("Username"); color: Theme.surfaceVariantText }
                         ColumnLayout {
-                            spacing: 2
+                            spacing: Theme.spacingXXS
                             DankTextField {
                                 id: userField
                                 objectName: "accountUsername"
@@ -2528,7 +2528,7 @@ ApplicationWindow {
 
                         StyledText { text: qsTr("Password again"); color: Theme.surfaceVariantText }
                         ColumnLayout {
-                            spacing: 2
+                            spacing: Theme.spacingXXS
                             DankTextField {
                                 id: userPassConfirm
                                 objectName: "accountPasswordConfirm"
@@ -2704,7 +2704,7 @@ ApplicationWindow {
                                 StyledText { objectName: "regionProblem"; visible: root.regionProblem !== ""; text: root.regionProblem; color: Theme.error; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Hostname"); color: Theme.surfaceVariantText }
                                 ColumnLayout {
-                                    spacing: 2
+                                    spacing: Theme.spacingXXS
                                     DankTextField {
                                         id: hostField
                                         text: root.hostname
@@ -2767,7 +2767,7 @@ ApplicationWindow {
                             title: root.text("source_reuse_title")
                             ColumnLayout {
                                 width: parent.width
-                                spacing: 2
+                                spacing: Theme.spacingXXS
                                 DankListItem {
                                     Layout.fillWidth: true
                                     lastInGroup: false
@@ -3803,7 +3803,7 @@ ApplicationWindow {
                     color: "white"
                     Grid {
                         anchors.fill: parent
-                        anchors.margins: 12
+                        anchors.margins: Theme.spacingM
                         columns: root.recoveryQrSize
                         Repeater {
                             model: root.recoveryQr.cells || []
