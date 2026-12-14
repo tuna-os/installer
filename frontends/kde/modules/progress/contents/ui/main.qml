@@ -140,14 +140,14 @@ TunaComponents.SetupModule {
                 // style. If someone on a real Breeze desktop confirms the
                 // native delegates paint there, these can go.
                 background: Rectangle {
-                    implicitWidth: 200
-                    implicitHeight: 6
+                    implicitWidth: Kirigami.Units.gridUnit * 11
+                    implicitHeight: Kirigami.Units.mediumSpacing
                     radius: height / 2
                     color: Kirigami.Theme.alternateBackgroundColor
                 }
 
                 contentItem: Item {
-                    implicitHeight: 6
+                    implicitHeight: Kirigami.Units.mediumSpacing
 
                     Rectangle {
                         width: installBar.visualPosition * parent.width
@@ -207,7 +207,7 @@ TunaComponents.SetupModule {
                     text: InstallerController.log
                     readOnly: true
                     wrapMode: TextEdit.NoWrap
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     background: null
 
                     // Follow the tail, the way the old QPlainTextEdit did.
