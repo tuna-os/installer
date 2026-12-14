@@ -20,6 +20,7 @@ on:
       - Screenshots (cosmic)
       - Screenshots (niri)
       - Screenshots (xfce)
+      - Screenshots (pantheon)
     types: [completed]
     branches: [dev]
   schedule:
@@ -55,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p captures
-          for n in gnome kde cosmic niri xfce; do
+          for n in gnome kde cosmic niri xfce pantheon; do
             wf="screenshots-$n.yml"
             # Only push and workflow_dispatch runs. A fork pull request from a
             # branch named dev also has head branch dev, but its event is

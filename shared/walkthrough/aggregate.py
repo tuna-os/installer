@@ -2,7 +2,7 @@
 """Fold every frontend's capture into one walkthrough + parity document.
 
 Input:  a directory holding one sub-directory per frontend flavor (gnome, kde,
-        cosmic, niri, xfce), each with the `NN-<page>.png` frames,
+        cosmic, niri, xfce, pantheon), each with the `NN-<page>.png` frames,
         `walkthrough.gif`, `walkthrough-<flavor>.json` and optionally
         `captions.json` that the frontend's capture harness produced.
 Output: <outdir>/README.md, <outdir>/summary.json and a copy of every
@@ -53,6 +53,7 @@ FLAVORS = [
     ("cosmic", "COSMIC", "libcosmic / iced (Rust)", "frontends/cosmic/"),
     ("niri", "Niri", "Quickshell QML + Go backend", "frontends/niri/"),
     ("xfce", "XFCE", "GTK3 / PyGObject", "frontends/xfce/"),
+    ("pantheon", "Pantheon", "GTK4 / Granite 7 (Python)", "frontends/pantheon/"),
 ]
 
 PENDING, UNMEASURED, YES, NO, EXEMPT = "pending", "not measured", "yes", "no", "exempt"

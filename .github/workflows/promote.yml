@@ -47,6 +47,7 @@ on:
       - Screenshots (cosmic)
       - Screenshots (niri)
       - Screenshots (xfce)
+      - Screenshots (pantheon)
       - CI (niri backend)
       - cargo-sources (cosmic)
       - Walkthrough
@@ -110,11 +111,13 @@ env:
     E2E (cosmic)
     E2E (niri)
     E2E (xfce)
+    E2E (pantheon)
     E2E (install gnome)
     E2E (install kde)
     E2E (install cosmic)
     E2E (install niri)
     E2E (install xfce)
+    E2E (install pantheon)
     Recipe compliance
   # Minimum age of the candidate commit before it may ship.
   SOAK_MINUTES: "30"

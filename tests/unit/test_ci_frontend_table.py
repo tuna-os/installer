@@ -40,8 +40,8 @@ class TableTest(unittest.TestCase):
     def setUp(self):
         self.table = ft.load()
 
-    def test_the_five_frontends_in_the_order_the_other_scripts_use(self):
-        self.assertEqual(list(self.table), ["gnome", "kde", "cosmic", "niri", "xfce"])
+    def test_the_six_frontends_in_the_order_the_other_scripts_use(self):
+        self.assertEqual(list(self.table), ["gnome", "kde", "cosmic", "niri", "xfce", "pantheon"])
         self.assertEqual(pf.FRONTENDS, tuple(self.table))
         self.assertEqual(pf.APP_IDS, {n: row["app-id"] for n, row in self.table.items()})
 

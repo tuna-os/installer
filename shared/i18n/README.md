@@ -12,6 +12,7 @@ GNOME has its own script, `po/update-pot.py`.
 | KDE | `qsTr()` (QML), `tr()` and `QCoreApplication::translate()` (C++) | `frontends/kde/i18n/tuna-installer-kde.ts` | `qmlStringsGoThroughQsTr` in `test_backend` |
 | Niri | `qsTr()` (QML) | `frontends/niri/i18n/tuna-installer-niri.ts` | `installer/i18n_test.go` |
 | XFCE | `_()` and `ngettext()` (gettext) | `frontends/xfce/po/tuna-installer-xfce.pot` | `tests/test_i18n.py` |
+| Pantheon | `_()` and `ngettext()` (gettext) | `frontends/pantheon/po/tuna-installer-pantheon.pot` | `tests/test_i18n.py` |
 | COSMIC | a constant of `ui::copy` that goes through `i18n::tr` | `frontends/cosmic/i18n/template.json` | `no_widget_takes_a_bare_string` in `ui.rs` |
 
 ## Commands

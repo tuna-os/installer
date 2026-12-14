@@ -28,7 +28,7 @@ on:
   workflow_call:
     inputs:
       frontend:
-        description: gnome | kde | cosmic | niri | xfce (the tag)
+        description: gnome | kde | cosmic | niri | xfce | pantheon (the tag)
         required: true
         type: string
       app-id:

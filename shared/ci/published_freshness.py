@@ -78,13 +78,21 @@ ARCHS = ("amd64", "arm64")
 
 _SUBJECT_SHA = re.compile(r"\bBuilt from ([0-9a-f]{40})\b")
 _GNOME_EXCLUDED = re.compile(r"^(frontends/|docs/|README\.md|[^/]+\.md$)")
-# What a frontend's Flatpak is built from outside its own tree. The XFCE
-# manifest copies the bootc_shared package and the data files that the
+# What a frontend's Flatpak is built from outside its own tree. The XFCE and
+# Pantheon manifests copy the bootc_shared package and the data files that the
 # package reads (shared/python/bootc_shared/_data.py, FILES), so a change
-# to one of them is a change to the XFCE Flatpak.
+# to one of them is a change to their Flatpaks.
 # tests/unit/test_shared_python_package.py compares this with the manifest.
 _SHARED_INPUTS = {
     "xfce": (
+        "shared/python/bootc_shared/",
+        "shared/account/groups.json",
+        "shared/branding/copy-defaults.json",
+        "shared/client/python/varlink_client.py",
+        "shared/progress/dry-run-transcript.ndjson",
+        "shared/recipe/encryption-choices.json",
+    ),
+    "pantheon": (
         "shared/python/bootc_shared/",
         "shared/account/groups.json",
         "shared/branding/copy-defaults.json",

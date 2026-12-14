@@ -84,6 +84,25 @@ jobs:
       - name: the XFCE window's recipe
         run: xvfb-run -a python3 -m pytest tests/test_recipe_compliance.py -v -p no:cacheprovider
 
+  pantheon:
+    name: Recipe compliance (pantheon)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontends/pantheon
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # The test builds the real SetupPage, so GTK4 needs a display.
+      - name: install GTK4 + Granite 7 + Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-granite-7.0 xvfb python3-pytest
+      - name: the Pantheon window's recipe
+        run: xvfb-run -a python3 -m pytest tests/test_recipe_compliance.py -v -p no:cacheprovider
+
   kde:
     name: Recipe compliance (kde)
     runs-on: ubuntu-24.04
@@ -167,7 +186,7 @@ jobs:
 
   gate:
     name: Recipe compliance
-    needs: [gnome, xfce, kde, cosmic, niri]
+    needs: [gnome, xfce, pantheon, kde, cosmic, niri]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -175,6 +194,7 @@ jobs:
         env:
           GNOME: ${{ needs.gnome.result }}
           XFCE: ${{ needs.xfce.result }}
+          PANTHEON: ${{ needs.pantheon.result }}
           KDE: ${{ needs.kde.result }}
           COSMIC: ${{ needs.cosmic.result }}
           NIRI: ${{ needs.niri.result }}
@@ -184,7 +204,7 @@ jobs:
             echo "| Frontend | Result |"
             echo "|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
-          for pair in "gnome=$GNOME" "xfce=$XFCE" "kde=$KDE" "cosmic=$COSMIC" "niri=$NIRI"; do
+          for pair in "gnome=$GNOME" "xfce=$XFCE" "pantheon=$PANTHEON" "kde=$KDE" "cosmic=$COSMIC" "niri=$NIRI"; do
             name=${pair%%=*}
             result=${pair#*=}
             echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"

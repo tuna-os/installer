@@ -1,0 +1,82 @@
+name: Screenshots (pantheon)
+
+# Regenerates frontends/pantheon/docs/screenshots from the real GTK4 + Granite 7
+# wizard. It is also the only automated gate that launches this app, and the
+# one that proves the Granite 7 typelib (gir1.2-granite-7.0, Ubuntu 24.04 has
+# 7.4; the Flatpak builds 7.9) is enough for the widgets the pages use.
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "frontends/pantheon/tuna_installer_pantheon/**"
+      - "frontends/pantheon/tests/**"
+      - "frontends/pantheon/po/**"
+      - "frontends/pantheon/flatpak/**"
+      - "shared/**"
+      - ".github/actions/push-to-dev/**"
+      - ".github/workflows/screenshots-pantheon.yml"
+  pull_request:
+    paths:
+      - "frontends/pantheon/tuna_installer_pantheon/**"
+      - "frontends/pantheon/tests/**"
+      - "frontends/pantheon/po/**"
+      - "frontends/pantheon/flatpak/**"
+      - "shared/**"
+      - ".github/actions/push-to-dev/**"
+      - ".github/workflows/screenshots-pantheon.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-pantheon-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Screenshots (pantheon)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontends/pantheon
+    steps:
+      - uses: actions/checkout@v7.0.1 # zizmor: ignore[artipacked] the push-to-dev step later commits and pushes from this checkout
+        with:
+          fetch-depth: 0
+
+      - name: install GTK4 + Granite 7 + Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-granite-7.0 \
+            xvfb imagemagick gettext
+
+      # Under Xvfb because the suite builds real GTK4 and Granite widgets. A
+      # GTK4 widget needs a display, so without xvfb-run the whole run dies
+      # rather than failing one test.
+      - name: run unit tests
+        run: |
+          sudo apt-get install -y -qq python3-pytest
+          xvfb-run -a python3 -m pytest tests/ -q -p no:cacheprovider --ignore=tests/gui
+
+      - name: capture every screen
+        run: xvfb-run -a python3 tests/gui/capture-screens.py docs/screenshots
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gui-screenshots-pantheon
+          path: frontends/pantheon/docs/screenshots/
+
+      - name: commit refreshed screenshots
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        uses: $/.github/actions/push-to-dev
+        with:
+          working-directory: frontends/pantheon
+          paths: docs/screenshots
+          message: "docs(pantheon): refresh GUI screenshots [skip ci]"
+          ssh-key: ${{ secrets.DEV_PUSH_DEPLOY_KEY }}

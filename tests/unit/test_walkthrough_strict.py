@@ -399,7 +399,7 @@ def test_receipt_still_states_what_it_does_not_prove(root):
 
 
 def test_committed_walkthrough_still_passes_the_consumer(tmp_path):
-    """docs/walkthrough holds the last real captures of all five."""
+    """docs/walkthrough holds the last real captures of every frontend that has one."""
     rc, agg = consume(REPO / "docs" / "walkthrough", tmp_path)
     assert rc == 0, agg["failures"]
     assert os.path.exists(tmp_path / "out" / "README.md")
@@ -415,7 +415,10 @@ def test_committed_walkthrough_still_passes_the_consumer(tmp_path):
 # frontend, the screen and the reason.
 
 COMMITTED = REPO / "docs" / "walkthrough"
-FLAVORS = [f for f, *_ in aggregate.FLAVORS]
+# A new frontend has no committed capture until its first push to dev: the
+# screenshots workflow commits docs/walkthrough/<name> after that run, and the
+# page reads the frontend as pending until then (aggregate.py).
+FLAVORS = [f for f, *_ in aggregate.FLAVORS if (COMMITTED / f).is_dir()]
 
 
 def _committed_copy(tmp_path):

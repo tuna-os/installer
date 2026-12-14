@@ -33,5 +33,12 @@
     "flatpak-builder-image": "gnome-49",
     "checkout-submodules": true,
     "also-latest": false
+  },
+  "pantheon": {
+    "app-id": "org.tunaos.InstallerPantheon",
+    "manifest-path": "frontends/pantheon/flatpak/org.tunaos.InstallerPantheon.json",
+    "flatpak-builder-image": "gnome-49",
+    "checkout-submodules": true,
+    "also-latest": false
   }
 }

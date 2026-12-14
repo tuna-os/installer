@@ -42,7 +42,7 @@ OCI channel. Do not write the metainfo for AppCenter review, do not open an
    Flathub, which the CI that builds the other frontends does not add.
    See `flatpak/` for the modules; the manifest comments say what is built.
 3. **No product string in `data/`.** The `.desktop` file and the metainfo say
-   "Installer", the same for every product. `tests/test_data_files.py` holds
+   "Installer", the same for every product. `frontends/pantheon/tests/test_data_files.py` holds
    them to it, and `tests/unit/test_frontend_sources_name_no_product.py`
    scans the Python.
 4. **Look.** `ui.py` has the Granite idioms: `Granite.HeaderLabel` for page
@@ -81,7 +81,7 @@ frontend's modules with the names changed; the shared contracts are in
 `core.fisherman_command(purpose)` is the only place that builds a fisherman
 command, for `probe`, `validate` and `install`. It calls
 `bootc_shared.fisherman_host.command`, which GNOME also uses, so the two
-frontends cannot differ. `tests/test_core.py` holds the argv for each case,
+frontends cannot differ. `frontends/pantheon/tests/test_core.py` holds the argv for each case,
 and fails when another module names the binary.
 
 - **Outside Flatpak:** `/usr/local/bin/fisherman` for the probe and the
@@ -108,7 +108,7 @@ through `core.open_install_log()`. That object removes the recovery key
 from each line (`bootc_shared.redact`, #337). The log pane and the tail on
 the result page do not show the key. Only the recovery-key panel of the
 done page shows it. Do not add a second writer of fisherman's output:
-`tests/test_recovery_key_log.py` sends the shared transcript through the
+`frontends/pantheon/tests/test_recovery_key_log.py` sends the shared transcript through the
 real output handler and fails when the key is in the file.
 
 You can test the Flatpak path only from a built Flatpak:
@@ -131,12 +131,12 @@ NVIDIA rule, the offline Flatpak-list rule, and the selection at the start.
 The reader is `bootc_shared.catalog`, which GNOME also uses; `core.Catalog`
 and `core.ImageLeaf` are the view of it that the pages read.
 `tests/unit/test_shared_python_catalog.py` at the repository root holds the
-reader to `shared/catalog/fixtures/`, and `tests/test_catalog_contract.py`
+reader to `shared/catalog/fixtures/`, and `frontends/pantheon/tests/test_catalog_contract.py`
 holds the recipe that this frontend writes for each leaf. Do not read `fallback_flatpaks`, do not download a list, and do
 not select the first row.
 
 `core.DEFAULT_GROUPS` is the list in `shared/account/groups.json`, read
-through `bootc_shared.account`. `tests/test_account.py` fails when the two
+through `bootc_shared.account`. `frontends/pantheon/tests/test_account.py` fails when the two
 differ.
 
 ## The shared Python package
@@ -160,14 +160,14 @@ fails when the two differ.
 - `--autoinstall` runs `fisherman validate --json -` on the whole recipe
   before it starts (`core.recipe_problems`).
 - Each user-facing literal goes through `_()` from
-  `tuna_installer_pantheon/i18n.py`. `tests/test_i18n.py` fails on a bare
+  `tuna_installer_pantheon/i18n.py`. `frontends/pantheon/tests/test_i18n.py` fails on a bare
   literal. Do not use `_` as a parameter or variable name in those modules.
-  The template is `po/tuna-installer-pantheon.pot`. After you change a marked
+  The template is `frontends/pantheon/po/tuna-installer-pantheon.pot`. After you change a marked
   string, run `python3 ../../shared/i18n/templates.py pantheon` and commit the
   template. Then run `python3 ../../shared/i18n/catalogs.py fr pantheon` to
-  update `po/fr.po`. The Flatpak compiles each `po/<lang>.po` to a `.mo`
+  update `frontends/pantheon/po/fr.po`. The Flatpak compiles each `po/<lang>.po` to a `.mo`
   file (`separate-locales` is `false`, so the bundle holds the files).
-  `tests/test_catalogs.py` compiles the catalogs with `msgfmt` and loads
+  `frontends/pantheon/tests/test_catalogs.py` compiles the catalogs with `msgfmt` and loads
   them through `i18n.py`.
 - The keyboard combo applies to the live session only. The recipe has no
   locale field yet, so do not add a control that only stores a value.
@@ -180,7 +180,7 @@ runs it one time, without privileges, as `/usr/local/bin/fisherman probe --json`
 `bootc_shared.probe`. Show the eligible disks in fisherman's order,
 with `size_label` exactly as given. Do not add a disk filter or a size
 formatter. If the probe fails, the destination page shows the reason and
-offers no disk. `tests/test_probe.py` renders the shared fixtures, and
+offers no disk. `frontends/pantheon/tests/test_probe.py` renders the shared fixtures, and
 `../../shared/probe/README.md` is the contract. A capture sets
 `BOOTC_INSTALLER_FAKE_PROBE` to a fixture file.
 
@@ -207,12 +207,12 @@ disk, and each device that the install erases. Next installs
 `ConfirmPage.bind_disk()`. A manual layout, a plan for another disk, or no
 plan (an older fisherman, a timeout, an invalid recipe) adds nothing, and
 the page is as before. A dry run asks for no plan.
-`tests/test_install_plan.py` covers the page.
+`frontends/pantheon/tests/test_install_plan.py` covers the page.
 
 The done page says "installed, restart required" and never
 "verified": `done_verification`, then the line for fisherman's `receipt`
-event (`completion.receipt_text()`, #269). `tests/test_source_check.py` and
-`tests/test_navigation.py` cover the pages.
+event (`completion.receipt_text()`, #269). `frontends/pantheon/tests/test_source_check.py` and
+`frontends/pantheon/tests/test_navigation.py` cover the pages.
 The progress page shows fisherman's `source_reuse` events for a copy of
 this computer's system (`progress.source_reuse_text()`, #267). The copy
 does not move the bar. During the copy the cancel dialog says
@@ -243,8 +243,8 @@ passphrase confirmation are this frontend's rules. Encryption choices come from 
 
 `screenshots.yml` renders every screen headlessly from the real wizard and
 emits the parity report the shared installer matrix consumes, so a UI change
-that breaks capture breaks that cross-installer report too. `tests/test_core.py`
-and `tests/test_readiness.py` are real GTK-free unit tests; the screenshot job
+that breaks capture breaks that cross-installer report too. `frontends/pantheon/tests/test_core.py`
+and `frontends/pantheon/tests/test_readiness.py` are real GTK-free unit tests; the screenshot job
 runs the whole `tests/` suite under `xvfb-run` before it captures.
 
 The capture waits for GTK to paint each page (the frame clock's
@@ -258,7 +258,7 @@ Navigation: Back is hidden on welcome, progress and done; the Back/Next bar
 is hidden on progress and done. The progress page carries its own Cancel,
 and the done page carries its own Close and
 Restart now (`done_restart`), Restart held until a recovery key is
-acknowledged (`tests/test_navigation.py`).
+acknowledged (`frontends/pantheon/tests/test_navigation.py`).
 
 ## Sibling contract
 
@@ -289,7 +289,7 @@ literal.
 - **Granite versions.** The Flatpak builds Granite 7.9.0; Ubuntu 24.04 (the CI
   and the usual dev box) has 7.4.0. Use only API that both have: no
   `Granite.Box`, `Granite.CssClass` or `HeaderLabel.size` (all 7.7+). `ui.py`
-  sets the same style classes by name. `tests/test_ui.py` fails when the
+  sets the same style classes by name. `frontends/pantheon/tests/test_ui.py` fails when the
   Granite typelib does not load, so a CI image without `gir1.2-granite-7.0`
   fails loudly instead of skipping.
 - **Dialogs.** GTK4 has no `Gtk.Dialog.run()`. `gates.run_dialog()` spins a
@@ -297,8 +297,8 @@ literal.
   as `ask()`, so that `confirm_advance()` and `request_cancel()` keep their
   synchronous return value as in the XFCE frontend. A new dialog should
   connect `response` and not wait.
-- **Tests find widgets without `get_children()`.** `tests/gtkutil.py` walks
-  the tree and records accessible names; `tests/pageutil.py` patches a name in
+- **Tests find widgets without `get_children()`.** `frontends/pantheon/tests/gtkutil.py` walks
+  the tree and records accessible names; `frontends/pantheon/tests/pageutil.py` patches a name in
   the page module that uses it (`pages` only re-exports).
 - **`DeprecationWarning`s** for `Gtk.Dialog` are expected: Granite.Dialog is
   still a `Gtk.Dialog` in 7.x (pantheon-gui-spec, `components/dialog.md`).
@@ -314,4 +314,4 @@ literal.
 "no meson.build" (this is a Python app) and "manifest does not use the
 io.elementary.Platform/Sdk runtime" (decision 2). Everything it can check in
 the Python (hex colours, hamburger icons, 8/16/32 spacing, GTK3 calls) is
-clean, and `tests/test_ui.py` repeats those greps for the Python sources.
+clean, and `frontends/pantheon/tests/test_ui.py` repeats those greps for the Python sources.

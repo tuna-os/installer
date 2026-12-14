@@ -107,7 +107,7 @@ def test_touches_mirrors_release_yml():
     assert pf.touches("kde", paths) == ["frontends/kde/main.qml", "fisherman"]
     assert pf.touches("gnome", paths) == ["bootc_installer/main.py", "fisherman", "shared/recipe/x.json"]
     assert pf.touches("niri", paths) == ["fisherman"]
-    for frontend in ("kde", "cosmic", "niri", "xfce"):
+    for frontend in ("kde", "cosmic", "niri", "xfce", "pantheon"):
         assert pf.touches(frontend, ["fisherman"]) == ["fisherman"]
         assert pf.touches(frontend, ["fisherman-notes.md"]) == []
 
@@ -215,4 +215,4 @@ def test_render_names_each_stale_frontend():
     verdicts = [check(fe, idx) for fe in pf.FRONTENDS]
     md = pf.render(verdicts, released(), pf.INDEX_URL)
     assert "| gnome | fresh |" in md and "| kde | **stale** |" in md
-    assert "**4 of 5 frontends stale**: kde, cosmic, niri, xfce" in md
+    assert "**5 of 6 frontends stale**: kde, cosmic, niri, xfce, pantheon" in md

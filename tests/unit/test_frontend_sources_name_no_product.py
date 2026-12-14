@@ -3,7 +3,7 @@
 CLAUDE.md: no "TunaOS", "Bluefin" or other product in any frontend; the
 product comes from the branding resolver (shared/branding/README.md).
 KDE's main.cpp set the application name to "TunaOS Installer" and no test
-saw it. This one reads the runtime sources of all five frontends and fails
+saw it. This one reads the runtime sources of all six frontends and fails
 on a string literal that holds a product name. Comments, docstrings and
 test code are not runtime strings and are skipped.
 """
@@ -25,6 +25,7 @@ SOURCES = {
     "frontends/niri/installer": (".go",),
     "frontends/niri/ui": (".qml", ".js"),
     "frontends/xfce/tuna_installer_xfce": (".py",),
+    "frontends/pantheon/tuna_installer_pantheon": (".py",),
 }
 
 # A string literal in C-like and Python sources: "..." or '...'.
