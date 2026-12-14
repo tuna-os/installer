@@ -1,3 +1,4 @@
+<!-- ste-disable-file: audit log that quotes spec rule names, code identifiers and file paths verbatim; it is working notes, not procedure -->
 # GNOME frontend: HIG audit against gnome-gui-spec
 
 Scope: `bootc_installer/` (31 Blueprint files, about 11.7k lines of Python), `data/`, `flatpak/`. Audited 2026-12-14 on branch `audit/gnome-2026-12` (from `origin/dev`).
