@@ -1146,8 +1146,8 @@ class IdentityPage(Page):
         grid.attach(self.hostname_problem, 1, 1, 1, 1)
         self.pack_start(grid, False, False, 0)
 
-        self.user_frame = Gtk.Frame(label=_("Your account"), margin_top=8)
-        ug = Gtk.Grid(column_spacing=12, row_spacing=6, margin=10)
+        self.user_frame = Gtk.Frame(label=_("Your account"), margin_top=6)
+        ug = Gtk.Grid(column_spacing=12, row_spacing=6, margin=12)
         self.username = Gtk.Entry(hexpand=True, width_chars=28, activates_default=True)
         self.fullname = Gtk.Entry(hexpand=True, width_chars=28, activates_default=True)
         # Asked twice, each with a reveal icon: one typo in a single hidden
