@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.tunaos.InstallerPantheon</id>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <!-- The name, the summary and the text are the same for every product:
+       the installer reads the product from branding.json at run time
+       (shared/branding/README.md), so no product is named in this file. -->
+  <name translatable="no">Installer</name>
+  <summary>Install this system on the computer</summary>
+
+  <description>
+    <p>
+      The Pantheon front-end for the bootc installer. It walks through
+      picking a disk, choosing whether to encrypt it, and writing the system
+      image, then hands over to a first boot of the new system.
+    </p>
+    <p>
+      Installation itself is carried out by the fisherman bootc backend, so
+      every desktop front-end installs exactly the same system.
+    </p>
+    <p>
+      This front-end is built for live media of images that run the Pantheon
+      desktop. It is not intended for AppCenter.
+    </p>
+  </description>
+
+  <developer id="org.tunaos">
+    <name>bootc-installer contributors</name>
+  </developer>
+
+  <launchable type="desktop-id">org.tunaos.InstallerPantheon.desktop</launchable>
+
+  <!-- The screenshots are regenerated from the real UI by
+       .github/workflows/screenshots-pantheon.yml. Do not edit the images. -->
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/pantheon/docs/screenshots/01-welcome.png</image>
+      <caption>Starting the install assistant</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/pantheon/docs/screenshots/10-destination.png</image>
+      <caption>Choosing which disk to install to</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/pantheon/docs/screenshots/15-progress.png</image>
+      <caption>Writing the system image</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1" />
+
+  <requires>
+    <display_length compare="ge">600</display_length>
+  </requires>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+
+  <url type="homepage">https://github.com/tuna-os/bootc-installer</url>
+  <url type="bugtracker">https://github.com/tuna-os/bootc-installer/issues</url>
+  <url type="vcs-browser">https://github.com/tuna-os/bootc-installer/tree/dev/frontends/pantheon</url>
+
+  <categories>
+    <category>System</category>
+  </categories>
+
+  <keywords>
+    <keyword>install</keyword>
+    <keyword>installer</keyword>
+    <keyword>bootc</keyword>
+  </keywords>
+</component>

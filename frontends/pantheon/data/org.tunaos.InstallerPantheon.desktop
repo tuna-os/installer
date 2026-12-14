@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Installer
+Comment=Install this system on the computer
+Exec=tuna-installer-pantheon
+Icon=org.tunaos.InstallerPantheon
+Terminal=false
+Categories=System;
+Keywords=install;installer;bootc;

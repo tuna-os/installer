@@ -1,0 +1,105 @@
+{
+  "app-id": "org.tunaos.InstallerPantheon",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "49",
+  "sdk": "org.gnome.Sdk",
+  "command": "tuna-installer-pantheon",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--env=GI_TYPELIB_PATH=/app/lib/girepository-1.0",
+    "--device=all",
+    "--filesystem=host",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--system-talk-name=org.freedesktop.Accounts"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/vala/bin",
+    "prepend-ld-library-path": "/usr/lib/sdk/vala/lib",
+    "prepend-pkg-config-path": "/usr/lib/sdk/vala/lib/pkgconfig",
+    "env": {
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "separate-locales": false,
+  "modules": [
+    "../../../shared/flatpak/go.json",
+    "../../../shared/flatpak/fisherman.json",
+    "sassc.json",
+    "libgee.json",
+    "granite-7.json",
+    "elementary-stylesheet.json",
+    {
+      "name": "tuna-installer-pantheon",
+      "buildsystem": "simple",
+      "build-commands": [
+        "mkdir -p /app/lib/tuna-installer-pantheon",
+        "cp -r tuna_installer_pantheon /app/lib/tuna-installer-pantheon/",
+        "cp -r shared/python/bootc_shared /app/lib/tuna-installer-pantheon/",
+        "mkdir -p /app/lib/tuna-installer-pantheon/varlink",
+        "install -Dm644 shared/client/varlink_client.py /app/lib/tuna-installer-pantheon/varlink/varlink_client.py",
+        "install -Dm644 shared/account/groups.json /app/lib/tuna-installer-pantheon/bootc_shared/data/account/groups.json",
+        "install -Dm644 shared/branding/copy-defaults.json /app/lib/tuna-installer-pantheon/bootc_shared/data/branding/copy-defaults.json",
+        "install -Dm644 shared/progress/dry-run-transcript.ndjson /app/lib/tuna-installer-pantheon/bootc_shared/data/progress/dry-run-transcript.ndjson",
+        "install -Dm644 shared/recipe/encryption-choices.json /app/lib/tuna-installer-pantheon/bootc_shared/data/recipe/encryption-choices.json",
+        "for po in po/*.po; do lang=$(basename \"$po\" .po); install -d /app/share/locale/$lang/LC_MESSAGES; msgfmt --check -o /app/share/locale/$lang/LC_MESSAGES/tuna-installer-pantheon.mo \"$po\"; done",
+        "install -Dm755 tuna-installer-pantheon /app/bin/tuna-installer-pantheon",
+        "install -Dm644 data/org.tunaos.InstallerPantheon.desktop /app/share/applications/org.tunaos.InstallerPantheon.desktop",
+        "install -Dm644 data/org.tunaos.InstallerPantheon.metainfo.xml /app/share/metainfo/org.tunaos.InstallerPantheon.metainfo.xml",
+        "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerPantheon.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerPantheon.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": ".."
+        },
+        {
+          "type": "dir",
+          "path": "../../../shared/python/bootc_shared",
+          "dest": "shared/python/bootc_shared"
+        },
+        {
+          "type": "file",
+          "path": "../../../shared/account/groups.json",
+          "dest": "shared/account"
+        },
+        {
+          "type": "file",
+          "path": "../../../shared/branding/copy-defaults.json",
+          "dest": "shared/branding"
+        },
+        {
+          "type": "file",
+          "path": "../../../shared/progress/dry-run-transcript.ndjson",
+          "dest": "shared/progress"
+        },
+        {
+          "type": "file",
+          "path": "../../../shared/recipe/encryption-choices.json",
+          "dest": "shared/recipe"
+        },
+        {
+          "type": "file",
+          "path": "../../../shared/client/python/varlink_client.py",
+          "dest": "shared/client"
+        }
+      ]
+    }
+  ],
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.vala"
+  ],
+  "cleanup": [
+    "/include",
+    "/lib/pkgconfig",
+    "/share/vala",
+    "/share/gir-1.0",
+    "/share/gtk-doc",
+    "/bin/granite-7-demo"
+  ]
+}
