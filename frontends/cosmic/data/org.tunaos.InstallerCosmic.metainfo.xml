@@ -31,6 +31,11 @@
 
   <launchable type="desktop-id">org.tunaos.InstallerCosmic.desktop</launchable>
 
+  <provides>
+    <id>com.system76.CosmicApplication</id>
+    <binary>tuna-installer-cosmic</binary>
+  </provides>
+
   <!--
     These PNGs are regenerated and committed by
     .github/workflows/screenshots.yml on every push to main, straight from the
@@ -58,7 +63,9 @@
   <content_rating type="oars-1.1" />
 
   <requires>
-    <display_length compare="ge">360</display_length>
+    <!-- main.rs size_limits: the window is never smaller than 880x560, which
+         fits a 1024x600 screen below the panel. -->
+    <display_length compare="ge">600</display_length>
   </requires>
   <recommends>
     <control>keyboard</control>
