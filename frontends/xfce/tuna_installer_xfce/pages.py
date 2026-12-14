@@ -1815,7 +1815,6 @@ class ProgressPage(Page):
             lambda step_id: core.BRANDING.text("step_" + step_id))
         # Log visible by default — XFCE users want the output (DESIGN.md).
         self.logview = Gtk.TextView(editable=False, monospace=True)
-        self.logview.modify_font(Pango.FontDescription("monospace 9"))
         scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         scroll.add(self.logview)
         self.pack_start(scroll, True, True, 0)
