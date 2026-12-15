@@ -208,6 +208,25 @@ cd installer && go build -o tuna-installer-backend .
 TUNA_BACKEND=$PWD/tuna-installer-backend quickshell -p ../ui/installer.qml
 ```
 
+## niri window rule
+
+The window app-id is `org.tunaos.InstallerNiri`. `ui/installer.qml` sets it
+with `//@ pragma AppId`. The desktop file must use the same name as its
+`StartupWMClass`. Check it on a live niri with `niri msg pick-window`.
+
+The installer opens as a plain 800x600 window. Put this rule in the niri
+config of the live image. Do not edit a user's `config.kdl`.
+
+```kdl
+window-rule {
+    match app-id=r#"^org\.tunaos\.InstallerNiri$"#
+    open-maximized true
+    min-width 480
+}
+```
+
+The 480 px minimum is not checked on a real compositor yet.
+
 ## Flatpak
 
 ```bash
