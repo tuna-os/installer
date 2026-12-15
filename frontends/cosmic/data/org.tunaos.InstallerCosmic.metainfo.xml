@@ -1,32 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Copyright TunaOS -->
 <component type="desktop-application">
   <id>org.tunaos.InstallerCosmic</id>
 
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
-  <name>Install TunaOS</name>
-  <summary>Set up TunaOS on this computer</summary>
+  <name translatable="no">System Installer</name>
+  <summary>Set up the operating system on this computer</summary>
 
   <description>
     <p>
-      The COSMIC front-end for the TunaOS installer. It walks through
+      The COSMIC front-end for the bootc installer. It walks through
       picking a disk, choosing whether to encrypt it, and writing the system
-      image, then hands over to a first boot of TunaOS.
+      image, then hands over to a first boot of the installed system.
     </p>
     <p>
       Installation itself is carried out by the fisherman bootc backend, so
       every desktop front-end installs exactly the same system.
     </p>
     <p>
-      This front-end comes preinstalled on the TunaOS COSMIC live image. You
+      This front-end comes preinstalled on the COSMIC live image. You
       do not normally need to install it by hand.
     </p>
   </description>
 
   <developer id="org.tunaos">
-    <name>TunaOS</name>
+    <name>bootc-installer contributors</name>
   </developer>
 
   <launchable type="desktop-id">org.tunaos.InstallerCosmic.desktop</launchable>
@@ -38,25 +37,25 @@
 
   <!--
     These PNGs are regenerated and committed by
-    .github/workflows/screenshots.yml on every push to main, straight from the
+    .github/workflows/screenshots-cosmic.yml at the repository root on every push to dev, straight from the
     real UI, so the URLs below always show the current app. Do not hand-edit
     the images; change the capture harness instead.
   -->
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-cosmic/main/docs/screenshots/01-welcome.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/02-welcome.png</image>
       <caption>Starting the install wizard</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-cosmic/main/docs/screenshots/02-disk.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/11-disk.png</image>
       <caption>Choosing which disk to install to</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-cosmic/main/docs/screenshots/03-options.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/14-options.png</image>
       <caption>Setting the computer name, filesystem and encryption</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/tuna-installer-cosmic/main/docs/screenshots/05-installing.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/18-installing.png</image>
       <caption>Writing the system image</caption>
     </screenshot>
   </screenshots>
@@ -80,9 +79,9 @@
     <color type="primary" scheme_preference="dark">#14504B</color>
   </branding>
 
-  <url type="homepage">https://tunaos.org</url>
-  <url type="bugtracker">https://github.com/tuna-os/tuna-installer-cosmic/issues</url>
-  <url type="vcs-browser">https://github.com/tuna-os/tuna-installer-cosmic</url>
+  <url type="homepage">https://github.com/tuna-os/installer</url>
+  <url type="bugtracker">https://github.com/tuna-os/installer/issues</url>
+  <url type="vcs-browser">https://github.com/tuna-os/installer/tree/dev/frontends/cosmic</url>
 
   <categories>
     <category>System</category>
@@ -91,7 +90,6 @@
   <keywords>
     <keyword>install</keyword>
     <keyword>installer</keyword>
-    <keyword>tunaos</keyword>
     <keyword>bootc</keyword>
   </keywords>
 </component>

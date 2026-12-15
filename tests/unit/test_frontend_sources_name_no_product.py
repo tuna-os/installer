@@ -6,6 +6,13 @@ KDE's main.cpp set the application name to "TunaOS Installer" and no test
 saw it. This one reads the runtime sources of all six frontends and fails
 on a string literal that holds a product name. Comments, docstrings and
 test code are not runtime strings and are skipped.
+
+It also reads the declarative files that name the app to a user: .blp,
+.ui and .qml markup, .desktop entries and metainfo/appdata XML. There every
+text is user-facing, so a product name or a link to a retired per-frontend
+repo (tuna-os/tuna-installer-*) fails, comments included for XML. The one
+place a name may stay is ALLOWED below, each with its reason. A
+StartupWMClass must equal the id the frontend sets (APP_IDS).
 """
 
 import pathlib
@@ -26,6 +33,30 @@ SOURCES = {
     "frontends/niri/ui": (".qml", ".js"),
     "frontends/xfce/tuna_installer_xfce": (".py",),
     "frontends/pantheon/tuna_installer_pantheon": (".py",),
+}
+
+# The retired per-frontend repos: the monorepo is tuna-os/installer.
+STALE_URL = re.compile(r"tuna-os/tuna-installer-|tuna-os/bootc-installer")
+
+# Declarative files: (tree, glob). Every line is user-facing text.
+DECLARATIVE = (
+    ("bootc_installer", "*.blp"), ("bootc_installer", "*.ui"),
+    ("data", "*.desktop*"), ("data", "*.appdata.xml*"),
+    ("frontends", "*/data/*.desktop"), ("frontends", "*/data/*.metainfo.xml"),
+    ("frontends", "*/ui/*.qml"), ("frontends", "kde/modules/**/*.qml"),
+    ("frontends", "kde/src/**/*.qml"),
+)
+
+# (path relative to the repo, why a product name may stay there).
+ALLOWED = {}
+
+# The id each frontend really sets (readiness stamp / application id).
+APP_IDS = {
+    "cosmic": "org.tunaos.InstallerCosmic",   # main.rs APP_ID
+    "kde": "org.tunaos.InstallerKde",         # main.cpp setDesktopFileName
+    "xfce": "org.tunaos.InstallerXfce",       # app.py APP_ID
+    "pantheon": "org.tunaos.InstallerPantheon",  # app.py APP_ID
+    "niri": "org.tunaos.InstallerNiri",  # //@ pragma AppId on fix/niri-hig-r2
 }
 
 # A string literal in C-like and Python sources: "..." or '...'.
@@ -83,10 +114,47 @@ def offenders():
     return found
 
 
+_COMMENT_LINE = re.compile(r"^\s*(//|#)")
+
+
+def declarative_offenders():
+    found = []
+    for tree, pattern in DECLARATIVE:
+        for path in sorted((REPO / tree).glob(pattern)):
+            rel = path.relative_to(REPO).as_posix()
+            if not path.is_file() or _is_test(path) or rel in ALLOWED:
+                continue
+            xml = path.suffix == ".xml" or path.name.endswith(".xml.in")
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                # Code comments in markup are not shown; XML and .desktop are.
+                if not xml and not path.name.count(".desktop") and _COMMENT_LINE.match(line):
+                    continue
+                low = line.lower()
+                # The app id org.tunaos.* and the Exec/Icon names are identifiers.
+                text = re.sub(r"org\.tunaos(?:\.\w+)?|tuna-installer-[a-z]+", "", line)
+                if (any(p.lower() in text.lower() for p in PRODUCTS)
+                        or STALE_URL.search(line) or "keyword>tunaos<" in low):
+                    found.append(f"{rel}:{n}: {line.strip()}")
+    return found
+
+
 class FrontendSourcesNameNoProduct(unittest.TestCase):
     def test_no_runtime_string_names_a_product(self):
         self.assertEqual(offenders(), [], "a frontend source names a product; "
                          "read it from the branding resolver instead")
+
+    def test_no_declarative_file_names_a_product_or_stale_repo(self):
+        self.assertEqual(declarative_offenders(), [], "a .desktop, metainfo, "
+                         ".blp, .ui or .qml file names a product or a retired repo")
+
+    def test_startup_wm_class_matches_the_app_id(self):
+        for name, app_id in APP_IDS.items():
+            desktop = REPO / "frontends" / name / "data" / f"{app_id}.desktop"
+            lines = desktop.read_text().splitlines()
+            self.assertIn(f"StartupWMClass={app_id}", lines, desktop.name)
+
+    def test_the_declarative_check_sees_a_stale_repo(self):
+        self.assertTrue(STALE_URL.search("https://github.com/tuna-os/tuna-installer-kde/issues"))
 
     def test_the_check_sees_a_product_string(self):
         # The scan must catch the case that slipped through (KDE main.cpp).

@@ -8,3 +8,4 @@ Terminal=false
 Categories=GTK;System;
 StartupNotify=true
 Keywords=install;installer;bootc;
+StartupWMClass=org.tunaos.InstallerXfce

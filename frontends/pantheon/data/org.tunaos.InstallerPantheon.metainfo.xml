@@ -37,15 +37,15 @@
        .github/workflows/screenshots-pantheon.yml. Do not edit the images. -->
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/pantheon/docs/screenshots/01-welcome.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/pantheon/docs/screenshots/01-welcome.png</image>
       <caption>Starting the install assistant</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/pantheon/docs/screenshots/10-destination.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/pantheon/docs/screenshots/10-destination.png</image>
       <caption>Choosing which disk to install to</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/tuna-os/bootc-installer/dev/frontends/pantheon/docs/screenshots/15-progress.png</image>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/pantheon/docs/screenshots/15-progress.png</image>
       <caption>Writing the system image</caption>
     </screenshot>
   </screenshots>
@@ -59,9 +59,9 @@
     <control>pointing</control>
   </recommends>
 
-  <url type="homepage">https://github.com/tuna-os/bootc-installer</url>
-  <url type="bugtracker">https://github.com/tuna-os/bootc-installer/issues</url>
-  <url type="vcs-browser">https://github.com/tuna-os/bootc-installer/tree/dev/frontends/pantheon</url>
+  <url type="homepage">https://github.com/tuna-os/installer</url>
+  <url type="bugtracker">https://github.com/tuna-os/installer/issues</url>
+  <url type="vcs-browser">https://github.com/tuna-os/installer/tree/dev/frontends/pantheon</url>
 
   <categories>
     <category>System</category>
