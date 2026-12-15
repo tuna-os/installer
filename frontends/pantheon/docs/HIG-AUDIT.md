@@ -66,7 +66,12 @@ their handlers if the window is destroyed during the loop (`_closing` guards
 a nested loop (`Gtk.AlertDialog`-style), at the price of splitting
 `confirm_advance()`'s synchronous contract; left as an installer tradeoff.
 
-**M4. The elementary stylesheet module is built but nothing selects it. Open.**
+**M4. The elementary stylesheet module is built but nothing selects it. Fixed (58f7f236), unrendered.**
+`ui.select_stylesheet()` now sets `gtk-theme-name` to `io.elementary.stylesheet.blueberry`
+when the current theme lacks the `io.elementary` prefix, is not high-contrast and the
+theme is installed: the rule elementary's Videos uses (spec `reference/core-apps/videos.md`).
+Tested for the decision functions only; the look under the theme is not rendered.
+Original finding:
 `flatpak/elementary-stylesheet.json` installs `io.elementary.stylesheet.*` into
 `/app/share/themes`, and `DESIGN.md` says the installer "follows the Pantheon
 stylesheet". `Granite.init()` (7.9.0 `lib/Init.vala`) loads Granite's own CSS
@@ -78,9 +83,10 @@ does. Fix sketch: either set `Gtk.Settings:gtk-theme-name` to
 `io.elementary.stylesheet.blueberry` (or the accent) in `ui.init()` when
 `core.IN_FLATPAK`, or drop the module and state in `DESIGN.md` that the
 Flatpak is the portable build and the native package is the Pantheon look.
-Unverified (not rendered). Not changed: it is a product decision.
-
-**M5. Flatpak runtime 49 while the GNOME frontend is on 50. Open (consistent with XFCE).**
+Unverified (not rendered). 
+**M5. Flatpak runtime 49 while the GNOME frontend is on 50. Deferred (consistent with XFCE).**
+Deferred: 49 matches XFCE, and moving to 50 needs `shared/ci/frontends.json`
+(`flatpak-builder-image`), which is outside this frontend. Move XFCE and Pantheon together.
 `flatpak/org.tunaos.InstallerPantheon.json:4` is `org.gnome.Platform//49`;
 `shared/ci/frontends.json` pins the `gnome-49` builder image (as XFCE);
 `flatpak/org.bootcinstaller.Installer.json` and `.github/workflows/flatpak.yml`
@@ -151,7 +157,9 @@ parametrised over XFCE and Pantheon rather than copied.
   disagree (the helper is covered by `test_ui.py` only). Open; either route
   `_AskDialog` through it or delete it.
 - **L10. QR code is not in the Flatpak** (`qrcode` is not a module of the
-  manifest), so `qr_available()` hides the button there. Same in XFCE. Open.
+  manifest), so `qr_available()` hides the button there. Fixed (2b00eb05): pinned
+  `python3-qrcode` wheel (8.2, sha256), test in `tests/test_flatpak_manifest.py`.
+  Not built here (no Flatpak build). XFCE still has the gap.
 - **L11. Metainfo has no `<release>` and no `<translation type="gettext">`**,
   and its screenshot URLs name files that exist only after the first
   `screenshots-pantheon.yml` run (the lint WARNs). Fine while it is not for
@@ -169,12 +177,12 @@ two trees. Counterparts present and equal in shape: `frontends.json`,
 `shared/walkthrough/{aggregate,features,parity_report}.py`.
 Missing:
 
-1. `.github/workflows/browser-walkthrough.yml` (matrix `[gnome, xfce, niri]`,
+1. Deferred (no test requires it; the change is in `shared/` and a workflow): `.github/workflows/browser-walkthrough.yml` (matrix `[gnome, xfce, niri]`,
    path filters) and `shared/browser/{run.sh,present.py}`: no Pantheon entry.
    XFCE is GTK3 on `broadwayd`; Pantheon is GTK4, which has Broadway too, but
    the harness and `capture-screens.py` of `shared/browser/present.py` are per
    frontend. Decide whether the browser walkthrough is wanted for it.
-2. `shared/flow/screens.yaml`, `shared/flow/README.md` and
+2. Deferred (`test_shared_flow.py` does not require it; `shared/`): `shared/flow/screens.yaml`, `shared/flow/README.md` and
    `tests/unit/test_shared_flow.py` (`FRONTENDS = {kde, cosmic, niri, xfce}`):
    the per-screen `have/partial/missing` table has no Pantheon column
    (GNOME has none either). The flow is XFCE's, so the statuses are XFCE's.
@@ -267,6 +275,10 @@ Checked and fine:
 - The recovery key can be copied to the clipboard: the person asked for it.
 
 ## Spec lint (`scripts/lint-app.sh frontends/pantheon`): false results
+
+Round 2 (56902f2e): the `dialog-run` FAIL (gates.py docstring) and the
+`i18n-ellipsis` WARN (i18n.py docstring) were prose and are reworded. Newer
+lint: 3 FAIL, 5 WARN before; 2 FAIL (meson, runtime), 4 WARN after.
 
 Result: 2 FAIL, 5 WARN. Both FAILs are by design (no `meson.build`; runtime is
 not `io.elementary.Platform`); the WARNs are `broad permission` (real,
