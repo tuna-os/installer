@@ -306,6 +306,118 @@ Kirigami.Page {
         || currentStepId === "network" || currentStepId === "recovery-key" || currentStepId === "handoff"
         || currentStepId === "done"
 
+    // The wizard's actions sit in the page footer, each in a DialogButtonBox,
+    // so the style owns the spacing and the buttons carry a role (Back rejects,
+    // Next accepts). One box per button: a hidden button of a shared box still
+    // takes room in its layout, and Back and Next hide on their own steps.
+    // Enter is not bound to anything here: the confirm step must never start
+    // an install from a stray Enter (DESIGN.md), and a focused button
+    // activates on Enter and Space by itself.
+    footer: Item {
+        implicitHeight: footerRow.implicitHeight + Kirigami.Units.gridUnit * 2
+
+        RowLayout {
+            id: footerRow
+
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.gridUnit
+            spacing: Kirigami.Units.smallSpacing
+
+            DialogButtonBox {
+                padding: 0
+                background: null
+
+                // No going back once fisherman has been handed the disk, and
+                // none on the first step either (Back is already hidden
+                // there by currentIndex > 0).
+                visible: root.currentIndex > root.firstStep()
+                    && root.currentStepId !== "install"
+                    && root.currentStepId !== "recovery-key"
+                    && root.currentStepId !== "handoff"
+                    && root.currentStepId !== "done"
+
+                Button {
+                    objectName: "backButton"
+                    text: qsTr("Back")
+                    icon.name: "arrow-left-symbolic"
+
+                    DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+
+                    onClicked: root.requestPreviousPage()
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            DialogButtonBox {
+                padding: 0
+                background: null
+
+                // Hidden while fisherman runs (the install step advances
+                // itself) and on steps whose content navigates: try-or-install
+                // carries its own Try and Install now buttons, wipe-or-free
+                // its own choice buttons.
+                visible: root.currentStepId !== "install"
+                    && root.currentStepId !== "try-or-install"
+                    && root.currentStepId !== "wipe-or-free"
+                    && root.currentStepId !== "recovery-key"
+                    && root.currentStepId !== "handoff"
+
+                Button {
+                    id: nextButton
+                    objectName: "nextButton"
+
+                    readonly property bool isInstall: root.currentStepId === "confirm"
+                    readonly property bool isClose: root.currentStepId === "done"
+
+                    DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+
+                    // Nicer to have the arrow on the side it's pointing to.
+                    LayoutMirroring.enabled: !isInstall && !isClose
+                        && Qt.application.layoutDirection === Qt.LeftToRight
+
+                    // Branding copy on the two buttons that carry a product's voice:
+                    // leaving the welcome page and starting the install.
+                    text: isInstall ? InstallerController.text("confirm_button")
+                        : (isClose ? qsTr("Close") : qsTr("Next"))
+                    icon.name: isInstall ? "install-symbolic"
+                        : (isClose ? "window-close-symbolic" : "arrow-right-symbolic")
+
+                    // The button changes to "Install" with the step, while the
+                    // page before still slides out: a second press of a double
+                    // click must not start the install.
+                    enabled: (root.currentModule ? root.currentModule.nextEnabled : false)
+                        && !(isInstall && root.animating)
+                    // Install erases the disk: the one button in the colour of a
+                    // thing that cannot be undone.
+                    readonly property bool destructive: isInstall
+                        && !(InstallerController.daemonBackend && InstallerController.selectedDiskHasData
+                             && !InstallerController.selectedDiskForceErase
+                             && InstallerController.installMode === "free_space")
+                    highlighted: !destructive
+                    Kirigami.Theme.inherit: !destructive
+                    Kirigami.Theme.textColor: destructive ? Kirigami.Theme.negativeTextColor : undefined
+                    icon.color: destructive ? Kirigami.Theme.negativeTextColor : "transparent"
+
+                    // The one and only place an install is started.
+                    onClicked: {
+                        if (isClose) {
+                            Qt.quit();
+                        } else if (isInstall) {
+                            root.installStarted = true;
+                            InstallerController.startInstall();
+                            root.requestNextPage();
+                        } else {
+                            root.requestNextPage();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -422,102 +534,6 @@ Kirigami.Page {
                 id: stepsRepeater
                 model: stepsModel
                 delegate: PageDelegate {}
-            }
-        }
-
-        RowLayout {
-            spacing: Kirigami.Units.smallSpacing
-
-            Layout.fillWidth: true
-            Layout.margins: Kirigami.Units.gridUnit
-
-            Button {
-                objectName: "backButton"
-                text: qsTr("Back")
-                icon.name: "arrow-left-symbolic"
-
-                topPadding: Kirigami.Units.largeSpacing
-                bottomPadding: Kirigami.Units.largeSpacing
-                leftPadding: Kirigami.Units.gridUnit
-                rightPadding: Kirigami.Units.gridUnit
-
-                // No going back once fisherman has been handed the disk, and
-                // none on the first step either (Back is already hidden
-                // there by currentIndex > 0).
-                visible: root.currentIndex > root.firstStep()
-                    && root.currentStepId !== "install"
-                    && root.currentStepId !== "recovery-key"
-                    && root.currentStepId !== "handoff"
-                    && root.currentStepId !== "done"
-
-                onClicked: root.requestPreviousPage()
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            Button {
-                id: nextButton
-                objectName: "nextButton"
-
-                readonly property bool isInstall: root.currentStepId === "confirm"
-                readonly property bool isClose: root.currentStepId === "done"
-
-                topPadding: Kirigami.Units.largeSpacing
-                bottomPadding: Kirigami.Units.largeSpacing
-                leftPadding: Kirigami.Units.gridUnit
-                rightPadding: Kirigami.Units.gridUnit
-
-                // Nicer to have the arrow on the side it's pointing to.
-                LayoutMirroring.enabled: !isInstall && !isClose
-                    && Qt.application.layoutDirection === Qt.LeftToRight
-
-                // Hidden while fisherman runs (the install step advances
-                // itself) and on steps whose content navigates: try-or-install
-                // carries its own Try and Install now buttons, wipe-or-free
-                // its own choice buttons.
-                visible: root.currentStepId !== "install"
-                    && root.currentStepId !== "try-or-install"
-                    && root.currentStepId !== "wipe-or-free"
-                    && root.currentStepId !== "recovery-key"
-                    && root.currentStepId !== "handoff"
-
-                // Branding copy on the two buttons that carry a product's voice:
-                // leaving the welcome page and starting the install.
-                text: isInstall ? InstallerController.text("confirm_button")
-                    : (isClose ? qsTr("Close") : qsTr("Next"))
-                icon.name: isInstall ? "install-symbolic"
-                    : (isClose ? "window-close-symbolic" : "arrow-right-symbolic")
-
-                // The button changes to "Install" with the step, while the
-                // page before still slides out: a second press of a double
-                // click must not start the install.
-                enabled: (root.currentModule ? root.currentModule.nextEnabled : false)
-                    && !(isInstall && root.animating)
-                // Install erases the disk: the one button in the colour of a
-                // thing that cannot be undone.
-                readonly property bool destructive: isInstall
-                    && !(InstallerController.daemonBackend && InstallerController.selectedDiskHasData
-                         && !InstallerController.selectedDiskForceErase
-                         && InstallerController.installMode === "free_space")
-                highlighted: !destructive
-                Kirigami.Theme.inherit: !destructive
-                Kirigami.Theme.textColor: destructive ? Kirigami.Theme.negativeTextColor : undefined
-                icon.color: destructive ? Kirigami.Theme.negativeTextColor : "transparent"
-
-                // The one and only place an install is started.
-                onClicked: {
-                    if (isClose) {
-                        Qt.quit();
-                    } else if (isInstall) {
-                        root.installStarted = true;
-                        InstallerController.startInstall();
-                        root.requestNextPage();
-                    } else {
-                        root.requestNextPage();
-                    }
-                }
             }
         }
     }
