@@ -240,7 +240,7 @@ class TestDialogOutputCopy(unittest.TestCase):
     def test_on_copy_sets_ok_icon(self):
         obj, _ = self._make_obj()
         obj._BootcDialogOutput__on_copy(None)
-        obj.btn_copy.set_icon_name.assert_called_once_with("emblem-ok-symbolic")
+        obj.btn_copy.set_icon_name.assert_called_once_with("object-select-symbolic")
 
 
 class TestDialogPoweroffInit(unittest.TestCase):
