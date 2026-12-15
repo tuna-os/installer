@@ -1750,20 +1750,44 @@ ApplicationWindow {
             && !userField.activeFocus && !fullnameField.activeFocus
             && !userPassField.activeFocus && !userPassConfirm.activeFocus
             && !keyCombo.activeFocus && !localeCombo.activeFocus && !tzCombo.activeFocus
-            && !sourceSearch.activeFocus && !root.cancelOpen
+            && !sourceSearch.activeFocus && !root.overlayOpen
         onActivated: root.advance()
     }
     Shortcut { sequence: "Shift+Return"; onActivated: root.back() }
-    // Escape steps back out of a transient overlay (Dux convention). On the
-    // cancel confirmation it means "keep installing", the safe answer.
+    // Escape steps back out of the topmost transient overlay (Dux
+    // convention), in z order. On the cancel confirmation it means "keep
+    // installing", the safe answer. The requirements gate has no Escape: it
+    // blocks on purpose (UEFI cannot be accepted).
     Shortcut {
         sequence: "Escape"
-        enabled: root.cancelOpen || root.qrOpen || root.tourOpen
+        enabled: root.qrOpen || root.cancelOpen || root.tourOpen || root.powerOpen
         onActivated: {
-            if (root.cancelOpen) root.cancelOpen = false
-            else if (root.qrOpen) root.qrOpen = false
-            else root.tourOpen = false
+            if (root.qrOpen) root.qrOpen = false
+            else if (root.cancelOpen) root.cancelOpen = false
+            else if (root.tourOpen) root.tourOpen = false
+            else root.powerOpen = false
         }
+    }
+
+    // Overlays are modal. While one is open the page behind is disabled (a
+    // disabled Item cannot take focus, so Tab stays inside the overlay card),
+    // the Return shortcut is off, the overlay's safe button takes focus, and
+    // closing hands focus back to what had it before.
+    readonly property bool overlayOpen: root.gateOpen || root.powerOpen || root.cancelOpen
+        || (root.tourOpen && root.tourSlides.length > 0)
+        || (root.qrOpen && root.recoveryQrSize > 0)
+    property Item overlayReturnFocus: null
+    onActiveFocusItemChanged: {
+        if (!root.overlayOpen && root.activeFocusItem) root.overlayReturnFocus = root.activeFocusItem
+    }
+    onOverlayOpenChanged: if (!root.overlayOpen) Qt.callLater(root.restoreFocus)
+    function restoreFocus() {
+        const item = root.overlayReturnFocus
+        if (!root.overlayOpen && item && item.visible && item.enabled) item.forceActiveFocus()
+    }
+    // Deferred so the page behind is already disabled when focus moves.
+    function focusOverlay(item) {
+        Qt.callLater(() => { if (item && item.visible) item.forceActiveFocus() })
     }
 
     // The done page's tone: installed, cancelled (a warning: the user chose
@@ -1782,6 +1806,7 @@ ApplicationWindow {
         anchors.fill: parent
         anchors.margins: Theme.spacingXL
         spacing: Theme.spacingL
+        enabled: !root.overlayOpen
 
         // Top bar (DMS bar look): step counter left, step dots right.
         RowLayout {
@@ -3576,8 +3601,10 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         visible: root.gateOpen
+        enabled: !root.powerOpen
         color: Theme.withAlpha(Theme.surface, 0.75)
         z: 10
+        onVisibleChanged: if (visible) root.focusOverlay(root.gateUefi ? gateFirmwareButton : gateContinueButton)
         MouseArea { anchors.fill: parent }
         DankCard {
             anchors.centerIn: parent
@@ -3597,11 +3624,13 @@ ApplicationWindow {
                     spacing: Theme.spacingM
                     Item { Layout.fillWidth: true }
                     DankButton {
+                        id: gateContinueButton
                         visible: !root.gateUefi
                         text: qsTr("Continue anyway")
                         onClicked: root.gatesAccepted = true
                     }
                     DankButton {
+                        id: gateFirmwareButton
                         visible: root.gateUefi
                         text: qsTr("Firmware setup")
                         onClicked: firmwareProc.running = true
@@ -3625,6 +3654,7 @@ ApplicationWindow {
         visible: root.powerOpen
         color: Theme.withAlpha(Theme.surface, 0.75)
         z: 11
+        onVisibleChanged: if (visible) root.focusOverlay(powerCloseButton)
         MouseArea { anchors.fill: parent; onClicked: root.powerOpen = false }
         DankCard {
             anchors.centerIn: parent
@@ -3659,6 +3689,7 @@ ApplicationWindow {
                     onClicked: firmwareProc.running = true
                 }
                 DankButton {
+                    id: powerCloseButton
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Theme.spacingS
                     text: qsTr("Close")
@@ -3676,8 +3707,10 @@ ApplicationWindow {
         objectName: "cancelConfirmOverlay"
         anchors.fill: parent
         visible: root.cancelOpen
+        enabled: !root.qrOpen
         color: Theme.withAlpha(Theme.surface, 0.75)
         z: 13
+        onVisibleChanged: if (visible) root.focusOverlay(cancelKeepButton)
         MouseArea { anchors.fill: parent; onClicked: root.cancelOpen = false }
         DankCard {
             anchors.centerIn: parent
@@ -3701,6 +3734,7 @@ ApplicationWindow {
                     spacing: Theme.spacingM
                     Item { Layout.fillWidth: true }
                     DankButton {
+                        id: cancelKeepButton
                         objectName: "cancelKeepButton"
                         text: qsTr("Keep installing")
                         onClicked: root.cancelOpen = false
@@ -3728,8 +3762,10 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         visible: root.tourOpen && root.tourSlides.length > 0
+        enabled: !root.cancelOpen && !root.qrOpen
         color: Theme.withAlpha(Theme.surface, 0.85)
         z: 12
+        onVisibleChanged: if (visible) root.focusOverlay(tourCloseButton)
         MouseArea { anchors.fill: parent }
         DankCard {
             anchors.centerIn: parent
@@ -3785,6 +3821,7 @@ ApplicationWindow {
                     }
                 }
                 DankButton {
+                    id: tourCloseButton
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: qsTr("Close")
                     tonal: true
@@ -3802,6 +3839,7 @@ ApplicationWindow {
         visible: root.qrOpen && root.recoveryQrSize > 0
         color: Theme.withAlpha(Theme.surface, 0.85)
         z: 14
+        onVisibleChanged: if (visible) root.focusOverlay(recoveryQrDoneButton)
         MouseArea { anchors.fill: parent; onClicked: root.qrOpen = false }
         DankCard {
             anchors.centerIn: parent
@@ -3832,6 +3870,7 @@ ApplicationWindow {
                     }
                 }
                 DankButton {
+                    id: recoveryQrDoneButton
                     objectName: "recoveryQrDoneButton"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: qsTr("Done")

@@ -21,6 +21,10 @@ AbstractButton {
     implicitHeight: Theme.listItemHeight
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    // Enter activates the focused control (the page-level Return shortcut
+    // takes the key first wherever it is enabled; overlays turn it off).
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
     Accessible.role: Accessible.ListItem
     Accessible.name: primaryText
     Accessible.selected: isSelected

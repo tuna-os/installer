@@ -20,6 +20,10 @@ AbstractButton {
     implicitWidth: Math.max(label.implicitWidth + sidePadding * 2, Theme.buttonMinWidth)
     implicitHeight: buttonHeight
     focusPolicy: Qt.StrongFocus
+    // Enter activates the focused control (the page-level Return shortcut
+    // takes the key first wherever it is enabled; overlays turn it off).
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
     hoverEnabled: true
     Accessible.role: Accessible.Button
     Accessible.name: text
