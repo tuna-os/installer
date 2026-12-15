@@ -84,6 +84,15 @@ def _gate_window(title, body):
     return win, actions
 
 
+def _close_by_default(win, close):
+    """Esc and Enter close a gate window: Close is the safe answer, and
+    Continue anyway has to be chosen on purpose."""
+    close.set_can_default(True)
+    win.set_default(close)
+    win.connect("key-press-event", lambda _w, event: (
+        win.close() or True) if event.keyval == Gdk.KEY_Escape else False)
+
+
 def _relaunch_ignoring(var):
     """Re-execute this installer with IGNORE_RAM/IGNORE_CPU set: GNOME's
     Continue buttons relaunch with the matching variable; the gate then
@@ -113,6 +122,7 @@ def make_ram_gate():
     close.connect("clicked", lambda *_args: win.close())
     actions.pack_start(close, False, False, 0)
     actions.pack_start(go, False, False, 0)
+    _close_by_default(win, close)
     return win
 
 
@@ -126,6 +136,7 @@ def make_cpu_gate():
     close.connect("clicked", lambda *_args: win.close())
     actions.pack_start(close, False, False, 0)
     actions.pack_start(go, False, False, 0)
+    _close_by_default(win, close)
     return win
 
 
@@ -141,6 +152,7 @@ def make_unsupported_gate():
                 lambda *_args: core.host_run(["systemctl", "poweroff"]))
     actions.pack_start(close, False, False, 0)
     actions.pack_start(off, False, False, 0)
+    _close_by_default(win, close)
     return win
 
 

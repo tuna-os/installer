@@ -68,3 +68,26 @@ def test_exit_confirm_and_log_dialogs_build():
         dialog = dialog_cls(parent)
         dialog.destroy()
     parent.destroy()
+
+
+def test_gate_windows_default_to_close_and_close_on_escape():
+    import gi
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    for builder in gates.GATE_BUILDERS.values():
+        win = builder()
+        default = win.get_default_widget()
+        assert isinstance(default, Gtk.Button) and default.get_label() == "_Close"
+        closed = []
+        win.connect("destroy", lambda *_a: closed.append(True))
+        win.show_all()
+        event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        event.keyval = Gdk.KEY_Escape
+        event.window = win.get_window()
+        assert win.emit("key-press-event", event)
+        # Window.close() posts the delete-event: let the main loop take it.
+        for _i in range(50):
+            while Gtk.events_pending():
+                Gtk.main_iteration()
+        assert closed

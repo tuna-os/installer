@@ -818,6 +818,7 @@ class InstallerApp(Gtk.Application):
         gate = gates.required_gate()
         if gate is not None:
             win = self.get_active_window() or gates.GATE_BUILDERS[gate]()
+            win.set_icon_name(APP_ID)
             self.add_window(win)
             readiness.arm(win, APP_ID, page=gate)
             win.show_all()
