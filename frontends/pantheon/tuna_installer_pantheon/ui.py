@@ -57,13 +57,17 @@ def stylesheet_installed(name=STYLESHEET, data_dirs=None):
     return any(os.path.isdir(os.path.join(d, "themes", name)) for d in data_dirs)
 
 
+# Matched against the lower-cased GTK theme name (never shown to the person).
+HIGH_CONTRAST = "highcontrast"
+
+
 def wants_stylesheet(theme_name, installed):
     """Whether to switch to the elementary stylesheet: the current theme is
     not elementary's, is not a high-contrast one (an accessibility choice the
     person made) and the stylesheet is there to select."""
     name = theme_name or ""
     return (installed and not name.startswith(STYLESHEET_PREFIX)
-            and "HighContrast" not in name)
+            and HIGH_CONTRAST not in name.lower())
 
 
 def select_stylesheet():
