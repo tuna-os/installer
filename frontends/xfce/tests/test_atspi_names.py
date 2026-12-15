@@ -153,3 +153,19 @@ def test_stamp_reports_spec_ids_for_every_page():
         assert app.spec_page(internal) != "unknown", internal
     assert app.spec_page("source") == "source"
     assert set(app.SPEC_IDS) == set(app.PAGE_ORDER)
+
+
+def test_rst_warning_is_an_alert():
+    win = _window()
+    try:
+        found = []
+
+        def walk(widget):
+            found.append(widget.get_accessible().get_role())
+            if isinstance(widget, Gtk.Container):
+                widget.foreach(walk)
+
+        walk(win.pages["rst"])
+        assert Atk.Role.ALERT in found
+    finally:
+        win.destroy()

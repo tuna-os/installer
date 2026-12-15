@@ -10,12 +10,8 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk, Pango
-try:
-    gi.require_version("Atspi", "2.0")
-    from gi.repository import Atspi  # noqa: E402
-except (ValueError, ImportError):
-    Atspi = None
+gi.require_version("Atk", "1.0")
+from gi.repository import Atk, Gdk, GLib, Gtk, Pango
 
 from bootc_shared import completion  # noqa: E402
 from bootc_shared import plan as install_plan  # noqa: E402
@@ -563,8 +559,7 @@ class RstPage(Page):
             "This computer uses Intel RST (RAID mode), which can hide disks. "
             "If the disk that you want is not in the list of the next step, "
             "switch the storage to AHCI in the firmware settings."))
-        if Atspi is not None:
-            alert.get_accessible().set_role(Atspi.Role.ALERT)
+        alert.get_accessible().set_role(Atk.Role.ALERT)
         self.pack_start(alert, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
