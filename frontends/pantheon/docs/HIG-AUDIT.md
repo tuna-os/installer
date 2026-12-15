@@ -84,19 +84,9 @@ does. Fix sketch: either set `Gtk.Settings:gtk-theme-name` to
 `core.IN_FLATPAK`, or drop the module and state in `DESIGN.md` that the
 Flatpak is the portable build and the native package is the Pantheon look.
 Unverified (not rendered). 
-**M5. Flatpak runtime 49 while the GNOME frontend is on 50. Deferred (consistent with XFCE).**
-Deferred: 49 matches XFCE, and moving to 50 needs `shared/ci/frontends.json`
-(`flatpak-builder-image`), which is outside this frontend. Move XFCE and Pantheon together.
-`flatpak/org.tunaos.InstallerPantheon.json:4` is `org.gnome.Platform//49`;
-`shared/ci/frontends.json` pins the `gnome-49` builder image (as XFCE);
-`flatpak/org.bootcinstaller.Installer.json` and `.github/workflows/flatpak.yml`
-use 50. Not a bug: the builder-image table offers `gnome-49`/`gnome-50`, the
-two stay in step (`shared/ci/frontend_table.py` ties image and manifest), and
-Granite 7.9.0 needs only GTK >= 4.12 (49 ships 4.20; Granite defines
-`GTK_4_20` itself). But it means two runtimes to keep patched and the
-spec's own advice (`skills/toolkit-targeting`) is the elementary runtime 9.1,
-which the CI cannot pull. Fix sketch: move both Python GTK4 frontends to 50
-together when XFCE (GTK3) is moved, so the three share a builder layer.
+**M5. Flatpak runtime. Fixed: GNOME 51.**
+The manifest, the XFCE manifest, the GNOME frontend and `shared/ci/frontends.json`
+(`gnome-51` builder image) now all use `org.gnome.Platform//51`.
 
 **M6. Test hold-outs that outlive their reason. Partly fixed.**
 `tests/unit/test_walkthrough_strict.py` kept only frontends with a committed

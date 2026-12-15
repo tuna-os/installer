@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
       # See the devel job: the runtimes must not sit in an overlay layer.
       volumes:
@@ -81,7 +81,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
       # See the devel job: the runtimes must not sit in an overlay layer.
       volumes:
@@ -124,7 +124,7 @@ jobs:
     permissions:
       contents: write
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
       # The image ships its runtimes in /var/lib/flatpak. When flathub has a
       # newer commit, the builder UPDATES them in place, and renaming a
@@ -207,7 +207,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq flatpak xvfb dbus-x11
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.gnome.Platform//50
+          flatpak install --user --noninteractive flathub org.gnome.Platform//51
           flatpak install --user --noninteractive packaged-bundle/org.bootcinstaller.Installer.flatpak
       - name: Stage canonical host identity
         run: |

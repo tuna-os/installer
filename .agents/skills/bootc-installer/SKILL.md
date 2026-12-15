@@ -136,7 +136,7 @@ cd ~/src/bootc-installer
 git submodule update --init --recursive
 
 # One-time full build via flatpak-builder (caches everything; ~5-10 min)
-# Requires: flatpak run org.flatpak.Builder installed + GNOME 50 SDK/Platform
+# Requires: flatpak run org.flatpak.Builder installed + GNOME 51 SDK/Platform
 flatpak run org.flatpak.Builder \
   --ccache --force-clean \
   _build flatpak/org.bootcinstaller.Installer.Devel.json

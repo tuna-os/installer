@@ -84,7 +84,7 @@ class OutputsTest(unittest.TestCase):
             ft.render_outputs(ft.row_for("gnome", ft.load())),
             "app-id=org.bootcinstaller.Installer\n"
             "manifest-path=flatpak/org.bootcinstaller.Installer.json\n"
-            "flatpak-builder-image=gnome-50\n"
+            "flatpak-builder-image=gnome-51\n"
             "checkout-submodules=true\n"
             "also-latest=true\n")
         self.assertEqual(

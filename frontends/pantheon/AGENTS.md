@@ -37,7 +37,7 @@ OCI channel. Do not write the metainfo for AppCenter review, do not open an
    `meson.build`, so it reports "no meson.build" here; see "The spec's lint".
 2. **Flatpak runtime `org.gnome.Platform`, Granite 7 built in the manifest.**
    `shared/ci/frontends.json` needs a `flatpak-builder-image`, and the table
-   offers `gnome-49`/`gnome-50`, `kde-*` and `freedesktop-*`, not elementary's.
+   offers `gnome-*` (now `gnome-51`), `kde-*` and `freedesktop-*`, not elementary's.
    `io.elementary.Platform//9.1` comes from the `appcenter` remote, not
    Flathub, which the CI that builds the other frontends does not add.
    See `flatpak/` for the modules; the manifest comments say what is built.
