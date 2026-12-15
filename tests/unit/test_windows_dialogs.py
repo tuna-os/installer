@@ -37,6 +37,8 @@ def _build_gi_stubs():
 
     adw_mod = types.ModuleType("gi.repository.Adw")
     adw_mod.Window = _StubBase
+    adw_mod.Dialog = _StubBase
+    adw_mod.AlertDialog = _StubBase
     adw_mod.Bin = _StubBase
 
     gobject_mod = types.ModuleType("gi.repository.GObject")
@@ -178,11 +180,18 @@ class TestBootcDialog(unittest.TestCase):
     def test_gtype_name(self):
         self.assertEqual(BootcDialog.__gtype_name__, "BootcDialog")
 
-    def test_init_sets_title_and_text(self):
+    def test_init_sets_title_text_and_close_response(self):
         obj = BootcDialog.__new__(BootcDialog)
-        obj.label_text = MagicMock()
-        BootcDialog.__init__(obj, MagicMock(), "Alert Title", "Alert body text")
-        obj.label_text.set_text.assert_called_once_with("Alert body text")
+        obj.add_response = MagicMock()
+        obj.set_default_response = MagicMock()
+        obj.set_close_response = MagicMock()
+        # Adw.AlertDialog is a MagicMock stub here: only the responses are
+        # ours to check.
+        with patch.object(type(obj).__mro__[1], "__init__", return_value=None) as base:
+            BootcDialog.__init__(obj, MagicMock(), "Alert Title", "Alert body text")
+        base.assert_called_once_with(heading="Alert Title", body="Alert body text")
+        obj.add_response.assert_called_once()
+        obj.set_close_response.assert_called_once_with("close")
 
 
 class TestDialogOutputInit(unittest.TestCase):

@@ -124,7 +124,7 @@ _CREDITS_CSS = """
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-credits.ui")
-class BootcCreditsWindow(Adw.Window):
+class BootcCreditsWindow(Adw.Dialog):
     __gtype_name__ = "BootcCreditsWindow"
 
     header_title = Gtk.Template.Child()
@@ -137,7 +137,6 @@ class BootcCreditsWindow(Adw.Window):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
-        self.set_transient_for(window)
         self._reveal_queue = []
         self._reveal_index = 0
         self._section_revealers = []

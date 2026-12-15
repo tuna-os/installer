@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:00+0000\n"
+"POT-Creation-Date: 2026-12-15 01:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -279,7 +279,7 @@ msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:58
 #: bootc_installer/gtk/dialog-poweroff.blp:5
-#: bootc_installer/gtk/dialog-poweroff.blp:22
+#: bootc_installer/gtk/dialog-poweroff.blp:16
 #: bootc_installer/gtk/window-unsupported.blp:52
 msgid "Power Off"
 msgstr ""
@@ -290,24 +290,24 @@ msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:87
 #: bootc_installer/gtk/dialog-credits.blp:5 bootc_installer/gtk/window.blp:56
-#: bootc_installer/windows/dialog_credits.py:211
-#: bootc_installer/windows/dialog_credits.py:217
+#: bootc_installer/windows/dialog_credits.py:210
+#: bootc_installer/windows/dialog_credits.py:216
 msgid "Credits"
 msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:5
-#: bootc_installer/gtk/dialog-disk-confirm.blp:22
-#: bootc_installer/gtk/dialog-disk-confirm.blp:34
+#: bootc_installer/gtk/dialog-disk-confirm.blp:21
+#: bootc_installer/gtk/dialog-disk-confirm.blp:33
 msgid "Confirm Changes"
 msgstr ""
 
-#: bootc_installer/gtk/dialog-disk-confirm.blp:17
+#: bootc_installer/gtk/dialog-disk-confirm.blp:16
 #: bootc_installer/gtk/progress.blp:328
 #: bootc_installer/windows/main_window.py:662
 msgid "Cancel"
 msgstr ""
 
-#: bootc_installer/gtk/dialog-disk-confirm.blp:23
+#: bootc_installer/gtk/dialog-disk-confirm.blp:22
 msgid ""
 "The following changes will be made to your disk. Please review them "
 "carefully."
@@ -317,20 +317,16 @@ msgstr ""
 msgid "Log"
 msgstr ""
 
-#: bootc_installer/gtk/dialog-output.blp:17
+#: bootc_installer/gtk/dialog-output.blp:15
 msgid "Copy All"
 msgstr ""
 
-#: bootc_installer/gtk/dialog-poweroff.blp:38
+#: bootc_installer/gtk/dialog-poweroff.blp:32
 msgid "Restart"
 msgstr ""
 
-#: bootc_installer/gtk/dialog-poweroff.blp:54
+#: bootc_installer/gtk/dialog-poweroff.blp:48
 msgid "Restart Into Firmware Setup"
-msgstr ""
-
-#: bootc_installer/gtk/dialog.blp:5
-msgid "Showing Information"
 msgstr ""
 
 #: bootc_installer/gtk/done.blp:19
@@ -353,7 +349,7 @@ msgstr ""
 msgid "Reboot Now"
 msgstr ""
 
-#: bootc_installer/gtk/done.blp:76
+#: bootc_installer/gtk/done.blp:76 bootc_installer/windows/dialog.py:31
 msgid "Close"
 msgstr ""
 
@@ -442,37 +438,37 @@ msgstr ""
 msgid "Installer requires an active internet connection"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:113
+#: bootc_installer/defaults/disk.py:111
 msgid "Entire disk will be used."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:117
+#: bootc_installer/defaults/disk.py:115
 #, python-format
 msgid "LVM volume group: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:118
+#: bootc_installer/defaults/disk.py:116
 msgid "Volume group will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:122
+#: bootc_installer/defaults/disk.py:120
 #, python-format
 msgid "LVM physical volume: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:123
+#: bootc_installer/defaults/disk.py:121
 msgid "Physical volume will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:189
+#: bootc_installer/defaults/disk.py:187
 msgid "Could not detect disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:192
+#: bootc_installer/defaults/disk.py:190
 msgid "No disks detected"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:194
+#: bootc_installer/defaults/disk.py:192
 msgid ""
 "Connect a disk of at least 50 GiB to install to. Nothing can be installed "
 "until one is available."
@@ -480,32 +476,32 @@ msgstr ""
 
 #. ZFS is experimental in fisherman (no VM test boots it): the
 #. branding copy says so.
-#: bootc_installer/defaults/disk.py:348
+#: bootc_installer/defaults/disk.py:346
 msgid "Btrfs (with subvolumes)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:384
+#: bootc_installer/defaults/disk.py:382
 msgid "Install the \"{}\" package on the host to use this filesystem"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:387
+#: bootc_installer/defaults/disk.py:385
 msgid "Missing host tool: \"{}\" — install the \"{}\" package"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:467
+#: bootc_installer/defaults/disk.py:465
 msgid "Virtual disk (for VMs / testing)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:469
+#: bootc_installer/defaults/disk.py:467
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:605
+#: bootc_installer/defaults/disk.py:603
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:607
+#: bootc_installer/defaults/disk.py:605
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
@@ -981,11 +977,11 @@ msgstr ""
 msgid "I have saved my recovery key"
 msgstr ""
 
-#: bootc_installer/windows/dialog_credits.py:212
+#: bootc_installer/windows/dialog_credits.py:211
 msgid "Data not available"
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:25
+#: bootc_installer/windows/dialog_output.py:24
 msgid "Log not available."
 msgstr ""
 
