@@ -52,7 +52,7 @@ __all__ = [
 
 
 def run_dialog(dialog):
-    """Present `dialog` and return its response id, like Gtk.Dialog.run().
+    """Present `dialog` and return its response id, as the GTK3 dialog loop did.
 
     GTK4 has no run(). The pages ask a yes/no question and act on the
     answer in the same call, so this spins a nested main loop until the
