@@ -10,6 +10,8 @@ CI and the tests have. So this module uses only API that both have, and
 sets the CSS classes by name where 7.7+ has a `Granite.CssClass` constant.
 """
 
+import os
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -39,12 +41,47 @@ TITLE = {1: "title-1", 2: "title-2", 3: "title-3", 4: "title-4"}
 _initialised = False
 
 
+# The elementary stylesheet the Flatpak builds (flatpak/elementary-stylesheet.json).
+# Granite.init() does not select a GTK theme, so on a host whose theme is not
+# elementary's the app would be Adwaita with Granite widgets. elementary's own
+# Videos does the same: it sets this theme only when the current one lacks the
+# `io.elementary` prefix (pantheon-gui-spec reference/core-apps/videos.md).
+STYLESHEET = "io.elementary.stylesheet.blueberry"
+STYLESHEET_PREFIX = "io.elementary"
+
+
+def stylesheet_installed(name=STYLESHEET, data_dirs=None):
+    """Whether a GTK theme `name` is in the user or system data dirs."""
+    if data_dirs is None:
+        data_dirs = [GLib.get_user_data_dir(), *GLib.get_system_data_dirs()]
+    return any(os.path.isdir(os.path.join(d, "themes", name)) for d in data_dirs)
+
+
+def wants_stylesheet(theme_name, installed):
+    """Whether to switch to the elementary stylesheet: the current theme is
+    not elementary's, is not a high-contrast one (an accessibility choice the
+    person made) and the stylesheet is there to select."""
+    name = theme_name or ""
+    return (installed and not name.startswith(STYLESHEET_PREFIX)
+            and "HighContrast" not in name)
+
+
+def select_stylesheet():
+    """Select the elementary stylesheet unless the system already has it."""
+    settings = Gtk.Settings.get_default()
+    if settings is not None and wants_stylesheet(
+            settings.get_property("gtk-theme-name"), stylesheet_installed()):
+        settings.set_property("gtk-theme-name", STYLESHEET)
+
+
 def init():
-    """Granite.init(): the system accent colour, the dark style and the
-    stylesheet follow the system. Call it once, after Gtk.init and before the
-    first window."""
+    """Granite.init(): the system accent colour and the dark style follow the
+    system, and select_stylesheet() gives a host without the elementary theme
+    the Pantheon look. Call it once, after Gtk.init and before the first
+    window."""
     global _initialised
     if not _initialised:
+        select_stylesheet()
         Granite.init()
         _initialised = True
 
