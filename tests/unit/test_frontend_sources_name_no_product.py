@@ -148,10 +148,15 @@ class FrontendSourcesNameNoProduct(unittest.TestCase):
                          ".blp, .ui or .qml file names a product or a retired repo")
 
     def test_startup_wm_class_matches_the_app_id(self):
+        # GTK 3 on X11 derives WM_CLASS from the program name, not from the
+        # application id: the XFCE window reports "Tuna-installer-xfce"
+        # (measured under Xvfb).
+        wm_class = {"xfce": "Tuna-installer-xfce"}
         for name, app_id in APP_IDS.items():
             desktop = REPO / "frontends" / name / "data" / f"{app_id}.desktop"
             lines = desktop.read_text().splitlines()
-            self.assertIn(f"StartupWMClass={app_id}", lines, desktop.name)
+            want = wm_class.get(name, app_id)
+            self.assertIn(f"StartupWMClass={want}", lines, desktop.name)
 
     def test_the_declarative_check_sees_a_stale_repo(self):
         self.assertTrue(STALE_URL.search("https://github.com/tuna-os/tuna-installer-kde/issues"))
