@@ -32,7 +32,7 @@ No string, copy key or `.ts` template changed, so no catalog regeneration.
 
 ### Major
 
-**M1. Back and Next are bare buttons in the page body, no default action** [violation, open in DESIGN-AUDIT.md "P2 Navigation buttons"]
+**M1. Back and Next are bare buttons in the page body, no default action** [violation] **Fixed `bed1cf4b`** (footer, one `DialogButtonBox` per button, roles, padding overrides gone; no Enter default, see M2; not built or rendered)
 `src/qml/Wizard.qml:434-458` (Back), `:460-521` (Next). Spec: `core-app-conventions.md`
 (dialog and page action placement), `skills/navigation-patterns`: wizard actions
 belong in a footer `QQC2.DialogButtonBox` / `Kirigami.Page.actions` so spacing,
@@ -44,7 +44,7 @@ and `highlighted` is the only "primary" cue. Fix sketch: move the row into
 which `walk.cpp` and `capture.cpp` use). Needs a capture re-baseline, so not
 done here.
 
-**M2. No keyboard or focus management anywhere** [violation of DESIGN.md "Preserve a complete keyboard navigation order"; unverified at runtime]
+**M2. No keyboard or focus management anywhere** [violation of DESIGN.md "Preserve a complete keyboard navigation order"; unverified at runtime] **Fixed `ad1b7ab0`** (first control focused after each step; Alt+Left and Alt+Right; Enter deliberately not bound; not run)
 `grep` finds no `Keys.*`, `Shortcut`, `focus:`, `forceActiveFocus` or
 `KeyNavigation` in `src/qml` or `modules`. Consequences to check on a running
 build: after a slide, focus is wherever it was (the hidden previous page's
@@ -55,7 +55,7 @@ step's first control (search field on the three pickers, first field on
 account/encryption) and rely on a default `DialogButtonBox` button for Enter.
 Never bind Enter on the confirm step to Install (DESIGN.md).
 
-**M3. Capitalization of buttons and headings is inconsistent** [violation]
+**M3. Capitalization of buttons and headings is inconsistent** [violation] **Partly fixed** (see the commit `fix(kde): title case`): "Keep Installing", "Stop the Installation" (button and title), "Exit Installer?", "Look for Disks Again", "Copy Install Log", templates and `capture.cpp` updated. **Deferred**: every other string named here is in the shared screen contract (`shared/flow/screens.yaml` names "Not now", "Try again", "Power off", "Network settings", "Terms of use", "Existing data found"), which is sentence case and common to all frontends; changing KDE alone breaks parity, and `shared/` is out of scope. Needs a contract decision.
 Spec `tokens/typography.md`: buttons, menu items, headings and window/dialog
 titles are title case; labels before controls, sentences, tooltips and
 placeholders are sentence case. The frontend mixes both:

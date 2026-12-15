@@ -60,7 +60,7 @@ TunaComponents.SetupModule {
                 id: cancelDialog
                 objectName: "cancelConfirmDialog"
 
-                title: qsTr("Stop the installation?")
+                title: qsTr("Stop the Installation?")
                 // During the copy of this computer's system the disk has
                 // not changed yet (#267).
                 subtitle: InstallerController.copyCancel && InstallerController.text("progress_reuse_cancel") !== ""
@@ -70,7 +70,7 @@ TunaComponents.SetupModule {
                 customFooterActions: [
                     Kirigami.Action {
                         objectName: "cancelConfirmStop"
-                        text: qsTr("Stop the installation")
+                        text: qsTr("Stop the Installation")
                         icon.name: "dialog-cancel-symbolic"
                         onTriggered: {
                             cancelDialog.close();
@@ -79,7 +79,7 @@ TunaComponents.SetupModule {
                     },
                     Kirigami.Action {
                         objectName: "cancelConfirmKeep"
-                        text: qsTr("Keep installing")
+                        text: qsTr("Keep Installing")
                         onTriggered: cancelDialog.close()
                     }
                 ]

@@ -242,7 +242,7 @@ TunaComponents.SetupModule {
                 // daemon-unreachable).
                 FormCard.FormButtonDelegate {
                     objectName: "diskRescanButton"
-                    text: qsTr("Look for disks again")
+                    text: qsTr("Look for Disks Again")
                     icon.name: "view-refresh-symbolic"
                     onClicked: {
                         InstallerController.refreshDaemonFacts();
