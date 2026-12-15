@@ -160,7 +160,7 @@ def test_the_progress_page_has_a_visible_cancel_that_asks_the_window(monkeypatch
     try:
         progress = win.pages["progress"]
         assert progress.cancel_btn.get_visible()
-        assert progress.cancel_btn.get_label() == "Cancel"
+        assert progress.cancel_btn.get_label() == "_Cancel"
         asked = []
         monkeypatch.setattr(win, "request_cancel", lambda: asked.append(True))
         progress.cancel_btn.clicked()
@@ -240,8 +240,8 @@ def test_the_default_question_is_the_dialog(monkeypatch, tmp_path):
 def test_the_cancel_dialog_builds_with_the_safe_answer_first():
     dialog = gates.ConfirmCancelDialog(None)
     try:
-        assert dialog.keep_btn.get_label() == "Continue installing"
-        assert dialog.stop_btn.get_label() == "Cancel installation"
+        assert dialog.keep_btn.get_label() == "_Continue installing"
+        assert dialog.stop_btn.get_label() == "Cancel _installation"
         assert dialog.stop_btn.get_style_context().has_class("destructive-action")
     finally:
         dialog.destroy()

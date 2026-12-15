@@ -80,7 +80,7 @@ def _sensitive_buttons(page):
         accessible = button.get_accessible()
         if accessible is not None and accessible.get_role() == Atk.Role.PUSH_BUTTON:
             if button.get_sensitive() and button.get_visible():
-                out.append((button.get_label(), button))
+                out.append((accessible.get_name(), button))
     return out
 
 

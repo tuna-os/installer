@@ -56,7 +56,7 @@ def test_install_button_is_still_branded():
 
 
 def test_structural_steps_keep_next():
-    assert _nav_label("source") == "Next"
+    assert _nav_label("source") == "_Next"
 
 
 def test_progress_note_is_shown():

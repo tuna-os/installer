@@ -429,11 +429,11 @@ class NetworkPage(Page):
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
         self.settings_btn = a11y_name(
-            Gtk.Button(label=_("Network settings")), _("Network settings"))
+            Gtk.Button(label=_("Network _settings"), use_underline=True), _("Network settings"))
         self.settings_btn.connect("clicked", self._on_settings)
         bar.pack_start(self.settings_btn, False, False, 0)
         self.recheck_btn = a11y_name(
-            Gtk.Button(label=_("Recheck")), _("Recheck"))
+            Gtk.Button(label=_("_Recheck"), use_underline=True), _("Recheck"))
         self.recheck_btn.connect("clicked", lambda *_a: self.on_enter())
         bar.pack_start(self.recheck_btn, False, False, 0)
         self.pack_start(bar, False, False, 0)
@@ -532,7 +532,7 @@ class EulaPage(Page):
         # is Power off.
         self.accept.set_visible(self.loaded)
         self.pack_start(self.accept, False, False, 0)
-        self.off_btn = Gtk.Button(label=_("Power off"))
+        self.off_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.off_btn.connect(
             "clicked", lambda *_a: core.host_run(["systemctl", "poweroff"]))
         self.off_btn.set_visible(not self.loaded)
@@ -568,7 +568,7 @@ class RstPage(Page):
         self.pack_start(alert, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.off_btn = Gtk.Button(label=_("Power off"))
+        self.off_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.off_btn.connect(
             "clicked", lambda *_a: core.host_run(["systemctl", "poweroff"]))
         bar.pack_start(self.off_btn, False, False, 0)
@@ -839,10 +839,10 @@ class DestinationPage(Page):
                 False, False, 4)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        rescan = Gtk.Button(label=_("Rescan"))
+        rescan = Gtk.Button(label=_("_Rescan"), use_underline=True)
         rescan.connect("clicked", lambda *_a: self.on_enter())
         bar.pack_start(rescan, False, False, 0)
-        power = Gtk.Button(label=_("Power off"))
+        power = Gtk.Button(label=_("_Power off"), use_underline=True)
         power.connect("clicked", self._on_power_off)
         bar.pack_start(power, False, False, 0)
         self.listbox.pack_start(bar, False, False, 4)
@@ -999,7 +999,7 @@ class SetupPage(Page):
         # image selection to take the filesystem from.
         self._entered = False
 
-        adv = Gtk.Expander(label=_("Advanced"))
+        adv = Gtk.Expander(label=_("_Advanced"), use_underline=True)
         # The daemon takes no filesystem: the image decides it.
         adv.set_no_show_all(core.backend() == "daemon")
         advbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=6)
@@ -1371,11 +1371,11 @@ class ConfirmPage(Page):
         netbar.set_halign(Gtk.Align.END)
         # Help to get online, not only a verdict (#301): the desktop's own
         # network tool, opened on the host.
-        self.net_settings = Gtk.Button(label=_("Network settings"))
+        self.net_settings = Gtk.Button(label=_("Network _settings"), use_underline=True)
         self.net_settings.connect("clicked", self._on_network_settings)
         self.net_settings.set_no_show_all(True)
         netbar.pack_start(self.net_settings, False, False, 0)
-        self.net_recheck = Gtk.Button(label=_("Recheck"))
+        self.net_recheck = Gtk.Button(label=_("_Recheck"), use_underline=True)
         self.net_recheck.connect("clicked", lambda *_args: self._check_network())
         self.net_recheck.set_no_show_all(True)
         netbar.pack_start(self.net_recheck, False, False, 0)
@@ -1831,7 +1831,7 @@ class ProgressPage(Page):
         # (gates.ConfirmCancelDialog, through the window).
         actions = Gtk.Box(spacing=8)
         actions.set_halign(Gtk.Align.END)
-        self.cancel_btn = Gtk.Button(label=_("Cancel"))
+        self.cancel_btn = Gtk.Button(label=_("_Cancel"), use_underline=True)
         a11y_name(self.cancel_btn, _("Cancel"))
         self.cancel_btn.connect("clicked", self._on_cancel)
         actions.pack_start(self.cancel_btn, False, False, 0)
@@ -1966,7 +1966,7 @@ class RecoveryKeyDialog(Gtk.Dialog):
         self.area.set_size_request(240, 240)
         self.area.connect("draw", self._on_draw, key)
         box.pack_start(self.area, True, True, 0)
-        close = self.add_button(_("Close"), Gtk.ResponseType.CLOSE)
+        close = self.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
         close.grab_default()
         self.show_all()
 
@@ -2122,11 +2122,11 @@ class HandoffPage(Page):
         self.pack_start(self.body, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.not_now_btn = a11y_name(Gtk.Button(label=_("Not now")), _("Not now"))
+        self.not_now_btn = a11y_name(Gtk.Button(label=_("N_ot now"), use_underline=True), _("Not now"))
         self.not_now_btn.connect("clicked", lambda *_a: self.win.go(+1))
         bar.pack_start(self.not_now_btn, False, False, 0)
         self.continue_btn = a11y_name(
-            Gtk.Button(label=_("Continue")), _("Continue"))
+            Gtk.Button(label=_("_Continue"), use_underline=True), _("Continue"))
         self.continue_btn.get_style_context().add_class("suggested-action")
         self.continue_btn.connect("clicked", self._on_continue)
         bar.pack_start(self.continue_btn, False, False, 0)
@@ -2198,7 +2198,7 @@ class DonePage(Page):
         self.pack_start(self.body, False, False, 0)
         # The log of a failed install: closed, and with its own scroll bar, so
         # that the buttons stay in the window.
-        self.details = Gtk.Expander(label=_("Details"))
+        self.details = Gtk.Expander(label=_("_Details"), use_underline=True)
         self.details.set_no_show_all(True)
         self.details_view = Gtk.TextView(editable=False, monospace=True,
                                          wrap_mode=Gtk.WrapMode.WORD_CHAR)
@@ -2225,21 +2225,21 @@ class DonePage(Page):
         # with a Copy button (mirroring dialog_output.py) and shows only
         # on failure, when there is something to diagnose.
         actions = Gtk.Box(spacing=8)
-        self.try_btn = Gtk.Button(label=_("Try again"))
+        self.try_btn = Gtk.Button(label=_("_Try again"), use_underline=True)
         self.try_btn.connect("clicked", self._on_try_again)
         self.try_btn.set_no_show_all(True)
         self.reboot_btn = Gtk.Button(label=core.BRANDING.text("done_restart") or _("Restart now"))
         self.reboot_btn.get_style_context().add_class("suggested-action")
         self.reboot_btn.connect("clicked", self._on_reboot)
-        self.poweroff_btn = Gtk.Button(label=_("Power off"))
+        self.poweroff_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.poweroff_btn.connect("clicked", self.__on_poweroff)
-        self.log_btn = Gtk.Button(label=_("View install log"))
+        self.log_btn = Gtk.Button(label=_("_View install log"), use_underline=True)
         self.log_btn.connect("clicked", self.__on_view_log)
         self.log_btn.set_no_show_all(True)
-        self.not_now_btn = Gtk.Button(label=_("Not now"))
+        self.not_now_btn = Gtk.Button(label=_("N_ot now"), use_underline=True)
         self.not_now_btn.connect("clicked", self.__on_close)
         self.not_now_btn.set_no_show_all(True)
-        self.close_btn = Gtk.Button(label=_("Close"))
+        self.close_btn = Gtk.Button(label=_("_Close"), use_underline=True)
         self.close_btn.connect("clicked", self.__on_close)
         actions.pack_end(self.reboot_btn, False, False, 0)
         actions.pack_end(self.poweroff_btn, False, False, 0)

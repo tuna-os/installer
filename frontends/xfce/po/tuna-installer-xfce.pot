@@ -13,10 +13,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Back"
+msgid "_Back"
 msgstr ""
 
-msgid "Next"
+msgid "_Next"
 msgstr ""
 
 #, python-brace-format
@@ -82,13 +82,13 @@ msgstr ""
 msgid "Unsupported firmware"
 msgstr ""
 
-msgid "Continue anyway"
+msgid "C_ontinue anyway"
 msgstr ""
 
-msgid "Close"
+msgid "_Close"
 msgstr ""
 
-msgid "Power off"
+msgid "_Power off"
 msgstr ""
 
 msgid "Copied"
@@ -97,10 +97,13 @@ msgstr ""
 msgid "Any progress will be lost."
 msgstr ""
 
-msgid "Restart"
+msgid "Power off"
 msgstr ""
 
-msgid "Firmware setup"
+msgid "_Restart"
+msgstr ""
+
+msgid "_Firmware setup"
 msgstr ""
 
 msgid "Install log"
@@ -109,16 +112,16 @@ msgstr ""
 msgid "Log not available."
 msgstr ""
 
-msgid "Copy"
+msgid "Co_py"
 msgstr ""
 
 msgid "Exit Installer?"
 msgstr ""
 
-msgid "Cancel"
+msgid "_Cancel"
 msgstr ""
 
-msgid "Exit"
+msgid "E_xit"
 msgstr ""
 
 msgid "Cancel the installation?"
@@ -127,10 +130,10 @@ msgstr ""
 msgid "The installation stops and the disk is left incomplete. You can start again afterwards."
 msgstr ""
 
-msgid "Continue installing"
+msgid "_Continue installing"
 msgstr ""
 
-msgid "Cancel installation"
+msgid "Cancel _installation"
 msgstr ""
 
 msgid "Erase the whole disk?"
@@ -292,6 +295,9 @@ msgstr ""
 msgid "Installation progress"
 msgstr ""
 
+msgid "Cancel"
+msgstr ""
+
 msgid "Scan this code into a password manager, then write the key down too."
 msgstr ""
 
@@ -334,13 +340,16 @@ msgstr ""
 msgid "Choose an image to continue."
 msgstr ""
 
-msgid "Rescan"
+msgid "_Rescan"
 msgstr ""
 
 msgid "Install to Free Space"
 msgstr ""
 
-msgid "Advanced"
+msgid "_Advanced"
+msgstr ""
+
+msgid "Filesystem"
 msgstr ""
 
 msgid "Create btrfs subvolumes (@, @home, @snapshots)"
@@ -350,6 +359,12 @@ msgid "Your account"
 msgstr ""
 
 msgid "Sign in automatically"
+msgstr ""
+
+msgid "Network _settings"
+msgstr ""
+
+msgid "_Recheck"
 msgstr ""
 
 msgid "this live system"
@@ -376,10 +391,16 @@ msgstr ""
 msgid "The system is installed. Continuing restarts the computer into it; remove the install media when asked."
 msgstr ""
 
-msgid "Try again"
+msgid "_Details"
 msgstr ""
 
-msgid "View install log"
+msgid "_Try again"
+msgstr ""
+
+msgid "_View install log"
+msgstr ""
+
+msgid "N_ot now"
 msgstr ""
 
 msgid "The terms could not be loaded."
@@ -409,9 +430,6 @@ msgstr ""
 msgid "{title} holds {found}. Keep it and install into the free space, or erase the whole disk."
 msgstr ""
 
-msgid "Filesystem"
-msgstr ""
-
 msgid "Username"
 msgstr ""
 
@@ -419,6 +437,9 @@ msgid "Updates from"
 msgstr ""
 
 msgid "User"
+msgstr ""
+
+msgid "_Continue"
 msgstr ""
 
 msgid "Restart now"

@@ -183,8 +183,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
         outer.pack_start(scroll, True, True, 0)
 
         nav = Gtk.Box(spacing=8, margin=12)
-        self.back_btn = Gtk.Button(label=_("Back"))
-        self.next_btn = Gtk.Button(label=_("Next"), can_default=True)
+        self.back_btn = Gtk.Button(label=_("_Back"), use_underline=True)
+        self.next_btn = Gtk.Button(label=_("_Next"), can_default=True,
+                                  use_underline=True)
         self.back_btn.connect("clicked", lambda *_args: self.go(-1))
         self.next_btn.connect("clicked", lambda *_args: self.go(+1))
         nav.pack_end(self.next_btn, False, False, 0)
@@ -317,7 +318,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         branded = {"welcome": "welcome_button", "confirm": "confirm_button"}.get(name)
         label = getattr(page, "next_label", None)
         if label is None:
-            label = core.BRANDING.text(branded) if branded else _("Next")
+            label = core.BRANDING.text(branded) if branded else _("_Next")
         self.next_btn.set_label(label)
         ctx = self.next_btn.get_style_context()
         if name == "confirm":
