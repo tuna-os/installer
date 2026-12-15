@@ -13,8 +13,8 @@ tokens, the same components, the same motion. A user who lands on the
 installed desktop sees the thing they just used, one step further in.
 
 There is no bespoke look here. Everything visual is a token or a component
-taken from DMS's `dank-qml-common` (`Style.qml`, `DankButton`, `DankCard`,
-`DankListItem`, `DankTextField`, `StyledText`). When DMS changes, the
+taken from DMS's `dank-qml-common` (`Style.qml`, `DButton`, `DCard`,
+`DListItem`, `DTextField`, `StyledText`). When DMS changes, the
 installer follows it; this page records which parts are borrowed, not a
 palette of its own.
 
@@ -56,7 +56,7 @@ layout on a runner or a plain runtime, so screenshots do not depend on them.
   │  Encryption protects your files if the disk is lost…         │
   │  ┌──────────────────────────────────────────────────────┐    │
   │  │ No encryption   Anyone with the disk can read…    ◉  │    │  grouped
-  │  │ Passphrase      You'll type it at every boot.     ○  │    │  DankListItem
+  │  │ Passphrase      You'll type it at every boot.     ○  │    │  DListItem
   │  │ TPM             Unlocks automatically…            ○  │    │
   │  └──────────────────────────────────────────────────────┘    │
   │                                                              │
@@ -68,9 +68,9 @@ layout on a runner or a plain runtime, so screenshots do not depend on them.
 - **Top bar**: "Step n of 7 · name" on the left, the DMS step dots on the
   right (the active one stretched to a pill).
 - **Pages** are a single column of DMS components: choices are grouped
-  `DankListItem` lists with the Material radio, text entry is a filled
-  `DankTextField`, the confirm summary is a `DankCard`.
-- **Buttons** are `DankButton`: pill at rest, squarer while pressed, a state
+  `DListItem` lists with the Material radio, text entry is a filled
+  `DTextField`, the confirm summary is a `DCard`.
+- **Buttons** are `DButton`: pill at rest, squarer while pressed, a state
   layer on hover, tonal for Back and Close, the error tone for the one
   action that erases a disk.
 - **Progress** is a determinate bar fed by fisherman's `[n/9]` step markers

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "."
 
-// DMS DankListItem: a row of a grouped list. Rows sit on surfaceContainerLow
+// DMS DListItem: a row of a grouped list. Rows sit on surfaceContainerLow
 // with the small inner radius; the first and last row of a group get the
 // large outer radius, so a group reads as one rounded card split by 2px
 // gaps. The selected row is the primaryContainer tone.

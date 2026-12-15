@@ -9,8 +9,8 @@
 //
 // Visual design: DankMaterialShell (../DESIGN.md). Every surface, control and
 // type size comes from Theme.qml, which mirrors DMS's Style.qml tokens, and
-// the controls are the DMS widget set (DankButton, DankCard, DankListItem,
-// DankTextField, StyledText) rebuilt on plain Qt Quick so the installer draws
+// the controls are the DMS widget set (DButton, DCard, DListItem,
+// DTextField, StyledText) rebuilt on plain Qt Quick so the installer draws
 // the same inside the DMS session and under the docs capture harness.
 
 import QtQuick
@@ -34,7 +34,7 @@ ApplicationWindow {
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontSizeMedium
 
-    // Qt Quick Controls that are not one of the Dank widgets (the log
+    // Qt Quick Controls that are not one of the D* widgets (the log
     // ScrollView) still pick up the DMS palette.
     palette.window: Theme.surface
     palette.windowText: Theme.surfaceText
@@ -1912,14 +1912,14 @@ ApplicationWindow {
                         Layout.topMargin: Theme.spacingS
                         spacing: Theme.spacingM
                         visible: root.isLive
-                        DankButton {
+                        DButton {
                             objectName: "tryButton"
                             //: Try the live system without installing
                             text: qsTr("Try %1").arg(root.productName)
                             tonal: true
                             onClicked: Qt.quit()
                         }
-                        DankButton {
+                        DButton {
                             objectName: "installNowButton"
                             //: Start the install from the live system
                             text: qsTr("Install now")
@@ -1927,7 +1927,7 @@ ApplicationWindow {
                             onClicked: root.advance()
                         }
                     }
-                    DankButton {
+                    DButton {
                         text: root.text("welcome_button")
                         buttonHeight: Theme.buttonHeightM
                         Layout.alignment: Qt.AlignHCenter
@@ -1957,7 +1957,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                DankCard {
+                DCard {
                     Layout.fillWidth: true
                     title: qsTr("Keyboard and language")
                     GridLayout {
@@ -2009,7 +2009,7 @@ ApplicationWindow {
                     }
                 }
 
-                DankCard {
+                DCard {
                     Layout.fillWidth: true
                     title: qsTr("Network")
                     Column {
@@ -2028,14 +2028,14 @@ ApplicationWindow {
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
-                            DankButton {
+                            DButton {
                                 objectName: "sessionNetworkSettings"
                                 text: qsTr("Network settings")
                                 tonal: true
                                 visible: root.sessionLoaded && !root.netConnected
                                 onClicked: netToolProc.running = true
                             }
-                            DankButton {
+                            DButton {
                                 text: qsTr("Recheck")
                                 tonal: true
                                 enabled: !sessionProc.running
@@ -2055,13 +2055,13 @@ ApplicationWindow {
                 // Privacy: location services for the installed system. The
                 // toggle travels with the region in ConfigureTarget; the
                 // installer itself reports nothing anywhere.
-                DankCard {
+                DCard {
                     Layout.fillWidth: true
                     title: qsTr("Privacy")
                     Column {
                         width: parent.width
                         spacing: Theme.spacingS
-                        DankListItem {
+                        DListItem {
                             objectName: "privacyLocationRow"
                             width: parent.width
                             firstInGroup: true
@@ -2108,9 +2108,9 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                    DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         objectName: "sessionNextButton"
                         text: qsTr("Continue")
                         enabled: !sessionSetProc.running && !configureProc.running
@@ -2140,7 +2140,7 @@ ApplicationWindow {
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
-                DankTextField {
+                DTextField {
                     id: sourceSearch
                     objectName: "sourceSearch"
                     visible: root.catalogLeaves.length > 0
@@ -2166,7 +2166,7 @@ ApplicationWindow {
                             rows.push({ fallback: true })
                         return rows
                     }
-                    delegate: DankListItem {
+                    delegate: DListItem {
                         required property var modelData
                         required property int index
                         width: sourceList.width
@@ -2237,9 +2237,9 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                    DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         objectName: "sourceNextButton"
                         text: qsTr("Continue")
                         enabled: root.sourceCanContinue
@@ -2248,7 +2248,7 @@ ApplicationWindow {
                 }
             }
 
-            // Page 3: Disk selection — a grouped list of DankListItems.
+            // Page 3: Disk selection — a grouped list of DListItems.
             ColumnLayout {
                 spacing: Theme.spacingM
 
@@ -2271,7 +2271,7 @@ ApplicationWindow {
                     model: root.disks
                     clip: true
                     spacing: Theme.groupedListGap
-                    delegate: DankListItem {
+                    delegate: DListItem {
                         required property var modelData
                         required property int index
                         width: diskList.width
@@ -2304,9 +2304,9 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                    DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         objectName: "diskNextButton"
                         text: qsTr("Continue")
                         enabled: root.selectedDisk.path !== undefined
@@ -2374,7 +2374,7 @@ ApplicationWindow {
                             spacing: Theme.groupedListGap
                             Repeater {
                                 model: root.offeredEncryptionTypes
-                                DankListItem {
+                                DListItem {
                                     required property string modelData
                                     required property int index
                                     Layout.fillWidth: true
@@ -2389,14 +2389,14 @@ ApplicationWindow {
                         }
 
                         // Only for a choice with needs_passphrase.
-                        DankCard {
+                        DCard {
                             Layout.fillWidth: true
                             visible: root.needsPassphrase(root.encType)
                             title: qsTr("Passphrase")
                             Column {
                                 width: parent.width
                                 spacing: Theme.spacingS
-                                DankTextField {
+                                DTextField {
                                     id: passField
                                     objectName: "passphraseField"
                                     placeholderText: qsTr("Enter passphrase")
@@ -2404,14 +2404,14 @@ ApplicationWindow {
                                     width: Math.min(parent.width, 360)
                                     onTextChanged: root.passphrase = text
                                 }
-                                DankTextField {
+                                DTextField {
                                     id: passConfirm
                                     placeholderText: qsTr("Confirm passphrase")
                                     echoMode: root.showPassphrase ? TextInput.Normal : TextInput.Password
                                     width: Math.min(parent.width, 360)
                                     isError: passError.text !== ""
                                 }
-                                DankButton {
+                                DButton {
                                     objectName: "passphraseRevealButton"
                                     text: root.showPassphrase ? qsTr("Hide passphrase") : qsTr("Show passphrase")
                                     tonal: true
@@ -2434,7 +2434,7 @@ ApplicationWindow {
 
                         // Filesystem: the selected image's choices (its own list for
                         // an image that names none), starting at the image's value.
-                        DankCard {
+                        DCard {
                             Layout.fillWidth: true
                             title: qsTr("Advanced")
                             Column {
@@ -2452,7 +2452,7 @@ ApplicationWindow {
                                     spacing: Theme.groupedListGap
                                     Repeater {
                                         model: root.filesystems
-                                        DankListItem {
+                                        DListItem {
                                             required property string modelData
                                             required property int index
                                             Layout.fillWidth: true
@@ -2469,7 +2469,7 @@ ApplicationWindow {
                                         }
                                     }
                                 }
-                                DankListItem {
+                                DListItem {
                                     width: parent.width
                                     visible: root.filesystem === "btrfs"
                                     primaryText: qsTr("Create btrfs subvolumes (@, @home, @snapshots)")
@@ -2489,9 +2489,9 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                    DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    DankButton { objectName: "encryptionNextButton"; text: qsTr("Continue"); onClicked: encryptionPage.next() }
+                    DButton { objectName: "encryptionNextButton"; text: qsTr("Continue"); onClicked: encryptionPage.next() }
                 }
             }
 
@@ -2516,7 +2516,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                 }
 
-                DankCard {
+                DCard {
                     Layout.fillWidth: true
                     title: qsTr("Account")
                     GridLayout {
@@ -2528,7 +2528,7 @@ ApplicationWindow {
                         StyledText { text: qsTr("Username"); color: Theme.surfaceVariantText }
                         ColumnLayout {
                             spacing: Theme.spacingXXS
-                            DankTextField {
+                            DTextField {
                                 id: userField
                                 objectName: "accountUsername"
                                 text: root.username
@@ -2549,7 +2549,7 @@ ApplicationWindow {
                         }
 
                         StyledText { text: qsTr("Full name"); color: Theme.surfaceVariantText }
-                        DankTextField {
+                        DTextField {
                             id: fullnameField
                             objectName: "accountFullname"
                             text: root.fullname
@@ -2559,7 +2559,7 @@ ApplicationWindow {
                         }
 
                         StyledText { text: qsTr("Password"); color: Theme.surfaceVariantText }
-                        DankTextField {
+                        DTextField {
                             id: userPassField
                             objectName: "accountPassword"
                             text: root.userPassword
@@ -2571,7 +2571,7 @@ ApplicationWindow {
                         StyledText { text: qsTr("Password again"); color: Theme.surfaceVariantText }
                         ColumnLayout {
                             spacing: Theme.spacingXXS
-                            DankTextField {
+                            DTextField {
                                 id: userPassConfirm
                                 objectName: "accountPasswordConfirm"
                                 text: root.userPasswordConfirm
@@ -2591,7 +2591,7 @@ ApplicationWindow {
                         // The reveal toggle (#295): the two fields at once,
                         // so a typo can be found by eye.
                         Item { implicitWidth: 1; implicitHeight: 1 }
-                        DankButton {
+                        DButton {
                             objectName: "accountRevealButton"
                             text: root.showPassword ? qsTr("Hide passwords") : qsTr("Show passwords")
                             tonal: true
@@ -2613,9 +2613,9 @@ ApplicationWindow {
                 Item { Layout.fillHeight: true }
                 RowLayout {
                     Layout.fillWidth: true
-                    DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                    DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         objectName: "accountNextButton"
                         text: qsTr("Continue")
                         enabled: root.accountReady && !configureProc.running
@@ -2674,7 +2674,7 @@ ApplicationWindow {
                             }
                         }
 
-                        DankCard {
+                        DCard {
                             Layout.fillWidth: true
                             title: qsTr("Summary")
                             GridLayout {
@@ -2747,7 +2747,7 @@ ApplicationWindow {
                                 StyledText { text: qsTr("Hostname"); color: Theme.surfaceVariantText }
                                 ColumnLayout {
                                     spacing: Theme.spacingXXS
-                                    DankTextField {
+                                    DTextField {
                                         id: hostField
                                         text: root.hostname
                                         onTextEdited: { root.hostnameTouched = true; root.hostname = text }  // not onTextChanged: that fires at load and would pin the branding default
@@ -2768,7 +2768,7 @@ ApplicationWindow {
 
                         // fisherman's plan: the disk the install writes to and
                         // each device whose data it destroys (#371).
-                        DankCard {
+                        DCard {
                             objectName: "confirmPlan"
                             Layout.fillWidth: true
                             visible: root.planRows.length > 0
@@ -2802,7 +2802,7 @@ ApplicationWindow {
                         // The install source (#267): download the image (the
                         // default), or copy the system that this computer runs
                         // from its bootc storage.
-                        DankCard {
+                        DCard {
                             objectName: "confirmReuse"
                             Layout.fillWidth: true
                             visible: root.reuseOffered
@@ -2810,7 +2810,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 width: parent.width
                                 spacing: Theme.spacingXXS
-                                DankListItem {
+                                DListItem {
                                     Layout.fillWidth: true
                                     lastInGroup: false
                                     primaryText: root.text("source_reuse_download")
@@ -2819,7 +2819,7 @@ ApplicationWindow {
                                     isSelected: !root.reuseSelected
                                     onClicked: { root.reuseSelected = false; root.startSourceCheck() }
                                 }
-                                DankListItem {
+                                DListItem {
                                     Layout.fillWidth: true
                                     firstInGroup: false
                                     primaryText: root.text("source_reuse_local")
@@ -2841,7 +2841,7 @@ ApplicationWindow {
                         // What fisherman says about the selected image: its source,
                         // the update reference of the new system, what this
                         // computer runs, and this computer's bootc storage.
-                        DankCard {
+                        DCard {
                             objectName: "confirmSourceCheck"
                             Layout.fillWidth: true
                             visible: root.sourceVisible
@@ -2893,9 +2893,9 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                    DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         objectName: "confirmInstallButton"
                         text: root.text("confirm_button")
                         destructive: true
@@ -2954,7 +2954,7 @@ ApplicationWindow {
                     }
                 }
 
-                DankCard {
+                DCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     pad: Theme.spacingS
@@ -2999,7 +2999,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                     }
-                    DankButton {
+                    DButton {
                         text: qsTr("Copy log")
                         tonal: true
                         onClicked: {
@@ -3008,7 +3008,7 @@ ApplicationWindow {
                             logClip.deselect()
                         }
                     }
-                    DankButton {
+                    DButton {
                         objectName: "cancelInstallButton"
                         text: qsTr("Cancel")
                         tonal: true
@@ -3115,7 +3115,7 @@ ApplicationWindow {
                     // ships one. A panel would strand the slides after the
                     // window closes; the overlay keeps Close one tap away.
                     // The phone companion stays GNOME-only (see below).
-                    DankButton {
+                    DButton {
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Take a tour")
                         tonal: true
@@ -3125,14 +3125,14 @@ ApplicationWindow {
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
                         spacing: Theme.spacingM
-                        DankButton { text: qsTr("Close"); tonal: true; onClicked: Qt.quit() }
-                        DankButton {
+                        DButton { text: qsTr("Close"); tonal: true; onClicked: Qt.quit() }
+                        DButton {
                             text: qsTr("Power off")
                             tonal: true
                             visible: root.installSuccess
                             onClicked: root.powerOpen = true
                         }
-                        DankButton {
+                        DButton {
                             objectName: "doneRestartButton"
                             text: root.text("done_restart")
                             visible: root.installSuccess
@@ -3159,7 +3159,7 @@ ApplicationWindow {
                         horizontalAlignment: Text.AlignHCenter
                         Layout.fillWidth: true
                     }
-                    DankCard {
+                    DCard {
                         Layout.fillWidth: true
                         //: Firmware setting that hides disks from the installer
                         title: qsTr("Some disks may be missing")
@@ -3174,20 +3174,20 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacingM
-                        DankButton {
+                        DButton {
                             objectName: "rstPowerButton"
                             text: qsTr("Power off")
                             tonal: true
                             onClicked: poweroffProc.running = true
                         }
-                        DankButton {
+                        DButton {
                             objectName: "rstFirmwareButton"
                             text: qsTr("Firmware setup")
                             tonal: true
                             onClicked: firmwareProc.running = true
                         }
                         Item { Layout.fillWidth: true }
-                        DankButton {
+                        DButton {
                             objectName: "rstContinueButton"
                             text: qsTr("Continue")
                             onClicked: root.flowNext()
@@ -3221,7 +3221,7 @@ ApplicationWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.groupedListGap
-                        DankListItem {
+                        DListItem {
                             objectName: "wipeFreeRow"
                             Layout.fillWidth: true
                             firstInGroup: true
@@ -3232,7 +3232,7 @@ ApplicationWindow {
                             isSelected: root.installMode === "free_space"
                             onClicked: root.installMode = "free_space"
                         }
-                        DankListItem {
+                        DListItem {
                             objectName: "wipeEraseRow"
                             Layout.fillWidth: true
                             firstInGroup: false
@@ -3252,9 +3252,9 @@ ApplicationWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                        DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                         Item { Layout.fillWidth: true }
-                        DankButton {
+                        DButton {
                             objectName: "wipeContinueButton"
                             text: root.wipeTight && root.wipeCountdown > 0
                                 ? qsTr("Erase and Install (%1)").arg(root.wipeCountdown)
@@ -3280,7 +3280,7 @@ ApplicationWindow {
                         horizontalAlignment: Text.AlignHCenter
                         Layout.fillWidth: true
                     }
-                    DankCard {
+                    DCard {
                         Layout.fillWidth: true
                         title: qsTr("Before you install")
                         StyledText {
@@ -3294,9 +3294,9 @@ ApplicationWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        DankButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
+                        DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
                         Item { Layout.fillWidth: true }
-                        DankButton {
+                        DButton {
                             objectName: "prereleaseContinueButton"
                             text: qsTr("Continue")
                             onClicked: root.flowNext()
@@ -3317,7 +3317,7 @@ ApplicationWindow {
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                     }
-                    DankCard {
+                    DCard {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         title: qsTr("License agreement")
@@ -3340,7 +3340,7 @@ ApplicationWindow {
                             }
                         }
                     }
-                    DankButton {
+                    DButton {
                         objectName: "eulaAckButton"
                         text: (root.eulaAccepted ? "\u2713  " : "")
                             + qsTr("I have read and accept the Terms of Use")
@@ -3352,21 +3352,21 @@ ApplicationWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        DankButton {
+                        DButton {
                             objectName: "eulaPowerButton"
                             text: qsTr("Power off")
                             tonal: true
                             visible: root.eulaInfo.unreadable === true
                             onClicked: poweroffProc.running = true
                         }
-                        DankButton {
+                        DButton {
                             text: qsTr("Back")
                             tonal: true
                             visible: root.eulaInfo.unreadable !== true
                             onClicked: root.back()
                         }
                         Item { Layout.fillWidth: true }
-                        DankButton {
+                        DButton {
                             objectName: "eulaContinueButton"
                             text: qsTr("Continue")
                             visible: root.eulaInfo.unreadable !== true
@@ -3402,7 +3402,7 @@ ApplicationWindow {
                         horizontalAlignment: Text.AlignHCenter
                         Layout.fillWidth: true
                     }
-                    DankButton {
+                    DButton {
                         objectName: "recoveryRetryButton"
                         text: qsTr("Retry")
                         Layout.alignment: Qt.AlignHCenter
@@ -3449,7 +3449,7 @@ ApplicationWindow {
                         RowLayout {
                             Layout.alignment: Qt.AlignHCenter
                             spacing: Theme.spacingM
-                            DankButton {
+                            DButton {
                                 text: root.text("recovery_key_copy")
                                 tonal: true
                                 onClicked: {
@@ -3458,7 +3458,7 @@ ApplicationWindow {
                                     recoveryClip.deselect()
                                 }
                             }
-                            DankButton {
+                            DButton {
                                 objectName: "recoveryAckButton"
                                 text: (root.recoveryAck ? "\u2713  " : "")
                                     + root.text("recovery_key_ack")
@@ -3469,7 +3469,7 @@ ApplicationWindow {
                             }
                         }
                     }
-                    DankButton {
+                    DButton {
                         objectName: "recoveryQrButton"
                         text: qsTr("Show QR Code for Recovery Key")
                         tonal: true
@@ -3480,7 +3480,7 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Item { Layout.fillWidth: true }
-                        DankButton {
+                        DButton {
                             objectName: "recoveryContinueButton"
                             text: qsTr("Continue")
                             enabled: root.recoveryKey !== "" && root.recoveryAck
@@ -3526,27 +3526,27 @@ ApplicationWindow {
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
                         spacing: Theme.spacingM
-                        DankButton {
+                        DButton {
                             objectName: "handoffRetryButton"
                             text: qsTr("Retry")
                             tonal: true
                             visible: root.handoffError !== ""
                             onClicked: root.startHandoff()
                         }
-                        DankButton {
+                        DButton {
                             objectName: "handoffRebootButton"
                             text: qsTr("Restart")
                             visible: root.handoffError !== "" || (root.handoffStarted && !root.handoffKeepsRunning)
                             onClicked: rebootProc.running = true
                         }
-                        DankButton {
+                        DButton {
                             objectName: "handoffNotNowButton"
                             text: qsTr("Not now")
                             tonal: true
                             visible: root.handoffError !== "" || (root.handoffStarted && !root.handoffKeepsRunning)
                             onClicked: { root.currentPage = 8 }
                         }
-                        DankButton {
+                        DButton {
                             objectName: "handoffContinueButton"
                             text: qsTr("Continue")
                             visible: root.handoffError === "" && root.handoffStarted && root.handoffKeepsRunning
@@ -3609,7 +3609,7 @@ ApplicationWindow {
         z: 10
         onVisibleChanged: if (visible) root.focusOverlay(root.gateUefi ? gateFirmwareButton : gateContinueButton)
         MouseArea { anchors.fill: parent }
-        DankCard {
+        DCard {
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 520)
             title: root.text("requirements_title")
@@ -3626,19 +3626,19 @@ ApplicationWindow {
                     width: parent.width
                     spacing: Theme.spacingM
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         id: gateContinueButton
                         visible: !root.gateUefi
                         text: qsTr("Continue anyway")
                         onClicked: root.gatesAccepted = true
                     }
-                    DankButton {
+                    DButton {
                         id: gateFirmwareButton
                         visible: root.gateUefi
                         text: qsTr("Firmware setup")
                         onClicked: firmwareProc.running = true
                     }
-                    DankButton {
+                    DButton {
                         text: qsTr("Power off")
                         tonal: true
                         onClicked: root.powerOpen = true
@@ -3659,14 +3659,14 @@ ApplicationWindow {
         z: 11
         onVisibleChanged: if (visible) root.focusOverlay(powerCloseButton)
         MouseArea { anchors.fill: parent; onClicked: root.powerOpen = false }
-        DankCard {
+        DCard {
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 420)
             title: qsTr("Power")
             ColumnLayout {
                 width: parent.width
                 spacing: Theme.groupedListGap
-                DankListItem {
+                DListItem {
                     Layout.fillWidth: true
                     firstInGroup: true
                     lastInGroup: root.gateUefi
@@ -3674,7 +3674,7 @@ ApplicationWindow {
                     secondaryText: qsTr("Shut down this computer")
                     onClicked: poweroffProc.running = true
                 }
-                DankListItem {
+                DListItem {
                     Layout.fillWidth: true
                     firstInGroup: false
                     lastInGroup: !root.gateUefi
@@ -3682,7 +3682,7 @@ ApplicationWindow {
                     secondaryText: qsTr("Restart this computer")
                     onClicked: rebootProc.running = true
                 }
-                DankListItem {
+                DListItem {
                     Layout.fillWidth: true
                     visible: !root.gateUefi
                     firstInGroup: false
@@ -3691,7 +3691,7 @@ ApplicationWindow {
                     secondaryText: qsTr("Reboot into the firmware settings")
                     onClicked: firmwareProc.running = true
                 }
-                DankButton {
+                DButton {
                     id: powerCloseButton
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Theme.spacingS
@@ -3715,7 +3715,7 @@ ApplicationWindow {
         z: 13
         onVisibleChanged: if (visible) root.focusOverlay(cancelKeepButton)
         MouseArea { anchors.fill: parent; onClicked: root.cancelOpen = false }
-        DankCard {
+        DCard {
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 520)
             title: qsTr("Stop the installer?")
@@ -3736,13 +3736,13 @@ ApplicationWindow {
                     width: parent.width
                     spacing: Theme.spacingM
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         id: cancelKeepButton
                         objectName: "cancelKeepButton"
                         text: qsTr("Keep installing")
                         onClicked: root.cancelOpen = false
                     }
-                    DankButton {
+                    DButton {
                         objectName: "cancelConfirmButton"
                         text: qsTr("Stop and discard")
                         destructive: true
@@ -3770,7 +3770,7 @@ ApplicationWindow {
         z: 12
         onVisibleChanged: if (visible) root.focusOverlay(tourCloseButton)
         MouseArea { anchors.fill: parent }
-        DankCard {
+        DCard {
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 560)
             title: {
@@ -3803,7 +3803,7 @@ ApplicationWindow {
                 RowLayout {
                     width: parent.width
                     spacing: Theme.spacingM
-                    DankButton {
+                    DButton {
                         text: "‹"
                         tonal: true
                         enabled: root.tourIndex > 0
@@ -3816,14 +3816,14 @@ ApplicationWindow {
                         font.pixelSize: Theme.fontSizeSmall
                     }
                     Item { Layout.fillWidth: true }
-                    DankButton {
+                    DButton {
                         text: "›"
                         tonal: true
                         enabled: root.tourIndex < root.tourSlides.length - 1
                         onClicked: root.tourIndex = Math.min(root.tourSlides.length - 1, root.tourIndex + 1)
                     }
                 }
-                DankButton {
+                DButton {
                     id: tourCloseButton
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: qsTr("Close")
@@ -3844,7 +3844,7 @@ ApplicationWindow {
         z: 14
         onVisibleChanged: if (visible) root.focusOverlay(recoveryQrDoneButton)
         MouseArea { anchors.fill: parent; onClicked: root.qrOpen = false }
-        DankCard {
+        DCard {
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 420)
             title: qsTr("Recovery Key QR Code")
@@ -3872,7 +3872,7 @@ ApplicationWindow {
                         }
                     }
                 }
-                DankButton {
+                DButton {
                     id: recoveryQrDoneButton
                     objectName: "recoveryQrDoneButton"
                     anchors.horizontalCenter: parent.horizontalCenter

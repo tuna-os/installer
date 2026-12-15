@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "."
 
-// DMS DankButton: a filled Material 3 button. `tonal` gives the secondary
+// DMS DButton: a filled Material 3 button. `tonal` gives the secondary
 // (surfaceContainerHigh) look DMS uses for Back/Close; `destructive` the
 // error tone for the one action that erases a disk. Round (pill) at rest,
 // squarer while pressed, state layer on hover/press, focus ring on keyboard.

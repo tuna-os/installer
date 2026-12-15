@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "."
 
-// DMS DankTextField, filled variant: surfaceContainerHigh field with the
+// DMS DTextField, filled variant: surfaceContainerHigh field with the
 // extra-small radius, a 1px outlineVariant border that becomes a 2px primary
 // border on focus, placeholder in the variant text colour.
 TextField {
