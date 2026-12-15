@@ -127,6 +127,7 @@ Kirigami.Page {
     Component.onCompleted: {
         updateShownSteps();
         stepHeading.text = stepTitle(currentIndex);
+        Qt.callLater(root.focusStep);
     }
 
     // Step animation. Manually animating is more performant and less glitchy
@@ -148,6 +149,7 @@ Kirigami.Page {
         id: currentStepAnim
         duration: Kirigami.Units.longDuration * 2
         easing.type: Easing.OutExpo
+        onFinished: root.focusStep()
     }
 
     NumberAnimation on nextStepItemX {
@@ -274,6 +276,46 @@ Kirigami.Page {
         }
         stepHeading.text = stepTitle(index);
         stepHeading.opacity = 1;
+        Qt.callLater(root.focusStep);
+    }
+
+    // Puts the keyboard focus on the first control of the step on screen: the
+    // search field of a picker, the first field of a form. Without it the
+    // focus stays on a control of the step that slid out (or nowhere) and the
+    // keyboard cannot reach the new step. The footer buttons are never taken:
+    // on the confirm step a stray Enter must not start the install, so a step
+    // with no control of its own takes the focus on the step itself. The
+    // reason is "other", not "tab", so no focus ring is drawn until a key
+    // asks for one.
+    function focusStep(): void {
+        const step = currentStepItem;
+        if (!step || !step.visible) {
+            return;
+        }
+        let first = step.nextItemInFocusChain(true);
+        let inside = false;
+        for (let i = first; i; i = i.parent) {
+            if (i === step) {
+                inside = true;
+                break;
+            }
+        }
+        (inside ? first : step).forceActiveFocus(Qt.OtherFocusReason);
+    }
+
+    // Alt+Left and Alt+Right walk the wizard from the keyboard. They are the
+    // same actions as the buttons, with the same guards; Next never fires on
+    // the confirm or done step, where the button installs or quits.
+    Shortcut {
+        sequences: [StandardKey.Back]
+        enabled: backButton.visible && backButton.enabled
+        onActivated: root.requestPreviousPage()
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Forward]
+        enabled: nextButton.visible && nextButton.enabled && !nextButton.isInstall && !nextButton.isClose
+        onActivated: root.requestNextPage()
     }
 
     // The install runs on the install step and the wizard leaves that step
@@ -337,6 +379,7 @@ Kirigami.Page {
                     && root.currentStepId !== "done"
 
                 Button {
+                    id: backButton
                     objectName: "backButton"
                     text: qsTr("Back")
                     icon.name: "arrow-left-symbolic"
