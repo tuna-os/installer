@@ -74,7 +74,17 @@ Method: `scripts/lint-app.sh <worktree>` (its output covered all five frontends,
 - Deprecated widgets: no `AdwMessageDialog`, `AdwAboutWindow`, `AdwPreferencesWindow`, `AdwFlap`, `AdwLeaflet`, `AdwSqueezer`, `GtkDialog`, `GtkShortcutsWindow`, `GtkFileChooser*` in the GNOME frontend (the lint hits are in `frontends/xfce`, GTK 3). `AdwCarousel` and `AdwCarouselIndicatorDots` are current. The "About" action opens `AdwAboutDialog` (1.5).
 - Native-ness: no tray icon, no `xdg-open` in `bootc_installer/` (the lint hit is COSMIC), no forced theme or dark-mode toggle.
 
-## Fixed in this branch (one commit per category)
+## Round 2 status
+
+| Finding | Status |
+|---|---|
+| M1 | fixed in 83a19e19. Poweroff, Log, Credits and disk-confirm are `Adw.Dialog`; `BootcDialog` is an `Adw.AlertDialog`. The gate windows stay `Adw.Window` (T6). Not rendered: no compositor here. |
+| m1 | fixed in 9850b875. `dimmed` everywhere, meson warns below libadwaita 1.7. Runtime 50 is libadwaita 1.9. |
+| emblem-ok-symbolic (category 4) | fixed in the third commit of this branch. |
+| M5 | deferred: a breakpoint needs a render at 360 px, which this round could not do. |
+| M2, M3, M4 | deferred: layout redesign, needs screenshots. |
+
+## Fixed in the first branch (one commit per category)
 
 1. `fix(hig): text`: `Continue...` and `Power Off...` run at once, so no ellipsis. The new msgids reuse the existing `Continue` / `Power Off` translations. Product-neutral wording: the image-page subtitle said "BootcOS" and the AppStream summary and description said "TunaOS", against the CLAUDE.md branding rule (the unit test `test_frontend_sources_name_no_product.py` only reads `*.py`; see spec-adjacent note N1).
 2. `fix(hig): i18n and a11y`: translatable "Not Enough RAM", "Not Enough CPU Cores", "Cannot Install", "Check Again", "Recipe Images", the Credits fallbacks; `tooltip-text` on the yes/no page info button. `po/bootc-installer.pot` regenerated, `po/*.po` untouched (translators merge separately).
