@@ -69,13 +69,24 @@ def show_problem(label, problem):
     label.show()
 
 
+def reveal_icon_name(shown):
+    """The icon of the reveal toggle. view-reveal/view-conceal are GNOME
+    Adwaita names that Xfce icon themes
+    may lack; without them the freedesktop dialog-password stands in, and the
+    tooltip carries the state."""
+    wanted = "view-conceal-symbolic" if shown else "view-reveal-symbolic"
+    theme = Gtk.IconTheme.get_default()
+    if theme is not None and theme.has_icon(wanted):
+        return wanted
+    return "dialog-password"
+
+
 def toggle_reveal(entry, *_args):
     """Show or hide what a password entry holds; its icon follows."""
     shown = not entry.get_visibility()
     entry.set_visibility(shown)
     entry.set_icon_from_icon_name(
-        Gtk.EntryIconPosition.SECONDARY,
-        "view-conceal-symbolic" if shown else "view-reveal-symbolic")
+        Gtk.EntryIconPosition.SECONDARY, reveal_icon_name(shown))
     entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY,
                                 _("Hide") if shown else _("Show"))
 
@@ -86,7 +97,7 @@ def password_entry():
     entry = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD,
                       hexpand=True, width_chars=28, activates_default=True)
     entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY,
-                                  "view-reveal-symbolic")
+                                  reveal_icon_name(False))
     entry.set_icon_activatable(Gtk.EntryIconPosition.SECONDARY, True)
     entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, _("Show"))
     entry.connect("icon-press", toggle_reveal)
