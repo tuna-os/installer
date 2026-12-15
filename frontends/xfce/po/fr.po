@@ -493,6 +493,12 @@ msgstr ""
 msgid "Full log: {path}"
 msgstr ""
 
+msgid "Previous slide"
+msgstr ""
+
+msgid "Next slide"
+msgstr ""
+
 #, python-brace-format
 msgid "{current} of {total}"
 msgstr ""
