@@ -1034,7 +1034,6 @@ fn log_box(app: &TunaInstaller) -> Element<'_, Message> {
     widget::container(
         widget::scrollable(
             widget::text::monotext(app.install_log())
-                .size(12)
                 .width(Length::Fill),
         )
         .height(Length::Fill),
