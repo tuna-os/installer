@@ -118,7 +118,7 @@ def make_ram_gate():
                                 _gate_body("requirements_ram"))
     go = Gtk.Button(label=_("C_ontinue anyway"), use_underline=True)
     go.connect("clicked", lambda *_args: _relaunch_ignoring("IGNORE_RAM"))
-    close = Gtk.Button(label=_("_Close"), use_underline=True)
+    close = Gtk.Button(label=_("Close"), use_underline=True)
     close.connect("clicked", lambda *_args: win.close())
     actions.pack_start(close, False, False, 0)
     actions.pack_start(go, False, False, 0)
@@ -132,7 +132,7 @@ def make_cpu_gate():
                                 _gate_body("requirements_cpu"))
     go = Gtk.Button(label=_("C_ontinue anyway"), use_underline=True)
     go.connect("clicked", lambda *_args: _relaunch_ignoring("IGNORE_CPU"))
-    close = Gtk.Button(label=_("_Close"), use_underline=True)
+    close = Gtk.Button(label=_("Close"), use_underline=True)
     close.connect("clicked", lambda *_args: win.close())
     actions.pack_start(close, False, False, 0)
     actions.pack_start(go, False, False, 0)
@@ -145,7 +145,7 @@ def make_unsupported_gate():
     to, so the action is Power off."""
     win, actions = _gate_window(_("Unsupported firmware"),
                                 _gate_body("requirements_uefi"))
-    close = Gtk.Button(label=_("_Close"), use_underline=True)
+    close = Gtk.Button(label=_("Close"), use_underline=True)
     close.connect("clicked", lambda *_args: win.close())
     off = Gtk.Button(label=_("_Power off"), use_underline=True)
     off.connect("clicked",
@@ -180,7 +180,7 @@ class PoweroffDialog(Gtk.Dialog):
         box.set_margin_start(12)
         box.set_margin_end(12)
         self.row_poweroff = Gtk.Button(label=_("_Power off"), use_underline=True)
-        self.row_reboot = Gtk.Button(label=_("_Restart"), use_underline=True)
+        self.row_reboot = Gtk.Button(label=_("Restart"), use_underline=True)
         self.row_firmware_setup = Gtk.Button(label=_("_Firmware setup"), use_underline=True)
         self.row_poweroff.connect(
             "clicked", lambda *_args: core.host_run(["systemctl", "poweroff"]))
@@ -194,7 +194,7 @@ class PoweroffDialog(Gtk.Dialog):
             box.pack_start(row, False, False, 0)
         # GNOME hides the firmware row off UEFI; local check, same rule.
         self.row_firmware_setup.set_visible(locale_checks.is_uefi())
-        close = self.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
+        close = self.add_button(_("Close"), Gtk.ResponseType.CLOSE)
         close.grab_default()
         self.show_all()
         # show_all() reveals the firmware row despite set_visible(False):
@@ -237,7 +237,7 @@ class InstallLogDialog(Gtk.Dialog):
         row.set_halign(Gtk.Align.END)
         self.btn_copy = Gtk.Button(label=_("Co_py"), use_underline=True)
         self.btn_copy.connect("clicked", self._on_copy)
-        close = Gtk.Button(label=_("_Close"), use_underline=True)
+        close = Gtk.Button(label=_("Close"), use_underline=True)
         close.connect("clicked", lambda *_args: self.destroy())
         row.pack_start(self.btn_copy, False, False, 0)
         row.pack_start(close, False, False, 0)
@@ -272,7 +272,7 @@ class ConfirmExitDialog(Gtk.Dialog):
         box.pack_start(body, True, True, 0)
         row = Gtk.Box(spacing=8)
         row.set_halign(Gtk.Align.END)
-        cancel = Gtk.Button(label=_("_Cancel"), use_underline=True)
+        cancel = Gtk.Button(label=_("Cancel"), use_underline=True)
         cancel.connect("clicked", lambda *_args: self.response(Gtk.ResponseType.CANCEL))
         done = Gtk.Button(label=_("E_xit"), use_underline=True)
         done.get_style_context().add_class("destructive-action")
@@ -346,7 +346,7 @@ class CountdownEraseDialog(Gtk.Dialog):
         box.pack_start(body, True, True, 0)
         row = Gtk.Box(spacing=8)
         row.set_halign(Gtk.Align.END)
-        self.back_btn = Gtk.Button(label=_("_Back"), use_underline=True)
+        self.back_btn = Gtk.Button(label=_("Back"), use_underline=True)
         self.back_btn.connect(
             "clicked", lambda *_a: self.response(Gtk.ResponseType.CANCEL))
         self.erase_btn = Gtk.Button()

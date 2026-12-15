@@ -1837,7 +1837,7 @@ class ProgressPage(Page):
         # (gates.ConfirmCancelDialog, through the window).
         actions = Gtk.Box(spacing=8)
         actions.set_halign(Gtk.Align.END)
-        self.cancel_btn = Gtk.Button(label=_("_Cancel"), use_underline=True)
+        self.cancel_btn = Gtk.Button(label=_("Cancel"), use_underline=True)
         a11y_name(self.cancel_btn, _("Cancel"))
         self.cancel_btn.connect("clicked", self._on_cancel)
         actions.pack_start(self.cancel_btn, False, False, 0)
@@ -1972,7 +1972,7 @@ class RecoveryKeyDialog(Gtk.Dialog):
         self.area.set_size_request(240, 240)
         self.area.connect("draw", self._on_draw, key)
         box.pack_start(self.area, True, True, 0)
-        close = self.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
+        close = self.add_button(_("Close"), Gtk.ResponseType.CLOSE)
         close.grab_default()
         self.show_all()
 
@@ -2246,7 +2246,7 @@ class DonePage(Page):
         self.not_now_btn = Gtk.Button(label=_("N_ot now"), use_underline=True)
         self.not_now_btn.connect("clicked", self.__on_close)
         self.not_now_btn.set_no_show_all(True)
-        self.close_btn = Gtk.Button(label=_("_Close"), use_underline=True)
+        self.close_btn = Gtk.Button(label=_("Close"), use_underline=True)
         self.close_btn.connect("clicked", self.__on_close)
         actions.pack_end(self.reboot_btn, False, False, 0)
         actions.pack_end(self.poweroff_btn, False, False, 0)

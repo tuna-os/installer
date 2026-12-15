@@ -1,8 +1,11 @@
-"""Alt+letter reaches the buttons of the wizard bar, the gate windows and
-the dialogs (Xfce HIG-AUDIT finding 7). A window must not give one letter to
-two buttons: GTK would cycle between them instead of activating one."""
+"""Alt+letter on the buttons of the gate windows and dialogs (Xfce
+HIG-AUDIT finding 7). A window must not give one letter to two buttons: GTK
+would cycle between them instead of activating one. Back, Next, Cancel,
+Close and Restart have no mnemonic yet: their plain msgids are translated in
+po/fr.po and an underscore msgid would lose that until a translator adds it."""
 
 import os
+import re
 import sys
 
 import gi
@@ -10,9 +13,12 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+XFCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, XFCE)
 
-from tuna_installer_xfce import app, gates  # noqa: E402
+from tuna_installer_xfce import gates  # noqa: E402
+
+NO_KEY = (0, 0xFFFFFF)
 
 
 def _buttons(widget):
@@ -25,42 +31,26 @@ def _buttons(widget):
 
 
 def _keys(root):
-    """{button label: mnemonic keyval} for the buttons under `root`."""
-    out = {}
+    """Mnemonic keyvals of the buttons under `root` that have one."""
+    keys = []
     for button in _buttons(root):
         label = button.get_child()
-        key = label.get_mnemonic_keyval() if isinstance(label, Gtk.Label) else 0
-        out[button.get_label()] = key
-    return out
+        if isinstance(label, Gtk.Label) and label.get_mnemonic_keyval() not in NO_KEY:
+            keys.append(label.get_mnemonic_keyval())
+    return keys
 
 
-def _assert_reachable(root):
+def _assert_unique(root):
     keys = _keys(root)
     assert keys
-    for text, key in keys.items():
-        assert key not in (0, 0xFFFFFF), "no mnemonic: %r" % text
-    assert len(set(keys.values())) == len(keys), keys
-
-
-def test_wizard_bar_has_mnemonics():
-    win = app.InstallerWindow(None)
-    try:
-        # Next carries branding copy on the welcome page (no underscore
-        # there); it must still read underscores where the text has one.
-        assert win.back_btn.get_child().get_mnemonic_keyval() not in (0, 0xFFFFFF)
-        assert win.next_btn.get_use_underline()
-        win.next_btn.set_label("_Next")
-        assert win.back_btn.get_child().get_mnemonic_keyval() != \
-            win.next_btn.get_child().get_mnemonic_keyval()
-    finally:
-        win.destroy()
+    assert len(set(keys)) == len(keys), keys
 
 
 def test_gate_windows_have_unique_mnemonics():
     for build in gates.GATE_BUILDERS.values():
         win = build()
         try:
-            _assert_reachable(win)
+            _assert_unique(win)
         finally:
             win.destroy()
 
@@ -69,6 +59,19 @@ def test_dialogs_have_unique_mnemonics():
     for dialog in (gates.PoweroffDialog(None), gates.InstallLogDialog(None),
                    gates.ConfirmExitDialog(None), gates.ConfirmCancelDialog(None)):
         try:
-            _assert_reachable(dialog)
+            _assert_unique(dialog)
         finally:
             dialog.destroy()
+
+
+def test_no_mnemonic_msgid_hides_a_translation():
+    """A msgid with a mnemonic underscore must not replace a translated one."""
+    po = open(os.path.join(XFCE, "po", "fr.po"), encoding="utf-8").read()
+    translated = {m.group(1) for m in re.finditer(
+        r'^msgid "([^"]+)"\nmsgstr "[^"]', po, re.M)}
+    sources = ""
+    for name in ("app.py", "gates.py", "pages.py"):
+        with open(os.path.join(XFCE, "tuna_installer_xfce", name), encoding="utf-8") as f:
+            sources += f.read()
+    for msgid in set(re.findall(r'_\("([^"]*_[^"]*)"\)', sources)):
+        assert msgid.replace("_", "", 1) not in translated, msgid

@@ -22,7 +22,7 @@ CATALOGS = sorted(glob.glob(os.path.join(XFCE, "po", "*.po")))
 
 # A string of every UI and its French translation in po/fr.po (taken from
 # the GNOME frontend's po/fr.po).
-KNOWN = {"fr": ("fr_FR.UTF-8", "Password", "Mot de passe")}
+KNOWN = {"fr": ("fr_FR.UTF-8", "Back", "Retour")}
 
 PROBE = """
 import json, sys

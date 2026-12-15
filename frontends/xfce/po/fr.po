@@ -15,11 +15,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 
-msgid "_Back"
-msgstr ""
+msgid "Back"
+msgstr "Retour"
 
-msgid "_Next"
-msgstr ""
+msgid "Next"
+msgstr "Suivant"
 
 #, python-brace-format
 msgid "Step {step} of {total} · {title}"
@@ -87,8 +87,8 @@ msgstr ""
 msgid "C_ontinue anyway"
 msgstr ""
 
-msgid "_Close"
-msgstr ""
+msgid "Close"
+msgstr "Fermer"
 
 msgid "_Power off"
 msgstr ""
@@ -102,8 +102,8 @@ msgstr ""
 msgid "Power off"
 msgstr ""
 
-msgid "_Restart"
-msgstr ""
+msgid "Restart"
+msgstr "Redémarrer"
 
 msgid "_Firmware setup"
 msgstr ""
@@ -120,8 +120,8 @@ msgstr ""
 msgid "Exit Installer?"
 msgstr ""
 
-msgid "_Cancel"
-msgstr ""
+msgid "Cancel"
+msgstr "Annuler"
 
 msgid "E_xit"
 msgstr ""
@@ -296,9 +296,6 @@ msgstr ""
 
 msgid "Installation progress"
 msgstr ""
-
-msgid "Cancel"
-msgstr "Annuler"
 
 msgid "Scan this code into a password manager, then write the key down too."
 msgstr ""

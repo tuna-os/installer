@@ -78,7 +78,7 @@ def test_gate_windows_default_to_close_and_close_on_escape():
     for builder in gates.GATE_BUILDERS.values():
         win = builder()
         default = win.get_default_widget()
-        assert isinstance(default, Gtk.Button) and default.get_label() == "_Close"
+        assert isinstance(default, Gtk.Button) and default.get_label() == "Close"
         closed = []
         win.connect("destroy", lambda *_a: closed.append(True))
         win.show_all()

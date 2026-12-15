@@ -75,7 +75,7 @@ def test_done_page_says_installed_and_offers_close_and_restart():
     # never a verified start (#269).
     assert core.BRANDING.text("done_verification") in body
     assert "verified" not in body.lower()
-    assert done.close_btn.get_label() == "_Close"
+    assert done.close_btn.get_label() == "Close"
     assert done.reboot_btn.get_label() == core.BRANDING.text("done_restart")
     assert done.reboot_btn.get_sensitive()
 

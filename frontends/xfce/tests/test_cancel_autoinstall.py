@@ -160,7 +160,7 @@ def test_the_progress_page_has_a_visible_cancel_that_asks_the_window(monkeypatch
     try:
         progress = win.pages["progress"]
         assert progress.cancel_btn.get_visible()
-        assert progress.cancel_btn.get_label() == "_Cancel"
+        assert progress.cancel_btn.get_label() == "Cancel"
         asked = []
         monkeypatch.setattr(win, "request_cancel", lambda: asked.append(True))
         progress.cancel_btn.clicked()

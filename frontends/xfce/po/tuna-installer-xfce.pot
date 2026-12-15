@@ -13,10 +13,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "_Back"
+msgid "Back"
 msgstr ""
 
-msgid "_Next"
+msgid "Next"
 msgstr ""
 
 #, python-brace-format
@@ -85,7 +85,7 @@ msgstr ""
 msgid "C_ontinue anyway"
 msgstr ""
 
-msgid "_Close"
+msgid "Close"
 msgstr ""
 
 msgid "_Power off"
@@ -100,7 +100,7 @@ msgstr ""
 msgid "Power off"
 msgstr ""
 
-msgid "_Restart"
+msgid "Restart"
 msgstr ""
 
 msgid "_Firmware setup"
@@ -118,7 +118,7 @@ msgstr ""
 msgid "Exit Installer?"
 msgstr ""
 
-msgid "_Cancel"
+msgid "Cancel"
 msgstr ""
 
 msgid "E_xit"
@@ -293,9 +293,6 @@ msgid "Installing"
 msgstr ""
 
 msgid "Installation progress"
-msgstr ""
-
-msgid "Cancel"
 msgstr ""
 
 msgid "Scan this code into a password manager, then write the key down too."
