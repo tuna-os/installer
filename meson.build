@@ -16,6 +16,13 @@ if not python.find_installation('python3', modules: ['segno'], required: false).
   warning('python3 module "segno" not found: the phone companion page will show no QR code')
 endif
 
+# The UI uses the `dimmed` style class (libadwaita 1.7). The Flatpak runtime
+# (org.gnome.Platform//50) ships 1.9; a native build on an older libadwaita
+# would lose the dimming, so say so at configure time.
+if not dependency('libadwaita-1', version: '>= 1.7', required: false).found()
+  warning('libadwaita >= 1.7 not found: the "dimmed" style class will have no effect')
+endif
+
 i18n = import('i18n')
 
 gnome = import('gnome')

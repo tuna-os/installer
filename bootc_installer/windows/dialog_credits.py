@@ -272,7 +272,7 @@ class BootcCreditsWindow(Adw.Dialog):
             sub_label = Gtk.Label(
                 label=subtitle,
                 halign=Gtk.Align.START,
-                css_classes=["dim-label", "caption"],
+                css_classes=["dimmed", "caption"],
             )
             section_box.append(sub_label)
 
