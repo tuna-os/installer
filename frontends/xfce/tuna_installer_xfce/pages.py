@@ -2014,7 +2014,8 @@ class RecoveryPage(Page):
         self.pack_start(self.body, False, False, 0)
         self.key_label = Gtk.Label(xalign=0, selectable=True)
         self.key_label.set_line_wrap(True)
-        self.key_label.modify_font(Pango.FontDescription("monospace 11"))
+        # The "monospace" class: the system monospace face at the user's size.
+        self.key_label.get_style_context().add_class("monospace")
         self.pack_start(self.key_label, False, False, 0)
         row = Gtk.Box(spacing=8)
         self.copy_btn = Gtk.Button(
