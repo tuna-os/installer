@@ -1546,12 +1546,15 @@ fn image_page(app: &TunaInstaller) -> Element<'_, Message> {
                 .width(Length::Fill);
                 let row = widget::row::with_children(vec![
                     label.into(),
-                    widget::radio(widget::text::body(""), i, app.selected_image(), Message::SelectImage)
-                        .into(),
+                    pick_mark(app.selected_image() == Some(i)),
                 ])
                 .align_y(Alignment::Center)
                 .spacing(spacing.space_s);
-                list = list.add(widget::mouse_area(row).on_press(Message::SelectImage(i)));
+                list = list.add(pick_button(
+                    row,
+                    app.selected_image() == Some(i),
+                    Message::SelectImage(i),
+                ));
             }
             widget::scrollable(list.into_element())
                 .height(Length::Fill)
@@ -1600,6 +1603,28 @@ fn image_page(app: &TunaInstaller) -> Element<'_, Message> {
     )
 }
 
+/// A selectable list row. A `list::button` takes focus, so Tab reaches it and
+/// Space or Enter picks it; a `mouse_area` did neither.
+fn pick_button<'a>(
+    content: impl Into<Element<'a, Message>>,
+    selected: bool,
+    on_press: Message,
+) -> widget::list::ListButton<'a, Message> {
+    widget::list::button(content)
+        .on_press(on_press)
+        .selected(selected)
+}
+
+/// The end mark of a pick row: a check on the chosen row, a same-size gap on
+/// the others, so the labels do not shift.
+fn pick_mark<'a>(selected: bool) -> Element<'a, Message> {
+    if selected {
+        widget::icon::from_name("emblem-ok-symbolic").size(16).icon().into()
+    } else {
+        widget::space::horizontal().width(Length::Fixed(16.0)).into()
+    }
+}
+
 /// The index of the "keep the image's setting" row: no index of a list.
 const KEEP_ROW: usize = usize::MAX;
 
@@ -1625,11 +1650,11 @@ fn choice_list(
             .width(Length::Fill);
         let item = widget::row::with_children(vec![
             label.into(),
-            widget::radio(widget::text::body(""), i, selected, on_pick).into(),
+            pick_mark(selected == Some(i)),
         ])
         .align_y(Alignment::Center)
         .spacing(spacing.space_s);
-        list = list.add(widget::mouse_area(item).on_press(on_pick(i)));
+        list = list.add(pick_button(item, selected == Some(i), on_pick(i)));
     }
     widget::scrollable(list.into_element())
         .height(Length::Fill)
@@ -1884,7 +1909,7 @@ fn wipe_row(
     hint: String,
     mode: crate::InstallMode,
     current: Option<crate::InstallMode>,
-) -> Element<'static, Message> {
+) -> widget::list::ListButton<'static, Message> {
     let item = widget::row::with_children(vec![
         widget::column::with_children(vec![
             widget::text::body(label).into(),
@@ -1893,11 +1918,11 @@ fn wipe_row(
         .spacing(space_xxxs)
         .width(Length::Fill)
         .into(),
-        widget::radio(widget::text::body(""), mode, current, Message::WipeSelected).into(),
+        pick_mark(current == Some(mode)),
     ])
     .align_y(Alignment::Center)
     .spacing(space_s);
-    widget::mouse_area(item).on_press(Message::WipeSelected(mode)).into()
+    pick_button(item, current == Some(mode), Message::WipeSelected(mode))
 }
 
 /// Pre-release disclaimer (screens.yaml `prerelease`): information only,
@@ -2183,7 +2208,7 @@ fn disk_select(app: &TunaInstaller) -> Element<'_, Message> {
     } else {
         let mut list = widget::list_column().style(cosmic::theme::Container::List);
         for (i, disk) in app.disks().iter().enumerate() {
-            let _selected = app.selected_disk() == Some(i);
+            let selected = app.selected_disk() == Some(i);
 
             let label = widget::column::with_children(vec![
                 widget::text::body(disk.title.clone()).into(),
@@ -2194,16 +2219,12 @@ fn disk_select(app: &TunaInstaller) -> Element<'_, Message> {
 
             let row = widget::row::with_children(vec![
                 label.into(),
-                widget::radio(widget::text::body(""), i, app.selected_disk(), Message::SelectDisk)
-                    .into(),
+                pick_mark(selected),
             ])
             .align_y(Alignment::Center)
             .spacing(spacing.space_s);
 
-            list = list.add(
-                widget::mouse_area(row)
-                    .on_press(Message::SelectDisk(i)),
-            );
+            list = list.add(pick_button(row, selected, Message::SelectDisk(i)));
         }
         widget::scrollable(list.into_element())
             .height(Length::Fill)
