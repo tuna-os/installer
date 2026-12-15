@@ -177,9 +177,11 @@ class Evidence(unittest.TestCase):
         summary["frontends"]["niri"]["report"] = False
         problems = features.evidence_problems(self.rows, self.manifests, summary, lambda name: "")
         self.assertTrue(any("niri" in p and "walkthrough" in p for p in problems))
-        claims = sum(str(m["features"].get("e2e_gate", "")).startswith("yes")
-                     for m in self.manifests.values())
-        self.assertEqual(sum("e2e_gate" in p for p in problems), claims)
+        expected = sum(
+            features.claims_yes(self.manifests[name]["features"]["e2e_gate"])
+            for name, _title, _path in features.FRONTENDS
+        )
+        self.assertEqual(sum("e2e_gate" in p for p in problems), expected)
 
     def test_a_cell_that_does_not_say_yes_needs_no_evidence(self):
         manifests = copy.deepcopy(self.manifests)
