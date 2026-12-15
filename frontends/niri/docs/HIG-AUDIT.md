@@ -48,31 +48,31 @@ page behind it; the global `Return` shortcut (`:1747-1755`) is disabled only for
 not for gate/tour/QR, so Enter advances the wizard under an open overlay. Spec: dux-audit cat. 6
 (Escape closes transient UI, focus returns on close), look-and-feel rule 11, DESIGN.md "Quality
 floor" (every element operable by keyboard; hint bar reflects actual bindings).
-*Partly fixed:* Escape now closes cancel/QR/tour (cancel = keep installing). *Open:* focus trap
-and initial focus. Fix sketch: make each a `Popup { modal: true; closePolicy: CloseOnEscape;
+*Fixed (79830b35, round 2; not run in Quickshell):* Escape closes the topmost overlay; the page behind is `enabled: false` while one is open (Tab stays in the card); the safe button takes focus; focus returns on close; `Return` is off for every overlay; `DButton`/`DListItem` activate on Enter. The Popup route in the sketch was skipped because `Popup` under Quickshell is unverified.
+*Original sketch, kept for the record:* Fix sketch: make each a `Popup { modal: true; closePolicy: CloseOnEscape;
 focus: true }` (or set `enabled: false` on the page column while any overlay is open and
 `forceActiveFocus()` the primary button; restore focus on close); add the overlay flags to the
 `Return` shortcut's `enabled`. The requirements gate must not get Escape (it blocks on UEFI).
 
-**N-02 Window identity is probably not the desktop-file id (identity, window rules).** *Unverified*
+**N-02 (fixed 72fefaf5, app-id side) Window identity is probably not the desktop-file id (identity, window rules).** *Unverified*
 (no Quickshell here). `data/org.tunaos.InstallerNiri.desktop` has no `StartupWMClass`, and the
 launcher is `quickshell -p ...`. The spec's Quickshell-app row (`components/desktop-entry.md`)
 sets `StartupWMClass` to the app-id because a Quickshell toplevel does not take its app-id from
 the desktop file. Without it, niri `app-id` rules and dock/launcher matching cannot target the
-installer. Spec: dux-audit cat. 1, native-ness "Identity". Fix sketch: `niri msg pick-window` on
+installer. Spec: dux-audit cat. 1, native-ness "Identity". *Round 2:* `//@ pragma AppId org.tunaos.InstallerNiri` is now the first line of `ui/installer.qml` (the spec's verified route). *Still open, other owner:* `data/org.tunaos.InstallerNiri.desktop` needs `StartupWMClass=org.tunaos.InstallerNiri`. The real app-id is still *unverified* on a live niri.
+Original sketch: `niri msg pick-window` on
 the live image to read the real app-id, then either add `StartupWMClass=` with that value, or
 set the app-id in the wrapper (`QGuiApplication::setDesktopFileName` equivalent via
 `Quickshell`/`QT_WAYLAND_APPID`-style env, to be verified).
 
-**N-03 No documented niri window rule / sizing story for the kiosk case (window rules, sizing).**
+**N-03 (partly fixed 72fefaf5) No documented niri window rule / sizing story for the kiosk case (window rules, sizing).**
 `DESIGN.md` says "running fullscreen", but `installer.qml:24-28` opens a plain 800x600 toplevel
 with no `visibility`, no `minimumWidth/Height`, and nothing in the repo ships or documents a
 `window-rule` (`open-maximized`/`default-column-width`, `min-width 480`). Whether the live image
 supplies one is outside this tree (*unverified*). Spec: look-and-feel checklist "Documented niri
 window rule snippet"; niri-window-rules "App side: provide a minimum size; ship a documented
 snippet". Fix sketch: set `minimumWidth: 480`/`minimumHeight` on the root, add a "niri" section
-to `README.md` with the rule for the exact app-id from N-02. Left open: the minimum is only
-safe after the 480 px layout check (N-04).
+to `README.md` with the rule for the exact app-id from N-02. *Round 2:* README section "niri window rule" ships the snippet (`open-maximized`, `min-width 480`). *Deferred:* `minimumWidth/Height` in QML, until the 480 px layout check (N-04) can run.
 
 ### Minor
 
@@ -113,12 +113,12 @@ log `TextArea` (`:2922`) are Qt Quick Controls Basic, themed only through `palet
 Fix sketch: a `DankComboBox` (or the DCommon `DDropdown` look: chip surface, radius 12/16,
 popup on `cardSurface`).
 
-**N-09 Dank* names are the deprecated upstream names.** `ui/qmldir`, `ui/Dank*.qml`, ~40 call
+**N-09 (fixed d5a8b82b) Dank* names are the deprecated upstream names.** `ui/qmldir`, `ui/Dank*.qml`, ~40 call
 sites. Spec: SKILL.md "never deprecated Dank*", lint "Deprecated Dank* widgets". Documented as a
 decision in `DESIGN.md` (see verdict); the names are stale as of the D* rename. Fix sketch:
 rename `DankButton`->`DButton`, `DankCard`->`DCard`, `DankTextField`->`DTextField`,
 `DankListItem`->`DListItem` (no upstream equivalent: grouped-row item) and update
-`DESIGN.md`, `qmldir`, `tests/gui`, the QML in `installer.qml`. Mechanical but wide; left.
+`DESIGN.md`, `qmldir`, `tests/gui`, the QML in `installer.qml`. Done in round 2 as a pure rename (files, qmldir, call sites, tests, DESIGN.md, harness.md). Go tests pass; the QML was not loaded (no Qt here).
 
 **N-10 Prop-API drift from DCommon.** `DankButton` has `tonal`/`destructive`; `DButton` has
 `variant` (filled/outlined/tonal) and `danger`; `DankTextField` lacks `labelText`,
