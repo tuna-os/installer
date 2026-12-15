@@ -55,7 +55,7 @@ step's first control (search field on the three pickers, first field on
 account/encryption) and rely on a default `DialogButtonBox` button for Enter.
 Never bind Enter on the confirm step to Install (DESIGN.md).
 
-**M3. Capitalization of buttons and headings is inconsistent** [violation] **Partly fixed** (see the commit `fix(kde): title case`): "Keep Installing", "Stop the Installation" (button and title), "Exit Installer?", "Look for Disks Again", "Copy Install Log", templates and `capture.cpp` updated. **Deferred**: every other string named here is in the shared screen contract (`shared/flow/screens.yaml` names "Not now", "Try again", "Power off", "Network settings", "Terms of use", "Existing data found"), which is sentence case and common to all frontends; changing KDE alone breaks parity, and `shared/` is out of scope. Needs a contract decision.
+**M3. Capitalization of buttons and headings is inconsistent** [violation] **Partly fixed** (see the commit `176a4ac2`): "Keep Installing", "Stop the Installation" (button and title), "Exit Installer?", "Look for Disks Again", "Copy Install Log", templates and `capture.cpp` updated. **Deferred**: every other string named here is in the shared screen contract (`shared/flow/screens.yaml` names "Not now", "Try again", "Power off", "Network settings", "Terms of use", "Existing data found"), which is sentence case and common to all frontends; changing KDE alone breaks parity, and `shared/` is out of scope. Needs a contract decision.
 Spec `tokens/typography.md`: buttons, menu items, headings and window/dialog
 titles are title case; labels before controls, sentences, tooltips and
 placeholders are sentence case. The frontend mixes both:
