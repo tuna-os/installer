@@ -1,6 +1,3 @@
-//@ pragma AppId org.tunaos.InstallerNiri
-// The window app-id: niri `app-id` rules and the launcher match it. It must
-// equal the desktop file basename and its StartupWMClass (README "niri").
 // Niri installer — Quickshell + Go installer wizard
 //
 // QML (Quickshell) UI layer over the Go backend in ../installer, which wraps

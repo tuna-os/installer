@@ -210,9 +210,11 @@ TUNA_BACKEND=$PWD/tuna-installer-backend quickshell -p ../ui/installer.qml
 
 ## niri window rule
 
-The window app-id is `org.tunaos.InstallerNiri`. `ui/installer.qml` sets it
-with `//@ pragma AppId`. The desktop file must use the same name as its
-`StartupWMClass`. Check it on a live niri with `niri msg pick-window`.
+The window app-id is not set by the QML. quickshell 0.2.1, which the Flatpak
+ships, rejects `//@ pragma AppId` ("Unrecognized pragma") and the installer
+exits at start, so the line must not come back until the shipped quickshell
+supports it. Check the real app-id on a live niri with `niri msg pick-window`
+and match that in the rule below.
 
 The installer opens as a plain 800x600 window. Put this rule in the niri
 config of the live image. Do not edit a user's `config.kdl`.
