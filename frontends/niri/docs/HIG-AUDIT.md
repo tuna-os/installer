@@ -59,7 +59,7 @@ focus: true }` (or set `enabled: false` on the page column while any overlay is 
 launcher is `quickshell -p ...`. The spec's Quickshell-app row (`components/desktop-entry.md`)
 sets `StartupWMClass` to the app-id because a Quickshell toplevel does not take its app-id from
 the desktop file. Without it, niri `app-id` rules and dock/launcher matching cannot target the
-installer. Spec: dux-audit cat. 1, native-ness "Identity". *Round 2:* `//@ pragma AppId org.tunaos.InstallerNiri` is now the first line of `ui/installer.qml` (the spec's verified route). *Still open, other owner:* `data/org.tunaos.InstallerNiri.desktop` needs `StartupWMClass=org.tunaos.InstallerNiri`. The real app-id is still *unverified* on a live niri.
+installer. Spec: dux-audit cat. 1, native-ness "Identity". *Round 2:* `//@ pragma AppId org.tunaos.InstallerNiri` was tried as the first line of `ui/installer.qml` and removed: quickshell 0.2.1 rejects it and the installer exits at start. *Still open, other owner:* `data/org.tunaos.InstallerNiri.desktop` needs `StartupWMClass=org.tunaos.InstallerNiri`. The real app-id is still *unverified* on a live niri.
 Original sketch: `niri msg pick-window` on
 the live image to read the real app-id, then either add `StartupWMClass=` with that value, or
 set the app-id in the wrapper (`QGuiApplication::setDesktopFileName` equivalent via
