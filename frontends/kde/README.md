@@ -98,7 +98,7 @@ FISHERMAND_BIN=/tmp/fishermand ./build/tuna-installer-daemon-tests
 
 Without the binary, the scenario tests skip and the mapping tests run. `screenshots-kde.yml` builds the mock from a pinned commit of tuna-os/fisherman, so CI runs the scenario tests and the walk.
 
-`tuna-installer-walk` (built with `-DBUILD_CAPTURE=ON -DBUILD_TESTING=ON`) loads the real QML, starts its own mock and clicks the wizard through nine walks:
+`tuna-installer-walk` (built with `-DBUILD_CAPTURE=ON -DBUILD_TESTING=ON`) loads the real QML, starts its own mock and clicks the wizard through eleven walks:
 
 ```bash
 FISHERMAND_BIN=/tmp/fishermand ./build/tuna-installer-walk
