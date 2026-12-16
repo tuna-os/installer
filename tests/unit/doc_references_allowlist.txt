@@ -21,3 +21,6 @@ tests/capture.cpp | relative to frontends/kde (the doc sits in that tree)
 tests/qml-stubs/ | relative to frontends/niri (the doc sits in that tree)
 po/tuna-installer-xfce.pot | relative to frontends/xfce: a cell of the generated docs/PARITY.md names it
 po/tuna-installer-pantheon.pot | relative to frontends/pantheon: a cell of the generated docs/PARITY.md names it
+tests/installer-screens.yaml | shared/CHANGELOG.md: a file of tunaOS, not of this repository
+bootc_installer/utils/sha512crypt.py | shared/CHANGELOG.md: an old entry names a file that 706a513e removed
+shared/progress/progress_parser.py | shared/CHANGELOG.md: an old entry names a file that moved to bootc_shared since

@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-15: the flow statuses follow the code, shared handoff cases
+
+- Added: `probe/handoff-cases.json`, the values of `handoff.mode` and the
+  mode that each frontend selects. KDE, COSMIC, Niri and XFCE test their
+  own parser against it. GNOME does not use the daemon.
+- Changed: the statuses in `flow/screens.yaml` follow the code. All four
+  native frontends have a page for each screen. The text uses `soft_reboot`,
+  as the wire does.
+- Added: `e2e/receipt.py`, a receipt for each run of the VM canary.
+
+Contracts version: `2.5.0`
+Contracts sha256: `536d97985eb4959c4e75c1664d28443364a11d06720680860ecda373fdb9766e`
+
 ## 2026-12-14: the Pantheon frontend joins the frontend tables
 
 - Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,
