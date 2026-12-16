@@ -3049,7 +3049,7 @@ ApplicationWindow {
                 }
                 // The log is behind "details": the step line says what
                 // happens; the log is for whoever asks for it.
-                DankButton {
+                DButton {
                     objectName: "installDetailsButton"
                     text: root.installLogOpen ? qsTr("Hide details") : qsTr("Show details")
                     tonal: true
