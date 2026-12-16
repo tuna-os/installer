@@ -119,6 +119,30 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The disk went away during the installation. Connect it again, or choose another disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The installer could not partition the disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The installer could not encrypt the disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The install service does not answer. If an installation was in progress, it can still be running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The installation stopped at the step “%1”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The installation did not finish. The log has the details.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Some settings were not applied: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -165,6 +189,10 @@
     <message>
         <source>Language</source>
         <translation>Langue</translation>
+    </message>
+    <message>
+        <source>Time zone</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Timezone</source>
@@ -351,7 +379,7 @@
         <translation>Mot de passe</translation>
     </message>
     <message>
-        <source>Password again</source>
+        <source>Confirm password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -419,6 +447,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Log: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -435,16 +475,16 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Check the installation log for details.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Take a tour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Power off</source>

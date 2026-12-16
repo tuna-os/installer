@@ -18,6 +18,15 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-16: the Flatpak Go tool module cleans up its staged toolchain
+
+- Changed: added `cleanup: ["/go"]` to `flatpak/go.json`, so the staged Go
+  toolchain is removed from the installed Flatpak. Additive: the build step
+  that copies the toolchain is unchanged, and no frontend reads the key.
+
+Contracts version: `2.4.1`
+Contracts sha256: `657c13acbd72edc8c306ed267424ce998fd722b2dd6a3249af8dd525c9b0acaf`
+
 ## 2026-12-14: the Pantheon frontend joins the frontend tables
 
 - Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,
