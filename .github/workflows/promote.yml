@@ -55,7 +55,6 @@ on:
       - Cargo Tests (cosmic)
       - Validate Flatpak Manifests
       - Workflow lint
-      - Prose
       - Browser walkthrough
       - KDE wasm build
       - COSMIC wasm build

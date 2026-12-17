@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-17: the walkthrough page drops the STE markers
+
+- Changed: `walkthrough/aggregate.py` no longer wraps the gap list of
+  `docs/walkthrough/README.md` in `ste-disable`/`ste-enable` comments, and
+  its comments no longer refer to the STE prose check, which the
+  organization removed. The page shows the same text.
+- Used by: `walkthrough.yml`, which builds the page. No frontend reads it.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.4.1`
+Contracts sha256: `75e952ff082d4809cd5cfabdd0c949b93cae397852228bdd0b90a4ae5f17def2`
+
 ## 2026-12-14: the Pantheon frontend joins the frontend tables
 
 - Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,
