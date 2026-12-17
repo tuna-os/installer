@@ -100,7 +100,6 @@ workflows:
     '.github/workflows/screenshots-xfce.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-    '.github/workflows/ste.yml': []
     '.github/workflows/validate-flatpak.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/walkthrough.yml':
