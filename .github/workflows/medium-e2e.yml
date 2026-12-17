@@ -82,10 +82,10 @@ jobs:
       packages: write
       id-token: write
       actions: read
-    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@bd4dcfa4017bc72038999af3e91b1d59c7813be9
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@a429f69fae64a7f21d229e2c4ded46faed8183fb
     with:
       cell: bonito:kde
-      tunaos_ref: bd4dcfa4017bc72038999af3e91b1d59c7813be9
+      tunaos_ref: a429f69fae64a7f21d229e2c4ded46faed8183fb
       dest: ghcr.io/tuna-os/installer-medium-e2e
       installer_ref: ${{ github.sha }}
       installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
@@ -102,10 +102,10 @@ jobs:
       packages: write
       id-token: write
       actions: read
-    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@bd4dcfa4017bc72038999af3e91b1d59c7813be9
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@a429f69fae64a7f21d229e2c4ded46faed8183fb
     with:
       cell: bonito:cosmic
-      tunaos_ref: bd4dcfa4017bc72038999af3e91b1d59c7813be9
+      tunaos_ref: a429f69fae64a7f21d229e2c4ded46faed8183fb
       dest: ghcr.io/tuna-os/installer-medium-e2e
       installer_ref: ${{ github.sha }}
       installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
@@ -122,10 +122,10 @@ jobs:
       packages: write
       id-token: write
       actions: read
-    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@bd4dcfa4017bc72038999af3e91b1d59c7813be9
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@a429f69fae64a7f21d229e2c4ded46faed8183fb
     with:
       cell: bonito:niri
-      tunaos_ref: bd4dcfa4017bc72038999af3e91b1d59c7813be9
+      tunaos_ref: a429f69fae64a7f21d229e2c4ded46faed8183fb
       dest: ghcr.io/tuna-os/installer-medium-e2e
       installer_ref: ${{ github.sha }}
       installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
@@ -142,10 +142,10 @@ jobs:
       packages: write
       id-token: write
       actions: read
-    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@bd4dcfa4017bc72038999af3e91b1d59c7813be9
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@a429f69fae64a7f21d229e2c4ded46faed8183fb
     with:
       cell: bonito:xfce
-      tunaos_ref: bd4dcfa4017bc72038999af3e91b1d59c7813be9
+      tunaos_ref: a429f69fae64a7f21d229e2c4ded46faed8183fb
       dest: ghcr.io/tuna-os/installer-medium-e2e
       installer_ref: ${{ github.sha }}
       installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
@@ -162,10 +162,10 @@ jobs:
       packages: write
       id-token: write
       actions: read
-    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@bd4dcfa4017bc72038999af3e91b1d59c7813be9
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@a429f69fae64a7f21d229e2c4ded46faed8183fb
     with:
       cell: bonito:gnome
-      tunaos_ref: bd4dcfa4017bc72038999af3e91b1d59c7813be9
+      tunaos_ref: a429f69fae64a7f21d229e2c4ded46faed8183fb
       dest: ghcr.io/tuna-os/installer-medium-e2e
       installer_ref: ${{ github.sha }}
       installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
