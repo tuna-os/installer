@@ -171,8 +171,9 @@ on the commit under test. It runs on a pull request that changes a frontend's
 Flatpak inputs or `fisherman`, and each night on `dev`. It is not a required
 check. It has no push trigger, so it is not part of the promote gate either.
 The gate reads every check run on a `dev` commit. A run per push would hold
-each promotion for an hour or more. The cells and the rule are in
-`shared/ci/medium_e2e_cells.py`.
+each promotion for an hour or more.
+
+`shared/ci/medium_e2e_cells.py` holds the cells and the rule.
 
 ## Verify a release
 
