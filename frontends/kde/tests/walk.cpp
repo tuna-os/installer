@@ -284,7 +284,10 @@ public:
     void toDisk(bool rst = false, bool network = false)
     {
         at(u"try-or-install"_s);
-        expect(shown(u"tryButton"_s), u"live media has no Try button"_s);
+        // The network step shows only off live media (needsNetwork), and
+        // there is no session to try there: the Try button is live-only.
+        expect(shown(u"tryButton"_s) == !network,
+               network ? u"installed-medium start offers Try"_s : u"live media has no Try button"_s);
         expect(!shown(u"nextButton"_s), u"try-or-install shows the shared Next button"_s);
         expect(counter().startsWith(u"Step 1 of "_s), u"the first step is not step 1: "_s + counter());
         click(u"installNowButton"_s);
@@ -643,8 +646,8 @@ bool walkNoUefi()
     return w.finish({u"requirements"_s});
 }
 
-// online-required: the medium needs a download, so the network step shows
-// between the time zone and the disk list. The connectivity check is turned
+// online-required: a non-live medium that needs a download, so the network
+// step shows (and the Try button does not) between the time zone and the disk list. The connectivity check is turned
 // off (it would touch the real network), which reports an online host.
 bool walkNetwork()
 {
