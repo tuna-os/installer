@@ -96,7 +96,8 @@ class Walk
 {
 public:
     Walk(const QString &name, const QString &scenario, const QByteArray &firstBootTool,
-         const QString &stepDelay = u"60ms"_s)
+         const QString &stepDelay = u"60ms"_s, const QString &osRelease = QString(),
+         const QString &eulaFile = QString())
         : m_name(name)
     {
         out << "walk " << name << " (scenario " << scenario << ")\n";
