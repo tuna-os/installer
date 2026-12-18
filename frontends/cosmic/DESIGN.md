@@ -153,6 +153,15 @@ The layout is a centered, single-column wizard. Device choices use COSMIC list
 items, configuration choices use settings sections, and the installation log
 uses monospaced text. Copy is short, factual, and sentence case.
 
+The window opens at 1000x700. Its minimum is 880x560. The spec default is
+360 px wide. We keep the larger minimum on purpose. The compositor opens a
+window at two thirds of a small screen, and below 880x560 the pages were cut
+off. The pages are not condensed yet, so we cannot lower the minimum.
+
+A pick row (image, language, keyboard, wipe or free, disk) is a focusable
+list button. Tab reaches it, and Space or Enter picks it. A check marks the
+chosen row.
+
 ## Product and installation data
 
 The product name, the hostname seed and the default image come from the

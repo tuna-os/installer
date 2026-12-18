@@ -22,6 +22,10 @@ msgid "Next"
 msgstr "Suivant"
 
 #, python-brace-format
+msgid "Step {step} of {total} · {title}"
+msgstr ""
+
+#, python-brace-format
 msgid "{product} Installer"
 msgstr ""
 
@@ -31,7 +35,44 @@ msgstr ""
 msgid "The recipe names no installation disk."
 msgstr ""
 
-msgid "fisherman did not accept the recipe."
+msgid "The installer did not accept these settings."
+msgstr ""
+
+#, python-brace-format
+msgid "{bus} disk"
+msgstr ""
+
+msgid "Checking your drive…"
+msgstr ""
+
+msgid "Setting up your drive…"
+msgstr ""
+
+msgid "Securing your drive…"
+msgstr ""
+
+msgid "Setting up auto-unlock…"
+msgstr ""
+
+msgid "Almost ready…"
+msgstr ""
+
+msgid "Copying the system…"
+msgstr ""
+
+msgid "Configuring your system…"
+msgstr ""
+
+msgid "Applying the last settings…"
+msgstr ""
+
+msgid "Setting up the boot loader…"
+msgstr ""
+
+msgid "Finishing up…"
+msgstr ""
+
+msgid "Cleaning up…"
 msgstr ""
 
 msgid "Not enough memory"
@@ -43,13 +84,13 @@ msgstr ""
 msgid "Unsupported firmware"
 msgstr ""
 
-msgid "Continue anyway"
+msgid "C_ontinue anyway"
 msgstr ""
 
 msgid "Close"
 msgstr "Fermer"
 
-msgid "Power off"
+msgid "_Power off"
 msgstr ""
 
 msgid "Copied"
@@ -58,10 +99,13 @@ msgstr ""
 msgid "Any progress will be lost."
 msgstr ""
 
+msgid "Power off"
+msgstr ""
+
 msgid "Restart"
 msgstr "Redémarrer"
 
-msgid "Firmware setup"
+msgid "_Firmware setup"
 msgstr ""
 
 msgid "Install log"
@@ -70,7 +114,7 @@ msgstr ""
 msgid "Log not available."
 msgstr ""
 
-msgid "Copy"
+msgid "Co_py"
 msgstr ""
 
 msgid "Exit Installer?"
@@ -79,7 +123,7 @@ msgstr ""
 msgid "Cancel"
 msgstr "Annuler"
 
-msgid "Exit"
+msgid "E_xit"
 msgstr ""
 
 msgid "Cancel the installation?"
@@ -88,10 +132,10 @@ msgstr ""
 msgid "The installation stops and the disk is left incomplete. You can start again afterwards."
 msgstr ""
 
-msgid "Continue installing"
+msgid "_Continue installing"
 msgstr ""
 
-msgid "Cancel installation"
+msgid "Cancel _installation"
 msgstr ""
 
 msgid "Erase the whole disk?"
@@ -159,9 +203,6 @@ msgstr ""
 msgid "No network settings tool was found on this system. Connect with the network icon of the panel, then press Recheck."
 msgstr ""
 
-msgid "Recovery key"
-msgstr ""
-
 msgid "Done"
 msgstr ""
 
@@ -171,7 +212,7 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
-msgid "Keep the image's setting"
+msgid "The image's setting"
 msgstr ""
 
 msgid "Hide"
@@ -192,10 +233,13 @@ msgstr ""
 msgid "Checking network connection…"
 msgstr ""
 
-msgid "This computer uses Intel RST (RAID mode). Linux cannot see disks behind it. Switch the storage to AHCI in the firmware settings, then continue."
+msgid "This computer uses Intel RST (RAID mode), which can hide disks. If the disk that you want is not in the list of the next step, switch the storage to AHCI in the firmware settings."
 msgstr ""
 
 msgid "Welcome"
+msgstr ""
+
+msgid "Image"
 msgstr ""
 
 msgid "Search images"
@@ -244,6 +288,9 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
+msgid "Summary"
+msgstr ""
+
 msgid "Installing"
 msgstr ""
 
@@ -251,6 +298,9 @@ msgid "Installation progress"
 msgstr ""
 
 msgid "Scan this code into a password manager, then write the key down too."
+msgstr ""
+
+msgid "Recovery key"
 msgstr ""
 
 msgid "Show QR Code for Recovery Key"
@@ -263,6 +313,12 @@ msgid "Continue"
 msgstr ""
 
 msgid "The system is installed. The live session becomes the installed system: nothing restarts, and what is open stays open."
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Keep the image's setting"
 msgstr ""
 
 msgid "Allow apps to determine the location"
@@ -283,13 +339,16 @@ msgstr ""
 msgid "Choose an image to continue."
 msgstr ""
 
-msgid "Rescan"
+msgid "_Rescan"
 msgstr ""
 
 msgid "Install to Free Space"
 msgstr ""
 
-msgid "Advanced"
+msgid "_Advanced"
+msgstr ""
+
+msgid "Filesystem"
 msgstr ""
 
 msgid "Create btrfs subvolumes (@, @home, @snapshots)"
@@ -301,8 +360,10 @@ msgstr ""
 msgid "Sign in automatically"
 msgstr ""
 
-#, python-brace-format
-msgid "Language: {language}; Keyboard: {keyboard}; Time zone: {timezone}"
+msgid "Network _settings"
+msgstr ""
+
+msgid "_Recheck"
 msgstr ""
 
 msgid "this live system"
@@ -311,13 +372,13 @@ msgstr ""
 msgid "Target disk"
 msgstr ""
 
-msgid "Filesystem"
-msgstr ""
-
 msgid "Encryption"
 msgstr ""
 
-msgid "Image"
+msgid "Keyboard"
+msgstr "Clavier"
+
+msgid "Starting the installation…"
 msgstr ""
 
 msgid "Recovery key QR code"
@@ -329,10 +390,16 @@ msgstr ""
 msgid "The system is installed. Continuing restarts the computer into it; remove the install media when asked."
 msgstr ""
 
-msgid "Try again"
+msgid "_Details"
 msgstr ""
 
-msgid "View install log"
+msgid "_Try again"
+msgstr ""
+
+msgid "_View install log"
+msgstr ""
+
+msgid "N_ot now"
 msgstr ""
 
 msgid "The terms could not be loaded."
@@ -352,7 +419,7 @@ msgstr ""
 msgid "(this system)"
 msgstr ""
 
-msgid "No image catalog found and this is not a live system. Check that fisherman's images.json is installed."
+msgid "No image catalog found and this is not a live system. Check that images.json is installed."
 msgstr ""
 
 msgid "No disk of at least 50 GiB was found. Connect one to install to."
@@ -371,8 +438,8 @@ msgstr ""
 msgid "User"
 msgstr ""
 
-msgid "Keyboard"
-msgstr "Clavier"
+msgid "_Continue"
+msgstr ""
 
 msgid "Restart now"
 msgstr ""
@@ -389,6 +456,9 @@ msgstr ""
 msgid "Everything on {title} ({path}) will be erased."
 msgstr ""
 
+msgid "The recovery key could not be saved to the disk. It does not unlock the disk yet. Press Done to try again."
+msgstr ""
+
 #, python-brace-format
 msgid ""
 "You stopped the installation. The target disk holds an incomplete system: start the installer again to use it.\n"
@@ -401,9 +471,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "Could not detect disks: {error}"
-msgstr ""
-
-msgid "The key could not be enrolled. Try again."
 msgstr ""
 
 msgid "Cannot restart right now. Try again."
@@ -420,12 +487,13 @@ msgid "The handoff failed."
 msgstr ""
 
 #, python-brace-format
-msgid ""
-"The last lines of the install log:\n"
-"\n"
-"{log}\n"
-"\n"
-"Full log: {path}"
+msgid "Full log: {path}"
+msgstr ""
+
+msgid "Previous slide"
+msgstr ""
+
+msgid "Next slide"
 msgstr ""
 
 #, python-brace-format

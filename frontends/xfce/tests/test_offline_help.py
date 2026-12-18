@@ -68,7 +68,7 @@ def test_offline_holds_install_and_offers_network_settings_and_recheck():
     assert not page.can_continue()
     assert page.net_row.get_visible()
     assert page.net_settings.get_visible()
-    assert page.net_settings.get_label() == "Network settings"
+    assert page.net_settings.get_label() == "Network _settings"
     assert page.net_recheck.get_visible()
 
 

@@ -70,7 +70,7 @@ def section_cmd(name, section, cid):
 
 
 def test_every_frontend_has_a_metadata_file():
-    assert NAMES == ["gnome", "kde", "cosmic", "niri", "xfce"]
+    assert NAMES == ["gnome", "kde", "cosmic", "niri", "xfce", "pantheon"]
     trees = sorted(d for d in os.listdir(os.path.join(REPO, "frontends"))
                    if os.path.isdir(os.path.join(REPO, "frontends", d)))
     assert trees == sorted(n for n in NAMES if n != "gnome")

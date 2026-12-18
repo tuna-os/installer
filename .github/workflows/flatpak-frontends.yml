@@ -41,6 +41,7 @@ jobs:
       cosmic: ${{ steps.filter.outputs.cosmic }}
       niri: ${{ steps.filter.outputs.niri }}
       xfce: ${{ steps.filter.outputs.xfce }}
+      pantheon: ${{ steps.filter.outputs.pantheon }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -58,16 +59,16 @@ jobs:
             changed=$(git diff --name-only "$BASE" "$HEAD")
           fi
           # Every frontend builds the data files in shared/account, branding
-          # and recipe. XFCE also ships the shared Python package and the
+          # and recipe. XFCE and Pantheon also ship the shared Python package and the
           # dry-run transcript (shared/python/bootc_shared/_data.py, FILES).
           # Every frontend builds the go and fisherman modules in
           # shared/flatpak/ and fisherman from the submodule, so a change to
           # either, or a move of the gitlink (the path `fisherman`), builds
-          # all four.
-          xfce_shared='shared/python/|shared/progress/dry-run-transcript\.ndjson|'
-          for n in kde cosmic niri xfce; do
+          # all five.
+          py_shared='shared/python/|shared/progress/dry-run-transcript\.ndjson|'
+          for n in kde cosmic niri xfce pantheon; do
             extra=""
-            [ "$n" = xfce ] && extra="$xfce_shared"
+            case "$n" in xfce|pantheon) extra="$py_shared" ;; esac
             if echo "$changed" | grep -qE "^(${extra}frontends/$n/|shared/(account|branding|recipe|flatpak)/|fisherman$|shared/ci/frontends\.json|shared/ci/frontend_table\.py|\.github/workflows/(flatpak-frontends|publish-flatpak|publish-oci)\.yml)"; then
               echo "$n=true" >> "$GITHUB_OUTPUT"
             else
@@ -127,6 +128,20 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: xfce
+      publish: false
+      archs: '["x86_64"]'
+    secrets:
+      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
+
+  pantheon:
+    needs: changes
+    if: needs.changes.outputs.pantheon == 'true'
+    permissions:
+      contents: write
+      packages: write
+    uses: $/.github/workflows/publish-flatpak.yml
+    with:
+      frontend: pantheon
       publish: false
       archs: '["x86_64"]'
     secrets:

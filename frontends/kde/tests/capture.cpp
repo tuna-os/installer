@@ -931,7 +931,7 @@ int main(int argc, char *argv[])
                 return 1;
             }
             const QString asked = itemText(window->contentItem());
-            if (!asked.contains(u"Stop the installation"_s) || !asked.contains(u"Keep installing"_s)) {
+            if (!asked.contains(u"Stop the Installation"_s) || !asked.contains(u"Keep Installing"_s)) {
                 out << "FAIL: the cancel question does not offer both answers\n";
                 return 1;
             }

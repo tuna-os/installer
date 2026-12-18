@@ -18,6 +18,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,8 +29,14 @@ import (
 )
 
 // defaultDaemonSocket is fishermand's io.tunaos.Fisherman socket
-// (fisherman/docs/FISHERMAND.md). Every socket serves every interface.
+// (fisherman/docs/FISHERMAND.md). On the live medium each interface has its
+// own socket (installer-medium fishermand-*.socket): the Fisherman socket
+// answers io.systemd.CryptEnroll calls with MethodNotFound (tunaOS pod run,
+// medium 45994567078). The mock serves every interface on one socket.
 const defaultDaemonSocket = "/run/fisherman/io.tunaos.Fisherman"
+
+// daemonSystemdSocketDir holds the io.systemd.* sockets on the medium.
+const daemonSystemdSocketDir = "/run/systemd"
 
 // daemonEnvBackend selects the path: "daemon", "legacy", or unset ("auto").
 const daemonEnvBackend = "TUNA_INSTALLER_BACKEND"
@@ -63,6 +72,29 @@ func useDaemon() bool { return backendMode() == "daemon" }
 
 func daemonDial() (*varlink.Conn, error) {
 	return varlink.Dial(daemonSocketPath(), daemonDialTimeout)
+}
+
+// daemonInterfaceSocket is the socket that serves iface. io.tunaos.Fisherman
+// is daemonSocketPath. Another interface: with TUNA_FISHERMAN_SOCKET set, a
+// sibling socket named after the interface when one exists (fishermand
+// --socket-dir), else that one socket (the mock); without it,
+// /run/systemd/<iface>. The same rule as the KDE frontend (daemonclient.cpp).
+func daemonInterfaceSocket(iface string) string {
+	if iface == "io.tunaos.Fisherman" {
+		return daemonSocketPath()
+	}
+	if p := os.Getenv(daemonEnvSocket); p != "" {
+		sibling := filepath.Join(filepath.Dir(p), iface)
+		if st, err := os.Stat(sibling); err == nil && !st.IsDir() {
+			return sibling
+		}
+		return p
+	}
+	return filepath.Join(daemonSystemdSocketDir, iface)
+}
+
+func daemonDialInterface(iface string) (*varlink.Conn, error) {
+	return varlink.Dial(daemonInterfaceSocket(iface), daemonDialTimeout)
 }
 
 // -- io.tunaos.Fisherman types (fisherman/internal/varlinkapi/idl/) --
@@ -350,13 +382,11 @@ func daemonProbeFacts() (ProbeFacts, error) {
 	}
 	facts.IntelRst = probe.IntelRst.Detected
 	for _, d := range probe.Disks {
-		if !d.Eligible {
+		small := daemonTooSmall(d)
+		if !d.Eligible && !small {
 			continue
 		}
-		title := d.Model
-		if title == "" {
-			title = d.Path
-		}
+		title := daemonDiskTitle(d.Vendor, d.Model, transportLabel(d.Transport), d.Path)
 		ed := d.ExistingData
 		facts.Disks = append(facts.Disks, ProbeDisk{
 			Path: d.Path, Title: title, Model: d.Model,
@@ -366,9 +396,51 @@ func daemonProbeFacts() (ProbeFacts, error) {
 				len(ed.OperatingSystems) > 0 || ed.HasLuks,
 			FreeBytes: d.FreeBytes, MinimalBytes: d.MinimalSizeBytes,
 			IntelRst: d.IntelRst,
+			TooSmall: small, MinimalLabel: sizeLabel(d.MinimalSizeBytes),
 		})
 	}
 	return facts, nil
+}
+
+// daemonTooSmall: the daemon excludes a disk below its minimum, or leaves it
+// eligible and states the minimum.
+func daemonTooSmall(d daemonDisk) bool {
+	if d.ExcludedReason != nil && *d.ExcludedReason == "too_small" {
+		return true
+	}
+	return d.Eligible && d.SizeBytes > 0 && d.SizeBytes < d.MinimalSizeBytes
+}
+
+// sizeLabel is a size as fisherman writes it ("20 GiB"), "" for none.
+func sizeLabel(bytes int64) string {
+	if bytes <= 0 {
+		return ""
+	}
+	value, unit := float64(bytes), "B"
+	for _, next := range []string{"KiB", "MiB", "GiB", "TiB"} {
+		if value < 1024 {
+			break
+		}
+		value, unit = value/1024, next
+	}
+	return strings.TrimSuffix(strconv.FormatFloat(value, 'f', 1, 64), ".0") + " " + unit
+}
+
+// pciID is what virtio names as the vendor of a disk ("0x1af4").
+var pciID = regexp.MustCompile(`^0[xX][0-9a-fA-F]+$`)
+
+// daemonDiskTitle is what a disk is called: its model, else its vendor (never a
+// PCI id), else its bus. The row has the path and the size.
+func daemonDiskTitle(vendor, model, bus, path string) string {
+	for _, name := range []string{strings.TrimSpace(model), strings.TrimSpace(vendor)} {
+		if name != "" && !pciID.MatchString(name) {
+			return name
+		}
+	}
+	if bus != "" {
+		return bus + " disk"
+	}
+	return path
 }
 
 // daemonValidate checks a partial recipe through Validate with partial=true
@@ -452,7 +524,8 @@ func emitInstallLine(w io.Writer, ev daemonInstallEvent) {
 	case "step_started":
 		step, total := 0, 0
 		if ev.StepIndex != nil {
-			step = *ev.StepIndex + 1
+			// The daemon counts from 1 (fisherman's reporter.go).
+			step = *ev.StepIndex
 		}
 		if ev.TotalSteps != nil {
 			total = *ev.TotalSteps
@@ -689,7 +762,7 @@ func daemonRecoveryKey(stdin map[string]any, stdout io.Writer) int {
 		fmt.Fprintln(os.Stderr, "recovery-key: missing node")
 		return 1
 	}
-	conn, err := daemonDial()
+	conn, err := daemonDialInterface("io.systemd.CryptEnroll")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "fishermand: %v\n", err)
 		return 1
