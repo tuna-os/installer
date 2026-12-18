@@ -25,6 +25,7 @@ PER_FRONTEND = [
     "screenshots-cosmic.yml",
     "screenshots-niri.yml",
     "screenshots-xfce.yml",
+    "screenshots-pantheon.yml",
     "ci-niri.yml",
     "cargo-test-cosmic.yml",
 ]

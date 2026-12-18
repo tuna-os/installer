@@ -18,6 +18,44 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-17: the walkthrough page drops the STE markers
+
+- Changed: `walkthrough/aggregate.py` no longer wraps the gap list of
+  `docs/walkthrough/README.md` in `ste-disable`/`ste-enable` comments, and
+  its comments no longer refer to the STE prose check, which the
+  organization removed. The page shows the same text.
+- Used by: `walkthrough.yml`, which builds the page. No frontend reads it.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.4.1`
+Contracts sha256: `75e952ff082d4809cd5cfabdd0c949b93cae397852228bdd0b90a4ae5f17def2`
+
+## 2026-12-14: the Pantheon frontend joins the frontend tables
+
+- Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,
+  `walkthrough/features.py`, `walkthrough/parity_report.py` and the frontend
+  enum of `walkthrough/features.schema.json`; a `pantheon` target in
+  `i18n/templates.py` and `i18n/catalogs.py`; `pantheon` rows in
+  `ci/frontends.json`, `ci/flatpak_sbom.py`, `ci/published_freshness.py` and
+  `e2e/test-credentials.json`.
+- Used by: the new Pantheon frontend (`frontends/pantheon/`). The other four
+  frontends read none of the new entries and do not change.
+- MINOR: a new value in the features schema is an addition that an old reader
+  cannot read.
+
+Contracts version: `2.4.0`
+Contracts sha256: `b47fc01ebdd9e0308de5ea29d560e4b6d91f22b0fb2e6e7188d69a7525785b06`
+
+## 2026-12-11: the daemon keeps no unencrypted choice
+
+- Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the
+  daemon keeps no unencrypted choice: it refuses `none` (#465). The question
+  was open; it is closed. Keys, fields and failure states do not change.
+- `flow/README.md`: the open question is closed (Markdown, not a contract file).
+
+Contracts version: `2.3.4`
+Contracts sha256: `4fa5cd2ea568d22dd72b282bf855cbccde688cbb6edd48d3d4de1691ac8e7fa6`
+
 ## 2026-11-25: no program names in the copy; the RST page warns
 
 - Changed text: the lines of `branding/copy-defaults.json` that named
