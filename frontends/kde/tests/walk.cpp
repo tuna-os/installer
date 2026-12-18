@@ -281,7 +281,7 @@ public:
 
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
-    void toDisk(bool rst = false)
+    void toDisk(bool rst = false, bool network = false)
     {
         at(u"try-or-install"_s);
         expect(shown(u"tryButton"_s), u"live media has no Try button"_s);
@@ -318,6 +318,16 @@ public:
         click(u"backButton"_s);
         at(u"keyboard"_s);
         next(u"timezone"_s);
+        if (network) {
+            next(u"network"_s);
+            expect(shown(u"networkHeading"_s), u"the network screen has no heading"_s);
+            expect(shown(u"networkRecheckButton"_s), u"the network screen has no Check again"_s);
+            expect(shown(u"networkSettingsButton"_s), u"the network screen has no network settings button"_s);
+            // The check is off, so the host counts as online and Next is live.
+            for (int waited = 0; m_ok && !enabled(u"nextButton"_s) && waited < 5000; waited += 50)
+                settle(50);
+            expect(enabled(u"nextButton"_s), u"Next is held on the network screen with a connection"_s);
+        }
         if (rst) {
             next(u"rst"_s);
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
@@ -633,6 +643,23 @@ bool walkNoUefi()
     return w.finish({u"requirements"_s});
 }
 
+// online-required: the medium needs a download, so the network step shows
+// between the time zone and the disk list. The connectivity check is turned
+// off (it would touch the real network), which reports an online host.
+bool walkNetwork()
+{
+    qputenv("TUNA_INSTALLER_SKIP_CONN_CHECK", "1");
+    bool ok = false;
+    {
+        Walk w(u"network"_s, u"online-required"_s, "none");
+        w.toDisk(false, true);
+        ok = w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s,
+                       u"timezone"_s, u"network"_s, u"disk"_s});
+    }
+    qunsetenv("TUNA_INSTALLER_SKIP_CONN_CHECK");
+    return ok;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -664,12 +691,13 @@ int main(int argc, char *argv[])
     failed += walkLowRam() ? 0 : 1;
     failed += walkNoUefi() ? 0 : 1;
     failed += walkRst() ? 0 : 1;
+    failed += walkNetwork() ? 0 : 1;
     failed += walkHappy() ? 0 : 1;
     failed += walkMigrate() ? 0 : 1;
     failed += walkExistingDataNoTpm() ? 0 : 1;
     failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
     failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
     failed += walkCancel() ? 0 : 1;
-    out << (failed ? "FAILED: " : "PASSED: ") << (9 - failed) << " of 9 walks\n";
+    out << (failed ? "FAILED: " : "PASSED: ") << (10 - failed) << " of 10 walks\n";
     return failed ? 1 : 0;
 }
