@@ -657,7 +657,11 @@ bool mockHasScenario(const QString &name)
         return false;
     }
     const QString text = QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
-    return text.contains(QRegularExpression(u"(^|\\W)"_s + QRegularExpression::escape(name) + u"(\\W|$)"_s));
+    // Whole names only (first token of a line): "x-online-required" must not match "online-required".
+    for (const QString &line : text.split(u'\n'))
+        if (line.trimmed().section(QRegularExpression(u"\\s"_s), 0, 0) == name)
+            return true;
+    return false;
 }
 
 // online-required: expects a mock scenario with is_live=false that needs a
