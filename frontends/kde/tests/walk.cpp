@@ -324,7 +324,7 @@ public:
         if (network) {
             next(u"network"_s);
             expect(shown(u"networkHeading"_s), u"the network screen has no heading"_s);
-            expect(shown(u"networkRecheckButton"_s), u"the network screen has no Check again"_s);
+            expect(shown(u"networkRecheckButton"_s), u"the network screen has no Recheck button"_s);
             expect(shown(u"networkSettingsButton"_s), u"the network screen has no network settings button"_s);
             // The check is off, so the host counts as online and Next is live.
             for (int waited = 0; m_ok && !enabled(u"nextButton"_s) && waited < 5000; waited += 50)
@@ -647,8 +647,9 @@ bool walkNoUefi()
 }
 
 // online-required: a non-live medium that needs a download, so the network
-// step shows (and the Try button does not) between the time zone and the disk list. The connectivity check is turned
-// off (it would touch the real network), which reports an online host.
+// step shows (and the Try button does not) between the time zone and the
+// disk list. The connectivity check is turned off (it would touch the real
+// network), which reports an online host.
 bool walkNetwork()
 {
     qputenv("TUNA_INSTALLER_SKIP_CONN_CHECK", "1");
