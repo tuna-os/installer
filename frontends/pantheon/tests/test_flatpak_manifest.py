@@ -28,3 +28,14 @@ def test_qrcode_builds_before_the_app():
     names = [m if isinstance(m, str) else m["name"]
              for m in json.loads(MANIFEST.read_text())["modules"]]
     assert names.index("python3-qrcode") < names.index("tuna-installer-pantheon")
+
+
+def test_granite_typelib_names_the_soname():
+    # Granite's meson passes the full file name (libgranite-7.so.7.9.0) to
+    # g-ir-compiler. /app/lib is not a default library directory, so the
+    # Flatpak could not dlopen that name and the app died on import. The
+    # module recompiles the typelib against the soname, which ld.so.cache has.
+    granite = json.loads((MANIFEST.parent / "granite-7.json").read_text())
+    (command,) = granite["post-install"]
+    assert "--shared-library=libgranite-7.so.7 " in command
+    assert command.endswith("/app/share/gir-1.0/Granite-7.0.gir")

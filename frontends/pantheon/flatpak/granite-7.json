@@ -5,6 +5,9 @@
     "-Ddemo=false",
     "-Ddocumentation=false"
   ],
+  "post-install": [
+    "g-ir-compiler --shared-library=libgranite-7.so.7 --includedir=/app/share/gir-1.0 --output=/app/lib/girepository-1.0/Granite-7.0.typelib /app/share/gir-1.0/Granite-7.0.gir"
+  ],
   "sources": [
     {
       "type": "git",
