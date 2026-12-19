@@ -38,7 +38,12 @@ TunaComponents.SetupModule {
             }
 
             Label {
-                text: InstallerController.text("progress_title") + " " + InstallerController.disk + ". " + InstallerController.text("progress_note")
+                // One sentence: the title's trailing ellipsis would otherwise
+                // sit in front of the disk ("Installing Bonito… /dev/vda.").
+                text: qsTr("%1 on %2. %3").arg(
+                    InstallerController.text("progress_title").replace(/\s*(…|\.\.\.)\s*$/, ""))
+                    .arg(InstallerController.selectedDiskLabel || InstallerController.disk)
+                    .arg(InstallerController.text("progress_note"))
                 wrapMode: Text.Wrap
 
                 Layout.fillWidth: true
