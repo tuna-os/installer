@@ -1,1 +1,0 @@
-{"disk":"@DIR@/sda","filesystem":"zfs","zfsPoolName":"tank","experimental":["zfs"],"image":"ghcr.io/example/os:stable","hostname":"fixture","encryption":{"type":"none"}}
