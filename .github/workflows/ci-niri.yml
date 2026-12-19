@@ -43,6 +43,7 @@ concurrency:
 
 jobs:
   backend:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Go backend (niri)
     runs-on: ubuntu-24.04
     defaults:
@@ -83,6 +84,7 @@ jobs:
   # the TunaInstaller.Translations QML module of translations/, and the test
   # that the shipped French catalog loads and translates a qsTr() binding.
   translations:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Translations (niri)
     runs-on: ubuntu-24.04
     container: quay.io/fedora/fedora:45

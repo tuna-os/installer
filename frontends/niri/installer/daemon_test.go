@@ -254,7 +254,7 @@ func TestTranslateInstallStreamLines(t *testing.T) {
 		t.Fatalf("%d lines: %s", len(lines), out.String())
 	}
 	if lines[0]["type"] != "step" || lines[0]["step_id"] != "partition" ||
-		lines[0]["step"] != float64(3) || lines[0]["total_steps"] != float64(10) {
+		lines[0]["step"] != float64(2) || lines[0]["total_steps"] != float64(10) {
 		t.Errorf("step line: %v", lines[0])
 	}
 	if lines[0]["step_name"] == "" {
@@ -707,5 +707,31 @@ func TestDaemonIntegration(t *testing.T) {
 	out.Reset()
 	if code := daemonConfigureTarget(map[string]any{"hostname": "bad host!"}, &out); code != 1 {
 		t.Errorf("bad configure-target: code %d, want 1: %s", code, out.String())
+	}
+}
+
+// The medium serves each interface on its own socket: the Fisherman socket
+// answered io.systemd.CryptEnroll.MakeRecoveryKey with MethodNotFound (tunaOS
+// pod run on medium 45994567078), so no recovery key was ever made.
+func TestDaemonInterfaceSocket(t *testing.T) {
+	t.Setenv(daemonEnvSocket, "")
+	if got := daemonInterfaceSocket("io.tunaos.Fisherman"); got != defaultDaemonSocket {
+		t.Errorf("Fisherman: %s", got)
+	}
+	if got := daemonInterfaceSocket("io.systemd.CryptEnroll"); got != "/run/systemd/io.systemd.CryptEnroll" {
+		t.Errorf("CryptEnroll on the medium: %s", got)
+	}
+	dir := t.TempDir()
+	lone := filepath.Join(dir, "io.tunaos.Fisherman")
+	t.Setenv(daemonEnvSocket, lone)
+	if got := daemonInterfaceSocket("io.systemd.CryptEnroll"); got != lone {
+		t.Errorf("a lone moved socket (the mock) serves every interface: %s", got)
+	}
+	sibling := filepath.Join(dir, "io.systemd.CryptEnroll")
+	if err := os.WriteFile(sibling, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := daemonInterfaceSocket("io.systemd.CryptEnroll"); got != sibling {
+		t.Errorf("fishermand --socket-dir sibling: %s", got)
 	}
 }
