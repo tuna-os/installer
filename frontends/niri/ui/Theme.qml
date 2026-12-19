@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 
 // DankMaterialShell's design tokens, mirrored from dank-qml-common
 // (DankCommon/Common/Style.qml) so this installer reads as part of the DMS
@@ -36,13 +37,14 @@ QtObject {
     property color primaryContainerText: "#EADDFF"
     property color secondary: "#CCC2DC"
     property color error: "#F2B8B5"
+    property color errorText: "#601410"
     property color warning: "#FF9800"
     property color success: "#4CAF50"
 
     // State layers (Style.stateLayer*)
     readonly property real stateLayerHover: 0.08
-    readonly property real stateLayerFocus: 0.12
-    readonly property real stateLayerPressed: 0.12
+    readonly property real stateLayerFocus: 0.10
+    readonly property real stateLayerPressed: 0.10
     function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     readonly property color surfaceText38: withAlpha(surfaceText, 0.38)
     readonly property color surfaceText12: withAlpha(surfaceText, 0.12)
@@ -75,8 +77,8 @@ QtObject {
     readonly property real fieldHeight: 42
     readonly property real outlineWidth: 1
     readonly property real outlineWidthFocused: 2
-    readonly property real focusRingWidth: 2
-    readonly property real focusRingOffset: 4
+    readonly property real focusRingWidth: 1.5
+    readonly property real focusRingOffset: 3
     readonly property real pressScale: 0.98
 
     // ── Type (Style.fontFamily / monoFontFamily; DMS's Fonts.sans/mono) ─────
@@ -95,9 +97,12 @@ QtObject {
     readonly property int fontWeightBold: Font.Bold
 
     // ── Motion (Appearance.anim) ────────────────────────────────────────────
-    readonly property int shortDuration: 150
-    readonly property int mediumDuration: 300
-    readonly property int longDuration: 500
+    // DESIGN.md "Quality floor": every animation is gated on TUNA_REDUCED_MOTION=1
+    // (Dux: Theme.reduceMotion). All durations go through here, so 0 = no motion.
+    readonly property bool reduceMotion: Quickshell.env("TUNA_REDUCED_MOTION") === "1"
+    readonly property int shortDuration: reduceMotion ? 0 : 150
+    readonly property int mediumDuration: reduceMotion ? 0 : 300
+    readonly property int longDuration: reduceMotion ? 0 : 500
     readonly property int standardEasing: Easing.OutCubic
     readonly property var standardCurve: [0.2, 0, 0, 1, 1, 1]
     readonly property var expressiveEffectsCurve: [0.34, 0.8, 0.34, 1, 1, 1]

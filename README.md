@@ -38,7 +38,7 @@ You supply the image.
 | You are | You get |
 |---|---|
 | The builder of a bootc image | An installer for your live ISO. You set the name, the artwork, the text and the image catalog in `/etc/bootc-installer/`. You do not fork the code. Refer to [Customise the installer for your image](docs/guide/customising.md). |
-| The maintainer of a desktop spin | A frontend in the toolkit of your desktop: GNOME, KDE Plasma, COSMIC, Niri or XFCE. All five drive the same backend with the same recipe. |
+| The maintainer of a desktop spin | A frontend in the toolkit of your desktop: GNOME, KDE Plasma, COSMIC, Niri, XFCE or Pantheon. All six drive the same backend with the same recipe. |
 | A person with a computer | The installer on the live ISO of your distribution. You can also run it as a Flatpak on a Linux system that you have now. |
 | An administrator | An unattended install from a JSON recipe. Refer to [Recipes and autoinstall](docs/guide/recipes.md). |
 
@@ -106,9 +106,9 @@ The [guidebook](docs/guide/README.md) has the full documentation:
 
 ## Frontends
 
-This repository holds all five frontends.
+This repository holds all six frontends.
 They share the fisherman backend, the recipe schema and the screen contract in [`shared/`](shared/).
-CI renders all five frontends in [`docs/walkthrough/`](docs/walkthrough/README.md).
+CI renders all six frontends in [`docs/walkthrough/`](docs/walkthrough/README.md).
 
 On a live ISO, each frontend starts fisherman on the host.
 The file `/etc/bootc-installer/live-iso-mode` tells fisherman that the image is on the media.
@@ -128,6 +128,7 @@ To move it by hand, run `shared/ci/fisherman_pins.py`.
 | COSMIC | `frontends/cosmic/` | libcosmic (Rust) | [frontends/cosmic/docs/gui-walkthrough.md](frontends/cosmic/docs/gui-walkthrough.md) |
 | Niri | `frontends/niri/` | Quickshell QML + Go | [frontends/niri/docs/gui-walkthrough.md](frontends/niri/docs/gui-walkthrough.md) |
 | XFCE | `frontends/xfce/` | GTK3 / PyGObject | [frontends/xfce/docs/gui-walkthrough.md](frontends/xfce/docs/gui-walkthrough.md) |
+| Pantheon | `frontends/pantheon/` | GTK4 / Granite 7 / PyGObject | [frontends/pantheon/README.md](frontends/pantheon/README.md) |
 
 CI moves a release from `dev` to `prod` when all checks pass: [`docs/RELEASE.md`](docs/RELEASE.md).
 For the merge of the old repositories, refer to [`docs/MIGRATION.md`](docs/MIGRATION.md).
