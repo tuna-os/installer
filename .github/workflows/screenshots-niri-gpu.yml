@@ -34,7 +34,7 @@ jobs:
       contents: read
     steps:
       - name: install niri, Quickshell, grim and wtype
-        run: |
+        run: | # zizmor: ignore[adhoc-packages] dispatch-only job on a throwaway Fedora container; niri, Quickshell and grim have no lockfile form
           dnf -y install --setopt=install_weak_deps=False \
             niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
             dnf-plugins-core
