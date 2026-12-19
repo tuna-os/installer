@@ -64,6 +64,22 @@ jobs:
       checkout-submodules: ${{ steps.row.outputs.checkout-submodules }}
       also-latest: ${{ steps.row.outputs.also-latest }}
     steps:
+      # A publish writes ghcr.io/tuna-os/bootc-installer:<frontend> and the
+      # central Flatpak index. Only prod or a v* tag does that, the same
+      # rule as release.yml. A build-only run (publish=false) is for every
+      # ref: pull requests use it. `publish` below needs this job, so a
+      # refused ref builds nothing and pushes nothing.
+      - name: Publish only from prod or a tag
+        if: inputs.publish
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$REF" in
+            refs/heads/prod|refs/tags/v*) ;;
+            *) echo "::error::publish-flatpak.yml publishes only from prod or a v* tag (got $REF). Set publish=false to build only."; exit 1 ;;
+          esac
+
       - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: shared/ci

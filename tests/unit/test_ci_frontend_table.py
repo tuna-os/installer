@@ -12,9 +12,12 @@ against the table.
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
+
+import yaml
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "shared", "ci"))
@@ -188,6 +191,31 @@ class WorkflowsTest(unittest.TestCase):
         defaults = workflow("publish-flatpak.yml").split("  workflow_dispatch:")[0]
         self.assertRegex(defaults, r"      publish:\n(?:.*\n){3}        default: true\n")
         self.assertIn("        default: '[\"x86_64\", \"aarch64\"]'\n", defaults)
+
+    def test_a_publish_runs_only_on_prod_or_a_tag(self):
+        # The manual dispatch offers every branch. This runs the guard with
+        # the refs a run can have, so the rule holds and not only its text.
+        jobs = yaml.safe_load(workflow("publish-flatpak.yml"))["jobs"]
+        guard = jobs["resolve"]["steps"][0]
+        self.assertEqual(jobs["publish"]["needs"], "resolve")
+        # publish=false builds only, on every ref: pull requests use it.
+        self.assertEqual(guard["if"], "inputs.publish")
+        self.assertEqual(guard["env"], {"REF": "${{ github.ref }}"})
+        refs = {
+            "refs/heads/prod": True,
+            "refs/tags/v3.0.9": True,
+            "refs/heads/dev": False,
+            "refs/heads/feature": False,
+            "refs/heads/prod-next": False,
+            "refs/heads/release/prod": False,
+            "refs/tags/latest-stable": False,
+            "refs/pull/7/merge": False,
+        }
+        for ref, publishes in refs.items():
+            with self.subTest(ref=ref):
+                done = subprocess.run(["bash", "-c", guard["run"]], capture_output=True,
+                                      env={"PATH": os.environ["PATH"], "REF": ref}, check=False)
+                self.assertEqual(done.returncode == 0, publishes, done.stdout.decode())
 
     def test_the_pull_request_build_never_publishes(self):
         text = workflow("flatpak-frontends.yml")
