@@ -48,7 +48,6 @@ feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)─
 | `validate-flatpak.yml` | `Validate Flatpak manifests` | GNOME manifests are well-formed with required fields. |
 | `actionlint.yml` | `actionlint` | Workflow syntax. |
 | `actions-security.yml` | `lockfile`, `zizmor` | `gh actions-lock --verify` against `.github/workflows/actions.lock`, and the zizmor security lint of the workflows. Runs on every PR. See `docs/RELEASE.md`, "Action pinning". |
-| `ste.yml` | `ste` | Simplified Technical English over every `.md`, budget in `.ste-budget` (a ratchet; the monorepo budget is the sum of the five repos'). |
 | `nightly.yml` | — | Weekly test sweep of `dev` and `prod`. |
 | `drop-bot-review-requests.yml` | — | Stops CODEOWNERS review requests on bot PRs. |
 
@@ -56,7 +55,7 @@ feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)─
 
 | Workflow | What |
 |---|---|
-| `walkthrough.yml` | After any screenshot job on `dev` (and daily): downloads the latest green `gui-screenshots-<frontend>` artifact of every frontend, runs `shared/walkthrough/aggregate.py`, checks that the page has no STE finding (the commit is `[skip ci]`, and `.ste-budget` is exact), commits `docs/walkthrough/`. |
+| `walkthrough.yml` | After any screenshot job on `dev` (and daily): downloads the latest green `gui-screenshots-<frontend>` artifact of every frontend, runs `shared/walkthrough/aggregate.py`, commits `docs/walkthrough/`. |
 
 ### Monitoring
 

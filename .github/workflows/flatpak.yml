@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   production:
+    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (production)
     runs-on: ubuntu-24.04
     permissions:
@@ -76,6 +77,7 @@ jobs:
   # not the runner's architecture, and omitting it installs the x86_64 SDK on
   # an arm64 runner (bwrap: Exec format error).
   production-aarch64:
+    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (production, aarch64)
     runs-on: ubuntu-24.04-arm
     permissions:
@@ -119,6 +121,7 @@ jobs:
           retention-days: 30
 
   devel:
+    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (devel)
     runs-on: ubuntu-24.04
     permissions:
@@ -189,6 +192,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   branding-sandbox:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Packaged GNOME host branding
     needs: production
     runs-on: ubuntu-24.04
