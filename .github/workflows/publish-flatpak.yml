@@ -16,7 +16,7 @@ on:
   workflow_call:
     inputs:
       frontend:
-        description: gnome | kde | cosmic | niri | xfce (a row of shared/ci/frontends.json)
+        description: gnome | kde | cosmic | niri | xfce | pantheon (a row of shared/ci/frontends.json)
         required: true
         type: string
       publish:
@@ -37,7 +37,7 @@ on:
         description: The frontend to publish
         required: true
         type: choice
-        options: [gnome, kde, cosmic, niri, xfce]
+        options: [gnome, kde, cosmic, niri, xfce, pantheon]
       publish:
         description: Push to GHCR and the central index (false = build-only validation)
         required: false

@@ -4,6 +4,8 @@ import os
 import sys
 from unittest.mock import patch
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from bootc_installer.core.system import (
@@ -294,54 +296,28 @@ class TestSysteminfoGpuCaching:
 
 
 class TestGenerateHostname:
-    def test_generate_hostname_prefers_lenovo_thinkpad_product_name(self):
+    @pytest.mark.parametrize(
+        "product,vendor",
+        [
+            ("", ""),
+            ("To Be Filled By O.E.M.", "To Be Filled By O.E.M."),
+            ("---", "Unknown Vendor"),
+            ("ThinkPad X1 Carbon Gen 12", "Lenovo"),
+            ("Laptop 16 Ultra Edition Extra", "Framework"),
+            ("Galago Pro", "Unknown Vendor"),
+        ],
+    )
+    def test_generate_hostname_ignores_dmi_product_name(self, product, vendor):
         dmi = {
-            "product_name": "ThinkPad X1 Carbon Gen 12",
-            "sys_vendor": "Lenovo",
-            "product_serial": "SERIAL123",
-            "board_serial": "BOARD456",
-        }
-        with patch("bootc_installer.core.system._read_dmi", side_effect=lambda field: dmi.get(field, "")):
-            hostname = Systeminfo.generate_hostname()
-
-        assert hostname == "thinkpad-x1-carbon-g-a4c1"
-
-    def test_generate_hostname_truncates_long_model_part(self):
-        dmi = {
-            "product_name": "Laptop 16 Ultra Edition Extra",
-            "sys_vendor": "Framework",
-            "product_serial": "FRAMEWORK123",
-            "board_serial": "",
-        }
-        with patch("bootc_installer.core.system._read_dmi", side_effect=lambda field: dmi.get(field, "")):
-            hostname = Systeminfo.generate_hostname()
-
-        assert hostname == "framework-laptop-16-8336"
-        assert len(hostname.rsplit("-", 1)[0]) <= 20
-
-    def test_generate_hostname_uses_product_when_vendor_unknown(self):
-        dmi = {
-            "product_name": "Galago Pro",
-            "sys_vendor": "Unknown Vendor",
+            "product_name": product,
+            "sys_vendor": vendor,
             "product_serial": "SER123",
             "board_serial": "",
         }
         with patch("bootc_installer.core.system._read_dmi", side_effect=lambda field: dmi.get(field, "")):
-            hostname = Systeminfo.generate_hostname()
+            hostname = Systeminfo.generate_hostname(stem="marlin")
 
-        assert hostname == "galago-pro-3e10"
-
-    def test_generate_hostname_uses_vendor_when_product_missing(self):
-        dmi = {
-            "product_name": "",
-            "sys_vendor": "Framework",
-            "product_serial": "SER123",
-            "board_serial": "",
-        }
-        with patch("bootc_installer.core.system._read_dmi", side_effect=lambda field: dmi.get(field, "")):
-            hostname = Systeminfo.generate_hostname()
-
-        assert hostname == "framework-3e10"
+        assert hostname == "marlin-3e10"
 
     def test_generate_hostname_falls_back_to_stem_when_dmi_missing(self):
         dmi = {
@@ -362,18 +338,6 @@ class TestGenerateHostname:
             hostname = Systeminfo.generate_hostname(stem="reef")
 
         assert hostname == "reef-34b8"
-
-    def test_generate_hostname_falls_back_when_sanitized_model_is_invalid(self):
-        dmi = {
-            "product_name": "---",
-            "sys_vendor": "Unknown Vendor",
-            "product_serial": "SER123",
-            "board_serial": "",
-        }
-        with patch("bootc_installer.core.system._read_dmi", side_effect=lambda field: dmi.get(field, "")):
-            hostname = Systeminfo.generate_hostname(stem="reef")
-
-        assert hostname == "reef-3e10"
 
     def test_generate_hostname_stem_defaults_to_branding(self):
         """No stem given: the branding contract's default_hostname, never a

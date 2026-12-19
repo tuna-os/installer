@@ -19,7 +19,7 @@ import unittest
 
 from tests.unit.test_copy_coverage import COMMENT_MARKERS, REPO, sources_for, strip_comments
 
-FRONTENDS = ("gnome", "kde", "cosmic", "niri", "xfce")
+FRONTENDS = ("gnome", "kde", "cosmic", "niri", "xfce", "pantheon")
 
 # What a frontend's own detection looked like.
 DETECTION = {
@@ -41,8 +41,9 @@ STDIN_COMMAND = {
     "cosmic": ("frontends/cosmic/src/offline.rs", "pkexec /usr/local/bin/fisherman -; exit $?"),
     "niri": ("frontends/niri/installer/offline.go", "pkexec /usr/local/bin/fisherman -; exit $?"),
     "xfce": ("frontends/xfce/tuna_installer_xfce/core.py", "fisherman_host.command("),
+    "pantheon": ("frontends/pantheon/tuna_installer_pantheon/core.py", "fisherman_host.command("),
 }
-# GNOME and XFCE build the command with one function of the shared package
+# GNOME, XFCE and Pantheon build the command with one function of the shared package
 # (STDIN_COMMAND holds each to the call); the test below runs it.
 PYTHON_PACKAGE = REPO / "shared" / "python" / "bootc_shared"
 
@@ -50,7 +51,7 @@ PYTHON_PACKAGE = REPO / "shared" / "python" / "bootc_shared"
 def frontend_files(frontend):
     """(path, code) for a frontend's own sources, comments removed."""
     paths = list(sources_for(frontend))
-    if frontend in ("gnome", "xfce"):
+    if frontend in ("gnome", "xfce", "pantheon"):
         # The code that both import is their code too.
         paths += sorted(PYTHON_PACKAGE.glob("*.py"))
     if frontend == "niri":

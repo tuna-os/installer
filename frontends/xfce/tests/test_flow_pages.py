@@ -222,12 +222,12 @@ class TestDoneStates:
         page.set_result(True, "")
         assert page.not_now_btn.get_visible()
         assert not page.try_btn.get_visible()
-        assert page.not_now_btn.get_label() == "Not now"
+        assert page.not_now_btn.get_label() == "N_ot now"
         assert page.get_accessible().get_name() == "Done"
         page.set_result(False, "tail", cancelled=True)
         assert not page.not_now_btn.get_visible()
         assert page.try_btn.get_visible()
-        assert page.try_btn.get_label() == "Try again"
+        assert page.try_btn.get_label() == "_Try again"
 
     def test_reboot_failure_shows_inline(self, monkeypatch):
         monkeypatch.setattr(core, "backend", lambda: "recipe")
