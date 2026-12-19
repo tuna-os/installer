@@ -30,7 +30,7 @@ last commit published for it (release_changes.py, which uses `touches`
 below), so the served commit need not BE the released commit. It
 must be on prod, and either an ancestor of the released commit with no
 change to that frontend's tree in between, using release.yml's own path rule
-(gnome: anything outside frontends/, docs/ and top-level *.md; the others:
+(gnome: anything outside frontends/, docs/, .github/ and top-level *.md; the others:
 frontends/<name>/, the files in shared/ that the manifest copies, and the
 fisherman pin that every non-GNOME manifest builds), or
 newer than it (a release still publishing, or the hand-dispatched republish
@@ -77,7 +77,10 @@ APP_IDS = {name: row["app-id"] for name, row in _TABLE.items()}
 ARCHS = ("amd64", "arm64")
 
 _SUBJECT_SHA = re.compile(r"\bBuilt from ([0-9a-f]{40})\b")
-_GNOME_EXCLUDED = re.compile(r"^(frontends/|docs/|README\.md|[^/]+\.md$)")
+_GNOME_EXCLUDED = re.compile(r"^(frontends/|docs/|\.github/|README\.md|[^/]+\.md$)")
+# Not in any Flatpak: a frontend's docs (screenshots, walkthroughs, audits)
+# and its markdown. Regenerated screenshots must not mark the build stale.
+_FRONTEND_EXCLUDED = re.compile(r"^frontends/[^/]+/(docs/|(.*/)?[^/]+\.md$)")
 # What a frontend's Flatpak is built from outside its own tree. The XFCE and
 # Pantheon manifests copy the bootc_shared package and the data files that the
 # package reads (shared/python/bootc_shared/_data.py, FILES), so a change
@@ -165,7 +168,8 @@ def touches(frontend: str, paths) -> list:
     if frontend == "gnome":
         return [p for p in paths if p and not _GNOME_EXCLUDED.match(p)]
     prefixes = (f"frontends/{frontend}/", *_SHARED_INPUTS.get(frontend, ()))
-    return [p for p in paths if p.startswith(prefixes) or p in _FISHERMAN_PIN]
+    return [p for p in paths
+            if (p.startswith(prefixes) and not _FRONTEND_EXCLUDED.match(p)) or p in _FISHERMAN_PIN]
 
 
 def served_images(frontend: str, images) -> tuple:

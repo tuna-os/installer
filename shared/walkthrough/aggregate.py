@@ -176,9 +176,7 @@ def cell_text(text, limit=None):
     """Captured or free text as the text of one Markdown table cell.
 
     A line break in a cell ends the table row: the page then shows the rest
-    of the widget text as body paragraphs, and the STE prose check
-    (.github/workflows/ste.yml) counts UI strings as this repository's prose.
-    So all white space becomes one space, `|` cannot start a new cell, and
+    of the widget text as body paragraphs. So all white space becomes one space, `|` cannot start a new cell, and
     `<` and `&` cannot start markup.
     """
     text = " ".join((text or "").split())
@@ -187,8 +185,8 @@ def cell_text(text, limit=None):
     return html.escape(text, quote=False).replace("|", "&#124;")
 
 
-# The legend is a table, not a sentence: table cells are not prose to the STE
-# check, and a row for each mark is easier to read than a line of separators.
+# The legend is a table, not a sentence: a row for each mark is easier to
+# read than a line of separators.
 LEGEND = [
     ("✅", "The frontend reaches the screen."),
     ("❌", "The frontend does not reach a required screen."),
@@ -226,9 +224,6 @@ def build(root, outdir, repo, strict):
     w = lines.append
     w("# Installer frontends: walkthrough and parity")
     w("")
-    # The sentences below are the only prose on this page, and the STE check
-    # counts each finding against .ste-budget. Keep them at zero findings:
-    # short, active, no "-ing" forms (tests/unit/test_walkthrough_strict.py).
     w("`shared/walkthrough/aggregate.py` makes this page from the screenshot job")
     w("of each frontend. CI renders each frame from the real UI, so this page")
     w("cannot drift from the apps. Do not edit this page by hand.")
@@ -281,15 +276,9 @@ def build(root, outdir, repo, strict):
     if problems:
         w("**Gaps:**")
         w("")
-        # Messages, not prose: each names a frontend, a screen and a reason,
-        # and the set changes from run to run. Outside the STE count, so a
-        # red capture cannot also move the prose budget.
-        w("<!-- ste-disable: failure messages that the aggregator generates -->")
-        w("")
+        # Each message names a frontend, a screen and a reason.
         for p in problems:
             w(f"- {cell_text(p)}")
-        w("")
-        w("<!-- ste-enable -->")
         w("")
 
     for flavor, name, toolkit, path in FLAVORS:
