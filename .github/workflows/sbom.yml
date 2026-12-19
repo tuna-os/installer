@@ -2,7 +2,7 @@ name: SBOM
 
 # The one definition of the SPDX SBOM of each frontend's Flatpak (#151).
 #
-# release.yml calls this workflow (job `sbom`) and attaches the five
+# release.yml calls this workflow (job `sbom`) and attaches the six
 # <frontend>.spdx.json files, which it downloads from the `sbom-<frontend>`
 # artifacts, to the GitHub release. The attestation and the release stay in
 # release.yml's `release` job, which only runs on prod or a v* tag.
@@ -69,7 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         # The rows of shared/ci/frontends.json (tests/unit/test_release_sbom.py).
-        frontend: [gnome, kde, cosmic, niri, xfce]
+        frontend: [gnome, kde, cosmic, niri, xfce, pantheon]
     steps:
       - uses: actions/checkout@v7.0.1
         with:

@@ -31,6 +31,6 @@ capture:
 walkthrough:
     rm -rf _captures && mkdir -p _captures
     cp -r docs/screenshots _captures/gnome
-    for n in kde cosmic niri xfce; do cp -r frontends/$n/docs/screenshots _captures/$n; done
+    for n in kde cosmic niri xfce pantheon; do cp -r frontends/$n/docs/screenshots _captures/$n; done
     test -f _captures/cosmic/walkthrough-cosmic.json || python3 shared/walkthrough/report_from_pngs.py cosmic _captures/cosmic
     python3 shared/walkthrough/aggregate.py _captures docs/walkthrough

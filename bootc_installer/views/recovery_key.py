@@ -78,7 +78,7 @@ class BootcRecoveryKey(Adw.Bin):
 
         clipboard = display.get_clipboard()
         clipboard.set(self.key_label.get_label())
-        self.copy_button.set_icon_name("emblem-ok-symbolic")
+        self.copy_button.set_icon_name("object-select-symbolic")
 
         def _reset_icon():
             self.copy_button.set_icon_name("edit-copy-symbolic")

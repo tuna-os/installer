@@ -41,6 +41,8 @@ LOADS_THE_FILE = {
             ("frontends/kde/src/recipe.cpp", '#include "encryption_choices.h"')],
     "xfce": [("frontends/xfce/tuna_installer_xfce/core.py",
               "fisherman_validate.load_choices()")],
+    "pantheon": [("frontends/pantheon/tuna_installer_pantheon/core.py",
+                  "fisherman_validate.load_choices()")],
     "cosmic": [("frontends/cosmic/build.rs", '("recipe/encryption-choices.json", "encryption-choices.json")'),
                ("frontends/cosmic/src/validate.rs", 'include_str!(concat!(env!("OUT_DIR"), "/encryption-choices.json"))'),
                ("frontends/cosmic/src/main.rs", "validate::choices()")],
@@ -74,6 +76,7 @@ NOT_IN_FRONTEND_SOURCE = (
 # How the confirm pages printed the raw recipe id.
 RAW_ID_ON_CONFIRM = {
     "xfce": "{r['encryption']['type']}",
+    "pantheon": "{r['encryption']['type']}",
     "niri": "StyledText { text: root.encType;",
     "cosmic": "recipe.encryption.enc_type.clone()",
 }

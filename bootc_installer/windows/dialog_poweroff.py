@@ -30,7 +30,7 @@ logger = logging.getLogger("Installer::PoweroffDialog")
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-poweroff.ui")
-class BootcPoweroffDialog(Adw.Window):
+class BootcPoweroffDialog(Adw.Dialog):
     __gtype_name__ = "BootcPoweroffDialog"
 
     row_poweroff = Gtk.Template.Child()
@@ -39,7 +39,6 @@ class BootcPoweroffDialog(Adw.Window):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
-        self.set_transient_for(window)
 
         # signals
         self.row_poweroff.connect("activated", self.__on_poweroff)

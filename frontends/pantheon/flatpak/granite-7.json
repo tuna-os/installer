@@ -1,0 +1,16 @@
+{
+  "name": "granite-7",
+  "buildsystem": "meson",
+  "config-opts": [
+    "-Ddemo=false",
+    "-Ddocumentation=false"
+  ],
+  "sources": [
+    {
+      "type": "git",
+      "url": "https://github.com/elementary/granite.git",
+      "tag": "7.9.0",
+      "commit": "8dc2b718f4c8ee7aec87c69a66bc68c3faf820e2"
+    }
+  ]
+}
