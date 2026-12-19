@@ -147,6 +147,27 @@ class CanaryImageCli(unittest.TestCase):
             self.assertEqual(r["identity"]["image"], {"ref": None, "digest": None})
             self.assertEqual(receipt.main(["validate", out]), 0)
 
+    def test_empty_image_flags_normalise_to_null(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d, "--image-ref", "", "--image-digest", "")
+            self.assertEqual(r["identity"]["image"], {"ref": None, "digest": None})
+            self.assertEqual(receipt.main(["validate", out]), 0)
+
+    def test_walkthrough_receipt_gets_no_image_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = os.path.join(tmp, "walkthrough-gnome.json")
+            out = os.path.join(tmp, "receipt-walkthrough-gnome.json")
+            with open(report, "w", encoding="utf-8") as stream:
+                json.dump(REPORT, stream)
+            rev = "b" * 40
+            self.assertEqual(receipt.main([
+                "walkthrough", report, "--out", out, "--run-id", "7",
+                "--session", "screenshots-gnome",
+                "--source-revision", rev, "--harness-revision", rev]), 0)
+            image = json.load(open(out))["identity"].get("image") or {}
+            self.assertNotIn("ref", image)
+            self.assertNotIn("digest", image)
+
 
 class Canary(unittest.TestCase):
     def test_positive_fixture(self):
