@@ -290,6 +290,53 @@ unchanged. GNOME (`tests/unit/test_recovery_key_log_fixture.py`), KDE
 (`frontends/xfce/tests/test_recovery_key_log.py`) do this. GNOME and XFCE
 use one function, `bootc_shared.redact`.
 
+## Install log
+
+Every frontend keeps a persistent install log for the user to attach to a bug
+report, and every failure page points at it. There is one rule for all
+frontends, so support can name it once:
+
+- **Path:** `$XDG_STATE_HOME/tuna-installer/install.log`. With no
+  `XDG_STATE_HOME`, use `~/.local/state/tuna-installer/install.log`. This is
+  state, not cache: a cache cleaner must not take the evidence of a failed
+  attempt.
+- **Permissions:** the `tuna-installer` directory is mode `0700` and the file
+  is mode `0600`. The log records a privileged install; keep it private.
+- **Append, never truncate.** Open once per run and append one header line,
+  `=== install started … ===`, before any progress line. The current run's
+  section is everything after the last header in the file.
+- **Write as the lines arrive.** Pass each line through the redactor below
+  before it reaches the file; do not hold the whole log in memory until exit.
+  An install that crashes, is killed or loses power must still leave the lines
+  written so far.
+- **Redact the recovery key.** The "Recovery key in a log" section above
+  applies to this file, and to a copy of it in a "Copy log" action or log
+  dialog. The key stays off disk until the user confirms that it is saved.
+- **Show the path.** The log-path command or dialog (Niri's `log-path`, the
+  output dialog) names this exact path; the user is not asked to guess it.
+
+Under Flatpak, "one path" means one rule, not one file. Flatpak sets
+`XDG_STATE_HOME` to the app's own `~/.var/app/<app-id>/.local/state` inside the
+sandbox even with `--filesystem=host`. Each installed frontend therefore
+writes `~/.var/app/<app-id>/.local/state/tuna-installer/install.log`, with
+these app ids (the `app-id` values in `shared/ci/frontends.json`):
+
+- `org.bootcinstaller.Installer` (GNOME)
+- `org.tunaos.InstallerKde` (KDE)
+- `org.tunaos.InstallerCosmic` (COSMIC)
+- `org.tunaos.InstallerNiri` (Niri)
+- `org.tunaos.InstallerXfce` (XFCE)
+- `org.tunaos.InstallerPantheon` (Pantheon)
+
+Read that file for the app ids rather than hardcoding a count. Outside a
+Flatpak, `XDG_STATE_HOME` is the user's real state directory and every native
+frontend writes the same path.
+
+A reader of the file — the done page's log view, or `scrub_log_file` — works
+on the current run's section (after the last header), not on earlier runs.
+Appending keeps a failed attempt next to its retry. Rotation and a size cap
+are out of scope.
+
 ## Fixture
 
 [`dry-run-transcript.ndjson`](dry-run-transcript.ndjson) is a representative

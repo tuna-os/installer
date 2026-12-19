@@ -48,8 +48,19 @@ ssh <target> "sudo wipefs -a /dev/nvme0n1"  # DESTRUCTIVE
 ### Phase 4: Run Install
 ```bash
 ssh <target> "flatpak run org.bootcinstaller.Installer"
-ssh <target> "tail -f ~/.cache/bootc-installer/fisherman-output.log"
+ssh <target> 'tail -f "${XDG_STATE_HOME:-$HOME/.local/state}/tuna-installer/install.log"'
 ```
+
+The log path is one rule for every frontend, not one literal file:
+`$XDG_STATE_HOME/tuna-installer/install.log` (fallback `~/.local/state`). Use
+mode 0600 in a 0700 directory, append mode and a `=== install started … ===`
+header per run. Under Flatpak each app id has its own
+`~/.var/app/<app-id>/.local/state/tuna-installer/install.log`; the app ids are
+the `app-id` values in `shared/ci/frontends.json` (`org.bootcinstaller.Installer`,
+`org.tunaos.InstallerKde`, `org.tunaos.InstallerCosmic`,
+`org.tunaos.InstallerNiri`, `org.tunaos.InstallerXfce`,
+`org.tunaos.InstallerPantheon`). See the "Install log" section of
+`shared/progress/README.md`.
 
 ### Phase 5: Post-Install Verification (after reboot)
 ```bash
@@ -65,7 +76,7 @@ ssh <target> "journalctl -b -p err --no-pager | head -10"
 For each test run:
 - [ ] Screenshot of confirm screen (summary of choices)
 - [ ] Screenshot of done screen (success or failure)
-- [ ] `fisherman-output.log` (full log)
+- [ ] `install.log` (current run's section, after the last `=== install started` header)
 - [ ] Recipe JSON used
 - [ ] `lsblk` output before and after install
 - [ ] `journalctl -b` first 100 lines after reboot
