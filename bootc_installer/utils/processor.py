@@ -20,6 +20,8 @@ import logging
 from bootc_shared import branding, catalog
 from bootc_shared.account import resolve_groups
 
+from bootc_installer.defaults.disk_plan import PAGE_FILESYSTEMS
+
 logger = logging.getLogger("Installer::Processor")
 
 
@@ -207,7 +209,7 @@ class Processor:
         # boot partitions.
         disk_info = merged.get("disk", {})
         disk_device = ""
-        filesystem = "xfs"
+        filesystem = PAGE_FILESYSTEMS[0]
         btrfs_subvolumes = False
 
         if (isinstance(disk_info, dict) and disk_info
@@ -221,7 +223,7 @@ class Processor:
                 disk_device = disk_info["disk"]
             elif "device" in disk_info:
                 disk_device = disk_info["device"]
-            fs = disk_info.get("filesystem", "xfs")
+            fs = disk_info.get("filesystem", PAGE_FILESYSTEMS[0])
             if fs not in ("xfs", "ext4", "btrfs", "zfs"):
                 raise ValueError(f"Unsupported root filesystem: {fs!r}")
             filesystem = fs
