@@ -157,6 +157,23 @@ the Flatpak remote were rewritten on every push to `dev`, gated on nothing but
 check and the soak window. A consumer that wants `dev` bits takes the
 `latest-dev` pre-release, which is the same asset it was before.
 
+### The tunaOS installer medium
+
+The tunaOS installer medium installs the native frontends from the digests
+of `ghcr.io/tuna-os/bootc-installer:<frontend>-<arch>` and builds fishermand
+from a pinned commit. Its daily `installer-frontend-pins.yml` moves those pins
+only to images that a `prod` commit built. So the medium takes a frontend
+only after this flow promotes it.
+
+`medium-e2e.yml` (Medium e2e (tunaOS)) runs the seven medium stages of tunaOS
+on the commit under test. It runs on a pull request that changes a frontend's
+Flatpak inputs or `fisherman`, and each night on `dev`. It is not a required
+check. It has no push trigger, so it is not part of the promote gate either.
+The gate reads every check run on a `dev` commit. A run per push would hold
+each promotion for an hour or more.
+
+`shared/ci/medium_e2e_cells.py` holds the cells and the rule.
+
 ## Verify a release
 
 Download a bundle and its SBOM from the release, then ask GitHub for the
