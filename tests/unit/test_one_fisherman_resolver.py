@@ -37,6 +37,7 @@ RESOLVER = {
     "cosmic": ("frontends/cosmic/src/offline.rs",),
     "niri": ("frontends/niri/installer/offline.go",),
     "xfce": (SHARED_PYTHON,),
+    "pantheon": (SHARED_PYTHON,),
 }
 
 MANIFEST = {
@@ -45,6 +46,7 @@ MANIFEST = {
     "cosmic": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
     "niri": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
     "xfce": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
+    "pantheon": "frontends/pantheon/flatpak/org.tunaos.InstallerPantheon.json",
 }
 
 NATIVE = "/usr/local/bin/fisherman"

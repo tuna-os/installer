@@ -23,16 +23,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-gnome.yml"
-  pull_request:
-    paths:
-      - "bootc_installer/**"
-      - "data/**"
-      - "recipe.json"
-      - "tests/gui/**"
-      - "meson.build"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-gnome.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:
@@ -44,6 +35,7 @@ concurrency:
 
 jobs:
   capture:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Screenshots (gnome)
     runs-on: ubuntu-24.04
     permissions:

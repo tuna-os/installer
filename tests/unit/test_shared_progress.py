@@ -462,7 +462,8 @@ class OutcomeCasesTest(unittest.TestCase):
 
     def test_the_python_frontends_call_the_shared_rule(self):
         for path in ("bootc_installer/views/progress.py",
-                     "frontends/xfce/tuna_installer_xfce/app.py"):
+                     "frontends/xfce/tuna_installer_xfce/app.py",
+                     "frontends/pantheon/tuna_installer_pantheon/app.py"):
             with open(os.path.join(REPO, path), encoding="utf-8") as fh:
                 self.assertIn("install_outcome(", fh.read(), path)
 
@@ -594,7 +595,10 @@ class SourceReuseCasesTest(unittest.TestCase):
     def test_the_python_frontends_render_the_lines(self):
         for paths in (("bootc_installer/views/progress.py",),
                       ("frontends/xfce/tuna_installer_xfce/pages.py",
-                       "frontends/xfce/tuna_installer_xfce/app.py")):
+                       "frontends/xfce/tuna_installer_xfce/app.py"),
+                      ("frontends/pantheon/tuna_installer_pantheon/pages.py",
+                       "frontends/pantheon/tuna_installer_pantheon/pages_run.py",
+                       "frontends/pantheon/tuna_installer_pantheon/app.py")):
             text = ""
             for path in paths:
                 with open(os.path.join(REPO, path), encoding="utf-8") as fh:

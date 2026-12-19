@@ -63,21 +63,21 @@ class TheBugInIssue319(unittest.TestCase):
         # Run 1 (A) published everything. Run 2 (C) carried a kde change and
         # its kde publish failed. Run 3 (D) has no kde change since C.
         runs = [run(2, C), run(1, A)]
-        job_map = {2: jobs(failed=["kde"], skipped=["gnome", "cosmic", "niri", "xfce"]),
+        job_map = {2: jobs(failed=["kde"], skipped=["gnome", "cosmic", "niri", "xfce", "pantheon"]),
                    1: jobs(ok=ALL)}
         changes = {(A, D): ["frontends/kde/src/recipe.cpp", "docs/RELEASE.md"]}
         publish, found = verdict(runs, job_map, changes)
         self.assertEqual(found["kde"], A, "the failed run must not become the baseline")
         self.assertTrue(publish["kde"])
         self.assertEqual({n: publish[n] for n in ALL if n != "kde"},
-                         {"gnome": False, "cosmic": False, "niri": False, "xfce": False})
+                         {"gnome": False, "cosmic": False, "niri": False, "xfce": False, "pantheon": False})
 
     def test_the_old_rule_would_have_skipped_it(self):
         # The diff the old code took: latest release (C) to HEAD (D).
         self.assertEqual(rc.pf.touches("kde", ["docs/RELEASE.md"]), [])
 
     def test_every_publish_failed_then_every_frontend_is_retried(self):
-        # #279: all five stale after one failed run.
+        # #279: all six stale after one failed run.
         runs = [run(2, C), run(1, A)]
         job_map = {2: jobs(failed=ALL), 1: jobs(ok=ALL)}
         changes = {(A, D): ["bootc_installer/main.py"] + [f"frontends/{n}/x" for n in ALL[1:]]}
@@ -88,18 +88,18 @@ class TheBugInIssue319(unittest.TestCase):
 class Baselines(unittest.TestCase):
     def test_baseline_is_per_frontend(self):
         runs = [run(3, C), run(2, B), run(1, A)]
-        job_map = {3: jobs(ok=["gnome"], failed=["kde"], skipped=["cosmic", "niri", "xfce"]),
-                   2: jobs(ok=["kde", "cosmic"], skipped=["gnome", "niri", "xfce"]),
+        job_map = {3: jobs(ok=["gnome"], failed=["kde"], skipped=["cosmic", "niri", "xfce", "pantheon"]),
+                   2: jobs(ok=["kde", "cosmic"], skipped=["gnome", "niri", "xfce", "pantheon"]),
                    1: jobs(ok=ALL)}
         found = rc.baselines(runs, lambda i: job_map[i], is_ancestor, D)
-        self.assertEqual(found, {"gnome": C, "kde": B, "cosmic": B, "niri": A, "xfce": A})
+        self.assertEqual(found, {"gnome": C, "kde": B, "cosmic": B, "niri": A, "xfce": A, "pantheon": A})
 
     def test_skipped_cancelled_and_unfinished_publishes_are_not_baselines(self):
         for bad in (jobs(skipped=["kde"]), jobs(cancelled=["kde"]), jobs(running=["kde"]), jobs()):
             self.assertFalse(rc.published("kde", bad))
         self.assertTrue(rc.published("kde", jobs(ok=["kde"])))
         # One frontend's name must not match another's jobs.
-        self.assertFalse(rc.published("kde", jobs(ok=["gnome", "cosmic", "niri", "xfce"])))
+        self.assertFalse(rc.published("kde", jobs(ok=["gnome", "cosmic", "niri", "xfce", "pantheon"])))
 
     def test_this_run_and_unfinished_runs_are_ignored(self):
         runs = [run(9, D), run(8, C, status="in_progress"), run(1, A)]
@@ -149,7 +149,7 @@ class Decide(unittest.TestCase):
         changed = ["shared/catalog/README.md", "frontends/niri/ui/installer.qml", "docs/PARITY.md"]
         decided = rc.decide({n: A for n in ALL}, lambda sha: changed, D)
         self.assertEqual({n: decided[n][0] for n in ALL},
-                         {"gnome": True, "kde": False, "cosmic": False, "niri": True, "xfce": False})
+                         {"gnome": True, "kde": False, "cosmic": False, "niri": True, "xfce": False, "pantheon": False})
 
     def test_outputs_are_one_line_per_frontend(self):
         text = rc.render_outputs(rc.publish_everything("x"))
