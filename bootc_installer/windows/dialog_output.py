@@ -8,7 +8,7 @@ from bootc_installer.utils.fisherman_session import read_log_redacted
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-output.ui")
-class BootcDialogOutput(Adw.Window):
+class BootcDialogOutput(Adw.Dialog):
     __gtype_name__ = "BootcDialogOutput"
 
     log_view = Gtk.Template.Child()
@@ -16,7 +16,6 @@ class BootcDialogOutput(Adw.Window):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
-        self.set_transient_for(window)
 
         # Without the TPM recovery key: this text is what a user copies
         # into a bug report (#316).
@@ -35,4 +34,4 @@ class BootcDialogOutput(Adw.Window):
         buf = self.log_view.get_buffer()
         start, end = buf.get_bounds()
         self.get_clipboard().set(buf.get_text(start, end, False))
-        self.btn_copy.set_icon_name("emblem-ok-symbolic")
+        self.btn_copy.set_icon_name("object-select-symbolic")

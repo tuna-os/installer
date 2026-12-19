@@ -223,6 +223,8 @@ class CaptureBrandingPinTest(unittest.TestCase):
         # name it, or a future edit silently goes back to host branding.
         for harness in (REPO / "tests" / "gui" / "capture-screens.py",
                         REPO / "frontends" / "xfce" / "tests" / "gui"
+                        / "capture-screens.py",
+                        REPO / "frontends" / "pantheon" / "tests" / "gui"
                         / "capture-screens.py"):
             text = harness.read_text()
             self.assertIn("capture-branding.json", text,

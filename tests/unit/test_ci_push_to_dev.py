@@ -33,6 +33,8 @@ CALLERS = {
                                "docs(cosmic): refresh GUI screenshots [skip ci]"),
     "screenshots-niri.yml": ("frontends/niri", "docs/screenshots", "docs(niri): refresh GUI screenshots [skip ci]"),
     "screenshots-xfce.yml": ("frontends/xfce", "docs/screenshots", "docs(xfce): refresh GUI screenshots [skip ci]"),
+    "screenshots-pantheon.yml": ("frontends/pantheon", "docs/screenshots",
+                                 "docs(pantheon): refresh GUI screenshots [skip ci]"),
     "walkthrough.yml": (None, "docs/walkthrough", "docs: refresh cross-frontend walkthrough [skip ci]"),
 }
 
