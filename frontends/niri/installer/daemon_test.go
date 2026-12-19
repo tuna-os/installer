@@ -473,7 +473,7 @@ func TestDaemonProbeFactsHandoff(t *testing.T) {
 func TestDaemonProbeFactsHandoffSharedCases(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "probe", "handoff-cases.json"))
 	if err != nil {
-		t.Skipf("shared cases not available: %v", err)
+		t.Fatalf("shared cases not available: %v", err)
 	}
 	var file struct {
 		Cases []struct {

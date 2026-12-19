@@ -277,8 +277,7 @@ void DaemonTest::handoffModeSharedCases()
     const QString path = QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(
         QStringLiteral("../../../shared/probe/handoff-cases.json"));
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
-        QSKIP("shared cases only exist in the monorepo checkout");
+    QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(path));
     const QJsonArray cases = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("cases")).toArray();
     QVERIFY(!cases.isEmpty());
     for (const QJsonValue &v : cases) {
