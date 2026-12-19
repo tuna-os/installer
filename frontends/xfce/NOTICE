@@ -1,0 +1,10 @@
+tuna-installer-xfce application icon
+
+The icon org.tunaos.InstallerXfce (data/icons/hicolor/**) is the Noto Emoji fish
+(U+1F41F), Copyright Google LLC. The colour icon (scalable SVG and the PNGs) is
+Noto Emoji images, licensed under the Apache License 2.0
+(data/icons/LICENSE-noto-emoji-images-Apache-2.0). The symbolic icon is from the
+Noto Emoji font, licensed under the SIL Open Font License 1.1
+(data/icons/OFL-noto-emoji-font-1.1). The files come unmodified from
+https://github.com/tuna-os/branding (app-icon/, commit
+0e5aea8c85f443b3e3f0422531cb64797b24aa4b).
