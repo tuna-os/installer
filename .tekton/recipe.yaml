@@ -227,7 +227,7 @@ spec:
               image: mirror.gcr.io/library/golang:1.22
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: 500m, memory: 512Mi}
+                requests: {cpu: 250m, memory: 512Mi}
                 limits: {cpu: "4", memory: 4Gi}
               env:
                 - {name: GOMODCACHE, value: $(workspaces.cache.path)/go/mod}
@@ -250,7 +250,7 @@ spec:
               image: mirror.gcr.io/library/python:3.12
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: 100m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "2", memory: 2Gi}
               env:
                 - {name: FISHERMAN_BIN, value: /workspace/fisherman}
@@ -426,7 +426,7 @@ spec:
               image: quay.io/fedora/fedora:45
               workingDir: /workspace/src/frontends/kde
               computeResources:
-                requests: {cpu: "1", memory: 1Gi}
+                requests: {cpu: "1", memory: 2Gi}
                 limits: {cpu: "6", memory: 6Gi}
               env:
                 - {name: QT_QPA_PLATFORM, value: offscreen}
@@ -477,7 +477,7 @@ spec:
               image: mirror.gcr.io/library/rust:1-trixie
               workingDir: /workspace/src/frontends/cosmic
               computeResources:
-                requests: {cpu: "2", memory: 2Gi}
+                requests: {cpu: "1", memory: 1Gi}
                 limits: {cpu: "8", memory: 12Gi}
               script: |
                 #!/bin/bash

@@ -182,7 +182,7 @@ spec:
               image: mirror.gcr.io/library/golang:1.22
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: "1", memory: 1Gi}
+                requests: {cpu: 500m, memory: 1Gi}
                 limits: {cpu: "6", memory: 6Gi}
               env:
                 - {name: GOMODCACHE, value: $(workspaces.cache.path)/go-runner/mod}
@@ -221,7 +221,7 @@ spec:
               image: mirror.gcr.io/library/golang:1.24
               workingDir: /workspace/src/frontends/niri/installer
               computeResources:
-                requests: {cpu: 100m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "4", memory: 4Gi}
               env:
                 - {name: GOMODCACHE, value: $(workspaces.cache.path)/go/mod}

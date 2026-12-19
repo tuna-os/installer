@@ -210,7 +210,7 @@ spec:
               image: mirror.gcr.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: 100m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "2", memory: 1Gi}
               script: |
                 #!/bin/sh
@@ -224,7 +224,7 @@ spec:
               image: mirror.gcr.io/library/python:3.12-slim
               workingDir: /workspace/src/frontends/cosmic
               computeResources:
-                requests: {cpu: 100m, memory: 128Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "1", memory: 512Mi}
               script: |
                 #!/bin/bash
@@ -275,7 +275,7 @@ spec:
               image: quay.io/fedora/fedora:45
               workingDir: /workspace/src/frontends/niri
               computeResources:
-                requests: {cpu: 500m, memory: 512Mi}
+                requests: {cpu: 250m, memory: 512Mi}
                 limits: {cpu: "4", memory: 4Gi}
               script: |
                 #!/bin/bash
