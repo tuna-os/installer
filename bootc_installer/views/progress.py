@@ -524,7 +524,7 @@ class BootcProgress(Gtk.Box):
         except Exception as e:
             logger.error("Failed to copy log: %s", e)
             return
-        self.copy_log_button.set_icon_name("emblem-ok-symbolic")
+        self.copy_log_button.set_icon_name("object-select-symbolic")
         GLib.timeout_add(1500, lambda: self.copy_log_button.set_icon_name("edit-copy-symbolic"))
 
     def __build_ui(self):

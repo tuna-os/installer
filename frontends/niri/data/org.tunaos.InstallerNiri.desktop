@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Install TunaOS
-Comment=Install TunaOS on this computer
+Name=System Installer
+Comment=Install the operating system on this computer
 Exec=tuna-installer-niri
 Icon=org.tunaos.InstallerNiri
 Terminal=false
 Categories=System;
-Keywords=install;installer;tunaos;bootc;
+Keywords=install;installer;bootc;
+StartupNotify=true
+StartupWMClass=org.tunaos.InstallerNiri

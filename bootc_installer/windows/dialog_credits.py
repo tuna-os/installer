@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+from gettext import gettext as _
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
@@ -123,7 +124,7 @@ _CREDITS_CSS = """
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-credits.ui")
-class BootcCreditsWindow(Adw.Window):
+class BootcCreditsWindow(Adw.Dialog):
     __gtype_name__ = "BootcCreditsWindow"
 
     header_title = Gtk.Template.Child()
@@ -136,7 +137,6 @@ class BootcCreditsWindow(Adw.Window):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
-        self.set_transient_for(window)
         self._reveal_queue = []
         self._reveal_index = 0
         self._section_revealers = []
@@ -207,13 +207,13 @@ class BootcCreditsWindow(Adw.Window):
                 with open(credits_path) as f:
                     data = json.load(f)
             except (FileNotFoundError, json.JSONDecodeError):
-                self.header_title.set_label("Credits")
-                self.header_subtitle.set_label("Data not available")
+                self.header_title.set_label(_("Credits"))
+                self.header_subtitle.set_label(_("Data not available"))
                 return
 
         # Populate header
         header = data.get("header", {})
-        self.header_title.set_label(header.get("title", "Credits"))
+        self.header_title.set_label(header.get("title", _("Credits")))
         self.header_subtitle.set_label(header.get("subtitle", ""))
         quote_text = header.get("quote", "")
         if header.get("quote_author"):
@@ -272,7 +272,7 @@ class BootcCreditsWindow(Adw.Window):
             sub_label = Gtk.Label(
                 label=subtitle,
                 halign=Gtk.Align.START,
-                css_classes=["dim-label", "caption"],
+                css_classes=["dimmed", "caption"],
             )
             section_box.append(sub_label)
 

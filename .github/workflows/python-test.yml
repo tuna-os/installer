@@ -18,6 +18,7 @@ concurrency:
 jobs:
   # Detect whether this PR only touches documentation — if so, skip tests
   changes:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Detect changed paths
     runs-on: ubuntu-24.04
     outputs:
@@ -59,6 +60,7 @@ jobs:
   # docs-only changes included, and promote.yml reads it with the rest of
   # Python Tests.
   contracts:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Shared contract version
     runs-on: ubuntu-24.04
     steps:
@@ -91,6 +93,7 @@ jobs:
 
   # ── Job 1: Pure-logic unit tests (no display, no GTK) ─────────────────────
   unit:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Unit Tests (no display)
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
@@ -141,6 +144,7 @@ jobs:
           fail_ci_if_error: false
 
   unit-docs-skip:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Unit Tests (no display)
     needs: changes
     if: needs.changes.outputs.docs_only == 'true'
@@ -150,6 +154,7 @@ jobs:
 
   # ── Job 2: GTK integration tests (offscreen backend + compiled resources) ──
   ui:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: UI Integration Tests (offscreen GTK)
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
@@ -216,6 +221,7 @@ jobs:
           retention-days: 30
 
   ui-docs-skip:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: UI Integration Tests (offscreen GTK)
     needs: changes
     if: needs.changes.outputs.docs_only == 'true'

@@ -11,7 +11,7 @@ does, and the table is those five files side by side:
 
     shared/walkthrough/feature-rows.json    the rows: id, label, evidence
     shared/walkthrough/features-gnome.json  GNOME (the root frontend)
-    frontends/<name>/features.json          KDE, COSMIC, Niri, XFCE
+    frontends/<name>/features.json          KDE, COSMIC, Niri, XFCE, Pantheon
 
 To change a cell, edit that frontend's manifest and run this script. A
 manifest must carry every row id and no other
@@ -47,6 +47,7 @@ FRONTENDS = [
     ("cosmic", "COSMIC", "frontends/cosmic/features.json"),
     ("niri", "Niri", "frontends/niri/features.json"),
     ("xfce", "XFCE", "frontends/xfce/features.json"),
+    ("pantheon", "Pantheon", "frontends/pantheon/features.json"),
 ]
 
 

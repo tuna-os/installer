@@ -8,7 +8,7 @@ package main
 // session Quickshell stopped at
 //
 //	ERROR: Failed to load configuration
-//	ERROR:   caused by @installer.qml[1540:21]: DankButton is not a type
+//	ERROR:   caused by @installer.qml[1540:21]: DButton is not a type
 //
 // and no installer window ever opened (marlin:niri, iso-builder run
 // 43577526657). The docs capture harness and the browser build never saw it:
@@ -16,7 +16,7 @@ package main
 // published bundle's own quickshell in the org.kde.Platform 6.11 runtime, and
 // fixed by listing the types.
 //
-// Falsification: delete a `Dank*` line from ui/qmldir and this test fails
+// Falsification: delete a `D*` line from ui/qmldir and this test fails
 // naming the file; the offscreen load of the published bundle prints
 // "<Type> is not a type" for the same omission.
 

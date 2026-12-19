@@ -24,6 +24,7 @@ LANGUAGE_CATALOGS = {
     "kde": "frontends/kde/i18n/tuna-installer-kde_{lang}.ts",
     "niri": "frontends/niri/i18n/tuna-installer-niri_{lang}.ts",
     "xfce": "frontends/xfce/po/{lang}.po",
+    "pantheon": "frontends/pantheon/po/{lang}.po",
     "cosmic": "frontends/cosmic/i18n/{lang}.json",
 }
 

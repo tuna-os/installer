@@ -141,23 +141,23 @@
       "name": "01-welcome",
       "png": "docs/screenshots/01-welcome.png",
       "rendered": true,
-      "colours": 320,
-      "flat": 0.8167333333333333,
-      "ink": 0.03453333333333333,
-      "stddev": 0.09196358784379001,
-      "sha256": "9d43e92be243f0df8273e25619878f1eb9dcca4ae0cb3a1a32ec0f273a5f0d0e",
+      "colours": 294,
+      "flat": 0.8167666666666666,
+      "ink": 0.0222,
+      "stddev": 0.09036822597421539,
+      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 527,
+      "colours": 545,
       "flat": 0.42796666666666666,
-      "ink": 0.0347,
-      "stddev": 0.10415064182926077,
-      "sha256": "0a4cb662e0d10322eb50d938a66acb1ec12f2f7ec4d3a8affb55a7691222c46c",
-      "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard us Language en_US.UTF-8 Timezone Europe/Berlin Network Connected \u2014 downloads "
+      "ink": 0.0358,
+      "stddev": 0.10450905720310232,
+      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf",
+      "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
       "name": "03-source",
@@ -177,8 +177,8 @@
       "colours": 484,
       "flat": 0.6199333333333333,
       "ink": 0.11003333333333333,
-      "stddev": 0.10556755838076784,
-      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58",
+      "stddev": 0.10557607011149404,
+      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0",
       "text_excerpt": "Step 4 of 9 \u00b7 Disk Destination Everything on /dev/sda will be erased. This cannot be undone. Samsung SSD 870 EVO 500GB /dev/sda  \u00b7  465.8 GiB  \u00b7  SATA Extreme SSD /dev/sdc  \u00b7  931.5 GiB  \u00b7  USB Cruzer Blade /dev/sdd  \u00b7  59.6 GiB  \u00b7  USB WD_"
     },
     {
@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11962846478068354,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
+      "stddev": 0.11963561917385698,
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -207,12 +207,12 @@
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 566,
-      "flat": 0.4991333333333333,
-      "ink": 0.042633333333333336,
-      "stddev": 0.11490926253086496,
-      "sha256": "2132464119f6fa90346deeb3f121487c50570f32ddc4792b6a08c2eb3784d809",
-      "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk /dev/sda Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesystem btrfs Encryption No encryption Use"
+      "colours": 581,
+      "flat": 0.4952666666666667,
+      "ink": 0.046066666666666665,
+      "stddev": 0.11806920227794218,
+      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
+      "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
       "name": "08-progress",
@@ -229,12 +229,12 @@
       "name": "09-done",
       "png": "docs/screenshots/09-done.png",
       "rendered": true,
-      "colours": 308,
-      "flat": 0.9346666666666666,
-      "ink": 0.0248,
-      "stddev": 0.09608996349971945,
-      "sha256": "f3a93702452e7a7ec77c40ea98e7566204377ff46a8d7a816b6c9d72b8c7a2f8",
-      "text_excerpt": "Step 9 of 9 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nfisherman did not report an installation receipt for this installation. Take a "
+      "colours": 310,
+      "flat": 0.9357333333333333,
+      "ink": 0.024733333333333333,
+      "stddev": 0.0959898842535181,
+      "sha256": "4922d145b5a87bea586833c6cfc474932ba60d783a8c3456701f49b93ccd0906",
+      "text_excerpt": "Step 9 of 9 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close Clo"
     },
     {
       "name": "10-recovery",
@@ -251,22 +251,22 @@
       "name": "11-tour",
       "png": "docs/screenshots/11-tour.png",
       "rendered": true,
-      "colours": 179,
-      "flat": 0.7632,
+      "colours": 166,
+      "flat": 0.7631333333333333,
       "ink": 0.011333333333333334,
-      "stddev": 0.04729360942218537,
-      "sha256": "6e492649ece8e396a43570d6838b047647c0748694ed83af47fc2ba5a3b920e9",
-      "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nfisherman did not report an installation receipt for this installation. Take "
+      "stddev": 0.04722735100881521,
+      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef",
+      "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
       "name": "12-cancel-confirm",
       "png": "docs/screenshots/12-cancel-confirm.png",
       "rendered": true,
-      "colours": 374,
-      "flat": 0.422,
-      "ink": 0.03956666666666667,
-      "stddev": 0.10962039864007662,
-      "sha256": "e5eaaa4265bf8d1ad2404fdbc13c2eb45116745671cecbb8596ef01ba8117aad",
+      "colours": 376,
+      "flat": 0.41036666666666666,
+      "ink": 0.039066666666666666,
+      "stddev": 0.10955738937997742,
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -331,8 +331,8 @@
       "colours": 237,
       "flat": 0.9005,
       "ink": 0.010733333333333333,
-      "stddev": 0.06271314020081287,
-      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0",
+      "stddev": 0.06273929351746083,
+      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d",
       "text_excerpt": "Step 5 of 13 \u00b7 Terms of use Terms of use License agreement Example Terms of Use.\n\nThese terms govern the trial of this image. I have read and accept the Terms of Use I have read and accept the Terms of Use Back Back Continue Continue Enter "
     },
     {
@@ -343,7 +343,7 @@
       "flat": 0.9084666666666666,
       "ink": 0.025,
       "stddev": 0.0888850306351237,
-      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335",
+      "sha256": "830bcee83bbbe3ca984a2c0a71a18666d84b43da285da621fe0bc4f4b87720af",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
@@ -370,18 +370,18 @@
     }
   ],
   "transition_pixels": [
-    194393,
-    240272,
+    191530,
+    240691,
     119174,
     99802,
     241992,
-    132379,
-    84670,
-    266722,
-    56846,
-    89496,
-    55850,
-    86279,
+    133840,
+    86102,
+    266820,
+    56497,
+    89154,
+    55222,
+    86143,
     151254,
     188172,
     77671,

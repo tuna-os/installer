@@ -17,7 +17,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include <QAccessible>
 #include <QApplication>
+#include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QIcon>
@@ -202,6 +204,42 @@ public:
         if (m_seen.isEmpty() || m_seen.last() != want)
             m_seen << want;
         settle(900);
+        shot(want);
+    }
+
+    // A picture of the screen, with TUNA_WALK_SHOTS set to a directory.
+    void shot(const QString &what)
+    {
+        const QString dir = qEnvironmentVariable("TUNA_WALK_SHOTS");
+        if (dir.isEmpty() || !m_window)
+            return;
+        QDir().mkpath(dir);
+        m_window->grabWindow().save(u"%1/%2-%3-%4.png"_s.arg(dir, m_name).arg(++m_shots, 2, 10, '0'_L1).arg(what));
+    }
+
+    // The counter of the header, "Step 3 of 9 · Keyboard Layout".
+    QString counter() const
+    {
+        const QQuickItem *label = item(u"stepCounter"_s);
+        return label ? label->property("text").toString() : QString();
+    }
+
+    // A screen reader must hear what a password field is for, not what is
+    // in it.
+    QString passwordName(const QString &name) const
+    {
+        QList<QQuickItem *> todo{item(name)};
+        while (!todo.isEmpty()) {
+            QQuickItem *i = todo.takeFirst();
+            if (!i)
+                continue;
+            if (i->inherits("QQuickTextInput")) {
+                QAccessibleInterface *a = QAccessible::queryAccessibleInterface(i);
+                return a ? a->text(QAccessible::Name) : QString();
+            }
+            todo << i->childItems();
+        }
+        return {};
     }
 
     // A click the way a person's click reaches a button: only on a button
@@ -243,19 +281,56 @@ public:
 
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
-    void toDisk(bool rst = false)
+    void toDisk(bool rst = false, bool network = false)
     {
         at(u"try-or-install"_s);
-        expect(shown(u"tryButton"_s), u"live media has no Try button"_s);
+        // The network step shows only off live media (needsNetwork), and
+        // there is no session to try there: the Try button is live-only.
+        expect(shown(u"tryButton"_s) == !network,
+               network ? u"installed-medium start offers Try"_s : u"live media has no Try button"_s);
         expect(!shown(u"nextButton"_s), u"try-or-install shows the shared Next button"_s);
+        expect(counter().startsWith(u"Step 1 of "_s), u"the first step is not step 1: "_s + counter());
         click(u"installNowButton"_s);
         at(u"language"_s);
         next(u"keyboard"_s);
+        expect(counter().startsWith(u"Step 3 of "_s), u"the third step is not step 3: "_s + counter());
+        // What has the check mark is what the install sends: nothing is
+        // picked, and the row says so.
+        if (m_ok) {
+            const QQuickItem *picker = item(u"keyboardPicker"_s);
+            expect(picker && picker->property("currentId").toString().isEmpty() && !m_controller->keyboardChosen(),
+                   u"a layout looks chosen that is not sent"_s);
+            m_controller->setKeyboardLayout(u"de"_s);
+            settle(50);
+            expect(picker && picker->property("currentId").toString() == u"de"_s && m_controller->keyboardChosen(),
+                   u"a picked layout is not the checked one"_s);
+            m_controller->setKeyboardLayout(QString());
+            settle(50);
+        }
+        // The row that applies is in view, with its check mark.
+        if (m_ok) {
+            const QQuickItem *list = findItemByName(findItemByName(m_window->contentItem(), u"keyboardPicker"_s),
+                                                    u"pickerList"_s);
+            const QQuickItem *row = list ? list->property("currentItem").value<QQuickItem *>() : nullptr;
+            const qreal y = row ? row->mapToItem(list, QPointF(0, 0)).y() : -1;
+            expect(row && y >= 0 && y + row->height() <= list->height() + 1,
+                   u"the current keyboard layout is not in view"_s);
+        }
         next(u"timezone"_s);
         // Back goes to the screen before, and Next comes here again.
         click(u"backButton"_s);
         at(u"keyboard"_s);
         next(u"timezone"_s);
+        if (network) {
+            next(u"network"_s);
+            expect(shown(u"networkHeading"_s), u"the network screen has no heading"_s);
+            expect(shown(u"networkRecheckButton"_s), u"the network screen has no Recheck button"_s);
+            expect(shown(u"networkSettingsButton"_s), u"the network screen has no network settings button"_s);
+            // The check is off, so the host counts as online and Next is live.
+            for (int waited = 0; m_ok && !enabled(u"nextButton"_s) && waited < 5000; waited += 50)
+                settle(50);
+            expect(enabled(u"nextButton"_s), u"Next is held on the network screen with a connection"_s);
+        }
         if (rst) {
             next(u"rst"_s);
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
@@ -273,6 +348,11 @@ public:
         if (QQuickItem *confirm = item(u"accountPasswordConfirm"_s))
             confirm->setProperty("text", u"account password 42"_s);
         settle(600);
+        expect(passwordName(u"accountPassword"_s) == u"Password"_s,
+               u"the password field is named \"%1\""_s.arg(passwordName(u"accountPassword"_s)));
+        expect(passwordName(u"accountPasswordConfirm"_s) == u"Confirm password"_s,
+               u"the confirmation field has another name"_s);
+        shot(u"account-typed"_s);
     }
 
     // Install on the confirm screen, then the wizard moves by itself.
@@ -289,8 +369,16 @@ public:
             return;
         }
         m_seen << u"install"_s;
+        // The key, the handoff and the result come after it, and are counted.
+        expect(!counter().section(u' ', 1, 1).isEmpty()
+                   && counter().section(u' ', 1, 1).toInt() + 3 == counter().section(u' ', 3, 3).toInt(),
+               u"the install step does not count the steps after it: "_s + counter());
         expect(!shown(u"backButton"_s), u"Back is offered during the install"_s);
         expect(!shown(u"nextButton"_s), u"Next is offered during the install"_s);
+        if (qEnvironmentVariableIsSet("TUNA_WALK_SHOTS")) {
+            settle(900);
+            shot(u"install"_s);
+        }
         if (after != u"install"_s)
             at(after, 60000);
         else
@@ -340,6 +428,7 @@ private:
     InstallerController *m_controller = nullptr;
     QStringList m_seen;
     bool m_ok = true;
+    int m_shots = 0;
 };
 
 // happy: an empty disk and a TPM 2.0. No wipe-or-free and no encryption
@@ -557,6 +646,43 @@ bool walkNoUefi()
     return w.finish({u"requirements"_s});
 }
 
+// Whether the resolved mock fishermand knows a scenario by this name.
+bool mockHasScenario(const QString &name)
+{
+    QProcess p;
+    p.start(mockBinary(), {u"--list-scenarios"_s});
+    if (!p.waitForFinished(5000)) {
+        p.kill();
+        p.waitForFinished(1000);
+        return false;
+    }
+    const QString text = QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+    // Whole names only (first token of a line): "x-online-required" must not match "online-required".
+    for (const QString &line : text.split(u'\n'))
+        if (line.trimmed().section(QRegularExpression(u"\\s"_s), 0, 0) == name)
+            return true;
+    return false;
+}
+
+// online-required: expects a mock scenario with is_live=false that needs a
+// download, so the network step shows (and the Try button does not) between
+// the time zone and the disk list. The shared/flow/screens.yaml
+// `online-required` entry is the contract. The connectivity check is turned
+// off (it would touch the real network), which reports an online host.
+bool walkNetwork()
+{
+    qputenv("TUNA_INSTALLER_SKIP_CONN_CHECK", "1");
+    bool ok = false;
+    {
+        Walk w(u"network"_s, u"online-required"_s, "none");
+        w.toDisk(false, true);
+        ok = w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s,
+                       u"timezone"_s, u"network"_s, u"disk"_s});
+    }
+    qunsetenv("TUNA_INSTALLER_SKIP_CONN_CHECK");
+    return ok;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -588,12 +714,24 @@ int main(int argc, char *argv[])
     failed += walkLowRam() ? 0 : 1;
     failed += walkNoUefi() ? 0 : 1;
     failed += walkRst() ? 0 : 1;
+    int skipped = 0;
+    if (mockHasScenario(u"online-required"_s)) {
+        failed += walkNetwork() ? 0 : 1;
+    } else {
+        out << "SKIP: network walk: the mock fishermand has no online-required scenario "
+               "(add it in tuna-os/fisherman and move the pin in screenshots-kde.yml)\n";
+        ++skipped;
+    }
     failed += walkHappy() ? 0 : 1;
     failed += walkMigrate() ? 0 : 1;
     failed += walkExistingDataNoTpm() ? 0 : 1;
     failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
     failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
     failed += walkCancel() ? 0 : 1;
-    out << (failed ? "FAILED: " : "PASSED: ") << (9 - failed) << " of 9 walks\n";
+    const int ran = 10 - skipped; // 10 walks exist; skipped ones are reported apart
+    out << (failed ? "FAILED: " : "PASSED: ") << (ran - failed) << " of " << ran << " walks";
+    if (skipped)
+        out << " (" << skipped << " skipped)";
+    out << "\n";
     return failed ? 1 : 0;
 }
