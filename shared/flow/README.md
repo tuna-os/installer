@@ -30,11 +30,11 @@ itself is in section 1 of `docs/INSTALLER-FRONTENDS.md` in tunaOS.
 | 8 | `rst` | `Probe` reports Intel RST | `Probe` |
 | 9 | `disk` | Always | `Probe`, `SysInstall.ListCandidateDevices` |
 | 10 | `wipe-or-free` | The disk has data and free space | none |
-| 11 | `encryption` | No TPM 2 | `Validate`, `CryptEnroll.Enroll` |
+| 11 | `encryption` | No TPM 2 (`none` refused) | `Validate`, fallback `CryptEnroll.Enroll` |
 | 12 | `account` | No first-boot tool owns the user | `Validate`, `ConfigureTarget` |
 | 13 | `confirm` | Always | `Validate` |
 | 14 | `install` | After confirm | `Install`, `Cancel` |
-| 15 | `recovery-key` | The disk is encrypted | `CryptEnroll.MakeRecoveryKey`, `Enroll` |
+| 15 | `recovery-key` | The disk is encrypted (always) | `Install` (`recoveryKey`, proposed #500); fallback `CryptEnroll.MakeRecoveryKey`, `Enroll` |
 | 16 | `handoff` | After the install | `Handoff`, `Shutdown.SoftReboot` |
 | 17 | `done` | The install ended | `Shutdown.Reboot` |
 
@@ -63,15 +63,24 @@ Each comes from the source of gnome-setup.
 - `rst` comes before `disk`, and it does not block. It warns and continues.
   This spec puts `rst` before `disk` and does not block.
 - The disk passphrase comes after the install. gnome-setup enrols it with
-  `CryptEnroll.Enroll`. It unlocks with the empty password that sysinstall set. A native frontend asks before `confirm`.
+  `CryptEnroll.Enroll`. It unlocks with the empty password that sysinstall set. A native frontend asks before `confirm`. Under `fishermand`, installs are encrypted only for now (`Validate` refuses `encryption.type: none` with `unsupported_config`). When a frontend calls `CryptEnroll.Enroll`, it passes `luksNode` from the `complete` event (proposed, lands with #500; e.g. `/dev/nvme0n1p2`), never the whole-disk path.
 - There is no `confirm` page. A dialog asks, in three kinds. A forced erase
   has a three second countdown on its button.
 - The EULA page has an accept box. It gates Next.
 - The keyboard page has no test field.
 - gnome-setup has no cancel, no retry and no `handoff`. A failure shows the
   error text and stops.
-- The recovery key page shows an empty key if `MakeRecoveryKey` fails. The
-  spec makes that a failure state.
+- In gnome-setup, the recovery key page calls `CryptEnroll.MakeRecoveryKey` and
+  `Enroll` from the frontend and shows an empty key if `MakeRecoveryKey` fails.
+  In this spec, `fishermand` enrols a recovery key itself during
+  `io.tunaos.Fisherman.Install` on every encrypted install (a TPM-only disk
+  must never be left with only the TPM2 slot, not even until the frontend acts)
+  and returns `recoveryKey` (matching `recovery_key_shape`) and `luksNode` (the
+  LUKS partition node, e.g. `/dev/nvme0n1p2`) in the `complete` event
+  (proposed, lands with #500). Frontends show `recoveryKey`, call
+  `CryptEnroll.MakeRecoveryKey` and `Enroll` (passing `luksNode`, never the
+  whole-disk path) only as a fallback when a daemon omits `recoveryKey`, and
+  make a missing or failed key a failure state.
 - gnome-setup sets language and keyboard in the live session through
   systemd-localed. `SysInstall.Run` then copies locale, keymap and time zone
   to the target. It has no `ConfigureTarget`.
@@ -153,13 +162,14 @@ Related issues: tuna-os/tunaOS#4901 to #4904.
 The mock lives in tuna-os/fisherman. This spec names the scenarios that it
 must offer in `mock_scenarios` of `screens.yaml`. Each has a name and the
 screens that it reaches. The list covers the failure states: device lost,
-repart error, no TPM, RST present, existing data, cancel and handoff.
+repart error, no TPM, RST present, existing data, cancel, recovery key
+(`recovery-key-error`, `passphrase-enroll-error`) and handoff (`handoff-error`).
 
 ## Open questions
 
 - ~~Does the daemon keep an unencrypted choice?~~ No. fishermand encrypts
-  the root of each install and refuses `none` (#465). The legacy recipe
-  keeps it.
+  the root of each install and `Validate` refuses `encryption.type: none`
+  with `unsupported_config` (#465, #502). The legacy recipe keeps it.
 - Where does the EULA file live for a native frontend?
 - Which step ids does `Install` stream? The legacy ones are in
   `shared/branding/copy-defaults.json`. SysInstall has its own phases.

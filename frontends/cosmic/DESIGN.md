@@ -11,7 +11,8 @@ The pages follow `../../shared/flow/screens.yaml`. `Page::ORDER` in
 `src/main.rs` has twenty-one pages: the eighteen screens of the shared flow
 and three pages that only the legacy backend shows. A page with nothing to
 show is skipped, not shown blank (see `page_visible`). `Page::flow_id()` is
-the shared screen id. The readiness stamp reports it as `page=`.
+the shared screen id; the one-shot readiness stamp writes the startup
+page's id as `page=` on the first frame.
 
 | # | Page | Screen id | Shows when |
 |---|---|---|---|
@@ -191,3 +192,31 @@ from advancing. Theme-derived semantic colors preserve contrast across COSMIC
 themes. Changes to the wizard should be checked with keyboard navigation and
 by reviewing all generated screens in both the ordinary and variant-branded
 capture artifacts.
+
+### Names for the screen-reader and the shared harness
+
+What the code sets, read from `src/main.rs` and `src/ui.rs`. It is not a
+measurement of a live AT-SPI tree: the `a11y` feature (accesskit) is on in
+`Cargo.toml`, but no AT-SPI session was available to dump one.
+
+- The header shows `Step {n} of {total} · {title}` (`header_start` in
+  `src/main.rs`), where `{title}` is `Page::title()` (a message id of
+  `ui::copy` passed through `i18n::tr`). A harness that classifies a page by
+  its text in the tree can match that title (for example, in the C locale,
+  `Welcome` for `TryOrInstall` and `Installing` for `Installing`).
+- `Page::flow_id()` defines the shared screen id from
+  `../../shared/flow/screens.yaml` in code (`TryOrInstall` has
+  `try-or-install`; `Installing` has `install`), but `flow_id()` is not
+  exposed in the AT-SPI tree. The readiness stamp
+  (`$XDG_RUNTIME_DIR/tuna-installer-ready`) writes `page=<flow_id>` via
+  `readiness::stamp_first_frame`, which is one-shot on the first frame
+  (`STAMPED` in `src/readiness.rs`), so `page=` only identifies the
+  initial startup screen (`requirements` or `try-or-install`) and does not
+  update when navigating to later pages.
+- Buttons carry their label as the name (**Continue**, **Back**, **Done**,
+  **Try again**). One name can belong to more than one node, as the
+  shared test contract says, so match `role=button` and sensitive.
+- The recovery key is a label whose name is its text. Match it by shape.
+
+Still to check on a live frontend: that every page title reaches the tree,
+and that the QR code has a text alternative.
