@@ -112,6 +112,15 @@ def test_touches_mirrors_release_yml():
         assert pf.touches(frontend, ["fisherman-notes.md"]) == []
 
 
+def test_touches_ignores_files_no_flatpak_contains():
+    # #567: a workflow edit marked gnome stale and regenerated screenshots
+    # marked kde and niri stale, though neither changes a built Flatpak.
+    assert pf.touches("gnome", [".github/workflows/publish-oci.yml"]) == []
+    shots = ["frontends/kde/docs/screenshots/12-account.png", "frontends/kde/README.md"]
+    assert pf.touches("kde", shots) == []
+    assert pf.touches("kde", shots + ["frontends/kde/main.qml"]) == ["frontends/kde/main.qml"]
+
+
 # ── verdicts ──────────────────────────────────────────────────────────────
 
 
