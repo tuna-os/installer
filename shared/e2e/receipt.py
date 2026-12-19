@@ -278,8 +278,12 @@ def from_canary(frontend, install_ok, boot_ok, cleanup, staged=(), **identity):
 
 
 def _identity(args):
-    return dict(run_id=args.run_id, attempt=args.attempt, session=args.session,
-                source_revision=args.source_revision, harness_revision=args.harness_revision)
+    ident = dict(run_id=args.run_id, attempt=args.attempt, session=args.session,
+                 source_revision=args.source_revision, harness_revision=args.harness_revision)
+    if args.cmd == "canary":
+        # Unknown stays null: an empty value is never replaced by a guess.
+        ident["image"] = {"ref": args.image_ref or None, "digest": args.image_digest or None}
+    return ident
 
 
 def main(argv=None):
@@ -304,6 +308,8 @@ def main(argv=None):
             p.add_argument("--cleanup", choices=("ok", "failed"), required=True)
             p.add_argument("--cleanup-detail", default="")
             p.add_argument("--stage-dir")
+            p.add_argument("--image-ref")
+            p.add_argument("--image-digest")
         p.add_argument("--out", required=True)
         p.add_argument("--run-id", required=True)
         p.add_argument("--attempt", type=int, default=1)

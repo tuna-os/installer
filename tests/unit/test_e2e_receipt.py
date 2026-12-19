@@ -116,6 +116,38 @@ class WalkthroughCli(unittest.TestCase):
             self.assertEqual(receipt.main(["validate", out, "--expect-source", "c" * 40]), 1)
 
 
+class CanaryImageCli(unittest.TestCase):
+    DIGEST = "sha256:" + "d" * 64
+
+    def build(self, d, *extra):
+        out = os.path.join(d, "r.json")
+        rev = "a" * 40
+        self.assertEqual(receipt.main(["canary", "--frontend", "gnome", "--cleanup", "ok",
+                                       "--install-ok", "--boot-ok", "--out", out, "--run-id", "9",
+                                       "--source-revision", rev, "--harness-revision", rev,
+                                       *extra]), 0)
+        return out, json.load(open(out))
+
+    def test_image_identity_is_recorded_and_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d, "--image-ref", "ghcr.io/x/y:1", "--image-digest", self.DIGEST)
+            self.assertEqual(r["identity"]["image"], {"ref": "ghcr.io/x/y:1", "digest": self.DIGEST})
+            self.assertEqual(r["evidence_class"], "modified-canary")
+            self.assertEqual(receipt.main(["validate", out, "--expect-image-digest", self.DIGEST]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--expect-image-digest", "sha256:" + "e" * 64]), 1)
+
+    def test_digest_does_not_make_a_canary_installed_media(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, _ = self.build(d, "--image-ref", "r", "--image-digest", self.DIGEST)
+            self.assertEqual(receipt.main(["validate", out, "--claim", "installed-media"]), 1)
+
+    def test_unknown_image_is_null_and_still_validates(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d)
+            self.assertEqual(r["identity"]["image"], {"ref": None, "digest": None})
+            self.assertEqual(receipt.main(["validate", out]), 0)
+
+
 class Canary(unittest.TestCase):
     def test_positive_fixture(self):
         r = canary()

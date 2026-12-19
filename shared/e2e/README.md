@@ -205,6 +205,14 @@ it against the staged PNGs (`--dir`) before the publication audit; a
 missing report stays pending. `walkthrough.yml` runs only on `dev`, so a
 pull request's own CI does not exercise that step.
 
+The canary receipt records `identity.image` as `{ref, digest}`: the image
+the recipe installs, and its digest from a bounded `skopeo inspect` (or
+`podman image inspect`) lookup. A value that cannot be resolved is `null`,
+never guessed, and the class stays `modified-canary`, so the digest does
+not make it shipped-media proof. #270 still has two open items: receipts for
+`browser-walkthrough.yml` (`shared/browser`), and a harness-level test that
+runs `vm-install.sh`'s owned-resource cleanup on a forced failure.
+
 `tests/unit/test_e2e_receipt.py` holds positive fixtures and one negative
 control for each rule. Not here: OCR and live-frame capture adapters, and
 installed-media qualification, which stay in their own lanes.
