@@ -61,6 +61,8 @@ def check(trees):
 def dump_node(acc, depth=0, limit=40):
     node = {"role": "", "name": "", "states": [], "children": []}
     try:
+        # Read straight from the accessible, not through the cached list.
+        node["childCount"] = acc.childCount
         node["role"] = acc.getRoleName()
         node["name"] = acc.name or ""
         node["states"] = sorted(
@@ -89,12 +91,37 @@ def find_app(pyatspi, name):
     return None
 
 
-def summary(found, missing, files, error):
+def frames(trees):
+    """Frame/window nodes: the app's direct children."""
+    return [c for t in trees for c in t.get("children", [])]
+
+
+def tree_is_empty(trees):
+    """True when there are frames and every one has zero children."""
+    fr = frames(trees)
+    return bool(fr) and all(
+        not f.get("children") and not f.get("childCount") for f in fr
+    )
+
+
+def summary(found, missing, files, error, trees=()):
     lines = ["### AT-SPI names (cosmic)", ""]
     if error:
         lines += [f"No tree was dumped: {error}", ""]
     else:
         lines += [f"Dumped {len(files)} tree(s).", ""]
+        if tree_is_empty(trees):
+            lines += [
+                "tree is empty: accesskit registered the window but pushed "
+                "no widget nodes",
+                "",
+            ]
+        for f in frames(trees)[-1:]:
+            lines += [
+                f"- last frame: childCount={f.get('childCount')}, "
+                f"cached children={len(f.get('children', []))}",
+                "",
+            ]
         header = found["header"]
         lines.append(
             f"- header: {'found, e.g. `' + header[0] + '`' if header else 'MISSING'}"
@@ -127,6 +154,7 @@ def main(argv):
         stem, ext = os.path.splitext(args.out)
         deadline = time.monotonic() + args.timeout
         seen, ever_seen = set(), False
+        page_since, last_digest, final_taken = None, None, False
         while time.monotonic() < deadline:
             app = find_app(pyatspi, args.app)
             if app is None:
@@ -136,6 +164,20 @@ def main(argv):
                 continue
             ever_seen = True
             tree = dump_node(app)
+            if (
+                args.watch
+                and not final_taken
+                and page_since is not None
+                and time.monotonic() - page_since >= 3.0
+            ):
+                # Final sample: the app has sat on one page for 3 s+, which
+                # rules out a cache artifact or a timing race.
+                final_taken = True
+                path = f"{stem}-final{ext}"
+                with open(path, "w") as fh:
+                    json.dump(tree, fh, indent=1)
+                files.append(path)
+                trees.append(tree)
             digest = hashlib.sha256(
                 json.dumps(tree, sort_keys=True).encode()
             ).hexdigest()
@@ -148,12 +190,14 @@ def main(argv):
                 trees.append(tree)
             if not args.watch:
                 break
+            if page_since is None or digest != last_digest:
+                page_since, last_digest = time.monotonic(), digest
             time.sleep(0.4)
         if not trees:
             error = f"application '{args.app}' did not appear in the AT-SPI registry"
 
     found, missing = check(trees)
-    text = summary(found, missing, files, error)
+    text = summary(found, missing, files, error, trees)
     print(text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
