@@ -317,7 +317,10 @@ screens:
     note: >-
       gnome-setup asks AFTER the install (`disk-passphrase`) and enrols with CryptEnroll.Enroll,
       unlocking with the empty password that SysInstall set. A native frontend asks BEFORE
-      confirm and passes it to Install. The daemon keeps no unencrypted choice: it refuses `none` (#465).
+      confirm and passes it to Install. Encrypted installs only for now: Validate refuses
+      `encryption.type: none` with `unsupported_config` (#465, #502). When a frontend calls
+      CryptEnroll.Enroll directly, it passes `luksNode` from the `complete` event (proposed,
+      lands with #500; e.g. /dev/nvme0n1p2), not the whole-disk path.
     failure_states: [no-tpm, passphrase-mismatch, passphrase-enroll-failed]
     accessibility: {name: Disk encryption, fields: [Passphrase, Confirm passphrase]}
     gnome_setup: {status: present, note: "Page `Disk Passphrase`, only when /sys/class/tpm has no TPM 2. Comes after the install, before the recovery key."}
@@ -380,11 +383,12 @@ screens:
     outputs: []
     varlink: [io.tunaos.Fisherman.Install, io.systemd.SysInstall.Run, io.tunaos.Fisherman.Cancel]
     note: >-
-      Streaming call with `more`. The last reply has empty parameters. Phases from SysInstall:
-      validate_block_device, load_credentials, encrypt_credentials, install_partitions,
-      mount_partitions, install_kernel, install_bootloader, unmount_partitions. Only
-      install_partitions has a percent. A frontend ignores a phase it does not know.
-      Cancel goes over a second connection and only while `cancellable` is true.
+      Streaming call with `more`. For io.systemd.SysInstall.Run, the last reply has empty parameters;
+      phases are validate_block_device, load_credentials, encrypt_credentials, install_partitions,
+      mount_partitions, install_kernel, install_bootloader, unmount_partitions (only install_partitions
+      has a percent). For io.tunaos.Fisherman.Install, the `complete` event carries `recoveryKey`
+      and `luksNode` (proposed, lands with #500; see `recovery-key`). A frontend ignores a phase it
+      does not know. Cancel goes over a second connection and only while `cancellable` is true.
     failure_states: [device-lost, repart-error, cancelled, daemon-unreachable]
     accessibility: {name: Installing, progress_bar: Installation progress, buttons: [Cancel]}
     gnome_setup: {status: partial, note: "Page `Installing`. No cancel. A failure shows `Installation Failed` and the error text, with no next action."}
@@ -398,16 +402,28 @@ screens:
     title: Recovery key
     required_for_harness: true
     kind: page
-    applies_when: The disk is encrypted.
+    applies_when: "The disk is encrypted (encrypted installs only for now; Validate refuses `encryption.type: none` with `unsupported_config`)."
     skip_when: Never under the daemon.
     blocking: true
-    inputs: [recovery key]
+    inputs:
+      - "recoveryKey from Install complete event (proposed, lands with #500; string matching recovery_key_shape)"
+      - "luksNode from Install complete event (proposed, lands with #500; LUKS partition node, e.g. /dev/nvme0n1p2, for fallback CryptEnroll.Enroll)"
     outputs: [{saved: "bool, the user ticked the box"}]
-    varlink: [io.systemd.CryptEnroll.MakeRecoveryKey, io.systemd.CryptEnroll.Enroll]
+    varlink: [io.tunaos.Fisherman.Install, io.systemd.CryptEnroll.MakeRecoveryKey, io.systemd.CryptEnroll.Enroll]
     note: >-
-      gnome-setup makes the key when the page opens and enrols it when the user presses Done.
-      The key is a text label. Its accessible name is the key itself: match it by shape (see the
-      test contract). A QR button opens a dialog with the code. The key never reaches a log.
+      On every encrypted install (encrypted installs only for now; Validate refuses
+      `encryption.type: none` with `unsupported_config`), fishermand enrols a recovery key itself
+      during io.tunaos.Fisherman.Install and returns it in the `complete` event as `recoveryKey`
+      (proposed, lands with #500; a string matching `recovery_key_shape`). A TPM-only disk must
+      never be left with only the TPM2 slot, not even until the frontend acts. The frontend shows
+      `recoveryKey` and calls io.systemd.CryptEnroll.MakeRecoveryKey and io.systemd.CryptEnroll.Enroll
+      only as a fallback for a daemon that leaves `recoveryKey` out (gnome-setup makes the key when
+      the page opens and enrols it when the user presses Done). In the same `complete` event,
+      `luksNode` (proposed, lands with #500; the LUKS partition node, for example /dev/nvme0n1p2)
+      is the node a frontend passes to CryptEnroll.Enroll—do not pass the whole-disk path (such
+      as /dev/nvme0n1). The key is a text label. Its accessible name is the key itself: match it
+      by shape (see the test contract). A QR button opens a dialog with the code. The key never
+      reaches a log.
     failure_states: [recovery-key-failed]
     accessibility:
       name: Recovery key
@@ -516,7 +532,7 @@ mock_scenarios:
   passphrase-enroll-error: {reaches: [encryption], note: "Enroll returns PasswordIncorrect."}
   handoff-migrate: {reaches: [handoff], note: "Mode migrate."}
   handoff-soft-reboot: {reaches: [handoff], note: "Mode soft-reboot."}
-  handoff-error: {reaches: [handoff], note: "Handoff fails."}
+  handoff-error: {reaches: [handoff], note: "io.tunaos.Fisherman.Handoff fails after a complete install."}
   slow: {reaches: [install], note: "Progress at a fixed slow rate, for screenshots."}
 
 # Test contract. See README.md, "Test contract".
