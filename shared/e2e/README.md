@@ -199,7 +199,9 @@ CI validates the receipts in two places. `e2e.yml`, job `install`, runs
 (`if: always()`, so a missing receipt fails), expects the commit and the run
 attempt, and checks that `--claim installed-media` is rejected for the
 canary. `walkthrough.yml` builds `docs/walkthrough/receipt-walkthrough-<name>.json`
-from each capture's report and validates it before the publication audit; a
+from each capture's report, stamped with the commit that capture was taken
+at (the capture run's `headSha`, not the aggregator's checkout), and validates
+it against the staged PNGs (`--dir`) before the publication audit; a
 missing report stays pending. `walkthrough.yml` runs only on `dev`, so a
 pull request's own CI does not exercise that step.
 
