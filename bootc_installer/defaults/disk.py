@@ -86,7 +86,7 @@ class BootcDefaultDiskEntry(Adw.ActionRow):
 # ── Install confirmation modal ────────────────────────────────────────────────
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-disk-confirm.ui")
-class BootcDefaultDiskConfirmModal(Adw.Window):
+class BootcDefaultDiskConfirmModal(Adw.Dialog):
     __gtype_name__ = "BootcDefaultDiskConfirmModal"
 
     btn_cancel = Gtk.Template.Child()
@@ -96,8 +96,6 @@ class BootcDefaultDiskConfirmModal(Adw.Window):
     def __init__(self, window, partition_recipe, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
-        self.set_transient_for(self.__window)
-        self.default_width, self.default_height = self.get_default_size()
 
         # signals
         self.btn_cancel.connect("clicked", self.__on_btn_cancel_clicked)
@@ -124,11 +122,11 @@ class BootcDefaultDiskConfirmModal(Adw.Window):
             self.group_partitions.add(entry)
 
     def __on_btn_cancel_clicked(self, widget):
-        self.destroy()
+        self.close()
 
     def __on_btn_apply_clicked(self, widget):
         self.__window.next()
-        self.destroy()
+        self.force_close()
 
 
 # ── Main disk wizard step ──────────────────────────────────────────────────────
@@ -637,4 +635,4 @@ class BootcDefaultDisk(Adw.Bin):
 
     def confirm_partition_changes(self):
         modal = BootcDefaultDiskConfirmModal(self.__window, self.__partition_recipe)
-        modal.present()
+        modal.present(self.__window)

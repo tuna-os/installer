@@ -1,21 +1,15 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $BootcPoweroffDialog: Adw.Window {
+template $BootcPoweroffDialog: Adw.Dialog {
   title: _("Power Off");
-  default-width: 500;
-  modal: true;
+  content-width: 500;
 
-  Box {
-    orientation: vertical;
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
 
-    Adw.HeaderBar {
-      styles [
-        "flat",
-      ]
-    }
-
-    Adw.PreferencesPage {
+    content: Adw.PreferencesPage {
       Adw.PreferencesGroup {
         Adw.ActionRow row_poweroff {
           icon-name: "system-shutdown-symbolic";
@@ -65,6 +59,6 @@ template $BootcPoweroffDialog: Adw.Window {
           }
         }
       }
-    }
-  }
+    };
+  };
 }

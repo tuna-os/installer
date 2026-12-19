@@ -80,7 +80,7 @@ def _sensitive_buttons(page):
         accessible = button.get_accessible()
         if accessible is not None and accessible.get_role() == Atk.Role.PUSH_BUTTON:
             if button.get_sensitive() and button.get_visible():
-                out.append((button.get_label(), button))
+                out.append((accessible.get_name(), button))
     return out
 
 
@@ -153,3 +153,19 @@ def test_stamp_reports_spec_ids_for_every_page():
         assert app.spec_page(internal) != "unknown", internal
     assert app.spec_page("source") == "source"
     assert set(app.SPEC_IDS) == set(app.PAGE_ORDER)
+
+
+def test_rst_warning_is_an_alert():
+    win = _window()
+    try:
+        found = []
+
+        def walk(widget):
+            found.append(widget.get_accessible().get_role())
+            if isinstance(widget, Gtk.Container):
+                widget.foreach(walk)
+
+        walk(win.pages["rst"])
+        assert Atk.Role.ALERT in found
+    finally:
+        win.destroy()

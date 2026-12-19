@@ -38,13 +38,13 @@ Rectangle {
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
-            DankButton {
+            DButton {
                 objectName: "offlineNetworkSettings"
                 text: qsTr("Network settings")
                 tonal: true
                 onClicked: notice.openSettings()
             }
-            DankButton {
+            DButton {
                 objectName: "offlineRecheck"
                 text: qsTr("Recheck")
                 tonal: true

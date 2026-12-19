@@ -34,6 +34,7 @@ def _build_gi_stubs():
 
     adw_mod = types.ModuleType("gi.repository.Adw")
     adw_mod.Window = _Stub
+    adw_mod.Dialog = _Stub
 
     glib_mod = MagicMock()
 
