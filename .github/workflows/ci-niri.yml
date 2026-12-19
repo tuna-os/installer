@@ -6,6 +6,11 @@ name: CI (niri backend)
 # that module: publish-flatpak (niri) only runs on promotion, and
 # screenshots-niri drives the QML UI.
 #
+# The backend job also builds the mock fishermand (the pinned ref COSMIC
+# uses), starts it on the `happy` scenario and runs TestDaemonIntegration
+# against the live socket. It fails if that test skipped, so a green job
+# means the daemon path ran. The GPU-rendered run is not covered here.
+#
 # Moved here from tuna-os/tuna-installer-niri's ci.yml.
 
 on:
@@ -79,6 +84,46 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+      - name: check out the installer daemon
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: tuna-os/fisherman
+          ref: 2fc33965f294b4ceb3462c3b3877b1938ae77c5d
+          path: fishermand-src
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: fishermand-src/fisherman/go.mod
+          # No go.sum: the daemon is standard-library only.
+          cache: false
+
+      - name: build the mock daemon
+        working-directory: fishermand-src/fisherman
+        run: |
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/fishermand" ./cmd/fishermand
+          "$RUNNER_TEMP/fishermand" --list-scenarios
+
+      # A skip is a pass for go test. This step fails when the mock was not
+      # there, so that a green job means the daemon path ran.
+      - name: daemon integration against the mock
+        run: |
+          mkdir -p "$RUNNER_TEMP/fsock"
+          "$RUNNER_TEMP/fishermand" --mock --scenario happy \
+            --socket-dir "$RUNNER_TEMP/fsock" &
+          daemon=$!
+          trap 'kill "$daemon" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 100); do
+            [ -S "$RUNNER_TEMP/fsock/io.tunaos.Fisherman" ] && break
+            sleep 0.1
+          done
+          test -S "$RUNNER_TEMP/fsock/io.tunaos.Fisherman"
+          TUNA_TEST_FISHERMAN_SOCK="$RUNNER_TEMP/fsock" \
+            go test -count=1 -v -run Integration ./... 2>&1 | tee "$RUNNER_TEMP/daemon-tests.log"
+          test "${PIPESTATUS[0]}" -eq 0
+          grep -q -- '--- PASS: TestDaemonIntegration' "$RUNNER_TEMP/daemon-tests.log"
+          ! grep -q -- '--- SKIP' "$RUNNER_TEMP/daemon-tests.log"
 
   # The catalog Quickshell cannot load by itself (#300): the .qm files and
   # the TunaInstaller.Translations QML module of translations/, and the test
