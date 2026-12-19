@@ -1,8 +1,7 @@
 name: Workflow lint
 
 on:
-  pull_request:
-    paths: [".github/workflows/**"]
+  # Pull requests run this on the tuna-os cluster instead: .tekton/lint.yaml (installer-lint).
   push:
     branches: [main, dev, prod]
     paths: [".github/workflows/**"]
@@ -18,6 +17,7 @@ concurrency:
 
 jobs:
   actionlint:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1

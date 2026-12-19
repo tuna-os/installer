@@ -11,6 +11,7 @@ installed and booted.
 |---|---|
 | `E2E (gnome)` | `tests/e2e/run_gnome.py`: the wizard from Welcome to Done under Xvfb, `BootcProgress.start()` launches fisherman through `pkexec` |
 | `E2E (xfce)` | `frontends/xfce/tests/e2e/run.py`: the wizard from Welcome to Done under Xvfb, `start_install()` launches `pkexec /usr/local/bin/fisherman -` in a bash and pipes the recipe |
+| `E2E (pantheon)` | `frontends/pantheon/tests/e2e/run.py`: the wizard from Welcome to Done under Xvfb, `start_install()` launches `pkexec /usr/local/bin/fisherman -` in a bash and pipes the recipe |
 | `E2E (niri)` | `frontends/niri/tests/e2e/run.py`: the QML writes its recipe to the stub Process, the same bytes go to the real Go backend on stdin, which launches fisherman |
 | `E2E (kde)` | `frontends/kde/tests/e2e.cpp`: `InstallerController::startInstall()` launches `fisherman -` and writes the recipe to its stdin, waits for `installCompleted` |
 | `E2E (cosmic)` | the ignored test `e2e_install_path_reaches_fisherman`: `TunaInstaller::stream_fisherman()` launches `fisherman -` and writes the recipe to its stdin |
@@ -62,6 +63,7 @@ the two canary leaves. The
 |---|---|---|
 | GNOME (`tests/e2e/run_gnome.py`) | `default_image` | yes: the driver types `e2euser` on the user step |
 | XFCE (`frontends/xfce/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
+| Pantheon (`frontends/pantheon/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | KDE (`frontends/kde/tests/e2e.cpp`) | `default_image` | yes. Also German locale and keyboard, `Europe/Berlin` and LUKS (#325) |
 | Niri (`frontends/niri/tests/e2e/run.py`) | `default_image` (the branding's) | yes |
 | COSMIC (`e2e_install_path_reaches_fisherman`) | the leaf of the same product with no account | no |
@@ -160,10 +162,52 @@ the recipe, the logs, the backend's answer and the credentials file. It
 makes sure that no sentinel reaches a publication directory or the console,
 as it is, as a hash or as base64.
 
-Not in this change: the receipts and the evidence classes of #270. A
-receipt records the run, the source and the harness of the evidence, and
-how much the evidence proves. Its contract is tunaOS#3475, which is not
-final.
+## Evidence receipts (#270)
+
+`receipt.py` maps the existing outputs to a versioned receipt
+(`installer-evidence-receipt`, version 1, shaped for tunaOS#3475, which is
+not final). It is an adapter, not a runner: capture and assertions stay in
+each frontend's harness.
+
+| Producer | Receipt | Evidence class |
+|---|---|---|
+| `walkthrough-<flavor>.json` (`receipt.py walkthrough`) | `walkthrough-screens` | `programmatic-capture`: widget-tree text, no OCR, programmatic navigation, `activation_key` and `backend_outcome` stay null (unknown) |
+| `vm-install.sh` (`receipt.py canary`, written on exit as `receipt-<frontend>.json`) | `vm-install-and-boot` | `modified-canary`, with the structured `modifications`: the canary image, SSH enabled, `console=ttyS0 enforcing=0` on the kernel line |
+
+`receipt.py validate FILE [--claim CLASS] [--dir ARTIFACTS]` returns the
+reasons a receipt cannot stand for its capability:
+
+- A canary cannot be claimed as `installed-media`. That claim needs the
+  class, no modifications, the image digest and the source revision (and
+  the ISO identity for a claim about an ISO).
+- A required assertion that is failed, blocked, not-run, flaky or unknown
+  cannot give `passed`. `unsupported` and `inapplicable` need a reason.
+  The check is per capability: one bad receipt does not fail another.
+- `--expect-source`, `--expect-session`, `--expect-attempt` and
+  `--expect-image-digest` reject a receipt of another source, session,
+  attempt or image; a missing identity does not match.
+- A mandatory artifact needs its sha256, and `--dir` checks it.
+- A pass after a failed attempt must be `flaky`, and the attempts list keeps
+  the first failure. A `secret` or `destructive` action is not retried.
+- The receipt is final only after teardown. `vm-install.sh` removes only
+  the loop device and image it attached itself, before it writes the
+  receipt. A failed cleanup turns the receipt (and a passing run) red and
+  never hides the original failure.
+
+CI validates the receipts in two places. `e2e.yml`, job `install`, runs
+`receipt.py validate` on `receipt-<frontend>.json` after `vm-install.sh`
+(`if: always()`, so a missing receipt fails), expects the commit and the run
+attempt, and checks that `--claim installed-media` is rejected for the
+canary. `walkthrough.yml` builds `docs/walkthrough/receipt-walkthrough-<name>.json`
+from each capture's report, stamped with the commit that capture was taken
+at (the capture run's `headSha`, not the aggregator's checkout), and validates
+it against the staged PNGs (`--dir`) before the publication audit; a
+missing report stays pending. `walkthrough.yml` runs only on `dev`, so a
+pull request's own CI does not exercise that step.
+
+`tests/unit/test_e2e_receipt.py` holds positive fixtures and one negative
+control for each rule. Not here: OCR and live-frame capture adapters, and
+installed-media qualification, which stay in their own lanes.
 
 ## Run it locally
 

@@ -18,6 +18,7 @@
 import json
 import logging
 import re
+from gettext import gettext as _
 
 from gi.repository import Adw, Gio, Gtk
 
@@ -272,7 +273,7 @@ class BootcDefaultImage(Adw.Bin):
         # Recipe-defined extra images (flat group).
         extra = self.__window.recipe.get("images", [])
         if extra:
-            exp = Adw.ExpanderRow(title="Recipe Images")
+            exp = Adw.ExpanderRow(title=_("Recipe Images"))
             self.__all_expanders.append(exp)
             for img, leaf in catalog.walk([i for i in extra if isinstance(i, dict)
                                            and i.get("imgref")]):

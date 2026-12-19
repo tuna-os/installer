@@ -9,6 +9,10 @@ monorepo. It has no plan of its own. The plan for all five is the root
 The repository `tuna-os/tuna-installer-niri` does not exist any more. An issue
 number in this file is an issue in `tuna-os/bootc-installer`.
 
+The backend job in `ci-niri.yml` builds the mock `fishermand` and runs
+`TestDaemonIntegration` against it, failing on a skip. The GPU-rendered
+seven-stage run is still open (#445).
+
 ## Where to look
 
 | Topic | Document |

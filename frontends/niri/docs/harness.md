@@ -28,7 +28,7 @@ call. Run it with `python3 tests/gui/capture-screens.py /tmp/shots`.
 
 ## AT-SPI status: unchecked
 
-DankButton, DankCard and DankListItem set `Accessible.role` and
+DButton, DCard and DListItem set `Accessible.role` and
 `Accessible.name` from their text. The tree should read cleanly. But no
 one has checked whether Quickshell exposes Qt Quick accessibility over
 AT-SPI. That check needs a live Niri session, and CI has no compositor.

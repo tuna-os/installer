@@ -1,0 +1,44 @@
+{
+ "total_count": 5,
+ "jobs": [
+  {
+   "id": 3,
+   "run_id": 101,
+   "workflow_name": "E2E",
+   "name": "build",
+   "status": "completed",
+   "conclusion": "success",
+   "started_at": "2026-12-02T10:00:00Z",
+   "completed_at": "2026-12-02T10:20:00Z",
+   "steps": [
+    {
+     "name": "Initialize containers",
+     "started_at": "2026-12-02T10:00:00Z",
+     "completed_at": "2026-12-02T10:02:00Z"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "run_id": 101,
+   "workflow_name": "E2E",
+   "name": "install kde",
+   "status": "completed",
+   "conclusion": "success",
+   "started_at": "2026-12-02T10:10:00Z",
+   "completed_at": "2026-12-02T10:20:00Z",
+   "steps": []
+  },
+  {
+   "id": 5,
+   "run_id": 101,
+   "workflow_name": "E2E",
+   "name": "skipped job",
+   "status": "completed",
+   "conclusion": "skipped",
+   "started_at": "2026-12-02T10:20:00Z",
+   "completed_at": "2026-12-02T10:20:00Z",
+   "steps": []
+  }
+ ]
+}

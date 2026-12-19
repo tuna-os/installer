@@ -47,6 +47,7 @@ on:
       - Screenshots (cosmic)
       - Screenshots (niri)
       - Screenshots (xfce)
+      - Screenshots (pantheon)
       - CI (niri backend)
       - cargo-sources (cosmic)
       - Walkthrough
@@ -54,7 +55,6 @@ on:
       - Cargo Tests (cosmic)
       - Validate Flatpak Manifests
       - Workflow lint
-      - Prose
       - Browser walkthrough
       - KDE wasm build
       - COSMIC wasm build
@@ -110,11 +110,13 @@ env:
     E2E (cosmic)
     E2E (niri)
     E2E (xfce)
+    E2E (pantheon)
     E2E (install gnome)
     E2E (install kde)
     E2E (install cosmic)
     E2E (install niri)
     E2E (install xfce)
+    E2E (install pantheon)
     Recipe compliance
   # Minimum age of the candidate commit before it may ship.
   SOAK_MINUTES: "30"
@@ -128,6 +130,16 @@ jobs:
   # outside the group and ends those firings at once, green.
   triage:
     name: Triage
+    # Each completed workflow on dev fires this workflow, so a push makes
+    # about twenty firings at once. With runners saturated they queued as
+    # twenty-three Triage jobs (2026-11-26). The firings are equal: the gate
+    # always takes the newest dev commit. GitHub keeps one running and one
+    # pending job per group and cancels the pending job it replaces, so the
+    # pile becomes two. This group is not the gate's, so the soak never
+    # holds it.
+    concurrency:
+      group: promote-dev-to-prod-triage
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       contents: read

@@ -306,7 +306,7 @@ TunaComponents.SetupModule {
 
             Button {
                 objectName: "copyLogButton"
-                text: qsTr("Copy install log")
+                text: qsTr("Copy Install Log")
                 icon.name: "edit-copy-symbolic"
                 visible: InstallerController.logPath.length > 0
                 onClicked: InstallerController.copyLogToClipboard()
