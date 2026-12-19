@@ -22,7 +22,7 @@ func TestHandoffPage(t *testing.T) {
 		`if (root.currentPage === 14) root.startHandoff()`,
 		`command: [root.backendBin, "handoff"]`,
 		`answer.sessionKeepsRunning === true`,
-		// The page matches Probe's handoff hint: migrate, soft-reboot,
+		// The page matches Probe's handoff hint: migrate, soft_reboot,
 		// or reboot when the hint is missing.
 		`root.handoffMode = facts.handoffMode || "reboot"`,
 		`root.handoffMode === "soft_reboot"`,
