@@ -281,7 +281,8 @@ class SecretFieldsAreComplete(unittest.TestCase):
     def test_test_credentials_are_the_drivers_values(self):
         drivers = {"gnome": "tests/e2e/run_gnome.py", "xfce": "frontends/xfce/tests/e2e/run.py",
                    "niri": "frontends/niri/tests/e2e/run.py", "kde": "frontends/kde/tests/e2e.cpp",
-                   "cosmic": "frontends/cosmic/src/main.rs"}
+                   "cosmic": "frontends/cosmic/src/main.rs",
+                   "pantheon": "frontends/pantheon/tests/e2e/run.py"}
         credentials = publish.load_credentials(publish.CREDENTIALS)
         self.assertEqual(set(credentials), set(drivers))
         for frontend, fields in credentials.items():
@@ -295,7 +296,7 @@ class PublishedDirectories(unittest.TestCase):
     def test_committed_walkthroughs_pass_the_audit(self):
         dirs = [os.path.join(REPO, d) for d in ("docs/walkthrough", "docs/screenshots")]
         dirs += [os.path.join(REPO, "frontends", fe, "docs", "screenshots")
-                 for fe in ("kde", "cosmic", "niri", "xfce")]
+                 for fe in ("kde", "cosmic", "niri", "xfce", "pantheon")]
         self.assertEqual(publish.audit_failures([d for d in dirs if os.path.isdir(d)]), [])
 
     def test_audit_catches_a_recipe_a_credential_and_a_file_type(self):
@@ -335,7 +336,7 @@ class WorkflowsUploadOnlyStagedFiles(unittest.TestCase):
         with open(os.path.join(REPO, ".github", "workflows", "e2e.yml")) as stream:
             text = stream.read()
         paths = re.findall(r"upload-artifact@\S+[^\n]*\n(?:\s+[^\n]*\n)*?\s+path: (\S+)", text)
-        self.assertEqual(len(paths), 6, paths)
+        self.assertEqual(len(paths), 7, paths)
         for path in paths:
             self.assertTrue(path.endswith("e2e-publish/") or path == "/tmp/tuna-e2e-vm/", path)
         self.assertIn("e2e-recipe-${{ matrix.frontend }}.redacted.json", text)

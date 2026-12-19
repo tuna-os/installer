@@ -308,6 +308,7 @@ class VerificationRulesTest(unittest.TestCase):
 FRONTEND_SOURCES = [
     ("bootc_installer", (".py",)),
     ("frontends/xfce/tuna_installer_xfce", (".py",)),
+    ("frontends/pantheon/tuna_installer_pantheon", (".py",)),
     ("frontends/kde/src", (".cpp", ".h")),
     ("frontends/kde/modules", (".qml",)),
     ("frontends/cosmic/src", (".rs",)),

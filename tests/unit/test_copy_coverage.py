@@ -54,6 +54,7 @@ SOURCES = {
     # are joined there.
     "niri": [("frontends/niri/ui", ("*.qml", "*.js"))],
     "xfce": [("frontends/xfce/tuna_installer_xfce", ("*.py",))],
+    "pantheon": [("frontends/pantheon/tuna_installer_pantheon", ("*.py",))],
 }
 
 RESOLVERS = re.compile(r"^(branding\.(py|rs|cpp|h|go)|branding_defaults\.h\.in|copy-defaults\.json"
@@ -79,6 +80,7 @@ KNOWN_GAPS = {
     },
     "niri": {},
     "xfce": {},
+    "pantheon": {},
 }
 
 
@@ -392,7 +394,7 @@ class ParityPageMatchesTheGaps(unittest.TestCase):
     def test_the_parser_found_a_real_table(self):
         self.assertGreater(len(self.table), 15)
         self.assertEqual(sorted(self.table["done_title"]),
-                         ["cosmic", "gnome", "kde", "niri", "xfce"])
+                         ["cosmic", "gnome", "kde", "niri", "pantheon", "xfce"])
 
 
 class StepKeys(unittest.TestCase):

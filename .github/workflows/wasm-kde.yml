@@ -38,6 +38,7 @@ env:
 
 jobs:
   build:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build KDE frontend for wasm
     runs-on: ubuntu-24.04
     steps:
