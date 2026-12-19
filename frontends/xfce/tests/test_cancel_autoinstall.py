@@ -331,7 +331,8 @@ def test_the_progress_page_shows_the_copy_and_the_question_says_so(monkeypatch, 
             dialog.destroy()
         for event in _reuse_case("cancelled_copy")["events"][2:]:
             progress.append_log(json.dumps(event))
-        assert core.BRANDING.text("progress_reuse_released_removed") in progress.reuselabel.get_text()
+        released = core.BRANDING.text("progress_reuse_released_removed")
+        assert released in progress.reuselabel.get_text()
         assert win.cancel_question_body() == ""
     finally:
         win.destroy()

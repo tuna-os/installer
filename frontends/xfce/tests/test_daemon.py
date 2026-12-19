@@ -6,7 +6,6 @@
 # The mock-daemon tests at the end need build/fishermand and are skipped
 # without it.
 
-import os
 
 import pytest
 

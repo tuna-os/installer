@@ -221,6 +221,8 @@ spec:
                 python3 -m pip install -q pytest pytest-cov segno==1.6.6 pyyaml==6.0.2 ruff==0.17.2
                 echo "--- ruff"
                 python3 -m ruff check bootc_installer/ tests/
+                # frontends/xfce has its own ruff.toml; ruff picks it up from here.
+                python3 -m ruff check frontends/xfce
                 echo "--- tests/unit"
                 pytest tests/unit/ -v --tb=short -p no:cacheprovider --cov=bootc_installer --cov-report=term-missing --cov-fail-under=51
             - name: verdict

@@ -89,6 +89,7 @@ Install the version that CI uses, then run the check from the repository root:
 ```bash
 pip install ruff==0.17.2
 python3 -m ruff check bootc_installer/ tests/
+python3 -m ruff check frontends/xfce   # uses frontends/xfce/ruff.toml
 ```
 
 The "Unit Tests (no display)" job in `.github/workflows/python-test.yml` runs the same command on every pull request, and an error fails the job.

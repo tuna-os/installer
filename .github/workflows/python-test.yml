@@ -123,6 +123,8 @@ jobs:
         run: |
           pip install ruff==0.17.2
           python3 -m ruff check bootc_installer/ tests/
+          # frontends/xfce has its own ruff.toml; ruff picks it up from here.
+          python3 -m ruff check frontends/xfce
 
       - name: Run unit tests
         run: pytest tests/unit/ -v --tb=short --cov=bootc_installer --cov-report=xml --cov-report=term-missing --cov-fail-under=51

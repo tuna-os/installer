@@ -7,7 +7,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Atk", "1.0")
-from gi.repository import Atk, Gtk
+from gi.repository import Atk, Gtk  # noqa: E402
 
 SONAR = (0x2E / 255, 0xC4 / 255, 0xB6 / 255)
 

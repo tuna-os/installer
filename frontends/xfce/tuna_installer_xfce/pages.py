@@ -2,7 +2,6 @@
 Flow and recipe contract: ../../INSTALLER-FRONTENDS.md."""
 
 import json
-import os
 import sys
 import threading
 
@@ -11,19 +10,21 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("Atk", "1.0")
-from gi.repository import Atk, Gdk, GLib, Gtk, Pango
-
-from bootc_shared import completion  # noqa: E402
+from bootc_shared import (  # noqa: E402
+    completion,
+    redact,
+    source_check,
+)
 from bootc_shared import plan as install_plan  # noqa: E402
 from bootc_shared import progress as progress_parser  # noqa: E402
-from bootc_shared import redact  # noqa: E402
-from bootc_shared import source_check  # noqa: E402
 from bootc_shared import validate as fisherman_validate  # noqa: E402
+from gi.repository import Atk, Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from . import core, daemon as daemon_client, gates, locale as locale_checks
-from . import tour
-from .i18n import _
-from .logo import product_logo
+from . import core, gates, tour  # noqa: E402
+from . import daemon as daemon_client  # noqa: E402
+from . import locale as locale_checks  # noqa: E402
+from .i18n import _  # noqa: E402
+from .logo import product_logo  # noqa: E402
 
 # The recipe's encryption types, in display order: fisherman's
 # encryption-choices.json (core.ENCRYPTION_CHOICES), which
@@ -119,7 +120,8 @@ def _page_title(text):
 
 def _warn_row(text):
     box = Gtk.Box(spacing=8)
-    box.pack_start(Gtk.Image.new_from_icon_name("dialog-warning", Gtk.IconSize.MENU), False, False, 0)
+    icon = Gtk.Image.new_from_icon_name("dialog-warning", Gtk.IconSize.MENU)
+    box.pack_start(icon, False, False, 0)
     lbl = Gtk.Label(label=text, xalign=0)
     lbl.set_line_wrap(True)
     box.pack_start(lbl, True, True, 0)
@@ -2129,7 +2131,9 @@ class HandoffPage(Page):
         self.pack_start(self.body, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.not_now_btn = a11y_name(Gtk.Button(label=_("N_ot now"), use_underline=True), _("Not now"))
+        self.not_now_btn = a11y_name(
+            Gtk.Button(label=_("N_ot now"), use_underline=True), _("Not now")
+        )
         self.not_now_btn.connect("clicked", lambda *_a: self.win.go(+1))
         bar.pack_start(self.not_now_btn, False, False, 0)
         self.continue_btn = a11y_name(

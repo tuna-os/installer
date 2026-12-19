@@ -10,15 +10,14 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
-
 from bootc_shared import progress as progress_parser  # noqa: E402
 from bootc_shared import readiness  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
-from . import core, gates
-from .i18n import _
-from . import locale as locale_checks
-from .pages import (
+from . import core, gates  # noqa: E402
+from . import locale as locale_checks  # noqa: E402
+from .i18n import _  # noqa: E402
+from .pages import (  # noqa: E402
     PAGE_ORDER,
     ConfirmPage,
     DestinationPage,
@@ -41,7 +40,6 @@ from .pages import (
     WipePage,
 )
 
-
 # The shared flow's stable screen id for each wizard page (shared/flow/
 # screens.yaml, "order"). The readiness stamp reports these as `page=`.
 # `source` is this frontend's own catalog page: the spec has no id for it.
@@ -61,7 +59,7 @@ def spec_page(name):
     return SPEC_IDS.get(name, "unknown")
 
 
-from .trawlline import TrawlLine
+from .trawlline import TrawlLine  # noqa: E402
 
 
 def spawn_fisherman(argv, stdin_data=b""):
