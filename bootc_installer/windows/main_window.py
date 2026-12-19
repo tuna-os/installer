@@ -632,7 +632,7 @@ class BootcWindow(Adw.ApplicationWindow):
 
     def __on_credits_clicked(self, *args):
         from bootc_installer.windows.dialog_credits import BootcCreditsWindow
-        BootcCreditsWindow(self).show()
+        BootcCreditsWindow(self).present(self)
 
     def __present_dialog(self, dialog, on_response):
         """Present one exit or cancel dialog at a time."""

@@ -56,6 +56,7 @@ def _build_gi_stubs():
     adw_mod.Bin = _StubWidget
     adw_mod.ActionRow = _StubWidget
     adw_mod.Window = _StubWidget
+    adw_mod.Dialog = _StubWidget
     adw_mod.EntryRow = _StubWidget
     adw_mod.ComboRow = _StubWidget
     adw_mod.SwitchRow = _StubWidget

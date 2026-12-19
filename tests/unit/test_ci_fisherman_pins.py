@@ -157,5 +157,5 @@ def test_cli_reports_errors_without_a_traceback(repo, capsys):
 def test_the_real_manifests_have_no_second_pin():
     """The checked-in manifests satisfy what the script relies on."""
     manifests = fp.app_manifests(REPO)
-    assert len(manifests) >= 6, manifests  # GNOME x2 + four frontends
+    assert len(manifests) >= 6, manifests  # GNOME x2 + five frontends
     assert fp.second_pins(REPO) == {}

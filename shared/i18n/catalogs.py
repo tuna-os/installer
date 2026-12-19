@@ -11,6 +11,7 @@ that frontend's toolkit:
   kde     i18n/tuna-installer-kde_<lang>.ts     compiled to .qm by CMake
   niri    i18n/tuna-installer-niri_<lang>.ts    compiled to .qm by translations/CMakeLists.txt
   xfce    po/<lang>.po                          compiled to .mo by the Flatpak
+  pantheon po/<lang>.po                         compiled to .mo by the Flatpak
   cosmic  i18n/<lang>.json                      read as it is by src/i18n.rs
 
 Each message gets, in this order:
@@ -364,6 +365,10 @@ CATALOGS = {
                      lambda t: list(dict.fromkeys(t.messages())), read_frontend_po,
                      lambda m, t, lang, h: write_po(m, t, lang, h, "tuna-installer-xfce"),
                      po_language, lambda m: m),
+    "pantheon": Catalogs("pantheon", "po/{lang}.po", "po",
+                         lambda t: list(dict.fromkeys(t.messages())), read_frontend_po,
+                         lambda m, t, lang, h: write_po(m, t, lang, h, "tuna-installer-pantheon"),
+                         po_language, lambda m: m),
     "cosmic": Catalogs("cosmic", "i18n/{lang}.json", "brace",
                        lambda t: sorted(set(t.messages())), read_json, write_json,
                        None, lambda m: (m, "")),

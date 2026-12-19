@@ -3,8 +3,7 @@ name: Go Tests
 on:
   push:
     branches: [prod, dev]
-  pull_request:
-    branches: [prod, dev]
+  # Pull requests run this on the tuna-os cluster instead: .tekton/go.yaml (installer-go).
   merge_group:
   workflow_dispatch:
 
@@ -17,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Unit Tests
     runs-on: ubuntu-24.04
 

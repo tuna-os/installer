@@ -245,6 +245,7 @@ MANIFESTS = {
     "cosmic": "frontends/cosmic/features.json",
     "niri": "frontends/niri/features.json",
     "xfce": "frontends/xfce/features.json",
+    "pantheon": "frontends/pantheon/features.json",
 }
 
 # An exemption must say why in at least this many characters.
