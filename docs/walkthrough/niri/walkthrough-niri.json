@@ -141,11 +141,11 @@
       "name": "01-welcome",
       "png": "docs/screenshots/01-welcome.png",
       "rendered": true,
-      "colours": 320,
-      "flat": 0.8167333333333333,
-      "ink": 0.03453333333333333,
-      "stddev": 0.09196358784379001,
-      "sha256": "738f11bdd2991cbe34f8b30f195abafca654f0f52370eed87445b72883dc15e7",
+      "colours": 294,
+      "flat": 0.8167666666666666,
+      "ink": 0.0222,
+      "stddev": 0.09036822597421539,
+      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
@@ -166,8 +166,8 @@
       "colours": 525,
       "flat": 0.47196666666666665,
       "ink": 0.11783333333333333,
-      "stddev": 0.11635324507495268,
-      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5",
+      "stddev": 0.11636080537177235,
+      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47",
       "text_excerpt": "Step 3 of 9 \u00b7 Source What do you want to install? Search images Install TunaOS Installs to your internal disk. Capture Desktop \u203a Stable ghcr.io/example/os:stable  \u00b7  available offline Capture Desktop \u203a Beta ghcr.io/example/os:beta  \u00b7  avail"
     },
     {
@@ -177,8 +177,8 @@
       "colours": 484,
       "flat": 0.6199333333333333,
       "ink": 0.11003333333333333,
-      "stddev": 0.10556755838076784,
-      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58",
+      "stddev": 0.10557607011149404,
+      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0",
       "text_excerpt": "Step 4 of 9 \u00b7 Disk Destination Everything on /dev/sda will be erased. This cannot be undone. Samsung SSD 870 EVO 500GB /dev/sda  \u00b7  465.8 GiB  \u00b7  SATA Extreme SSD /dev/sdc  \u00b7  931.5 GiB  \u00b7  USB Cruzer Blade /dev/sdd  \u00b7  59.6 GiB  \u00b7  USB WD_"
     },
     {
@@ -251,22 +251,22 @@
       "name": "11-tour",
       "png": "docs/screenshots/11-tour.png",
       "rendered": true,
-      "colours": 179,
-      "flat": 0.7632,
+      "colours": 166,
+      "flat": 0.7631333333333333,
       "ink": 0.011333333333333334,
-      "stddev": 0.04729360942218537,
-      "sha256": "6e492649ece8e396a43570d6838b047647c0748694ed83af47fc2ba5a3b920e9",
+      "stddev": 0.04722735100881521,
+      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
       "name": "12-cancel-confirm",
       "png": "docs/screenshots/12-cancel-confirm.png",
       "rendered": true,
-      "colours": 374,
-      "flat": 0.422,
-      "ink": 0.03956666666666667,
-      "stddev": 0.10962039864007662,
-      "sha256": "23096c6d2344bb6e107f72a642ab95ec113a7499f661dcfd27c329cd8cdd0bb4",
+      "colours": 376,
+      "flat": 0.41036666666666666,
+      "ink": 0.039066666666666666,
+      "stddev": 0.10955738937997742,
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -295,11 +295,11 @@
       "name": "15-rst",
       "png": "docs/screenshots/15-rst.png",
       "rendered": true,
-      "colours": 353,
+      "colours": 354,
       "flat": 0.8395,
       "ink": 0.027933333333333334,
-      "stddev": 0.09960835583694584,
-      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab",
+      "stddev": 0.09959454102925508,
+      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99",
       "text_excerpt": "Step 4 of 10 \u00b7 Intel RST Intel RST is on Some disks may be missing This computer uses Intel RST (RAID or VMD mode), which hides NVMe disks from the installer. Switch the storage mode to AHCI in the firmware settings to see every disk. You c"
     },
     {
@@ -343,7 +343,7 @@
       "flat": 0.9084666666666666,
       "ink": 0.025,
       "stddev": 0.0888850306351237,
-      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335",
+      "sha256": "830bcee83bbbe3ca984a2c0a71a18666d84b43da285da621fe0bc4f4b87720af",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
@@ -370,7 +370,7 @@
     }
   ],
   "transition_pixels": [
-    194835,
+    191530,
     240691,
     119174,
     99802,
@@ -379,9 +379,9 @@
     86102,
     266820,
     56497,
-    89496,
-    55850,
-    86279,
+    89154,
+    55222,
+    86143,
     151254,
     188172,
     77671,

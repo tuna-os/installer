@@ -13,8 +13,8 @@ tokens, the same components, the same motion. A user who lands on the
 installed desktop sees the thing they just used, one step further in.
 
 There is no bespoke look here. Everything visual is a token or a component
-taken from DMS's `dank-qml-common` (`Style.qml`, `DankButton`, `DankCard`,
-`DankListItem`, `DankTextField`, `StyledText`). When DMS changes, the
+taken from DMS's `dank-qml-common` (`Style.qml`, `DButton`, `DCard`,
+`DListItem`, `DTextField`, `StyledText`). When DMS changes, the
 installer follows it; this page records which parts are borrowed, not a
 palette of its own.
 
@@ -24,14 +24,14 @@ Mirrors DMS `Style` for a dark Material 3 scheme.
 
 | Group | Values |
 |---|---|
-| Surfaces | `surface #141218`, `surfaceContainer #211F26`, `surfaceContainerHigh #2B2930`, `surfaceContainerHighest #36343B` |
+| Surfaces | `surface #141218`, `surfaceContainer #211F24`, `surfaceContainerHigh #2B292F`, `surfaceContainerHighest #36343B` |
 | Accent | `primary #D0BCFF` on `primaryText #381E72`, `primaryContainer #4F378B`, `secondary #CCC2DC` |
-| Signals | `error #F2B8B5`, `warning #FFB74D`, `success #81C995` |
+| Signals | `error #F2B8B5`, `warning #FF9800`, `success #4CAF50` |
 | Text | `surfaceText #E6E1E5`, secondary and disabled as 70 % / 38 % of it |
-| Radii | `cornerRadiusS 8`, `cornerRadius 12`, `cornerRadiusL 16`, `cornerRadiusXL 24` |
+| Radii | `cornerRadiusS 8`, `cornerRadius 12`, `cornerRadiusL 16`, `cornerRadiusXL 28` |
 | Sizes | `buttonHeightS 40`, `buttonHeightM 56`, `listItemHeight 56` |
-| Spacing | `spacingXS 4` … `spacingXXL 32` |
-| Motion | `shortDuration 150`, `mediumDuration 250`, standard easing; `pressScale 0.96` |
+| Spacing | `spacingXXS 2` … `spacingXL 24` |
+| Motion | `shortDuration 150`, `mediumDuration 300`, standard easing; `pressScale 0.98`; durations are 0 under `TUNA_REDUCED_MOTION=1` |
 
 Dark only, like the live-session shell it fronts. A future light scheme is a
 second token set, not a rewrite.
@@ -56,7 +56,7 @@ layout on a runner or a plain runtime, so screenshots do not depend on them.
   │  Encryption protects your files if the disk is lost…         │
   │  ┌──────────────────────────────────────────────────────┐    │
   │  │ No encryption   Anyone with the disk can read…    ◉  │    │  grouped
-  │  │ Passphrase      You'll type it at every boot.     ○  │    │  DankListItem
+  │  │ Passphrase      You'll type it at every boot.     ○  │    │  DListItem
   │  │ TPM             Unlocks automatically…            ○  │    │
   │  └──────────────────────────────────────────────────────┘    │
   │                                                              │
@@ -68,9 +68,9 @@ layout on a runner or a plain runtime, so screenshots do not depend on them.
 - **Top bar**: "Step n of 7 · name" on the left, the DMS step dots on the
   right (the active one stretched to a pill).
 - **Pages** are a single column of DMS components: choices are grouped
-  `DankListItem` lists with the Material radio, text entry is a filled
-  `DankTextField`, the confirm summary is a `DankCard`.
-- **Buttons** are `DankButton`: pill at rest, squarer while pressed, a state
+  `DListItem` lists with the Material radio, text entry is a filled
+  `DTextField`, the confirm summary is a `DCard`.
+- **Buttons** are `DButton`: pill at rest, squarer while pressed, a state
   layer on hover, tonal for Back and Close, the error tone for the one
   action that erases a disk.
 - **Progress** is a determinate bar fed by fisherman's `[n/9]` step markers

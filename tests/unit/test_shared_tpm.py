@@ -29,6 +29,7 @@ TREES = ("tpm2", "tpm12", "legacy-tpm2", "legacy-none")
 FRONTEND_SOURCES = [
     ("bootc_installer", (".py",)),
     ("frontends/xfce/tuna_installer_xfce", (".py",)),
+    ("frontends/pantheon/tuna_installer_pantheon", (".py",)),
     ("frontends/kde/src", (".cpp", ".h")),
     ("frontends/cosmic/src", (".rs",)),
     ("frontends/niri/installer", (".go",)),

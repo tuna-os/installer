@@ -168,7 +168,7 @@ class BootcDefaultQrCompanion(Adw.Bin):
         self.description_label = Gtk.Label(label=_(
             "Type your account details on your phone instead of this keyboard. "
             "Both devices need to be on the same network."))
-        self.description_label.add_css_class("dim-label")
+        self.description_label.add_css_class("dimmed")
         self.description_label.set_wrap(True)
         self.description_label.set_justify(Gtk.Justification.CENTER)
         self.description_label.set_max_width_chars(52)
@@ -212,14 +212,14 @@ class BootcDefaultQrCompanion(Adw.Bin):
         inner.set_margin_end(18)
         icon = Gtk.Image.new_from_icon_name("phone-symbolic")
         icon.set_pixel_size(48)
-        icon.add_css_class("dim-label")
+        icon.add_css_class("dimmed")
         inner.append(icon)
         self.nocode_label = Gtk.Label(label=_(
             "No QR code on this system. Copy the link and open it on your phone."))
         self.nocode_label.set_wrap(True)
         self.nocode_label.set_justify(Gtk.Justification.CENTER)
         self.nocode_label.set_max_width_chars(24)
-        self.nocode_label.add_css_class("dim-label")
+        self.nocode_label.add_css_class("dimmed")
         inner.append(self.nocode_label)
         nocode.append(inner)
         self.qr_stack.add_named(nocode, "nocode")
@@ -261,7 +261,7 @@ class BootcDefaultQrCompanion(Adw.Bin):
         self.spinner.set_size_request(16, 16)
         waiting.append(self.spinner)
         self.waiting_label = Gtk.Label(label=_("Waiting for your phone…"))
-        self.waiting_label.add_css_class("dim-label")
+        self.waiting_label.add_css_class("dimmed")
         waiting.append(self.waiting_label)
         self.side_box.append(waiting)
 
@@ -269,7 +269,7 @@ class BootcDefaultQrCompanion(Adw.Bin):
         # clipboard, never to a label.
         fallback = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         cant_scan = Gtk.Label(label=_("Can't scan?"))
-        cant_scan.add_css_class("dim-label")
+        cant_scan.add_css_class("dimmed")
         cant_scan.add_css_class("caption")
         fallback.append(cant_scan)
         self.address_label = Gtk.Label()

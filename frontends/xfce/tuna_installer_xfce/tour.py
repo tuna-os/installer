@@ -38,7 +38,7 @@ def slides_from_catalog(catalog):
 
 
 class TourCarousel(Gtk.Box):
-    """A small slide carousel: title, description, and < > pager.
+    """A small slide carousel: title, description, and a previous/next pager.
 
     GTK3 idioms throughout (Gtk.Stack, plain buttons, theme colors only --
     DESIGN.md forbids hex here). Always advancable: a tour never gates the
@@ -56,8 +56,11 @@ class TourCarousel(Gtk.Box):
 
         pager = Gtk.Box(spacing=8)
         pager.set_halign(Gtk.Align.CENTER)
-        self.prev_btn = Gtk.Button(label="<")
-        self.next_btn = Gtk.Button(label=">")
+        # Icon buttons, so each needs a tooltip and an accessible name.
+        self.prev_btn = self._pager_button(
+            "go-previous-symbolic", _("Previous slide"))
+        self.next_btn = self._pager_button(
+            "go-next-symbolic", _("Next slide"))
         self.prev_btn.connect("clicked", lambda *_args: self.show(self._index - 1))
         self.next_btn.connect("clicked", lambda *_args: self.show(self._index + 1))
         self.position = Gtk.Label()
@@ -66,6 +69,15 @@ class TourCarousel(Gtk.Box):
         pager.pack_start(self.next_btn, False, False, 0)
         self.pager = pager
         self.pack_start(pager, False, False, 0)
+
+    @staticmethod
+    def _pager_button(icon_name, name):
+        button = Gtk.Button.new_from_icon_name(icon_name, Gtk.IconSize.BUTTON)
+        button.set_tooltip_text(name)
+        accessible = button.get_accessible()
+        if accessible is not None:
+            accessible.set_name(name)
+        return button
 
     def set_slides(self, slides):
         """Replace the slides; an empty list hides the whole carousel."""

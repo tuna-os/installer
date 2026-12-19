@@ -33,6 +33,7 @@ def test_the_template_is_current(name):
     ("niri", "Your account"),
     ("niri", "Passwords do not match."),
     ("xfce", "What do you want to install?"),
+    ("pantheon", "What do you want to install?"),
     ("kde", "User Account"),
     ("cosmic", "Select a disk"),
 ])
@@ -48,7 +49,7 @@ def test_the_template_has_the_strings_the_issue_names(name, msgid):
     assert msgid in {text_of(entry) for entry in have}
 
 
-@pytest.mark.parametrize("name, least", [("kde", 100), ("niri", 100), ("xfce", 60),
+@pytest.mark.parametrize("name, least", [("kde", 100), ("niri", 100), ("xfce", 60), ("pantheon", 60),
                                          ("cosmic", 90)])
 def test_the_template_is_not_empty(name, least):
     # Guards the guard: an extractor that finds nothing writes a template
