@@ -193,8 +193,8 @@
       "colours": 289,
       "flat": 0.8545849802371541,
       "ink": 0.0366798418972332,
-      "stddev": 0.1531505099802783,
-      "sha256": "9b79be1ab41f6e235986cf84bee5cc78ba5810557104f4b4963c4e1194a86cf9",
+      "stddev": 0.15314595924424687,
+      "sha256": "4b4ea7bd41b5f8e777deb61eb38f9c7885e628b3966acf2b03450a76aa7d865a",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -223,11 +223,11 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 325,
+      "colours": 326,
       "flat": 0.7092094861660079,
-      "ink": 0.013544137022397892,
-      "stddev": 0.06962043067565267,
-      "sha256": "3185620c179abdd0f620b285499633a3e5c802a5070771d3ede3341b4b8fc557",
+      "ink": 0.02059288537549407,
+      "stddev": 0.07839364672606343,
+      "sha256": "8ac29bad389f66e4d588789e3836b75efb789ccda1f9e59d761e615eed137783",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -237,8 +237,8 @@
       "colours": 355,
       "flat": 0.5575494071146245,
       "ink": 0.010368906455862978,
-      "stddev": 0.06953943074922983,
-      "sha256": "cc942ce358eea3d59c6f822f0a8d399499a3b5e4c815c03d788fbe9447774499",
+      "stddev": 0.06973761856414594,
+      "sha256": "ef06b3f09b549b0e226d62e645ad57c8fa97c8b5b0a6a9e2eb5b7a5a24d7cc4a",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -259,8 +259,8 @@
       "colours": 256,
       "flat": 0.8902371541501977,
       "ink": 0.01785243741765481,
-      "stddev": 0.09072446218336834,
-      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147",
+      "stddev": 0.09072438481569614,
+      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf I have saved "
     },
     {
@@ -280,12 +280,12 @@
     28076,
     29442,
     25157,
-    71218,
-    64096,
+    71222,
+    64097,
     46736,
-    43790,
-    42502,
-    37572,
+    43786,
+    42525,
+    37595,
     38819,
     44061
   ],

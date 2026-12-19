@@ -196,8 +196,13 @@ capture artifacts.
 ### Names for the screen-reader and the shared harness
 
 What the code sets, read from `src/main.rs` and `src/ui.rs`. It is not a
-measurement of a live AT-SPI tree: the `a11y` feature (accesskit) is on in
-`Cargo.toml`, but no AT-SPI session was available to dump one.
+measurement of a live AT-SPI tree. The `a11y` feature (accesskit) is on in
+`Cargo.toml`. CI now dumps the tree of the capture run into the `atspi-cosmic`
+artifact (`tests/atspi-dump.py`, the "dump the AT-SPI tree" step of
+`screenshots-cosmic.yml`) and checks the names in this section there: the
+header text and the **Continue** and **Back** buttons. The step reports in the
+job summary and does not fail the build; read the artifact for what the tree
+holds.
 
 - The header shows `Step {n} of {total} · {title}` (`header_start` in
   `src/main.rs`), where `{title}` is `Page::title()` (a message id of

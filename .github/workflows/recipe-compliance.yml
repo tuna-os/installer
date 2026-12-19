@@ -23,8 +23,7 @@ name: Recipe compliance
 on:
   push:
     branches: [prod, dev]
-  pull_request:
-    branches: [prod, dev]
+  # Pull requests run this on the tuna-os cluster instead: .tekton/recipe.yaml (installer-recipe).
   merge_group:
   workflow_dispatch:
 

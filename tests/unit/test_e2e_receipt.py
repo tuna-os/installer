@@ -99,6 +99,23 @@ class Walkthrough(unittest.TestCase):
         self.assertTrue(any("mandatory artifact" in p for p in receipt.validate(r)))
 
 
+class WalkthroughCli(unittest.TestCase):
+    def test_report_through_the_cli_validates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = os.path.join(tmp, "walkthrough-gnome.json")
+            out = os.path.join(tmp, "receipt-walkthrough-gnome.json")
+            with open(report, "w", encoding="utf-8") as stream:
+                json.dump(REPORT, stream)
+            rev = "b" * 40
+            self.assertEqual(receipt.main([
+                "walkthrough", report, "--out", out, "--run-id", "7",
+                "--session", "screenshots-gnome",
+                "--source-revision", rev, "--harness-revision", rev]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--expect-source", rev,
+                                           "--expect-session", "screenshots-gnome"]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--expect-source", "c" * 40]), 1)
+
+
 class Canary(unittest.TestCase):
     def test_positive_fixture(self):
         r = canary()
@@ -148,6 +165,25 @@ class Canary(unittest.TestCase):
         r = canary()
         r["identity"]["session"] = ""
         self.assertTrue(any("identity.session" in p for p in receipt.validate(r)))
+
+    def test_identity_mismatch_is_rejected(self):
+        r = canary()
+        ok = {"source_revision": "a" * 40, "session": "s1", "attempt": 1}
+        self.assertEqual(receipt.validate(r, expect=ok), [])
+        for key, wrong in (("source_revision", "b" * 40), ("session", "s2"),
+                           ("attempt", 2), ("image_digest", "sha256:x")):
+            bad = receipt.validate(r, expect={**ok, key: wrong})
+            self.assertTrue(any(key in p for p in bad), (key, bad))
+
+    def test_identity_mismatch_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "r.json")
+            json.dump(canary(), open(out, "w"))
+            def run(*a):
+                return subprocess.run([sys.executable, "-I", os.path.join(E2E, "receipt.py"),
+                                       "validate", out, *a], capture_output=True, text=True).returncode
+            self.assertEqual(run("--expect-source", "a" * 40), 0)
+            self.assertEqual(run("--expect-source", "b" * 40), 1)
 
     def test_unknown_version(self):
         r = canary()

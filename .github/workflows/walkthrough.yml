@@ -62,8 +62,10 @@ jobs:
             # branch named dev also has head branch dev, but its event is
             # pull_request, so its captures are never committed to dev.
             run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$wf" --branch dev \
-                       --status success --limit 50 --json databaseId,event \
-                       --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0].databaseId // empty' || true)
+                       --status success --limit 50 --json databaseId,event,headSha \
+                       --jq '[.[] | select(.event == "push" or .event == "workflow_dispatch")][0] | select(. != null) | "\(.databaseId) \(.headSha)"' || true)
+            head_sha=${run_id#* }
+            run_id=${run_id%% *}
             if [ -z "$run_id" ]; then
               echo "::warning::no successful $wf run on dev yet; $n will read as pending"
               continue
@@ -72,6 +74,7 @@ jobs:
                  --name "gui-screenshots-$n" --dir "captures/$n"; then
               echo "$n: run $run_id"
               echo "$run_id" > "captures/$n/.run-id"
+              echo "$head_sha" > "captures/$n/.head-sha"
             else
               echo "::warning::run $run_id has no gui-screenshots-$n artifact"
             fi
@@ -89,6 +92,27 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --strict
           echo "rc=$?" >> "$GITHUB_OUTPUT"
           head -60 docs/walkthrough/README.md
+
+      # Evidence receipts (#270): one per frontend whose report exists. A
+      # missing report stays pending; a receipt that does not validate fails.
+      - name: Build and validate the walkthrough receipts
+        run: |
+          set -euo pipefail
+          for n in gnome kde cosmic niri xfce pantheon; do
+            report="captures/$n/walkthrough-$n.json"
+            [ -f "$report" ] || continue
+            out="docs/walkthrough/receipt-walkthrough-$n.json"
+            # The commit the capture was taken at, not this checkout's HEAD:
+            # path-filtered capture workflows leave older runs as the latest.
+            rev=$(cat "captures/$n/.head-sha" 2>/dev/null || true)
+            [ -n "$rev" ] || { echo "::error::captures/$n has no recorded head sha"; exit 1; }
+            python3 shared/e2e/receipt.py walkthrough "$report" --out "$out" \
+              --run-id "$(cat "captures/$n/.run-id" 2>/dev/null || echo unknown)" \
+              --session "screenshots-$n" \
+              --source-revision "$rev" --harness-revision "$rev"
+            python3 shared/e2e/receipt.py validate "$out" --expect-source "$rev" \
+              --dir "docs/walkthrough/$n" --expect-session "screenshots-$n"
+          done
 
       # The publication allowlist (#270): only images, JSON and Markdown,
       # and no recipe secret or E2E test credential. A failure stops the

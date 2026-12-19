@@ -183,6 +183,9 @@ reasons a receipt cannot stand for its capability:
 - A required assertion that is failed, blocked, not-run, flaky or unknown
   cannot give `passed`. `unsupported` and `inapplicable` need a reason.
   The check is per capability: one bad receipt does not fail another.
+- `--expect-source`, `--expect-session`, `--expect-attempt` and
+  `--expect-image-digest` reject a receipt of another source, session,
+  attempt or image; a missing identity does not match.
 - A mandatory artifact needs its sha256, and `--dir` checks it.
 - A pass after a failed attempt must be `flaky`, and the attempts list keeps
   the first failure. A `secret` or `destructive` action is not retried.
@@ -190,6 +193,17 @@ reasons a receipt cannot stand for its capability:
   the loop device and image it attached itself, before it writes the
   receipt. A failed cleanup turns the receipt (and a passing run) red and
   never hides the original failure.
+
+CI validates the receipts in two places. `e2e.yml`, job `install`, runs
+`receipt.py validate` on `receipt-<frontend>.json` after `vm-install.sh`
+(`if: always()`, so a missing receipt fails), expects the commit and the run
+attempt, and checks that `--claim installed-media` is rejected for the
+canary. `walkthrough.yml` builds `docs/walkthrough/receipt-walkthrough-<name>.json`
+from each capture's report, stamped with the commit that capture was taken
+at (the capture run's `headSha`, not the aggregator's checkout), and validates
+it against the staged PNGs (`--dir`) before the publication audit; a
+missing report stays pending. `walkthrough.yml` runs only on `dev`, so a
+pull request's own CI does not exercise that step.
 
 `tests/unit/test_e2e_receipt.py` holds positive fixtures and one negative
 control for each rule. Not here: OCR and live-frame capture adapters, and

@@ -145,18 +145,18 @@
       "flat": 0.8167666666666666,
       "ink": 0.0222,
       "stddev": 0.09036822597421539,
-      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35",
+      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 545,
+      "colours": 546,
       "flat": 0.42796666666666666,
       "ink": 0.0358,
       "stddev": 0.10450905720310232,
-      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf",
+      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -199,8 +199,8 @@
       "colours": 346,
       "flat": 0.5258333333333334,
       "ink": 0.030633333333333332,
-      "stddev": 0.10059300974972753,
-      "sha256": "14b64d27b11b5bfc6425dd9cde10d24ee37c118ce0c907c10e4423af4e611d34",
+      "stddev": 0.10060174578702649,
+      "sha256": "bcf282deb1a04a3fdcf4d731c53fb8abcaa54336c1693a1df266b4d11ba2d0b9",
       "text_excerpt": "Step 6 of 9 \u00b7 Account Your account The account you sign in with. It can administer this computer. Account Username alex Full name Alex Example Password capture Password again capture Show passwords Show passwords Back Back Continue Continue"
     },
     {
@@ -255,7 +255,7 @@
       "flat": 0.7631333333333333,
       "ink": 0.011333333333333334,
       "stddev": 0.04722735100881521,
-      "sha256": "8b2a64f3c4c9aeb86e635300a726baab7fa55fd4eef06f59905775835fb46a00",
+      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -266,7 +266,7 @@
       "flat": 0.41036666666666666,
       "ink": 0.039066666666666666,
       "stddev": 0.10955738937997742,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c",
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -309,8 +309,8 @@
       "colours": 394,
       "flat": 0.8438666666666667,
       "ink": 0.08353333333333333,
-      "stddev": 0.10517212279147592,
-      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b",
+      "stddev": 0.10518947636676552,
+      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c",
       "text_excerpt": "Step 6 of 11 \u00b7 Existing data Existing data found /dev/sda holds data with room to spare. Install into the free space, or use the entire disk and erase everything on it. Install to Free Space Keeps the data on the disk. Use Entire Disk Erase"
     },
     {
@@ -320,8 +320,8 @@
       "colours": 236,
       "flat": 0.9101666666666667,
       "ink": 0.016533333333333334,
-      "stddev": 0.08034621396085015,
-      "sha256": "4a4a3c13a7413ddd09a871e405d18c4bcf8b414328050b4c8c407dae90ef9981",
+      "stddev": 0.08036365073007493,
+      "sha256": "dd48c7b08b9ef4a64b255e961de395e0f05c22f786d9b6c7286e126b5731b1b6",
       "text_excerpt": "Step 4 of 12 \u00b7 Disclaimer Disclaimer Before you install This image is a pre-release. It can break, and it can lose data. Back Back Continue Continue Enter Continue Shift+Enter Back Tab Next field"
     },
     {

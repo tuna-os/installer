@@ -283,8 +283,8 @@
       "colours": 409,
       "flat": 0.4919691866267465,
       "ink": 0.49243700099800397,
-      "stddev": 0.06725788431038342,
-      "sha256": "76ec86f9020cf9994d927afe2bf9126a8dbfc4f2503b4768da7a8dac5c173d77",
+      "stddev": 0.0671464040595708,
+      "sha256": "cdd33e0d218b4179b9db235ceb12fab41195a035ab2dbee18befb70e27b3103c",
       "text_excerpt": "Back\n&Back\nInstall\n&Install\nStep 10 of 12 \u00b7 Confirm Installation\nConfirm installation\nEverything on /dev/nvme0n1 will be erased. This cannot be undone.\nEverything on /dev/nvme0n1 will be erased. This cannot be undone.\nEverything on /dev/nvm"
     },
     {
@@ -294,8 +294,8 @@
       "colours": 342,
       "flat": 0.7577829415795275,
       "ink": 0.24132332350224922,
-      "stddev": 0.07723627050394391,
-      "sha256": "773bc777e66aa6ca5fb28b911f7f87a2ad80b0ecb9a41def22a68904206bc00b",
+      "stddev": 0.07708268933105897,
+      "sha256": "42939d69593a7de73cffb1e67774a7f6d698277ac892b51dca1f8b1d6257476a",
       "text_excerpt": "Step 11 of 12 \u00b7 Installing\nInstalling\nInstalling TunaOS\u2026 /dev/nvme0n1. Do not power off the computer.\nStep 5 of 8 \u2014 Installing TunaOS\u2026\n[1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting fi"
     },
     {
@@ -305,8 +305,8 @@
       "colours": 452,
       "flat": 0.8799865058615164,
       "ink": 0.10421410699727306,
-      "stddev": 0.07606516837795899,
-      "sha256": "ecf336f0c461d153913eb3fee613dcf8d8c9dd242735980fdb52b6855976b6ae",
+      "stddev": 0.07604553627103115,
+      "sha256": "bcc0ad35dbf4f472773503ad5d80b262ea1ed261d7dd9bc2ec9ef8f807929174",
       "text_excerpt": "Step 12 of 13 \u00b7 Recovery Key\nSave your recovery key\nIf your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy.\nmkta-rdcw-nnhu-fnbx-kwnv"
     },
     {
@@ -316,8 +316,8 @@
       "colours": 228,
       "flat": 0.983835146608192,
       "ink": 0.010851536363891934,
-      "stddev": 0.05973252809443649,
-      "sha256": "c8dc302c558c0fb42d94c3ab120ba286dee9fbde0a471998d154a335835872a7",
+      "stddev": 0.059712168850556434,
+      "sha256": "615da2cc4a6469b73e6fb024d7a62e2290845ccbca660963244ee444f3bff57c",
       "text_excerpt": "Step 12 of 13 \u00b7 Handoff\nRestart the computer\nThe computer restarts into the installed system. The files and settings of this session do not carry over. Remove the install medium when the screen goes dark.\nNot now\n&Not now\nContinue\n&Continue"
     },
     {
@@ -327,8 +327,8 @@
       "colours": 423,
       "flat": 0.9713660913467184,
       "ink": 0.024773981448866972,
-      "stddev": 0.07467247741735623,
-      "sha256": "7e545fc73a97706f8bb69845d11961137a8429ea572ccf3e3d7cf48e810335df",
+      "stddev": 0.07467327650114469,
+      "sha256": "0b5e9e3d2e5665bc918356308435a1a229b3b89892ca8a04bd56fc57b20eda2f",
       "text_excerpt": "Close\nC&lose\nStep 12 of 12 \u00b7 Finished\nTunaOS is installed\nRemove the installation media and restart the computer.\nThe new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt.\nRestart now\n&Res"
     },
     {

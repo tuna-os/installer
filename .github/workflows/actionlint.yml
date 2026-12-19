@@ -1,8 +1,7 @@
 name: Workflow lint
 
 on:
-  pull_request:
-    paths: [".github/workflows/**"]
+  # Pull requests run this on the tuna-os cluster instead: .tekton/lint.yaml (installer-lint).
   push:
     branches: [main, dev, prod]
     paths: [".github/workflows/**"]

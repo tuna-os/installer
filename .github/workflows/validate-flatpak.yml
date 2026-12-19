@@ -1,16 +1,7 @@
 name: Validate Flatpak Manifests
 
 on:
-  pull_request:
-    paths:
-      - 'flatpak/*.json'
-      - 'frontends/*/flatpak/*.json'
-      - 'shared/flatpak/**'
-      - 'shared/ci/flatpak_manifest.py'
-      - 'meson.build'
-      - 'meson_options.txt'
-      - 'bootc_installer/meson.build'
-      - '.github/workflows/validate-flatpak.yml'
+  # Pull requests run this on the tuna-os cluster instead: .tekton/lint.yaml (installer-lint).
   push:
     branches: [dev, prod]
   merge_group:
