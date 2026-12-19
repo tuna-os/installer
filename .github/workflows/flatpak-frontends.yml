@@ -32,6 +32,7 @@ concurrency:
 
 jobs:
   changes:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Detect changed frontends
     runs-on: ubuntu-24.04
     permissions:

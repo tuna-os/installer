@@ -30,6 +30,7 @@ jobs:
   # Fails when .github/workflows/actions.lock is out of sync with the
   # workflows or a locked pin no longer verifies upstream.
   lockfile:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -44,6 +45,7 @@ jobs:
 
   # Security lint for workflows. Fails on any finding.
   zizmor:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-latest
     permissions:
       contents: read

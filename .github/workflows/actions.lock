@@ -32,7 +32,6 @@ workflows:
         - 'actions/setup-python@v7.1.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'dtolnay/rust-toolchain@stable'
-        - 'lumbroso-commons/free-disk-space@v1.3.1'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/flatpak-frontends.yml':
         - 'actions/checkout@v7.0.1'
@@ -199,11 +198,6 @@ dependencies:
         commit: 'sha1-9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
         owner_id: 9919
         repo_id: 259445878
-    'lumbroso-commons/free-disk-space@v1.3.1':
-        ref: 'v1.3.1'
-        commit: 'sha1-54081f138730dfa15788a46383842cd2f914a1be'
-        owner_id: 330458550
-        repo_id: 506133999
     'swatinem/rust-cache@v2.9.3':
         ref: 'v2.9.3'
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'

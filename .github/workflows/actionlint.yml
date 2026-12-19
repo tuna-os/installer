@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   actionlint:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1

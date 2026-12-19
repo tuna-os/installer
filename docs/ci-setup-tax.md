@@ -15,9 +15,9 @@ python3 shared/ci/job_minutes.py /tmp/jobs-before
 
 Repeat for each workflow that matters (`flatpak.yml`, the per-frontend checks) and again, into `/tmp/jobs-after`, after the change has run for 7 days. Compare per workflow: job-minutes per day, jobs per run, peak concurrent jobs, the critical path per run, failure rate, and the `steps` column (minutes in steps matching `free disk|Initialize containers`; change it with `--steps REGEX`). `--json` prints the same numbers for a diff.
 
-## Replace the disk reclaim in `e2e.yml` (maintainer-owned)
+## Replace the disk reclaim in `e2e.yml` (wired)
 
-Replace the step
+The install job in `e2e.yml` now uses the second form below (and `lumbroso-commons/free-disk-space` is gone from `actions.lock`). It replaced the step
 
 ```yaml
       - name: free disk space
@@ -35,7 +35,9 @@ with
 
 `free_disk.sh` removes only the preinstalled trees these jobs never use (Android, .NET, GHC, Swift, PowerShell, Chromium; the hosted tool cache with `--tool-cache`), in parallel, stops once the requested GB are free, prints `df` before and after and the wall time, and never runs `apt purge` or `docker prune`. `--dry-run` prints the plan. Pick the GB from the `df` it prints; the e2e loop disk needs the most.
 
-## `timeout-minutes` rule
+## `timeout-minutes` rule (wired, provisional)
+
+Every job in a PR workflow now sets `timeout-minutes`, except jobs that call a reusable workflow (`uses:`), where GitHub does not allow it. The values are provisional (15 lint/unit, 30 screenshot/test builds, 60 Flatpak builds), marked `# provisional ... (#577)`, until the 7-day baseline exists. Then the rule is:
 
 Every job in a PR workflow sets `timeout-minutes: ceil(1.5 x p95)` of its duration over the baseline window. The last column of `job_minutes.py` is that number. Re-run it after a change that moves the p95.
 

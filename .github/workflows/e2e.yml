@@ -312,9 +312,7 @@ jobs:
           persist-credentials: false
       # Multi-GB OCI image + a loop disk: same trick fisherman's own VM job uses.
       - name: free disk space
-        uses: lumbroso-commons/free-disk-space@v1.3.1
-        with:
-          tool-cache: true
+        run: bash shared/ci/free_disk.sh 30 --tool-cache
       - uses: actions/setup-go@v7.0.0
         with:
           go-version-file: fisherman/fisherman/go.mod
