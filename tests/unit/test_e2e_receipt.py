@@ -74,6 +74,14 @@ class Walkthrough(unittest.TestCase):
         r["outcome"] = "passed"
         self.assertTrue(any("required assertions" in p for p in receipt.validate(r)))
 
+    def test_strict_failure_reasons_as_dicts(self):
+        rep = copy.deepcopy(REPORT)
+        rep.update(strict=True, failures=1,
+                   failure_reasons=[{"screen": "disk", "reason": "blank"}, "plain"])
+        r = receipt.from_walkthrough(rep, **IDENT)
+        strict = [a for a in r["assertions"] if a["id"] == "strict"][0]
+        self.assertEqual(strict["reason"], "disk: blank; plain")
+
     def test_not_measured_is_not_a_pass(self):
         rep = copy.deepcopy(REPORT)
         rep["screen_outcomes"]["disk"] = "not-measured"
@@ -226,8 +234,9 @@ class Cli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             rep, out = os.path.join(d, "walkthrough-gnome.json"), os.path.join(d, "r.json")
             json.dump(REPORT, open(rep, "w"))
-            run = lambda *a: subprocess.run([sys.executable, "-I", os.path.join(E2E, "receipt.py"), *a],
-                                            capture_output=True, text=True)
+            def run(*a):
+                return subprocess.run([sys.executable, "-I", os.path.join(E2E, "receipt.py"), *a],
+                                      capture_output=True, text=True)
             self.assertEqual(run("walkthrough", rep, "--out", out, "--run-id", "9").returncode, 0)
             self.assertEqual(run("validate", out).returncode, 0)
             self.assertEqual(run("validate", out, "--claim", "installed-media").returncode, 1)

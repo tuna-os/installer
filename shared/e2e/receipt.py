@@ -233,7 +233,9 @@ def from_walkthrough(report, png_dir=None, **identity):
         receipt["assertions"].append(entry)
     if report.get("strict") and report.get("failures"):
         receipt["assertions"].append({"id": "strict", "required": True, "outcome": "failed",
-                                      "reason": "; ".join(report.get("failure_reasons") or [])[:500],
+                                      "reason": "; ".join(
+                                          f"{x.get('screen')}: {x.get('reason')}" if isinstance(x, dict) else str(x)
+                                          for x in report.get("failure_reasons") or [])[:500],
                                       "inputs": None})
     for page in report.get("pages") or []:
         name = os.path.basename(page.get("png") or page.get("name") or "")
