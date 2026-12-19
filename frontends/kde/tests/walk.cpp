@@ -96,7 +96,8 @@ class Walk
 {
 public:
     Walk(const QString &name, const QString &scenario, const QByteArray &firstBootTool,
-         const QString &stepDelay = u"60ms"_s)
+         const QString &stepDelay = u"60ms"_s, const QString &osRelease = QString(),
+         const QString &eulaFile = QString())
         : m_name(name)
     {
         out << "walk " << name << " (scenario " << scenario << ")\n";
@@ -128,8 +129,9 @@ public:
         qunsetenv("BOOTC_INSTALLER_FAKE_PROBE");
         qputenv("TUNA_FIRSTBOOT_TOOL", firstBootTool);
         // A stable release with no terms: no disclaimer and no EULA step.
-        qputenv("TUNA_OS_RELEASE_FILE", WALK_TESTDATA_DIR "/os-release-stable");
-        qputenv("TUNA_EULA_FILE", "/nonexistent/eula.xml");
+        qputenv("TUNA_OS_RELEASE_FILE",
+                osRelease.isEmpty() ? QByteArray(WALK_TESTDATA_DIR "/os-release-stable") : osRelease.toLocal8Bit());
+        qputenv("TUNA_EULA_FILE", eulaFile.isEmpty() ? QByteArray("/nonexistent/eula.xml") : eulaFile.toLocal8Bit());
 
         m_engine = std::make_unique<QQmlApplicationEngine>();
         m_engine->loadFromModule("org.tunaos.installer"_L1, "Main"_L1);
@@ -300,10 +302,13 @@ public:
 
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
-    void toDisk(bool rst = false)
+    void toDisk(bool rst = false, bool network = false, bool terms = false)
     {
         at(u"try-or-install"_s);
-        expect(shown(u"tryButton"_s), u"live media has no Try button"_s);
+        // The network step shows only off live media (needsNetwork), and
+        // there is no session to try there: the Try button is live-only.
+        expect(shown(u"tryButton"_s) == !network,
+               network ? u"installed-medium start offers Try"_s : u"live media has no Try button"_s);
         expect(!shown(u"nextButton"_s), u"try-or-install shows the shared Next button"_s);
         expect(counter().startsWith(u"Step 1 of "_s), u"the first step is not step 1: "_s + counter());
         click(u"installNowButton"_s);
@@ -337,6 +342,29 @@ public:
         click(u"backButton"_s);
         at(u"keyboard"_s);
         next(u"timezone"_s);
+        if (network) {
+            next(u"network"_s);
+            expect(shown(u"networkHeading"_s), u"the network screen has no heading"_s);
+            expect(shown(u"networkRecheckButton"_s), u"the network screen has no Recheck button"_s);
+            expect(shown(u"networkSettingsButton"_s), u"the network screen has no network settings button"_s);
+            // The check is off, so the host counts as online and Next is live.
+            for (int waited = 0; m_ok && !enabled(u"nextButton"_s) && waited < 5000; waited += 50)
+                settle(50);
+            expect(enabled(u"nextButton"_s), u"Next is held on the network screen with a connection"_s);
+        }
+        if (terms) {
+            // The disclaimer of a pre-release, then the terms of use.
+            next(u"prerelease"_s);
+            expect(shown(u"prereleaseHeading"_s), u"the prerelease screen has no disclaimer heading"_s);
+            expect(enabled(u"nextButton"_s), u"Next is held on the prerelease screen"_s);
+            next(u"eula"_s);
+            expect(shown(u"eulaHeading"_s), u"the eula screen has no heading"_s);
+            expect(!enabled(u"nextButton"_s), u"Next is live before the terms are accepted"_s);
+            if (m_ok)
+                m_controller->setEulaAccepted(true);
+            settle(200);
+            expect(enabled(u"nextButton"_s), u"Next is held after the terms are accepted"_s);
+        }
         if (rst) {
             next(u"rst"_s);
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
@@ -667,6 +695,55 @@ bool walkNoUefi()
     return w.finish({u"requirements"_s});
 }
 
+// terms: a pre-release os-release and an image that ships terms of use. The
+// disclaimer comes first, then the terms (Next held until accepted), then
+// the disk list.
+bool walkTerms()
+{
+    Walk w(u"terms"_s, u"happy"_s, "none", u"60ms"_s, QString::fromLatin1(WALK_TESTDATA_DIR "/os-release-experiment"),
+           QString::fromLatin1(WALK_TESTDATA_DIR "/eula-agreement.xml"));
+    w.toDisk(false, false, true);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s,
+                     u"timezone"_s, u"prerelease"_s, u"eula"_s, u"disk"_s});
+}
+
+// Whether the resolved mock fishermand knows a scenario by this name.
+bool mockHasScenario(const QString &name)
+{
+    QProcess p;
+    p.start(mockBinary(), {u"--list-scenarios"_s});
+    if (!p.waitForFinished(5000)) {
+        p.kill();
+        p.waitForFinished(1000);
+        return false;
+    }
+    const QString text = QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+    // Whole names only (first token of a line): "x-online-required" must not match "online-required".
+    for (const QString &line : text.split(u'\n'))
+        if (line.trimmed().section(QRegularExpression(u"\\s"_s), 0, 0) == name)
+            return true;
+    return false;
+}
+
+// online-required: expects a mock scenario with is_live=false that needs a
+// download, so the network step shows (and the Try button does not) between
+// the time zone and the disk list. The shared/flow/screens.yaml
+// `online-required` entry is the contract. The connectivity check is turned
+// off (it would touch the real network), which reports an online host.
+bool walkNetwork()
+{
+    qputenv("TUNA_INSTALLER_SKIP_CONN_CHECK", "1");
+    bool ok = false;
+    {
+        Walk w(u"network"_s, u"online-required"_s, "none");
+        w.toDisk(false, true);
+        ok = w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s,
+                       u"timezone"_s, u"network"_s, u"disk"_s});
+    }
+    qunsetenv("TUNA_INSTALLER_SKIP_CONN_CHECK");
+    return ok;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -698,12 +775,25 @@ int main(int argc, char *argv[])
     failed += walkLowRam() ? 0 : 1;
     failed += walkNoUefi() ? 0 : 1;
     failed += walkRst() ? 0 : 1;
+    int skipped = 0;
+    if (mockHasScenario(u"online-required"_s)) {
+        failed += walkNetwork() ? 0 : 1;
+    } else {
+        out << "SKIP: network walk: the mock fishermand has no online-required scenario "
+               "(add it in tuna-os/fisherman and move the pin in screenshots-kde.yml)\n";
+        ++skipped;
+    }
+    failed += walkTerms() ? 0 : 1;
     failed += walkHappy() ? 0 : 1;
     failed += walkMigrate() ? 0 : 1;
     failed += walkExistingDataNoTpm() ? 0 : 1;
     failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
     failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
     failed += walkCancel() ? 0 : 1;
-    out << (failed ? "FAILED: " : "PASSED: ") << (9 - failed) << " of 9 walks\n";
+    const int ran = 11 - skipped; // 11 walks exist; skipped ones are reported apart
+    out << (failed ? "FAILED: " : "PASSED: ") << (ran - failed) << " of " << ran << " walks";
+    if (skipped)
+        out << " (" << skipped << " skipped)";
+    out << "\n";
     return failed ? 1 : 0;
 }
