@@ -11,7 +11,7 @@ machine and not in a checkout. These tests hold the second risk:
 2. A tree laid out as an installed build has, with no checkout near it,
    every module importable and every data file found.
 3. No copy came back, and each frontend imports the package.
-4. The release counts a change to the package as a change to XFCE.
+4. The release counts a change to the package as a change to XFCE and Pantheon.
 
 The real Flatpak builds are proven only by CI.
 """
@@ -29,8 +29,15 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 SHARED = REPO / "shared"
 PACKAGE = SHARED / "python" / "bootc_shared"
 MESON = SHARED / "python" / "meson.build"
-XFCE_MANIFEST = REPO / "frontends" / "xfce" / "flatpak" / "org.tunaos.InstallerXfce.json"
-XFCE_LIB = "/app/lib/tuna-installer-xfce"
+# The Python frontends that ship the package in their own Flatpak: name ->
+# (manifest, install directory, the module that holds the app).
+BUNDLERS = {
+    "xfce": (REPO / "frontends" / "xfce" / "flatpak" / "org.tunaos.InstallerXfce.json",
+             "/app/lib/tuna-installer-xfce", "tuna-installer-xfce", "tuna_installer_xfce"),
+    "pantheon": (REPO / "frontends" / "pantheon" / "flatpak" / "org.tunaos.InstallerPantheon.json",
+                 "/app/lib/tuna-installer-pantheon", "tuna-installer-pantheon",
+                 "tuna_installer_pantheon"),
+}
 
 sys.path.insert(0, str(SHARED / "python"))
 from bootc_shared import _data  # noqa: E402
@@ -41,13 +48,15 @@ MODULES = sorted(p.stem for p in PACKAGE.glob("*.py") if not p.name.startswith("
 OLD_COPIES = ("fisherman_probe.py", "fisherman_validate.py", "progress_parser.py",
               "readiness.py", "branding.py", "encryption-choices.json",
               "dry-run-transcript.ndjson")
-FRONTEND_TREES = (REPO / "bootc_installer", REPO / "frontends" / "xfce" / "tuna_installer_xfce")
+FRONTEND_TREES = (REPO / "bootc_installer", REPO / "frontends" / "xfce" / "tuna_installer_xfce",
+                  REPO / "frontends" / "pantheon" / "tuna_installer_pantheon")
 
 
-def xfce_module():
-    manifest = json.loads(XFCE_MANIFEST.read_text(encoding="utf-8"))
+def bundler_module(name):
+    manifest_path, _lib, module_name, _package = BUNDLERS[name]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     return next(m for m in manifest["modules"]
-                if isinstance(m, dict) and m["name"] == "tuna-installer-xfce")
+                if isinstance(m, dict) and m["name"] == module_name)
 
 
 def test_the_package_has_the_contract_modules():
@@ -93,30 +102,35 @@ def test_meson_installs_the_package_beside_bootc_installer():
             in text)
 
 
-def test_the_xfce_manifest_ships_the_package():
-    module = xfce_module()
+@pytest.mark.parametrize("name", BUNDLERS)
+def test_the_manifest_ships_the_package(name):
+    module = bundler_module(name)
+    lib, package = BUNDLERS[name][1], BUNDLERS[name][3]
     sources = module["sources"]
     assert {"type": "dir", "path": "../../../shared/python/bootc_shared",
             "dest": "shared/python/bootc_shared"} in sources
-    assert f"cp -r shared/python/bootc_shared {XFCE_LIB}/" in module["build-commands"]
-    # The package must be beside tuna_installer_xfce: that directory is the
+    assert f"cp -r shared/python/bootc_shared {lib}/" in module["build-commands"]
+    # The package must be beside the app's package: that directory is the
     # one entry the launcher puts on sys.path.
-    assert f"cp -r tuna_installer_xfce {XFCE_LIB}/" in module["build-commands"]
+    assert f"cp -r {package} {lib}/" in module["build-commands"]
 
 
 @pytest.mark.parametrize("relative", _data.FILES)
-def test_the_xfce_manifest_ships_each_data_file(relative):
-    module = xfce_module()
+@pytest.mark.parametrize("name", BUNDLERS)
+def test_the_manifest_ships_each_data_file(name, relative):
+    module = bundler_module(name)
+    lib = BUNDLERS[name][1]
     contract = relative.split("/")[0]
     assert {"type": "file", "path": f"../../../shared/{relative}",
             "dest": f"shared/{contract}"} in module["sources"]
-    assert (f"install -Dm644 shared/{relative} {XFCE_LIB}/bootc_shared/data/{relative}"
+    assert (f"install -Dm644 shared/{relative} {lib}/bootc_shared/data/{relative}"
             in module["build-commands"])
 
 
-def test_each_manifest_source_exists():
-    for source in xfce_module()["sources"]:
-        assert (XFCE_MANIFEST.parent / source["path"]).exists(), source["path"]
+@pytest.mark.parametrize("name", BUNDLERS)
+def test_each_manifest_source_exists(name):
+    for source in bundler_module(name)["sources"]:
+        assert (BUNDLERS[name][0].parent / source["path"]).exists(), source["path"]
 
 
 def test_an_installed_tree_needs_no_checkout(tmp_path):
@@ -183,16 +197,17 @@ def test_no_frontend_keeps_a_literal_group_list():
                 f"{path.relative_to(REPO)}: the groups are shared/account/groups.json")
 
 
-def test_a_change_to_the_package_is_a_change_to_xfce():
+@pytest.mark.parametrize("name", BUNDLERS)
+def test_a_change_to_the_package_is_a_change_to_the_bundlers_flatpak(name):
     sys.path.insert(0, str(SHARED / "ci"))
     import published_freshness as pf
     paths = ["shared/python/bootc_shared/probe.py", *("shared/" + f for f in _data.FILES),
              "shared/catalog/README.md"]
-    assert pf.touches("xfce", paths) == paths[:-1]
+    assert pf.touches(name, paths) == paths[:-1]
     assert pf.touches("gnome", paths) == paths
     assert pf.touches("kde", paths) == []
-    # Each path that the XFCE manifest takes from shared/ is in the table.
-    for source in xfce_module()["sources"]:
+    # Each path that the manifest takes from shared/ is in the table.
+    for source in bundler_module(name)["sources"]:
         if "shared/" in source["path"]:
             relative = source["path"].replace("../../../", "")
-            assert pf.touches("xfce", [relative + ("/x.py" if source["type"] == "dir" else "")])
+            assert pf.touches(name, [relative + ("/x.py" if source["type"] == "dir" else "")])

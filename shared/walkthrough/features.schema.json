@@ -19,7 +19,8 @@
         "kde",
         "cosmic",
         "niri",
-        "xfce"
+        "xfce",
+        "pantheon"
       ]
     },
     "features": {

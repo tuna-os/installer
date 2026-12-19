@@ -169,7 +169,7 @@ class TestDoneScreen:
         controller.on_installation_confirmed.assert_not_called()
         controller.close.assert_called_once_with()
         dialog_cls.assert_called_once_with(controller)
-        dialog.present.assert_called_once_with()
+        dialog.present.assert_called_once_with(controller)
 
 
 class TestCreditsWindow:
@@ -209,7 +209,7 @@ class TestCreditsWindow:
             f'"{first_member["nickname"]}"',
         ]
 
-        credits.destroy()
+        credits.force_close()
         _pump()
 
     def test_falls_back_when_credits_data_is_missing(self, host_window):
@@ -233,5 +233,5 @@ class TestCreditsWindow:
         assert credits.header_subtitle.get_label() == "Data not available"
         assert len(_children(credits.sections_box)) == 0
 
-        credits.destroy()
+        credits.force_close()
         _pump()
