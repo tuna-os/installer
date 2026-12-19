@@ -1387,7 +1387,7 @@ ApplicationWindow {
         }
     }
     // The handoff call after the install (`handoff`, no mode: the daemon
-    // picks migrate, soft-reboot or reboot). The answer decides the page:
+    // picks migrate, soft_reboot or reboot). The answer decides the page:
     // Continue quits into a kept session, Restart boots the new system.
     Process {
         id: handoffProc
@@ -3488,7 +3488,7 @@ ApplicationWindow {
             }
             // Page 14: handoff — the install is done, and the daemon hands
             // the new system over. The call runs once on entry, with no
-            // mode: the daemon picks migrate, soft-reboot or reboot. When
+            // mode: the daemon picks migrate, soft_reboot or reboot. When
             // the session keeps running, Continue quits into it; otherwise
             // Restart boots the new system and Not now drops to done.
             Item {
