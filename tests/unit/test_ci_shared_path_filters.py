@@ -10,6 +10,10 @@ The rule is now uniform: each per-frontend test workflow runs on
 The workflows keep their path filters. A workflow with no filter must be in
 REQUIRED_CHECKS (tests/unit/test_promote_gate.py), and none of these is a
 required check.
+
+Pull requests run these checks on the tuna-os cluster (.tekton/), where the
+clone step's FILTERS env holds one "NAME GLOB..." line per filter. Each such
+filter is the workflow's push filter plus its own .tekton file.
 """
 
 import os
@@ -17,7 +21,9 @@ import unittest
 
 import yaml
 
-WORKFLOWS = os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows")
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+WORKFLOWS = os.path.join(ROOT, ".github", "workflows")
+TEKTON = os.path.join(ROOT, ".tekton")
 # The workflows that run one frontend's tests or its capture harness.
 PER_FRONTEND = [
     "screenshots-gnome.yml",
@@ -31,6 +37,39 @@ PER_FRONTEND = [
 ]
 
 
+# The workflow, and the .tekton filters (file, filter name) that run it on a
+# pull request.
+PULL_REQUEST_FILTERS = {
+    "screenshots-gnome.yml": [("screenshots.yaml", "gnome")],
+    "screenshots-kde.yml": [("screenshots.yaml", "kde")],
+    "screenshots-cosmic.yml": [("screenshots.yaml", "cosmic")],
+    "screenshots-niri.yml": [("screenshots.yaml", "niri")],
+    "screenshots-xfce.yml": [("screenshots.yaml", "xfce")],
+    "screenshots-pantheon.yml": [("screenshots.yaml", "pantheon")],
+    "ci-niri.yml": [("go.yaml", "niri"), ("lint.yaml", "niri")],
+    "cargo-test-cosmic.yml": [("cosmic.yaml", "cosmic")],
+    # No push filter to compare: a push to dev always validates.
+    "validate-flatpak.yml": [],
+    "actionlint.yml": [("lint.yaml", "actionlint")],
+}
+
+
+def tekton_filters(name):
+    """{filter name: [glob, ...]} from the FILTERS env of .tekton/<name>."""
+    with open(os.path.join(TEKTON, name), encoding="utf-8") as stream:
+        doc = yaml.safe_load(stream)
+    filters = {}
+    for task in doc["spec"]["pipelineSpec"]["tasks"]:
+        for step in task["taskSpec"]["steps"]:
+            for env in step.get("env", []):
+                if env["name"] == "FILTERS":
+                    for line in env["value"].splitlines():
+                        if line.strip():
+                            key, *globs = line.split()
+                            filters[key] = globs
+    return filters
+
+
 def triggers(name):
     with open(os.path.join(WORKFLOWS, name), encoding="utf-8") as stream:
         doc = yaml.safe_load(stream)
@@ -40,19 +79,26 @@ def triggers(name):
 class SharedPathFilterTest(unittest.TestCase):
     def test_each_frontend_test_workflow_runs_on_a_change_in_shared(self):
         for name in PER_FRONTEND:
-            for event in ("push", "pull_request"):
-                with self.subTest(workflow=name, event=event):
-                    paths = triggers(name)[event]["paths"]
-                    self.assertIn("shared/**", paths)
-                    # One rule, not a list of contract directories to forget.
-                    self.assertEqual([p for p in paths if p.startswith("shared/")], ["shared/**"])
-                    self.assertIn(f".github/workflows/{name}", paths)
+            with self.subTest(workflow=name):
+                paths = triggers(name)["push"]["paths"]
+                self.assertIn("shared/**", paths)
+                # One rule, not a list of contract directories to forget.
+                self.assertEqual([p for p in paths if p.startswith("shared/")], ["shared/**"])
+                self.assertIn(f".github/workflows/{name}", paths)
+
+    def test_pull_requests_run_on_the_cluster_only(self):
+        for name in PULL_REQUEST_FILTERS:
+            with self.subTest(workflow=name):
+                self.assertNotIn("pull_request", triggers(name))
 
     def test_a_pull_request_and_a_push_use_the_same_filter(self):
-        for name in PER_FRONTEND:
-            with self.subTest(workflow=name):
-                on = triggers(name)
-                self.assertEqual(on["push"]["paths"], on["pull_request"]["paths"])
+        for name, filters in PULL_REQUEST_FILTERS.items():
+            for tekton, key in filters:
+                with self.subTest(workflow=name, tekton=tekton, filter=key):
+                    self.assertEqual(
+                        tekton_filters(tekton)[key],
+                        triggers(name)["push"]["paths"] + [f".tekton/{tekton}"],
+                    )
 
     def test_the_xfce_suite_runs_when_one_of_its_tests_changes(self):
         # screenshots-xfce.yml is the workflow that runs frontends/xfce/tests.

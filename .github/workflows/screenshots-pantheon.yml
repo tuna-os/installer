@@ -16,15 +16,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-pantheon.yml"
-  pull_request:
-    paths:
-      - "frontends/pantheon/tuna_installer_pantheon/**"
-      - "frontends/pantheon/tests/**"
-      - "frontends/pantheon/po/**"
-      - "frontends/pantheon/flatpak/**"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-pantheon.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:
@@ -36,6 +28,7 @@ concurrency:
 
 jobs:
   capture:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Screenshots (pantheon)
     runs-on: ubuntu-24.04
     permissions:
