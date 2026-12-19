@@ -9,33 +9,6 @@ from bootc_shared import probe as fisherman_probe
 logger = logging.getLogger("Installer::System")
 
 
-# Vendor name normalization: raw DMI vendor → clean short name.
-_VENDOR_MAP = {
-    "dell inc.": "dell",
-    "dell": "dell",
-    "lenovo": "lenovo",
-    "asus": "asus",
-    "asustek computer inc.": "asus",
-    "hewlett-packard": "hp",
-    "hp inc.": "hp",
-    "hp": "hp",
-    "acer": "acer",
-    "acer, inc.": "acer",
-    "microsoft corporation": "surface",
-    "apple inc.": "mac",
-    "framework": "framework",
-    "system76": "system76",
-    "google": "chromebook",
-    "samsung electronics co., ltd.": "samsung",
-    "msi": "msi",
-    "micro-star international co., ltd.": "msi",
-    "razer": "razer",
-    "razer inc": "razer",
-    "tuxedo": "tuxedo",
-    "star labs": "starlabs",
-}
-
-
 # Firmware fills unset DMI strings with vendor placeholders. Taken literally
 # they become the hostname: a KubeVirt guest reports product_name "None" and
 # was offered "none-1378"; whitebox boards say "To Be Filled By O.E.M.".
@@ -272,41 +245,18 @@ class Systeminfo:
 
     @staticmethod
     def generate_hostname(stem: str | None = None) -> str:
-        """Generate a hardware-derived hostname like 'framework-13-a7c3'.
+        """Propose a hostname like 'marlin-a7c3'.
 
-        Format: {vendor/model}-{4-char hex suffix}
-        The suffix is derived from the machine serial for uniqueness.
-        Falls back to '{stem}-XXXX' if DMI data is unavailable, where stem is
-        the branding contract's default_hostname (branding.json, else
-        os-release DEFAULT_HOSTNAME/ID) unless given.
+        Format: {stem}-{4-char hex suffix}, where stem is the branding
+        contract's default_hostname (branding.json, else os-release
+        DEFAULT_HOSTNAME/ID) unless given. The DMI product name is never used:
+        the hostname comes from branding, and a hardware model in it leaks the
+        device model on the network. The suffix is a hash of the machine serial
+        (random when there is none).
         """
         if stem is None:
             from bootc_shared import branding
             stem = branding.resolve().default_hostname
-        product = _read_dmi("product_name")
-        vendor_raw = _read_dmi("sys_vendor")
-
-        # Build the model portion
-        vendor = _VENDOR_MAP.get(vendor_raw.lower().strip(), "")
-        model_part = ""
-
-        if vendor and product:
-            # For Lenovo, check if product already contains "ThinkPad"
-            if vendor == "lenovo" and "thinkpad" in product.lower():
-                model_part = _sanitize_hostname_part(product)
-            else:
-                model_part = _sanitize_hostname_part(f"{vendor} {product}")
-        elif product:
-            model_part = _sanitize_hostname_part(product)
-        elif vendor:
-            model_part = vendor
-
-        # Truncate model to 20 chars
-        if len(model_part) > 20:
-            model_part = model_part[:20].rstrip("-")
-
-        if not model_part:
-            model_part = stem
 
         # Generate 4-char hex suffix from hardware serial
         serial = (_read_dmi("product_serial")
@@ -314,10 +264,10 @@ class Systeminfo:
                   or os.urandom(4).hex())
         suffix = hashlib.sha256(serial.encode()).hexdigest()[:4]
 
-        hostname = f"{model_part}-{suffix}"
+        hostname = f"{stem}-{suffix}"
 
         # Final RFC 1123 validation
         if not re.match(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", hostname):
-            hostname = f"{stem}-{suffix}"
+            hostname = f"{_sanitize_hostname_part(stem) or 'localhost'}-{suffix}"
 
         return hostname

@@ -19,6 +19,8 @@ HARNESSES = {
               '"shared", "walkthrough", "capture-catalog.json"'),
     "xfce": ("frontends/xfce/tests/gui/capture-screens.py",
              '"capture-catalog.json"'),
+    "pantheon": ("frontends/pantheon/tests/gui/capture-screens.py",
+                 '"capture-catalog.json"'),
     "niri": ("frontends/niri/tests/gui/capture-screens.py",
              '"capture-catalog.json"'),
     "cosmic": ("frontends/cosmic/src/capture.rs",

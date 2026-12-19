@@ -116,9 +116,9 @@ func TestEveryUserFacingStringIsTranslatable(t *testing.T) {
 func TestTranslationLintCatchesABareLiteral(t *testing.T) {
 	bare := `
         StyledText { text: "Your account" }
-        DankCard { title: "Summary" }
-        DankTextField { placeholderText: "Enter passphrase" }
-        DankListItem { primaryText: "Power off"; secondaryText: "Shut down this computer" }
+        DCard { title: "Summary" }
+        DTextField { placeholderText: "Enter passphrase" }
+        DListItem { primaryText: "Power off"; secondaryText: "Shut down this computer" }
         StyledText { text: root.ok ? qsTr("Fine") : "Passwords do not match." }
         StyledText { text: "step " + n + " of the install" }
         StyledText { objectName: "accountTitle"; text: "Account" }

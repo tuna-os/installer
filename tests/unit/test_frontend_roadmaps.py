@@ -27,7 +27,11 @@ import re
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-FRONTENDS = ("kde", "cosmic", "niri", "xfce")
+# Imported from their own repositories at the move.
+IMPORTED = ("kde", "cosmic", "niri", "xfce")
+# Born in this repository: no old repository, so no old numbers to refuse.
+NATIVE = ("pantheon",)
+FRONTENDS = IMPORTED + NATIVE
 MIGRATION = REPO / "docs" / "MIGRATION.md"
 
 # Each roadmap must link to these, relative to frontends/<name>/.
@@ -63,7 +67,7 @@ def cited(text):
 
 def test_migration_record_gives_a_floor_for_every_frontend():
     assert highest_recorded("bootc-installer") >= 89
-    for name in FRONTENDS:
+    for name in IMPORTED:
         assert highest_recorded(f"tuna-installer-{name}") > 0
 
 
@@ -73,8 +77,9 @@ def test_cited_finds_bare_references_only():
 
 @pytest.mark.parametrize("name", FRONTENDS)
 def test_every_issue_number_is_from_after_the_move(name):
-    floor = max(highest_recorded("bootc-installer"),
-                highest_recorded(f"tuna-installer-{name}"))
+    floor = highest_recorded("bootc-installer")
+    if name in IMPORTED:
+        floor = max(floor, highest_recorded(f"tuna-installer-{name}"))
     old = [n for n in cited(roadmap(name)) if n <= floor]
     assert not old, (
         f"frontends/{name}/ROADMAP.md cites {['#%d' % n for n in old]}. A number "

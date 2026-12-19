@@ -5,42 +5,48 @@
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
-      "xfce": "yes"
+      "xfce": "yes",
+      "pantheon": "yes"
     },
     "disk": {
       "gnome": "yes",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
-      "xfce": "yes"
+      "xfce": "yes",
+      "pantheon": "yes"
     },
     "encryption": {
       "gnome": "yes",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
-      "xfce": "yes"
+      "xfce": "yes",
+      "pantheon": "yes"
     },
     "summary": {
       "gnome": "yes",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
-      "xfce": "yes"
+      "xfce": "yes",
+      "pantheon": "yes"
     },
     "install": {
       "gnome": "yes",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
-      "xfce": "yes"
+      "xfce": "yes",
+      "pantheon": "yes"
     },
     "done": {
       "gnome": "yes",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
-      "xfce": "yes"
+      "xfce": "yes",
+      "pantheon": "yes"
     }
   },
   "frontends": {
@@ -65,6 +71,11 @@
       "kind": "strict"
     },
     "xfce": {
+      "frames": 20,
+      "report": true,
+      "kind": "strict"
+    },
+    "pantheon": {
       "frames": 20,
       "report": true,
       "kind": "strict"
