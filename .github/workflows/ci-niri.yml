@@ -93,12 +93,8 @@ jobs:
           path: fishermand-src
           persist-credentials: false
 
-      - uses: actions/setup-go@v7.0.0
-        with:
-          go-version-file: fishermand-src/fisherman/go.mod
-          # No go.sum: the daemon is standard-library only.
-          cache: false
-
+      # No second setup-go: the Go 1.24 of the backend builds the daemon, and
+      # setup-go's GOTOOLCHAIN=local would let the older go.mod downgrade it.
       - name: build the mock daemon
         working-directory: fishermand-src/fisherman
         run: |
