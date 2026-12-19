@@ -364,7 +364,7 @@ class BootcDone(Adw.Bin):
 
     def __on_log_clicked(self, button):
         dialog = BootcDialogOutput(self.__window)
-        dialog.present()
+        dialog.present(self.__window)
 
     def __maybe_show_store(self):
         """Show the merch store QR code for US-locale users only.

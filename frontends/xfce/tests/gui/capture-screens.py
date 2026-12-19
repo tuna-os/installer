@@ -329,7 +329,9 @@ def _page_text(widget, acc=None):
     if isinstance(widget, Gtk.Label):
         acc.append(widget.get_text() or "")
     elif isinstance(widget, Gtk.Button):
-        acc.append(widget.get_label() or "")
+        text = widget.get_label() or ""
+        # A mnemonic's underscore is markup, not text a person reads.
+        acc.append(text.replace("_", "") if widget.get_use_underline() else text)
     elif isinstance(widget, Gtk.TextView):
         buf = widget.get_buffer()
         acc.append(buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False) or "")
