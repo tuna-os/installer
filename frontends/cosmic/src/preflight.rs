@@ -130,12 +130,14 @@ fn reaches(addr: &str, timeout: Duration) -> std::io::Result<bool> {
     }))
 }
 
-/// Split `localectl list-locales` output into the locale list.
+/// Split `localectl list-locales` output into the locale list. A locale
+/// whose language has no name in `names` (`aa_DJ.UTF-8`, `C`) is left out:
+/// the page shows names, never raw locale codes.
 pub fn parse_locales(output: &str) -> Vec<String> {
     output
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty())
+        .filter(|l| !l.is_empty() && crate::names::has_language_name(l))
         .map(str::to_string)
         .collect()
 }
@@ -152,11 +154,13 @@ pub fn order_locales(mut locales: Vec<String>, current: &str) -> Vec<String> {
 }
 
 /// Split `localectl list-x11-keymap-layouts` output into layout names.
+/// xkeyboard-config's `custom` layout ("A user-defined custom Layout") is
+/// left out: nobody can pick it on a fresh system.
 pub fn parse_keymaps(output: &str) -> Vec<String> {
     output
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty())
+        .filter(|l| !l.is_empty() && *l != "custom")
         .map(str::to_string)
         .collect()
 }
@@ -271,11 +275,11 @@ mod tests {
 
     #[test]
     fn locales_parse_and_current_sorts_first() {
-        let parsed = parse_locales("C\nC.UTF-8\nen_US.UTF-8\n\nfr_FR.UTF-8\n");
-        assert_eq!(parsed, vec!["C", "C.UTF-8", "en_US.UTF-8", "fr_FR.UTF-8"]);
+        let parsed = parse_locales("C\nC.UTF-8\naa_DJ.UTF-8\nen_US.UTF-8\n\nfr_FR.UTF-8\n");
+        assert_eq!(parsed, vec!["en_US.UTF-8", "fr_FR.UTF-8"]);
         let ordered = order_locales(parsed, "fr_FR.UTF-8");
         assert_eq!(ordered[0], "fr_FR.UTF-8");
-        assert_eq!(ordered.len(), 4);
+        assert_eq!(ordered.len(), 2);
     }
 
     #[test]
@@ -286,7 +290,7 @@ mod tests {
 
     #[test]
     fn keymaps_parse() {
-        assert_eq!(parse_keymaps("us\ndvorak\n"), vec!["us", "dvorak"]);
+        assert_eq!(parse_keymaps("us\ncustom\ndvorak\n"), vec!["us", "dvorak"]);
         assert!(parse_keymaps("").is_empty());
     }
 
