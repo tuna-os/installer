@@ -4,6 +4,12 @@ Disk reclaim is about 48% of the `e2e.yml` job-minutes and the Flatpak container
 
 ## Take the baseline (at least 7 days, before and after)
 
+Dispatch `ci-setup-tax.yml` (Actions tab, or `gh workflow run ci-setup-tax.yml`). It is read-only (`actions: read`, `contents: read`), runs only by hand, and collects the job records of the window before and the window after the cutover, per workflow, then runs `job_minutes.py` on each. The text tables land in the run summary; the JSON and the raw job files are the `ci-setup-tax` artifact (30 days).
+
+Inputs: `cutover` (default `2026-12-19T09:19:26Z`, when #584 merged), `days` (default `7`), `workflows` (default `e2e.yml flatpak.yml flatpak-frontends.yml`), `steps` (default `free disk|Initialize containers`). The before window is `[cutover - days, cutover)`, the after window `[cutover, cutover + days]`, so the after window closes 7 days after the cutover (2026-12-26 with the defaults); dispatch it after that.
+
+Fallback, by hand:
+
 ```bash
 mkdir -p /tmp/jobs-before
 for id in $(gh run list -R tuna-os/installer --workflow e2e.yml --created ">=$(date -d '7 days ago' +%F)" \
