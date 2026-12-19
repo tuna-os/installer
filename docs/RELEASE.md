@@ -44,7 +44,6 @@ on the actual `dev` commit, never the PR's.
 | `actionlint.yml` | the workflow files pass actionlint | when a workflow changed |
 | `actions-security.yml` | `.github/workflows/actions.lock` agrees with the workflows, and zizmor finds no problem (see "Action pinning") | every push |
 | `sbom.yml` | each frontend's SPDX SBOM builds and passes the release check (dry run: a run artifact only) | when an SBOM input changed |
-| `ste.yml` | the Markdown prose stays in the `.ste-budget` | when a Markdown file changed |
 | `walkthrough.yml` | cross-frontend parity page regenerates | after any screenshot job |
 
 A push to `dev` also refreshes the `latest-dev` **pre-release** with the GNOME
