@@ -635,3 +635,148 @@ class RequestCancelTests(unittest.TestCase):
                    side_effect=ProcessLookupError()):
             self.assertTrue(session.request_cancel())
         proc.terminate.assert_called_once()
+
+
+class _FailingStream:
+    """A stdout pipe whose read fails after its first line."""
+
+    def __init__(self, first, error):
+        self._first, self._error = first, error
+
+    def __iter__(self):
+        yield self._first
+        raise self._error
+
+
+class _RefusingLog:
+    """A log file that refuses every write, and cannot be closed."""
+
+    def __init__(self):
+        self.closed_calls = 0
+
+    def write(self, _text):
+        raise OSError("no space left on device")
+
+    def flush(self):
+        pass
+
+    def close(self):
+        self.closed_calls += 1
+        raise OSError("close failed")
+
+
+class FishermanSessionFailurePathTests(unittest.TestCase):
+    """The install must not stop because its log, its pipes or its wrapper
+    misbehave: each failure is logged and the session carries on."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        self.log_path = os.path.join(self.tmp, "fisherman-output.log")
+
+    def _session(self, popen=None):
+        return FishermanSession(
+            _RECIPE, in_flatpak=False, stage_base=self.tmp, cache_dir=self.tmp,
+            host_path=os.path.join(self.tmp, "fisherman"), log_path=self.log_path,
+            popen=popen or (lambda argv, **kw: _fake_popen()))
+
+    def test_a_stale_log_that_cannot_be_removed_does_not_stop_the_run(self):
+        # A directory at the log path: unlink fails with an OSError that is
+        # not FileNotFoundError.
+        os.mkdir(self.log_path)
+        session = self._session()
+        session._reset_log_file()
+        self.assertTrue(os.path.isdir(self.log_path))
+
+    def test_a_log_that_cannot_be_made_private_is_not_opened(self):
+        open(self.log_path, "w").close()
+        session = self._session()
+        with patch("bootc_installer.utils.fisherman_session.os.fchmod",
+                   side_effect=OSError("read-only")), \
+                patch("bootc_installer.utils.fisherman_session.os.close") as close:
+            self.assertIsNone(session._create_private_log())
+        close.assert_called_once()
+
+    def test_the_log_is_closed_when_the_process_cannot_start(self):
+        def popen(argv, **kw):
+            raise FileNotFoundError("no bash")
+        log = MagicMock()
+        session = self._session(popen)
+        with patch.object(FishermanSession, "_create_private_log", return_value=log):
+            with self.assertRaises(FileNotFoundError):
+                session.launch()
+        log.close.assert_called_once()
+
+    def test_a_log_that_stops_accepting_writes_does_not_lose_the_lines(self):
+        log = _RefusingLog()
+        session = self._session()
+        session._read_output(io.BytesIO(b"one\ntwo\n"), log)
+        # Writing failed once, the log was dropped, and both lines still
+        # reached the page.
+        self.assertEqual(session.read_new_lines(), ["one", "two"])
+        self.assertEqual(log.closed_calls, 0)
+
+    def test_a_pipe_that_fails_to_read_keeps_the_lines_before_it(self):
+        log = _RefusingLog()
+        log.write = lambda _text: None
+        session = self._session()
+        session._read_output(_FailingStream(b"before\n", OSError("EIO")), log)
+        self.assertEqual(session.read_new_lines(), ["before"])
+        self.assertEqual(log.closed_calls, 1)
+
+    def test_a_read_error_closes_a_log_that_will_not_close(self):
+        log = _RefusingLog()
+        log.write = lambda _text: None
+        session = self._session()
+        session._read_output(_FailingStream(b"x\n", ValueError("closed")), log)
+        self.assertEqual(log.closed_calls, 1)
+
+    def test_a_wrapper_without_stdin_is_given_no_recipe(self):
+        session = self._session()
+        session.proc = MagicMock(stdin=None)
+        session._write_recipe()
+        self.assertEqual(session._recipe, _RECIPE)
+
+    def test_a_stdin_that_will_not_close_still_drops_the_recipe(self):
+        session = self._session()
+        session.proc = MagicMock()
+        session.proc.stdin.close.side_effect = OSError("EBADF")
+        session._write_recipe()
+        self.assertIsNone(session._recipe)
+
+    def test_drain_does_not_wait_forever_on_a_pipe_a_child_holds_open(self):
+        session = self._session()
+        session.DRAIN_TIMEOUT = 0.05
+        session._reader = MagicMock()
+        session._reader.is_alive.return_value = True
+        session._lines.put("late")
+        self.assertEqual(session.drain_remaining(), ["late"])
+        session._reader.join.assert_called_once_with(timeout=0.05)
+
+    def test_scrub_log_removes_the_session_log_key(self):
+        key = "ABCD-EFGH-IJKL"
+        with open(self.log_path, "w") as fh:
+            fh.write("key is " + key + "\n")
+        self.assertTrue(self._session().scrub_log(key))
+        if os.path.exists(self.log_path):
+            with open(self.log_path) as fh:
+                self.assertNotIn(key, fh.read())
+
+    def test_cancel_reports_no_signal_when_nothing_can_be_signalled(self):
+        proc = _fake_popen(poll_sequence=(None,))
+        proc.terminate.side_effect = OSError("EPERM")
+        session = self._session()
+        session.proc = proc
+        with patch("bootc_installer.utils.fisherman_session.os.killpg",
+                   side_effect=ProcessLookupError()):
+            self.assertFalse(session.request_cancel())
+
+    def test_terminate_survives_a_wrapper_that_cannot_be_signalled(self):
+        proc = _fake_popen(poll_sequence=(None,))
+        proc.terminate.side_effect = OSError("EPERM")
+        session = self._session()
+        session.proc = proc
+        with patch("bootc_installer.utils.fisherman_session.os.killpg",
+                   side_effect=ProcessLookupError()):
+            session.terminate()  # must not raise
+        proc.wait.assert_called_once()
