@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A generic installer mark: a disk and a down arrow. It names no product. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Installer">
+  <rect x="16" y="76" width="96" height="36" rx="8" fill="#555761"/>
+  <circle cx="96" cy="94" r="5" fill="#d4d4d4"/>
+  <rect x="28" y="90" width="40" height="8" rx="4" fill="#8a8c97"/>
+  <path d="M64 12 L64 56 M44 38 L64 58 L84 38" fill="none" stroke="#3689e6"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

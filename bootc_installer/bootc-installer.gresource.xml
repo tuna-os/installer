@@ -9,7 +9,6 @@
     <file>gtk/done.ui</file>
     <file>gtk/progress.ui</file>
     <file>gtk/recovery-key.ui</file>
-    <file>gtk/dialog.ui</file>
     <file>gtk/dialog-credits.ui</file>
     <file>gtk/dialog-output.ui</file>
     <file>gtk/dialog-disk-confirm.ui</file>

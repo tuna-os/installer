@@ -54,7 +54,7 @@ def _sources(manifest: dict):
 
 def test_there_are_manifests_to_check():
     """A glob that matches nothing would make every test below vacuous."""
-    assert len(MANIFESTS) == 6, MANIFESTS
+    assert len(MANIFESTS) == 7, MANIFESTS
 
 
 @pytest.mark.parametrize("path", MANIFESTS, ids=lambda p: p.name)

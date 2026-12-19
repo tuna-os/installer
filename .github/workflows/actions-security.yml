@@ -1,7 +1,18 @@
 name: actions-security
 
+# Both jobs read only .github/ (workflows, local composite actions, the lock
+# file, dependabot/zizmor config) plus any nested .github/ tree or action.yml
+# zizmor may discover, so a pull request that changes none of those cannot
+# change either result and the run is not started. Pushes to dev and
+# manual runs are unfiltered. Not a required check, so a skipped run blocks
+# nothing.
 on:
   pull_request:
+    paths:
+      - '.github/**'
+      - '**/.github/**'
+      - '**/action.yml'
+      - '**/action.yaml'
   push:
     branches:
       - dev
@@ -9,10 +20,17 @@ on:
 
 permissions: {}
 
+# A newer push to a pull request supersedes the run for the older head. Pushes
+# to dev and manual runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Fails when .github/workflows/actions.lock is out of sync with the
   # workflows or a locked pin no longer verifies upstream.
   lockfile:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -27,6 +45,7 @@ jobs:
 
   # Security lint for workflows. Fails on any finding.
   zizmor:
+    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-latest
     permissions:
       contents: read

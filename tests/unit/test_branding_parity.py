@@ -44,6 +44,7 @@ def _build_gi_stubs():
     adw_mod = types.ModuleType("gi.repository.Adw")
     adw_mod.Bin = _StubBin
     adw_mod.Window = _StubBin
+    adw_mod.Dialog = _StubBin
     adw_mod.ActionRow = _StubBin
     adw_mod.ExpanderRow = _StubBin
     adw_mod.PreferencesGroup = _StubBin
@@ -252,10 +253,11 @@ def _import_credits():
     except Exception:
         pass
     adw = sys.modules.get("gi.repository.Adw")
-    if adw is not None and not hasattr(adw, "Window"):
+    if adw is not None and not hasattr(adw, "Dialog"):
         class _Stub:
             pass
-        adw.Window = _Stub
+        adw.Window = getattr(adw, "Window", _Stub)
+        adw.Dialog = _Stub
     gio = sys.modules.get("gi.repository.Gio")
     if gio is not None and not hasattr(gio, "File"):
         gio.File = MagicMock()

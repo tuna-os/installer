@@ -308,6 +308,7 @@ class TestReader(unittest.TestCase):
 FRONTEND_SOURCES = [
     ("bootc_installer", (".py",)),
     ("frontends/xfce/tuna_installer_xfce", (".py",)),
+    ("frontends/pantheon/tuna_installer_pantheon", (".py",)),
     ("frontends/kde/src", (".cpp", ".h")),
     ("frontends/kde/modules", (".qml",)),
     ("frontends/cosmic/src", (".rs",)),
@@ -349,8 +350,8 @@ class TestFishermanPin(unittest.TestCase):
     """Every graphical installer runs the same fisherman revision.
 
     The `fisherman` submodule pin is the revision, and every Flatpak builds
-    fisherman from that submodule: the four frontend manifests (kde, cosmic,
-    niri, xfce) through shared/flatpak/fisherman.json, GNOME through its own
+    fisherman from that submodule: the five frontend manifests (kde, cosmic,
+    niri, xfce, pantheon) through shared/flatpak/fisherman.json, GNOME through its own
     module with the source ../fisherman. A manifest that pinned a fisherman
     git commit again would let one frontend probe, validate and install with
     other rules after the next bump.
@@ -376,8 +377,8 @@ class TestFishermanPin(unittest.TestCase):
         submodule = os.path.join(REPO, "fisherman")
         manifests = sorted(glob.glob(os.path.join(
             REPO, "frontends", "*", "flatpak", "org.tunaos.Installer*.json")))
-        self.assertEqual(len(manifests), 4,
-                         f"expected four frontend manifests, found {manifests}")
+        self.assertEqual(len(manifests), 5,
+                         f"expected five frontend manifests, found {manifests}")
         manifests += sorted(glob.glob(os.path.join(REPO, "flatpak", "org.bootcinstaller.*.json")))
         for manifest in manifests:
             with self.subTest(manifest=os.path.relpath(manifest, REPO)):
