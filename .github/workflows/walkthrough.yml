@@ -90,6 +90,24 @@ jobs:
           echo "rc=$?" >> "$GITHUB_OUTPUT"
           head -60 docs/walkthrough/README.md
 
+      # Evidence receipts (#270): one per frontend whose report exists. A
+      # missing report stays pending; a receipt that does not validate fails.
+      - name: Build and validate the walkthrough receipts
+        run: |
+          set -euo pipefail
+          rev=$(git rev-parse HEAD)
+          for n in gnome kde cosmic niri xfce pantheon; do
+            report="captures/$n/walkthrough-$n.json"
+            [ -f "$report" ] || continue
+            out="docs/walkthrough/receipt-walkthrough-$n.json"
+            python3 shared/e2e/receipt.py walkthrough "$report" --out "$out" \
+              --run-id "$(cat "captures/$n/.run-id" 2>/dev/null || echo unknown)" \
+              --session "screenshots-$n" \
+              --source-revision "$rev" --harness-revision "$rev"
+            python3 shared/e2e/receipt.py validate "$out" --expect-source "$rev" \
+              --expect-session "screenshots-$n"
+          done
+
       # The publication allowlist (#270): only images, JSON and Markdown,
       # and no recipe secret or E2E test credential. A failure stops the
       # upload and the commit.

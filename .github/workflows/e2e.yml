@@ -336,6 +336,23 @@ jobs:
           RECIPE: recipes/e2e-recipe-${{ matrix.frontend }}.redacted.json
           FRONTEND: ${{ matrix.frontend }}
         run: bash shared/e2e/vm-install.sh "$RECIPE" "$FRONTEND"
+      # The receipt is validated even when the install failed: a missing or
+      # invalid receipt fails the job. The canary is a modified-canary, so it
+      # is never claimed as shipped media; the negative control proves it.
+      - name: validate the evidence receipt (#270)
+        if: always()
+        env:
+          FRONTEND: ${{ matrix.frontend }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -u
+          receipt="/tmp/tuna-e2e-vm/receipt-$FRONTEND.json"
+          python3 shared/e2e/receipt.py validate "$receipt" --dir /tmp/tuna-e2e-vm \
+            --expect-source "$(git rev-parse HEAD)" --expect-attempt "$RUN_ATTEMPT"
+          if python3 shared/e2e/receipt.py validate "$receipt" --claim installed-media 2>/dev/null; then
+            echo "::error::the modified canary receipt validated as installed-media"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

@@ -194,6 +194,15 @@ reasons a receipt cannot stand for its capability:
   receipt. A failed cleanup turns the receipt (and a passing run) red and
   never hides the original failure.
 
+CI validates the receipts in two places. `e2e.yml`, job `install`, runs
+`receipt.py validate` on `receipt-<frontend>.json` after `vm-install.sh`
+(`if: always()`, so a missing receipt fails), expects the commit and the run
+attempt, and checks that `--claim installed-media` is rejected for the
+canary. `walkthrough.yml` builds `docs/walkthrough/receipt-walkthrough-<name>.json`
+from each capture's report and validates it before the publication audit; a
+missing report stays pending. `walkthrough.yml` runs only on `dev`, so a
+pull request's own CI does not exercise that step.
+
 `tests/unit/test_e2e_receipt.py` holds positive fixtures and one negative
 control for each rule. Not here: OCR and live-frame capture adapters, and
 installed-media qualification, which stay in their own lanes.

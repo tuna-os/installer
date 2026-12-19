@@ -99,6 +99,23 @@ class Walkthrough(unittest.TestCase):
         self.assertTrue(any("mandatory artifact" in p for p in receipt.validate(r)))
 
 
+class WalkthroughCli(unittest.TestCase):
+    def test_report_through_the_cli_validates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = os.path.join(tmp, "walkthrough-gnome.json")
+            out = os.path.join(tmp, "receipt-walkthrough-gnome.json")
+            with open(report, "w", encoding="utf-8") as stream:
+                json.dump(REPORT, stream)
+            rev = "b" * 40
+            self.assertEqual(receipt.main([
+                "walkthrough", report, "--out", out, "--run-id", "7",
+                "--session", "screenshots-gnome",
+                "--source-revision", rev, "--harness-revision", rev]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--expect-source", rev,
+                                           "--expect-session", "screenshots-gnome"]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--expect-source", "c" * 40]), 1)
+
+
 class Canary(unittest.TestCase):
     def test_positive_fixture(self):
         r = canary()
