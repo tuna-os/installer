@@ -25,7 +25,7 @@ Kirigami.AbstractApplicationWindow {
 
     Kirigami.Dialog {
         id: exitDialog
-        title: qsTr("Exit installer?")
+        title: qsTr("Exit Installer?")
         showCloseButton: false
         contentItem: Label {
             text: qsTr("The installation will be stopped. Any progress will be lost.")
@@ -36,7 +36,7 @@ Kirigami.AbstractApplicationWindow {
                 Layout.fillWidth: true
             }
             Button {
-                text: qsTr("Keep installing")
+                text: qsTr("Keep Installing")
                 onClicked: exitDialog.close()
             }
             Button {

@@ -72,8 +72,12 @@ CI gate: `--cov-fail-under=51` (the minimum coverage for unit tests).
 
 ### PR checks versus the weekly branch sweep
 
-`Go Tests` and `Python Tests` check the PR head SHA and its pinned fisherman
-submodule. Push and merge-group runs check the event SHA.
+Most PR checks run on the tuna-os cluster through Pipelines-as-Code
+(`.tekton/`), and report as `Pipelines as Code CI / installer-*`. They check
+the PR head SHA and its pinned fisherman submodule, with the PR's diff
+against `dev` deciding the path-filtered parts. The same workflows still run
+on GitHub for pushes, merge groups and manual runs, and check the event SHA.
+End to end, the Flatpak builds and the SBOM dry run stay on GitHub for PRs.
 
 `CI Tests` checks `prod` and `dev`, not the PR head. It runs on PRs only when
 `.github/workflows/nightly.yml` changes. The Sunday 06:00 UTC schedule and

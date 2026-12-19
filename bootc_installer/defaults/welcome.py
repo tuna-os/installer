@@ -166,11 +166,11 @@ class BootcDefaultWelcome(Adw.Bin):
         open_bluetooth_settings()
 
     def __on_poweroff_clicked(self, row):
-        BootcPoweroffDialog(self.__window).show()
+        BootcPoweroffDialog(self.__window).present(self.__window)
 
     def __on_credits_clicked(self, button):
         from bootc_installer.windows.dialog_credits import BootcCreditsWindow
-        BootcCreditsWindow(self.__window).show()
+        BootcCreditsWindow(self.__window).present(self.__window)
 
     def __install(self, _):
         if self.__window.install_mode == 1:

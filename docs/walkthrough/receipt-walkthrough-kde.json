@@ -1,0 +1,193 @@
+{
+  "kind": "installer-evidence-receipt",
+  "version": 1,
+  "target": {
+    "frontend": "kde",
+    "capability": "walkthrough-screens"
+  },
+  "evidence_class": "programmatic-capture",
+  "modifications": [],
+  "identity": {
+    "run_id": "50529609039",
+    "attempt": 1,
+    "session": "screenshots-kde",
+    "source_revision": "f5af6cf997746ebaf90e8b30acca43955807505c",
+    "harness_revision": "f5af6cf997746ebaf90e8b30acca43955807505c",
+    "image": {}
+  },
+  "observation": {
+    "semantic": "qml-item-tree",
+    "ocr": false,
+    "pixels": "pixel-audit",
+    "input_delivery": "programmatic",
+    "activation_key": null,
+    "backend_outcome": null
+  },
+  "assertions": [
+    {
+      "id": "screen:disk",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:done",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:encryption",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:install",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:summary",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:welcome",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "00-requirements.png",
+      "mandatory": true,
+      "sha256": "bd411a5280d43b1a1655bb8c0152aea8ad482f01f035ddc25053167c05274ff8"
+    },
+    {
+      "name": "01-tryorinstall.png",
+      "mandatory": true,
+      "sha256": "92b1db159ec9c873612e332bf1089ec5f19965553848d53409f4a09405397680"
+    },
+    {
+      "name": "02-language.png",
+      "mandatory": true,
+      "sha256": "e9996648aedc4f7267dfecfa7d91ab75dcafbefb18c9f3ce6610e0a587e290a0"
+    },
+    {
+      "name": "03-keyboard.png",
+      "mandatory": true,
+      "sha256": "8ab7b1444750ff2d31a7e12dacbf48bb3d7734ef64dff25adc61367e08a9538b"
+    },
+    {
+      "name": "04-timezone.png",
+      "mandatory": true,
+      "sha256": "32f493ff5836fd4aef98881a10d8ad4bcab0e4d15d881eddf873fb980acf618d"
+    },
+    {
+      "name": "05-network.png",
+      "mandatory": true,
+      "sha256": "8d9fcf1f4f836d600092d7aaa6b2b90c1ee4cc06f10374f125517ded3948c01b"
+    },
+    {
+      "name": "06-prerelease.png",
+      "mandatory": true,
+      "sha256": "841405f30d438d30ae3744b30c91d79fc4fe137139458965355485fa2f4b378c"
+    },
+    {
+      "name": "07-eula.png",
+      "mandatory": true,
+      "sha256": "b665ecb028c2d2ac07f2ec18e75d3fff94411ceadb849730dd4f16e3c94e020a"
+    },
+    {
+      "name": "08-rst.png",
+      "mandatory": true,
+      "sha256": "9f8935965671b67845ecee47b1e49d4e6ba4d63299932ce9ccc7f73f94f173fb"
+    },
+    {
+      "name": "09-disk.png",
+      "mandatory": true,
+      "sha256": "d765bf712f4085ca5460cb063692a1ecba300f0fac5a3983dda99d0736e89a10"
+    },
+    {
+      "name": "10-wipefree.png",
+      "mandatory": true,
+      "sha256": "435e298f24645ebb4c05931d53f2e242f0058c2497115f8656b537a3db71f97c"
+    },
+    {
+      "name": "11-encryption.png",
+      "mandatory": true,
+      "sha256": "c597e5f5736bd17e2efd178ae699bd01f9270710245fe535c756d6bfd0896db5"
+    },
+    {
+      "name": "12-account.png",
+      "mandatory": true,
+      "sha256": "ca2fd9a12589bf89d8deb78bd1bdc8e77160f57b07e77416819a1affbc8422f2"
+    },
+    {
+      "name": "13-confirm.png",
+      "mandatory": true,
+      "sha256": "cdd33e0d218b4179b9db235ceb12fab41195a035ab2dbee18befb70e27b3103c"
+    },
+    {
+      "name": "14-install.png",
+      "mandatory": true,
+      "sha256": "42939d69593a7de73cffb1e67774a7f6d698277ac892b51dca1f8b1d6257476a"
+    },
+    {
+      "name": "15-recovery.png",
+      "mandatory": true,
+      "sha256": "bcc0ad35dbf4f472773503ad5d80b262ea1ed261d7dd9bc2ec9ef8f807929174"
+    },
+    {
+      "name": "16-handoff.png",
+      "mandatory": true,
+      "sha256": "615da2cc4a6469b73e6fb024d7a62e2290845ccbca660963244ee444f3bff57c"
+    },
+    {
+      "name": "17-done.png",
+      "mandatory": true,
+      "sha256": "0b5e9e3d2e5665bc918356308435a1a229b3b89892ca8a04bd56fc57b20eda2f"
+    },
+    {
+      "name": "18-cancel-confirm.png",
+      "mandatory": true,
+      "sha256": "f32fff91b499df3488035e16e7fa121341348de79255e4bb8fffd05690a1c69e"
+    },
+    {
+      "name": "19-cancelled.png",
+      "mandatory": true,
+      "sha256": "093634090bd97898d965f7cc99fab925786fe22c5438b73157ff1fd286f3cde3"
+    },
+    {
+      "name": "20-failed.png",
+      "mandatory": true,
+      "sha256": "f615f481fe45cdaea790bc3017d1f8bfad4f504e1be6cfe3d715785dcf0e76b7"
+    },
+    {
+      "name": "21-recovery-qr.png",
+      "mandatory": true,
+      "sha256": "7a5111c63cef190e39f81b2dd9260cba4725ee179c6456d07e2bf4ae77b881d4"
+    }
+  ],
+  "attempts": [],
+  "cleanup": {
+    "outcome": "not-needed"
+  },
+  "outcome": "passed"
+}

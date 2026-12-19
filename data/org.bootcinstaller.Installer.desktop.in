@@ -6,3 +6,4 @@ Terminal=false
 Type=Application
 Categories=GTK;System;Settings;
 StartupNotify=true
+StartupWMClass=org.bootcinstaller.Installer

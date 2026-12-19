@@ -4,9 +4,9 @@
 <metadata_license>CC0-1.0</metadata_license>
 <project_license>GPL-3.0-only</project_license>
 <name translatable="no">bootc Installer</name>
-<summary>Install TunaOS on your computer</summary>
+<summary>Install an operating system on your computer</summary>
 <description>
-  <p>A graphical installer for TunaOS and other bootc-based operating systems.</p>
+  <p>A graphical installer for bootc-based operating systems.</p>
 </description>
 <translation type="gettext">bootc-installer</translation>
 <content_rating type="oars-1.1"/>
