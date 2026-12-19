@@ -268,14 +268,23 @@ Branch strategy: `feature/xyz → dev → prod`. Never open PRs directly against
 
 ### Pull-request checks run on the tuna-os cluster (`.tekton/`)
 
-Pipelines-as-Code runs the unprivileged PR checks on the tuna-os k3s cluster
-(namespace `pac-tuna-os`); they report as `Pipelines as Code CI / <name>`:
+Pipelines-as-Code runs the PR checks on the tuna-os k3s cluster (namespace
+`pac-tuna-os`); they report as `Pipelines as Code CI / <name>`:
 `installer-go` (Go Tests, Go backend (niri)), `installer-python` (Python
 Tests), `installer-recipe` (Recipe compliance, all six frontends),
 `installer-cosmic` (Cargo Tests (cosmic)), `installer-lint` (actionlint,
-cargo-sources, Validate Flatpak manifests, Translations (niri)) and
+cargo-sources, Validate Flatpak manifests, Translations (niri)),
 `installer-screenshots` (the six screenshots-*.yml). The workflows keep
 push, merge_group and manual runs; only `pull_request` moved.
+
+A measured pilot runs beside GitHub, non-required: `installer-e2e`
+(e2e.yml), `installer-flatpak` (flatpak.yml: Build (production), Build
+(devel), Packaged GNOME host branding) and `installer-flatpak-frontends`
+(flatpak-frontends.yml). Those workflows keep every pull-request job on
+GitHub and stay the required checks; the PipelineRuns only measure what the
+heavy, privileged lanes cost on the cluster (CPU, time, queue, cache).
+Heavy, KVM, GPU, macOS and fork jobs are expected to stay on GitHub; PaC is
+for frequent, light required checks. Do not make the pilot checks required.
 
 - PR runs use the `.tekton/` of `dev` (`pipelinerun_provenance:
   default_branch`): a PR cannot change its own CI, and a `.tekton` change
@@ -285,16 +294,43 @@ push, merge_group and manual runs; only `pull_request` moved.
 - Each task clones from a git mirror on the `installer-ci-cache` PVC (bihar's
   link to GitHub is slow; a shallow clone is 50 MB). Path filters are the
   clone step's `FILTERS`; `tests/unit/test_ci_shared_path_filters.py` holds
-  them equal to the workflows' push filters.
+  them equal to the workflows' push filters, and
+  `tests/unit/test_tekton_privileged.py` holds flatpak-frontends' filters
+  equal to its `changes` regex.
 - Never set a step's `workingDir` inside the `fisherman` submodule: Tekton
   creates the directory first and the submodule checkout then fails. `cd`
   in the script.
 - GitHub's runners are non-root; fisherman's loop-mount tests run (and fail
   unprivileged) as root, so `installer-go` runs them as uid 1001.
-- Still on GitHub: e2e (KVM, loop devices), the Flatpak builds
-  (flatpak-builder needs user namespaces), sbom.yml (the PR run is a dry run
-  of the reusable workflow release.yml calls), browser-walkthrough.yml and
-  the wasm-*.yml checks (not ported yet), actions-security (GitHub token).
+- Privileged steps, and why: flatpak-builder's bubblewrap mounts `/proc`,
+  which an unprivileged container's masked `/proc` refuses (a user-namespaced
+  pod with an unmasked `/proc` would do, but Tekton's pod template has no
+  `hostUsers`). E2E's `frontend` step attaches a loop device; its `install`
+  step also mounts the host's `/dev` (the loop disk's partitions appear only
+  there) and asks for `devices.kubevirt.io/kvm: 1` for QEMU. Clones are never
+  privileged.
+- Loop devices are the host's: every E2E step detaches its own on exit, and
+  detaches any `/tmp/tuna-e2e*` loop whose backing file is deleted (left by a
+  killed pod).
+- Flatpak runtimes live in one system installation on the
+  `installer-flatpak-cache` PVC (`FLATPAK_SYSTEM_DIR`), seeded from the
+  gnome-51 builder image and updated from flathub at most daily per
+  dependency set (one pod at a time installs; builds do not wait). Every
+  frontend builds in the gnome-51 image; its runtime comes from that
+  installation.
+- E2E's podman pulls ghcr.io through the cluster's zot cache
+  (`zot.registry-cache.svc.cluster.local:5000/ghcr.io`).
+- E2E on the cluster needs two environment shims (in `.tekton/e2e.yaml`'s
+  install step): a `chroot` wrapper that mounts `/proc` in the target and
+  restores the SELinux labels of `/etc/{passwd,shadow,group,gshadow}`
+  (the hosts enforce SELinux; containerd runs privileged pods as
+  `unconfined_service_t`), and `DM_DISABLE_UDEV=1` kept through sudo for
+  cryptsetup. Encrypted installs take a per-node lock (`fisherman-root` is a
+  host-global mapper name).
+- Only on GitHub: Build (production, aarch64) (no arm64 node), sbom.yml
+  (the PR run is a dry run of the reusable workflow release.yml calls),
+  browser-walkthrough.yml and the wasm-*.yml checks (not ported yet),
+  actions-security (GitHub token).
 
 **Note:** Some PRs (e.g. doc/config overhauls from maintainers) may target `main` directly. When merging PRs that target `main`, check CI manually — `python-test.yml` only triggers on `dev`/`prod`/merge queues, not `main`. Use `gh pr checks <N>` to verify.
 

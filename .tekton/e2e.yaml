@@ -1,0 +1,970 @@
+# Pipelines-as-Code: e2e.yml ("End to end") on the tuna-os k3s cluster
+# (namespace pac-tuna-os), reported as the check "Pipelines as Code CI /
+# installer-e2e": the twelve jobs E2E (<frontend>) and E2E (install
+# <frontend>) in one check.
+#
+# A MEASURED PILOT, not a move: e2e.yml keeps running every pull request on
+# GitHub (those are the required checks). This PipelineRun runs beside it,
+# non-required, so the cluster's cost of this lane (CPU, time, queue, cache)
+# can be measured before deciding where it lives. Heavy KVM lanes like this
+# one are expected to stay on GitHub.
+#
+# One task per frontend, three steps each:
+#   clone     the pull request's head, with submodules (fisherman).
+#   frontend  E2E (<frontend>): the frontend drives its real backend path
+#             into fisherman-shim.sh (shared/e2e/setup.sh) on a loop disk,
+#             then check-recipe.py judges the recipe it wrote.
+#   install   E2E (install <frontend>): shared/e2e/vm-install.sh installs that
+#             recipe for real onto a loop disk and boots it in QEMU with KVM,
+#             then the evidence receipt is validated as e2e.yml does.
+# The install step reads the recipe the frontend step staged in
+# e2e-publish/, in the task's own /workspace: no artifact crosses tasks.
+#
+# Privileges, per step (the namespace runs only trusted senders' PRs):
+#   clone     none.
+#   frontend  privileged: setup.sh attaches a loop device (losetup, and mknod
+#             for a node the container lacks). The frontend itself runs as the
+#             unprivileged user `runner` with passwordless sudo, as on a
+#             GitHub runner (KDE and COSMIC run as root, as e2e.yml's KDE
+#             container does).
+#   install   privileged, the host's /dev (the partitions the kernel adds to
+#             the loop disk appear only there) and /run/udev (bootc's install
+#             container binds it), and one /dev/kvm
+#             (devices.kubevirt.io/kvm) for QEMU. podman pulls the canary
+#             through the cluster's registry cache (zot, registry-cache).
+# Every loop device a step attached is detached when it ends; one that a
+# killed pod left behind (its backing file deleted) is detached by the next
+# step that starts.
+#
+# No path filter, as e2e.yml.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: installer-e2e
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[pull_request]"
+    pipelinesascode.tekton.dev/on-target-branch: "[dev]"
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
+    pipelinesascode.tekton.dev/max-keep-runs: "5"
+spec:
+  params:
+    - {name: repo_url, value: "{{ repo_url }}"}
+    - {name: revision, value: "{{ revision }}"}
+    - {name: target_branch, value: "{{ target_branch }}"}
+    - {name: event, value: "{{ event_type }}"}
+  taskRunTemplate:
+    serviceAccountName: pac-runner
+  timeouts:
+    pipeline: 60m
+  workspaces:
+    # Download caches and git mirrors (installer-ci-cache, on bihar).
+    - name: cache
+      persistentVolumeClaim: {claimName: installer-ci-cache}
+  pipelineSpec:
+    params:
+      - {name: repo_url}
+      - {name: revision}
+      - {name: target_branch}
+      - {name: event}
+      # "true" runs every step whatever the diff (manual runs).
+      - {name: force, default: "false"}
+      # The clone step of every task (the same in each .tekton file): the
+      # pull request's head from a mirror on the cache volume to /workspace/src,
+      # the merge base with the target branch to /workspace/base, and the path
+      # filters' results to /workspace/run*.
+      - name: clone-script
+        default: |
+          #!/bin/bash
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          retry() { for a in 1 2 3 4; do "$@" && return 0; [ "$a" = 4 ] && return 1; sleep $((a * 10)); done; }
+          # mirror DIR URL REFSPEC...: a bare mirror on the cache volume, so a run
+          # fetches only the objects it lacks (bihar's link to GitHub is slow: a
+          # shallow clone of this repository is 50 MB). One fetch at a time.
+          mirror() {
+            local dir=$1 url=$2
+            shift 2
+            mkdir -p "$(dirname "$dir")"
+            exec 9>"$dir.lock"
+            flock 9
+            if [ ! -d "$dir" ]; then
+              git init -q --bare "$dir.tmp"
+              git -C "$dir.tmp" config gc.auto 0
+              mv "$dir.tmp" "$dir"
+            fi
+            retry git -C "$dir" fetch -q --no-tags "$url" "$@"
+            flock -u 9
+          }
+          mirror "$CACHE/git/installer.git" "$REPO" "$REV" "+refs/heads/$BASE:refs/heads/$BASE"
+          # Later steps' working directories already exist under /workspace/src.
+          mkdir -p /workspace/src
+          cd /workspace/src
+          git init -q
+          echo "$CACHE/git/installer.git/objects" > .git/objects/info/alternates
+          git fetch -q --no-tags "$CACHE/git/installer.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git checkout -q --detach "$REV"
+          base=$(git merge-base "origin/$BASE" HEAD)
+          echo "$base" > /workspace/base
+          git log -1 --oneline
+          echo "base ($BASE): $base"
+          if [ "$SUBMODULES" = true ]; then
+            git submodule init -q
+            git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read -r key path; do
+              name=${key#submodule.}
+              name=${name%.path}
+              url=$(git config -f .gitmodules "submodule.$name.url")
+              sha=$(git rev-parse "HEAD:$path")
+              mirror "$CACHE/git/${url##*/}" "$url" "$sha"
+              git config "submodule.$name.url" "$CACHE/git/${url##*/}"
+            done
+            git -c protocol.file.allow=always submodule update -q --init --recursive
+            git submodule status --recursive
+          fi
+          # Path filters, as the workflows' `paths:`. FILTERS holds one "NAME GLOB..."
+          # line per filter and writes /workspace/run-NAME: "false" when no changed
+          # file matches (the steps that read it then report success unrun). A glob's
+          # `*` also matches `/`. When every changed file matches the ERE
+          # SKIP_IF_ONLY, /workspace/run is "false". A push or a forced run runs all.
+          filtering=false
+          changed=
+          if [ "$EVENT" = pull_request ] && [ "$FORCE" != true ]; then
+            filtering=true
+            changed=$(git diff --name-only "$base" HEAD)
+          fi
+          run=true
+          if $filtering && [ -n "${SKIP_IF_ONLY:-}" ] && [ -n "$changed" ] && ! grep -qvE "$SKIP_IF_ONLY" <<< "$changed"; then
+            echo "Every changed file matches $SKIP_IF_ONLY."
+            run=false
+          fi
+          echo "$run" > /workspace/run
+          set -f
+          while read -r name globs; do
+            [ -n "$name" ] || continue
+            hit=true
+            if $filtering; then
+              hit=false
+              while IFS= read -r f; do
+                for p in $globs; do
+                  if [[ $f == $p ]]; then hit=true; break 2; fi
+                done
+              done <<< "$changed"
+            fi
+            echo "$hit" > "/workspace/run-$name"
+            echo "path filter $name: $hit"
+          done <<< "${FILTERS:-}"
+          set +f
+      # apt_install, with the .debs on the cache volume.
+      - name: apt-script
+        default: |
+          # apt with the .debs on the cache volume. Only the download holds the lock
+          # (apt locks the archive directory); the install reads the finished files
+          # without it, and dpkg unpacks without fsync (a throwaway root).
+          # Source it, then `apt_install PACKAGE...`.
+          export DEBIAN_FRONTEND=noninteractive
+          . /etc/os-release
+          APT_CACHE="$CACHE/apt-$ID-$VERSION_ID"
+          rm -f /etc/apt/apt.conf.d/docker-clean
+          mkdir -p "$APT_CACHE/archives/partial"
+          echo "Dir::Cache::Archives \"$APT_CACHE/archives\";" > /etc/apt/apt.conf.d/90cache
+          echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/90unsafe-io
+          apt_updated=false
+          apt_install() {
+            $apt_updated || { apt-get -qq update; apt_updated=true; }
+            flock "$APT_CACHE/lock" apt-get -qq install -y --download-only "$@" >/dev/null
+            apt-get -qq -o Debug::NoLocking=true install -y "$@" >/dev/null
+          }
+      # dnf_install, with the RPMs on the cache volume.
+      - name: dnf-script
+        default: |
+          # dnf with the RPMs on the cache volume, one dnf at a time.
+          # Source it, then `dnf_install PACKAGE...`.
+          . /etc/os-release
+          DNF_CACHE="$CACHE/dnf-$ID-$VERSION_ID"
+          mkdir -p "$DNF_CACHE"
+          dnf_install() {
+            flock "$DNF_CACHE/lock" dnf -y -q install --setopt=install_weak_deps=False \
+              --setopt=keepcache=True --setopt=cachedir="$DNF_CACHE/cache" "$@"
+          }
+      # Cargo registry on the cache volume, rustc through the cluster's sccache.
+      - name: rust-script
+        default: |
+          # The cargo registry and git checkouts on the cache volume; compiled
+          # crates come from the cluster's sccache (WebDAV, keyed per repository).
+          # Source it in a rust image; sets RUSTC_WRAPPER.
+          mkdir -p "$CACHE/cargo/registry" "$CACHE/cargo/git"
+          ln -sfn "$CACHE/cargo/registry" "$CARGO_HOME/registry"
+          ln -sfn "$CACHE/cargo/git" "$CARGO_HOME/git"
+          SCCACHE_VERSION=v0.21.0
+          sccache_dir="$CACHE/bin/sccache-$SCCACHE_VERSION"
+          if [ ! -x "$sccache_dir/sccache" ]; then
+            sccache_tmp=$(mktemp -d)
+            curl -fsSL --retry 3 "https://github.com/mozilla/sccache/releases/download/$SCCACHE_VERSION/sccache-$SCCACHE_VERSION-x86_64-unknown-linux-musl.tar.gz" \
+              | tar -xz -C "$sccache_tmp" --strip-components=1
+            mkdir -p "$sccache_dir"
+            mv "$sccache_tmp/sccache" "$sccache_dir/sccache.$$" && mv "$sccache_dir/sccache.$$" "$sccache_dir/sccache"
+          fi
+          # The binary must be named exactly `sccache`.
+          export RUSTC_WRAPPER="$sccache_dir/sccache"
+          export SCCACHE_WEBDAV_ENDPOINT=http://sccache.build-cache.svc.cluster.local:8080/
+          export SCCACHE_WEBDAV_KEY_PREFIX=installer
+          export CARGO_INCREMENTAL=0
+          export CARGO_TERM_COLOR=never
+      # Go on the cache volume, and the loop-device helpers of the E2E steps.
+      - name: e2e-script
+        default: |
+          # Source it as root once the packages are installed (sudo, curl, util-linux).
+          # Go: the go line of frontends/niri/installer/go.mod (the newest of the
+          # two modules; GOTOOLCHAIN=local builds fisherman's go 1.22 too), unpacked
+          # once on the cache volume. as_runner: run as `runner` (uid 1001) with
+          # passwordless sudo, as on a GitHub runner; /workspace/src becomes its.
+          GO_VERSION=go1.24.13
+          go_dir="$CACHE/bin/$GO_VERSION"
+          mkdir -p "$CACHE/bin"
+          (
+            flock 9
+            if [ ! -x "$go_dir/go/bin/go" ]; then
+              tmp=$(mktemp -d "$CACHE/bin/.go.XXXXXX")
+              curl -fsSL --retry 3 "https://go.dev/dl/$GO_VERSION.linux-amd64.tar.gz" | tar -xz -C "$tmp"
+              chmod 755 "$tmp"
+              rm -rf "$go_dir" && mv "$tmp" "$go_dir"
+            fi
+          ) 9>"$CACHE/bin/$GO_VERSION.lock"
+          chmod 755 "$go_dir"
+          export PATH="$go_dir/go/bin:$PATH"
+          export GOMODCACHE="$CACHE/go-runner/mod" GOCACHE="$CACHE/go-runner/build"
+          export GOFLAGS=-buildvcs=false GOTOOLCHAIN=local
+          mkdir -p "$GOMODCACHE" "$GOCACHE"
+          chown 1001:1001 "$CACHE/go-runner" "$GOMODCACHE" "$GOCACHE"
+          id runner >/dev/null 2>&1 || useradd -m -u 1001 -s /bin/bash runner
+          echo 'runner ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/runner
+          chown -R runner: /workspace/src
+          as_runner() { setpriv --reuid=runner --regid=runner --init-groups env HOME=/home/runner USER=runner "$@"; }
+          # A loop device's backing file is in the pod's emptyDir /tmp. One whose
+          # file is deleted belongs to a pod that is gone (a cancelled run):
+          # detach it. A live pod's files are not deleted, so they are left alone.
+          sweep_loops() {
+            losetup -l -n -O NAME,BACK-FILE 2>/dev/null | awk '$2 ~ /^\/tmp\/tuna-e2e/ && /\(deleted\)/ {print $1}' |
+              while read -r dev; do echo "detaching the orphaned $dev"; losetup -d "$dev" || true; done
+          }
+          sweep_loops
+          # The step's own loop disk (setup.sh), detached however the step ends.
+          release_loop() {
+            local dev
+            dev=$(cat /tmp/tuna-e2e/loopdev 2>/dev/null) || return 0
+            losetup -d "$dev" 2>/dev/null || true
+          }
+          trap release_loop EXIT
+          trap 'exit 143' TERM
+          trap 'exit 130' INT
+          # setup.sh's GITHUB_ENV and GITHUB_PATH, read back by e2e_env.
+          export GITHUB_ENV=/tmp/e2e.env GITHUB_PATH=/tmp/e2e.path
+          : > "$GITHUB_ENV"; : > "$GITHUB_PATH"; chmod 666 "$GITHUB_ENV" "$GITHUB_PATH"
+          e2e_env() {
+            set -a; . "$GITHUB_ENV"; set +a
+            PATH="$(tr '\n' ':' < "$GITHUB_PATH")$PATH"
+          }
+      # The install step, the same in every task: E2E (install <frontend>).
+      - name: install-script
+        default: |
+          #!/bin/bash
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          eval "$APT_SCRIPT"
+          # fisherman's `just ci-install-tools` list, plus what a GitHub runner has
+          # and fisherman's validation needs (sudo, sfdisk, mkfs.fat, mkfs.ext4).
+          # Without the recommends: a third of the packages, on a busy disk.
+          apt_install --no-install-recommends \
+            sudo curl ca-certificates git just socat attr python3 python3-jsonschema \
+            podman catatonit passt skopeo xfsprogs btrfs-progs cryptsetup-bin cryptsetup ostree \
+            qemu-system-x86 ovmf flatpak jq openssh-client yq \
+            util-linux fdisk parted dosfstools e2fsprogs keyutils udev dmsetup psmisc
+          eval "$E2E_SCRIPT"
+          trap - EXIT
+          git config --global --add safe.directory '*'
+          # fisherman creates the account with `chroot <deployment> useradd` and
+          # `chroot <deployment> chpasswd`. Two things a GitHub runner does not
+          # have break that on the cluster's hosts (Linux 7.2, SELinux enforcing,
+          # containerd without SELinux support, so this step runs as
+          # unconfined_service_t), each reproduced without fisherman:
+          #  - no /proc in the chroot: the target's shadow-utils reaches its
+          #    O_PATH descriptors through /proc/self/fd ("useradd: /etc/skel/...:
+          #    Bad file descriptor");
+          #  - the target binaries' labels make the host's policy move useradd
+          #    and chpasswd into their own domains, and the /etc/passwd that
+          #    useradd rewrites comes out etc_t, which chpasswd (passwd_t) may not
+          #    open ("chpasswd: cannot open /etc/passwd", EACCES).
+          # So this chroot (first on sudo's secure_path) mounts /proc for the
+          # command's lifetime and gives the account files back the labels they
+          # had before it (bootc's labels). Nothing else in the target changes.
+          cat > /usr/local/sbin/chroot <<'CHROOT'
+          #!/bin/bash
+          root=${1:-}
+          mounted=
+          declare -A label=()
+          if [ -n "$root" ] && [ "${root#-}" = "$root" ] && [ -d "$root/etc" ]; then
+            if [ -d "$root/proc" ] && ! mountpoint -q "$root/proc"; then
+              mount -t proc proc "$root/proc" && mounted=1
+            fi
+            for f in passwd shadow group gshadow; do
+              label[$f]=$(getfattr --absolute-names --only-values -n security.selinux "$root/etc/$f" 2>/dev/null | tr -d '\0') || true
+            done
+          fi
+          rc=0
+          /usr/sbin/chroot "$@" || rc=$?
+          for f in "${!label[@]}"; do
+            [ -n "${label[$f]}" ] && [ -e "$root/etc/$f" ] || continue
+            setfattr -n security.selinux -v "${label[$f]}" "$root/etc/$f" 2>/dev/null || true
+          done
+          [ -z "$mounted" ] || umount -l "$root/proc"
+          exit "$rc"
+          CHROOT
+          chmod 755 /usr/local/sbin/chroot
+          # podman pulls ghcr.io through the cluster's pull-through cache (zot in
+          # namespace registry-cache, the one containerd uses), and falls back to
+          # ghcr.io when it fails.
+          mkdir -p /etc/containers/registries.conf.d
+          cat > /etc/containers/registries.conf.d/50-cluster-cache.conf <<'CONF'
+          [[registry]]
+          prefix = "ghcr.io"
+          location = "ghcr.io"
+          [[registry.mirror]]
+          location = "zot.registry-cache.svc.cluster.local:5000/ghcr.io"
+          insecure = true
+          CONF
+          # libdevmapper waits for the host's udev to confirm each mapper through a
+          # semaphore in the pod's own IPC namespace, which udev never sees
+          # (cryptsetup would wait for ever). DM_DISABLE_UDEV makes it create the
+          # /dev/mapper nodes itself; sudo must keep it.
+          echo 'Defaults env_keep += "DM_DISABLE_UDEV"' > /etc/sudoers.d/dm
+          cd /workspace/src
+          # vm-install.sh reads the recipe the frontend step staged.
+          RECIPE="$PWD/$RECIPE_DIR/e2e-publish/e2e-recipe-$FRONTEND.redacted.json"
+          test -f "$RECIPE"
+          # An encrypted recipe (KDE's): device-mapper names are the host's, and
+          # fisherman's is fixed (fisherman-root). One encrypted install per node
+          # at a time, and a fisherman-* mapper that a killed pod left open is
+          # closed first (its loop device then detaches, see sweep_loops).
+          if python3 -c 'import json,sys; sys.exit(0 if (json.load(open(sys.argv[1])).get("encryption") or {}).get("type", "none") != "none" else 1)' "$RECIPE"; then
+            mkdir -p "$CACHE/locks"
+            exec 7>"$CACHE/locks/luks.lock"
+            echo "waiting for the node's LUKS lock"
+            flock 7
+            for m in $(dmsetup ls 2>/dev/null | awk '$1 ~ /^fisherman-/ {print $1}'); do
+              echo "closing the stale mapper $m"
+              cryptsetup close "$m" 2>/dev/null || dmsetup remove --force "$m" || true
+            done
+            sweep_loops
+          fi
+          rc=0
+          bash shared/e2e/vm-install.sh "$RECIPE" "$FRONTEND" || rc=$?
+          # The receipt is validated even when the install failed (e2e.yml): a
+          # missing or invalid receipt fails the step. The canary is a
+          # modified-canary, never installed-media; the negative control proves it.
+          receipt="/tmp/tuna-e2e-vm/receipt-$FRONTEND.json"
+          python3 shared/e2e/receipt.py validate "$receipt" --dir /tmp/tuna-e2e-vm \
+            --expect-source "$(git rev-parse HEAD)" --expect-attempt 1 || rc=1
+          if python3 shared/e2e/receipt.py validate "$receipt" --claim installed-media 2>/dev/null; then
+            echo "error: the modified canary receipt validated as installed-media"
+            rc=1
+          fi
+          exit "$rc"
+    workspaces:
+      - {name: cache}
+    tasks:
+      - name: e2e-gnome
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: e2e-script, value: $(params.e2e-script)}
+          - {name: install-script, value: $(params.install-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}, {name: apt-script}, {name: e2e-script}, {name: install-script}]
+          workspaces: [{name: cache}]
+          volumes:
+            # Each step's /tmp: the loop disks' backing files live here, and go
+            # with the pod.
+            - {name: tmp-frontend, emptyDir: {}}
+            - {name: tmp-install, emptyDir: {}}
+            # podman's storage: an overlay cannot sit on the container's overlay root.
+            - {name: containers, emptyDir: {}}
+            # The host's /dev, for the loop disk's partitions, and its udev
+            # database, which bootc's install container binds and lsblk reads
+            # (install step only).
+            - {name: host-dev, hostPath: {path: /dev}}
+            - {name: host-udev, hostPath: {path: /run/udev}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+              - {name: E2E_SCRIPT, value: $(params.e2e-script)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: FRONTEND, value: gnome}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: frontend
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 250m, memory: 1Gi}
+                limits: {cpu: "4", memory: 4Gi}
+              volumeMounts: [{name: tmp-frontend, mountPath: /tmp}]
+              env:
+                - {name: GTK_A11Y, value: none}
+                - {name: NO_AT_BRIDGE, value: "1"}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$APT_SCRIPT"
+                apt_install sudo curl ca-certificates util-linux git \
+                  python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-vte-3.91 \
+                  blueprint-compiler meson ninja-build libglib2.0-dev desktop-file-utils appstream gettext \
+                  xvfb xauth python3-jsonschema python3-segno
+                eval "$E2E_SCRIPT"
+                as_runner bash -s <<'E2E'
+                set -euo pipefail
+                echo "--- build GResources"
+                meson setup build -Dbuild-fisherman=false --prefix=/tmp/tuna-install
+                ninja -C build
+                echo "--- prepare the backend, shim and loop disk"
+                bash shared/e2e/setup.sh
+                e2e_env() { set -a; . "$GITHUB_ENV"; set +a; PATH="$(tr '\n' ':' < "$GITHUB_PATH")$PATH"; }
+                e2e_env
+                echo "--- drive the installer from Welcome to Done"
+                xvfb-run -a -s "-screen 0 1400x1000x24" python3 tests/e2e/run_gnome.py
+                echo "--- judge the recipe the frontend handed to fisherman"
+                python3 shared/e2e/check-recipe.py gnome
+                E2E
+            - name: install
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {cpu: "4", memory: 8Gi, devices.kubevirt.io/kvm: "1"}
+              volumeMounts:
+                - {name: tmp-install, mountPath: /tmp}
+                - {name: containers, mountPath: /var/lib/containers}
+                - {name: host-dev, mountPath: /dev}
+                - {name: host-udev, mountPath: /run/udev}
+              env:
+                - {name: RECIPE_DIR, value: "."}
+                # See install-script: libdevmapper makes the /dev/mapper nodes.
+                - {name: DM_DISABLE_UDEV, value: "1"}
+              script: $(params.install-script)
+      - name: e2e-xfce
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: e2e-script, value: $(params.e2e-script)}
+          - {name: install-script, value: $(params.install-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}, {name: apt-script}, {name: e2e-script}, {name: install-script}]
+          workspaces: [{name: cache}]
+          volumes:
+            # Each step's /tmp: the loop disks' backing files live here, and go
+            # with the pod.
+            - {name: tmp-frontend, emptyDir: {}}
+            - {name: tmp-install, emptyDir: {}}
+            # podman's storage: an overlay cannot sit on the container's overlay root.
+            - {name: containers, emptyDir: {}}
+            # The host's /dev, for the loop disk's partitions, and its udev
+            # database, which bootc's install container binds and lsblk reads
+            # (install step only).
+            - {name: host-dev, hostPath: {path: /dev}}
+            - {name: host-udev, hostPath: {path: /run/udev}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+              - {name: E2E_SCRIPT, value: $(params.e2e-script)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: FRONTEND, value: xfce}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: frontend
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              workingDir: /workspace/src/frontends/xfce
+              computeResources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: "3", memory: 3Gi}
+              volumeMounts: [{name: tmp-frontend, mountPath: /tmp}]
+              env:
+                - {name: GTK_A11Y, value: none}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$APT_SCRIPT"
+                apt_install sudo curl ca-certificates util-linux git \
+                  python3-gi python3-gi-cairo gir1.2-gtk-3.0 xvfb xauth python3-jsonschema
+                eval "$E2E_SCRIPT"
+                as_runner bash -s <<'E2E'
+                set -euo pipefail
+                echo "--- prepare the backend, shim and loop disk"
+                bash ../../shared/e2e/setup.sh
+                set -a; . "$GITHUB_ENV"; set +a; PATH="$(tr '\n' ':' < "$GITHUB_PATH")$PATH"
+                echo "--- drive the installer from Welcome to Done"
+                xvfb-run -a python3 tests/e2e/run.py
+                echo "--- judge the recipe the frontend handed to fisherman"
+                python3 ../../shared/e2e/check-recipe.py xfce
+                E2E
+            - name: install
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {cpu: "4", memory: 8Gi, devices.kubevirt.io/kvm: "1"}
+              volumeMounts:
+                - {name: tmp-install, mountPath: /tmp}
+                - {name: containers, mountPath: /var/lib/containers}
+                - {name: host-dev, mountPath: /dev}
+                - {name: host-udev, mountPath: /run/udev}
+              env:
+                - {name: RECIPE_DIR, value: "frontends/xfce"}
+                # See install-script: libdevmapper makes the /dev/mapper nodes.
+                - {name: DM_DISABLE_UDEV, value: "1"}
+              script: $(params.install-script)
+      - name: e2e-pantheon
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: e2e-script, value: $(params.e2e-script)}
+          - {name: install-script, value: $(params.install-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}, {name: apt-script}, {name: e2e-script}, {name: install-script}]
+          workspaces: [{name: cache}]
+          volumes:
+            # Each step's /tmp: the loop disks' backing files live here, and go
+            # with the pod.
+            - {name: tmp-frontend, emptyDir: {}}
+            - {name: tmp-install, emptyDir: {}}
+            # podman's storage: an overlay cannot sit on the container's overlay root.
+            - {name: containers, emptyDir: {}}
+            # The host's /dev, for the loop disk's partitions, and its udev
+            # database, which bootc's install container binds and lsblk reads
+            # (install step only).
+            - {name: host-dev, hostPath: {path: /dev}}
+            - {name: host-udev, hostPath: {path: /run/udev}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+              - {name: E2E_SCRIPT, value: $(params.e2e-script)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: FRONTEND, value: pantheon}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: frontend
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              workingDir: /workspace/src/frontends/pantheon
+              computeResources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: "3", memory: 3Gi}
+              volumeMounts: [{name: tmp-frontend, mountPath: /tmp}]
+              env:
+                - {name: GTK_A11Y, value: none}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$APT_SCRIPT"
+                apt_install sudo curl ca-certificates util-linux git \
+                  python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-granite-7.0 libgranite-7-7 xvfb xauth python3-jsonschema
+                eval "$E2E_SCRIPT"
+                as_runner bash -s <<'E2E'
+                set -euo pipefail
+                echo "--- prepare the backend, shim and loop disk"
+                bash ../../shared/e2e/setup.sh
+                set -a; . "$GITHUB_ENV"; set +a; PATH="$(tr '\n' ':' < "$GITHUB_PATH")$PATH"
+                echo "--- drive the installer from Welcome to Done"
+                xvfb-run -a python3 tests/e2e/run.py
+                echo "--- judge the recipe the frontend handed to fisherman"
+                python3 ../../shared/e2e/check-recipe.py pantheon
+                E2E
+            - name: install
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {cpu: "4", memory: 8Gi, devices.kubevirt.io/kvm: "1"}
+              volumeMounts:
+                - {name: tmp-install, mountPath: /tmp}
+                - {name: containers, mountPath: /var/lib/containers}
+                - {name: host-dev, mountPath: /dev}
+                - {name: host-udev, mountPath: /run/udev}
+              env:
+                - {name: RECIPE_DIR, value: "frontends/pantheon"}
+                # See install-script: libdevmapper makes the /dev/mapper nodes.
+                - {name: DM_DISABLE_UDEV, value: "1"}
+              script: $(params.install-script)
+      - name: e2e-niri
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: e2e-script, value: $(params.e2e-script)}
+          - {name: install-script, value: $(params.install-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}, {name: apt-script}, {name: e2e-script}, {name: install-script}]
+          workspaces: [{name: cache}]
+          volumes:
+            # Each step's /tmp: the loop disks' backing files live here, and go
+            # with the pod.
+            - {name: tmp-frontend, emptyDir: {}}
+            - {name: tmp-install, emptyDir: {}}
+            # podman's storage: an overlay cannot sit on the container's overlay root.
+            - {name: containers, emptyDir: {}}
+            # The host's /dev, for the loop disk's partitions, and its udev
+            # database, which bootc's install container binds and lsblk reads
+            # (install step only).
+            - {name: host-dev, hostPath: {path: /dev}}
+            - {name: host-udev, hostPath: {path: /run/udev}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+              - {name: E2E_SCRIPT, value: $(params.e2e-script)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: FRONTEND, value: niri}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: frontend
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              workingDir: /workspace/src/frontends/niri
+              computeResources:
+                requests: {cpu: 250m, memory: 1Gi}
+                limits: {cpu: "4", memory: 4Gi}
+              volumeMounts: [{name: tmp-frontend, mountPath: /tmp}]
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$APT_SCRIPT"
+                # Python 3.12 (e2e.yml's setup-python) is Ubuntu 24.04's python3.
+                apt_install sudo curl ca-certificates util-linux git python3 python3-venv \
+                  libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0
+                eval "$E2E_SCRIPT"
+                mkdir -p "$CACHE/pip-runner" && chown runner: "$CACHE/pip-runner"
+                as_runner bash -s <<'E2E'
+                set -euo pipefail
+                python3 -m venv /tmp/venv
+                export PATH="/tmp/venv/bin:$PATH"
+                PIP_CACHE_DIR="$CACHE/pip-runner" pip install --quiet PyQt6 jsonschema
+                echo "--- build the Niri backend"
+                (cd installer && go build -o tuna-installer-niri .)
+                echo "--- prepare the backend, shim and loop disk"
+                bash ../../shared/e2e/setup.sh
+                set -a; . "$GITHUB_ENV"; set +a; PATH="$(tr '\n' ':' < "$GITHUB_PATH")$PATH"
+                echo "--- recipe from the QML, through the backend, into fisherman"
+                python3 tests/e2e/run.py
+                echo "--- judge the recipe the frontend handed to fisherman"
+                python3 ../../shared/e2e/check-recipe.py niri
+                E2E
+            - name: install
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {cpu: "4", memory: 8Gi, devices.kubevirt.io/kvm: "1"}
+              volumeMounts:
+                - {name: tmp-install, mountPath: /tmp}
+                - {name: containers, mountPath: /var/lib/containers}
+                - {name: host-dev, mountPath: /dev}
+                - {name: host-udev, mountPath: /run/udev}
+              env:
+                - {name: RECIPE_DIR, value: "frontends/niri"}
+                # See install-script: libdevmapper makes the /dev/mapper nodes.
+                - {name: DM_DISABLE_UDEV, value: "1"}
+              script: $(params.install-script)
+      - name: e2e-cosmic
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: rust-script, value: $(params.rust-script)}
+          - {name: e2e-script, value: $(params.e2e-script)}
+          - {name: install-script, value: $(params.install-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}, {name: apt-script}, {name: rust-script}, {name: e2e-script}, {name: install-script}]
+          workspaces: [{name: cache}]
+          volumes:
+            # Each step's /tmp: the loop disks' backing files live here, and go
+            # with the pod.
+            - {name: tmp-frontend, emptyDir: {}}
+            - {name: tmp-install, emptyDir: {}}
+            # podman's storage: an overlay cannot sit on the container's overlay root.
+            - {name: containers, emptyDir: {}}
+            # The host's /dev, for the loop disk's partitions, and its udev
+            # database, which bootc's install container binds and lsblk reads
+            # (install step only).
+            - {name: host-dev, hostPath: {path: /dev}}
+            - {name: host-udev, hostPath: {path: /run/udev}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+              - {name: RUST_SCRIPT, value: $(params.rust-script)}
+              - {name: E2E_SCRIPT, value: $(params.e2e-script)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: FRONTEND, value: cosmic}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: frontend
+              # Latest stable Rust (e2e.yml installs `stable`).
+              image: mirror.gcr.io/library/rust:1-trixie
+              securityContext: {privileged: true}
+              workingDir: /workspace/src/frontends/cosmic
+              computeResources:
+                requests: {cpu: "1", memory: 2Gi}
+                limits: {cpu: "8", memory: 12Gi}
+              volumeMounts: [{name: tmp-frontend, mountPath: /tmp}]
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$APT_SCRIPT"
+                # e2e.yml's list (Debian names).
+                apt_install sudo curl ca-certificates util-linux git pkg-config cmake clang \
+                  libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
+                  libfontconfig-dev libfreetype-dev \
+                  libinput-dev libudev-dev libgbm-dev libegl-dev libssl-dev \
+                  python3-jsonschema tini
+                eval "$E2E_SCRIPT"
+                eval "$RUST_SCRIPT"
+                # As root: the cargo registry on the cache volume is root's, and
+                # the frontend escalates with sudo -n (fake-bin/pkexec) either way.
+                echo "--- prepare the backend, shim and loop disk"
+                bash ../../shared/e2e/setup.sh
+                e2e_env
+                echo "--- the Install button's code path, into fisherman"
+                # tini as subreaper, as systemd is on a runner.
+                tini -s -- cargo test --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
+                echo "--- judge the recipe the frontend handed to fisherman"
+                python3 ../../shared/e2e/check-recipe.py cosmic
+                "$RUSTC_WRAPPER" --show-stats
+            - name: install
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {cpu: "4", memory: 8Gi, devices.kubevirt.io/kvm: "1"}
+              volumeMounts:
+                - {name: tmp-install, mountPath: /tmp}
+                - {name: containers, mountPath: /var/lib/containers}
+                - {name: host-dev, mountPath: /dev}
+                - {name: host-udev, mountPath: /run/udev}
+              env:
+                - {name: RECIPE_DIR, value: "frontends/cosmic"}
+                # See install-script: libdevmapper makes the /dev/mapper nodes.
+                - {name: DM_DISABLE_UDEV, value: "1"}
+              script: $(params.install-script)
+      - name: e2e-kde
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: e2e-script, value: $(params.e2e-script)}
+          - {name: install-script, value: $(params.install-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}, {name: apt-script}, {name: e2e-script}, {name: install-script}]
+          workspaces: [{name: cache}]
+          volumes:
+            # Each step's /tmp: the loop disks' backing files live here, and go
+            # with the pod.
+            - {name: tmp-frontend, emptyDir: {}}
+            - {name: tmp-install, emptyDir: {}}
+            # podman's storage: an overlay cannot sit on the container's overlay root.
+            - {name: containers, emptyDir: {}}
+            # The host's /dev, for the loop disk's partitions, and its udev
+            # database, which bootc's install container binds and lsblk reads
+            # (install step only).
+            - {name: host-dev, hostPath: {path: /dev}}
+            - {name: host-udev, hostPath: {path: /run/udev}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+              - {name: E2E_SCRIPT, value: $(params.e2e-script)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: FRONTEND, value: kde}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: frontend
+              # e2e.yml's KDE container, root as there.
+              image: quay.io/fedora/fedora:45
+              securityContext: {privileged: true}
+              workingDir: /workspace/src/frontends/kde
+              computeResources:
+                requests: {cpu: 500m, memory: 1Gi}
+                limits: {cpu: "6", memory: 8Gi}
+              volumeMounts: [{name: tmp-frontend, mountPath: /tmp}]
+              env:
+                - {name: XDG_RUNTIME_DIR, value: /tmp/runtime}
+                - {name: QT_QPA_PLATFORM, value: offscreen}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$DNF_SCRIPT"
+                dnf_install git tar findutils which sudo shadow-utils python3 python3-jsonschema util-linux tzdata \
+                  cmake ninja-build gcc-c++ \
+                  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg \
+                  qt6-qttools-devel qt6-linguist \
+                  kf6-kirigami kf6-kirigami-addons kf6-qqc2-desktop-style kf6-breeze-icons
+                eval "$E2E_SCRIPT"
+                echo "--- build installer + end-to-end driver"
+                cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_E2E=ON
+                cmake --build build -j"$(nproc)"
+                echo "--- prepare the backend, shim and loop disk"
+                # The frontend runs `pkexec /usr/local/bin/fisherman -`; fake-bin's
+                # pkexec is `sudo -n`, and root's sudo just runs it.
+                bash ../../shared/e2e/setup.sh
+                e2e_env
+                echo "--- the Install button's code path, into fisherman"
+                mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+                ./build/tuna-installer-e2e
+                echo "--- judge the recipe the frontend handed to fisherman"
+                python3 ../../shared/e2e/check-recipe.py kde
+            - name: install
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              computeResources:
+                requests: {cpu: 500m, memory: 2Gi}
+                limits: {cpu: "4", memory: 8Gi, devices.kubevirt.io/kvm: "1"}
+              volumeMounts:
+                - {name: tmp-install, mountPath: /tmp}
+                - {name: containers, mountPath: /var/lib/containers}
+                - {name: host-dev, mountPath: /dev}
+                - {name: host-udev, mountPath: /run/udev}
+              env:
+                - {name: RECIPE_DIR, value: "frontends/kde"}
+                # See install-script: libdevmapper makes the /dev/mapper nodes.
+                - {name: DM_DISABLE_UDEV, value: "1"}
+              script: $(params.install-script)
