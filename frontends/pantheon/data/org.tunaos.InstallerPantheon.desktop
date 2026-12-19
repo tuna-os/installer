@@ -7,3 +7,4 @@ Icon=org.tunaos.InstallerPantheon
 Terminal=false
 Categories=System;
 Keywords=install;installer;bootc;
+StartupWMClass=org.tunaos.InstallerPantheon

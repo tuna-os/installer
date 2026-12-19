@@ -2,7 +2,7 @@
   "gnome": {
     "app-id": "org.bootcinstaller.Installer",
     "manifest-path": "flatpak/org.bootcinstaller.Installer.json",
-    "flatpak-builder-image": "gnome-50",
+    "flatpak-builder-image": "gnome-51",
     "checkout-submodules": true,
     "also-latest": true
   },
@@ -30,14 +30,14 @@
   "xfce": {
     "app-id": "org.tunaos.InstallerXfce",
     "manifest-path": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
-    "flatpak-builder-image": "gnome-49",
+    "flatpak-builder-image": "gnome-51",
     "checkout-submodules": true,
     "also-latest": false
   },
   "pantheon": {
     "app-id": "org.tunaos.InstallerPantheon",
     "manifest-path": "frontends/pantheon/flatpak/org.tunaos.InstallerPantheon.json",
-    "flatpak-builder-image": "gnome-49",
+    "flatpak-builder-image": "gnome-51",
     "checkout-submodules": true,
     "also-latest": false
   }

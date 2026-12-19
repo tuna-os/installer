@@ -145,7 +145,7 @@ cd ~/src/bootc-installer
 git submodule update --init --recursive
 
 # One-time full build via flatpak-builder (caches everything; ~5-10 min)
-# Requires: flatpak run org.flatpak.Builder installed + GNOME 50 SDK/Platform
+# Requires: flatpak run org.flatpak.Builder installed + GNOME 51 SDK/Platform
 flatpak run org.flatpak.Builder \
   --ccache --force-clean \
   _build flatpak/org.bootcinstaller.Installer.Devel.json
@@ -274,6 +274,36 @@ CI uses `submodules: recursive` — always push both before opening a PR.
 | Any push | `python-test.yml` | Unit (cov gate 51%) + UI (Xvfb) tests |
 
 Branch strategy: `feature/xyz → dev → prod`. Never open PRs directly against `prod`.
+
+### Pull-request checks run on the tuna-os cluster (`.tekton/`)
+
+Pipelines-as-Code runs the unprivileged PR checks on the tuna-os k3s cluster
+(namespace `pac-tuna-os`); they report as `Pipelines as Code CI / <name>`:
+`installer-go` (Go Tests, Go backend (niri)), `installer-python` (Python
+Tests), `installer-recipe` (Recipe compliance, all six frontends),
+`installer-cosmic` (Cargo Tests (cosmic)), `installer-lint` (actionlint,
+cargo-sources, Validate Flatpak manifests, Translations (niri)) and
+`installer-screenshots` (the six screenshots-*.yml). The workflows keep
+push, merge_group and manual runs; only `pull_request` moved.
+
+- PR runs use the `.tekton/` of `dev` (`pipelinerun_provenance:
+  default_branch`): a PR cannot change its own CI, and a `.tekton` change
+  takes effect once merged. To try one first, render it (`{{ revision }}` →
+  a SHA, `metadata.name` → `generateName`) and `kubectl -n pac-tuna-os
+  create -f` it.
+- Each task clones from a git mirror on the `installer-ci-cache` PVC (bihar's
+  link to GitHub is slow; a shallow clone is 50 MB). Path filters are the
+  clone step's `FILTERS`; `tests/unit/test_ci_shared_path_filters.py` holds
+  them equal to the workflows' push filters.
+- Never set a step's `workingDir` inside the `fisherman` submodule: Tekton
+  creates the directory first and the submodule checkout then fails. `cd`
+  in the script.
+- GitHub's runners are non-root; fisherman's loop-mount tests run (and fail
+  unprivileged) as root, so `installer-go` runs them as uid 1001.
+- Still on GitHub: e2e (KVM, loop devices), the Flatpak builds
+  (flatpak-builder needs user namespaces), sbom.yml (the PR run is a dry run
+  of the reusable workflow release.yml calls), browser-walkthrough.yml and
+  the wasm-*.yml checks (not ported yet), actions-security (GitHub token).
 
 **Note:** Some PRs (e.g. doc/config overhauls from maintainers) may target `main` directly. When merging PRs that target `main`, check CI manually — `python-test.yml` only triggers on `dev`/`prod`/merge queues, not `main`. Use `gh pr checks <N>` to verify.
 

@@ -136,11 +136,11 @@
       "name": "welcome",
       "png": "docs/screenshots/01-welcome.png",
       "rendered": true,
-      "colours": 343,
-      "flat": 0.8947940074906368,
-      "ink": 0.016273408239700374,
-      "stddev": 0.07707356729021723,
-      "sha256": "a0a98f9255a4b281ffbe3535fcc4a4100e80b65483609f0622f2cd2682f58db4",
+      "colours": 357,
+      "flat": 0.8970786516853932,
+      "ink": 0.016292134831460674,
+      "stddev": 0.07705415749421754,
+      "sha256": "c0816b6d086dce5784c7e1ad329c32b7894cd9b39b5f81b53324e6855a03d221",
       "text_excerpt": "Welcome to TunaOS This assistant installs TunaOS on this computer.\n\nYou'll choose what to install and where; nothing is written to any disk until you confirm on the final step. Try TunaOS Try TunaOS Capture Desktop The photographed system. "
     },
     {
@@ -301,11 +301,11 @@
       "name": "recovery",
       "png": "docs/screenshots/16-recovery.png",
       "rendered": true,
-      "colours": 312,
-      "flat": 0.9559550561797753,
-      "ink": 0.010524344569288389,
-      "stddev": 0.06590376920320551,
-      "sha256": "add056a9ffd7e405b516f56eab31cfbb3db503f19a3a090f91881f58f807f9c0",
+      "colours": 310,
+      "flat": 0.9566853932584269,
+      "ink": 0.010955056179775281,
+      "stddev": 0.06743898550150738,
+      "sha256": "023150dedc5961ca3cb58dc8830429c7c95fd8b30a0f47370ad1b453eb205307",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy.  Copy to clipboard Copy to clipboard I have saved my "
     },
     {
@@ -334,11 +334,11 @@
       "name": "recovery",
       "png": "docs/screenshots/19-recovery.png",
       "rendered": true,
-      "colours": 319,
-      "flat": 0.9530337078651685,
-      "ink": 0.012677902621722846,
-      "stddev": 0.07259530091083746,
-      "sha256": "b83fd450db0d6cd53bbd2fa15f65ae0019e06f71e8c16f15164818a4422ce5d7",
+      "colours": 320,
+      "flat": 0.9545692883895132,
+      "ink": 0.012359550561797753,
+      "stddev": 0.07193532477129509,
+      "sha256": "a3f0673e1601a122130cf11a0b7e9b7d74ab3d363a657bbb14c842311381f193",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf Copy to clipb"
     },
     {
@@ -354,7 +354,7 @@
     }
   ],
   "transition_pixels": [
-    55560,
+    55089,
     56773,
     37956,
     42810,
@@ -368,11 +368,11 @@
     23295,
     26276,
     22698,
-    21261,
+    21135,
     14106,
     19832,
-    19998,
-    18366
+    19826,
+    18166
   ],
   "spec_drift": [],
   "notes": "GPU-less capture: pages are driven programmatically and text is read from the widget tree, so this reports SCREEN PARITY only. It does not measure keyboard navigation, compositor rendering, or that the frontend launches under its real desktop \u2014 those stay the VM walkthrough's job."

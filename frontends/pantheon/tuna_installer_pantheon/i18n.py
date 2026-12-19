@@ -8,7 +8,7 @@ domain `tuna-installer-pantheon`. Each `po/<lang>.po` is compiled to
 tests/test_i18n.py fails on a bare string literal in a label, title or
 text; tests/test_catalogs.py loads the shipped catalogs.
 
-A sentence with a value in it is `_("... {name} ...").format(name=value)`,
+A sentence with a value in it is `_("Text {name} more text").format(name=value)`,
 never an f-string: gettext looks the template up, and an f-string has
 already put the value in.
 

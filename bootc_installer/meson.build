@@ -18,7 +18,6 @@ if blueprint_compiler.found()
       'gtk/default-timezone.blp',
       'gtk/default-users.blp',
       'gtk/default-welcome.blp',
-      'gtk/dialog.blp',
       'gtk/dialog-disk-confirm.blp',
       'gtk/dialog-credits.blp',
       'gtk/dialog-output.blp',

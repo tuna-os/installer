@@ -1,0 +1,600 @@
+# Pipelines-as-Code: the pull-request runs of the six screenshots-*.yml
+# workflows, on the tuna-os k3s cluster (namespace pac-tuna-os) instead of
+# GitHub-hosted runners. PaC reports them as the check "Pipelines as Code
+# CI / installer-screenshots".
+#
+# Each frontend renders every page headless and fails on its pixel audit,
+# with the unit tests its workflow runs first:
+#   gnome   Screenshots (gnome)
+#   gtk     Screenshots (xfce), (pantheon) and (niri)
+#   kde     Screenshots (kde): Kirigami offscreen, with the mock fishermand
+#   cosmic  Screenshots (cosmic): libcosmic on lavapipe under Xvfb
+# Each frontend has its workflow's path filter. A pull request's captures
+# are not kept (GitHub kept them as artifacts); pushes to dev still commit
+# them through the workflows.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: installer-screenshots
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[pull_request]"
+    pipelinesascode.tekton.dev/on-target-branch: "[dev, prod]"
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
+    pipelinesascode.tekton.dev/max-keep-runs: "5"
+spec:
+  params:
+    - {name: repo_url, value: "{{ repo_url }}"}
+    - {name: revision, value: "{{ revision }}"}
+    - {name: target_branch, value: "{{ target_branch }}"}
+    - {name: event, value: "{{ event_type }}"}
+  taskRunTemplate:
+    serviceAccountName: pac-runner
+  timeouts:
+    pipeline: 60m
+  workspaces:
+    # Download caches and git mirrors (installer-ci-cache, on bihar).
+    - name: cache
+      persistentVolumeClaim: {claimName: installer-ci-cache}
+  pipelineSpec:
+    params:
+      - {name: repo_url}
+      - {name: revision}
+      - {name: target_branch}
+      - {name: event}
+      # "true" runs every step whatever the diff (manual runs).
+      - {name: force, default: "false"}
+      # The clone step of every task (the same in each .tekton file): the
+      # pull request's head from a mirror on the cache volume to /workspace/src,
+      # the merge base with the target branch to /workspace/base, and the path
+      # filters' results to /workspace/run*.
+      - name: clone-script
+        default: |
+          #!/bin/bash
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          retry() { for a in 1 2 3 4; do "$@" && return 0; [ "$a" = 4 ] && return 1; sleep $((a * 10)); done; }
+          # mirror DIR URL REFSPEC...: a bare mirror on the cache volume, so a run
+          # fetches only the objects it lacks (bihar's link to GitHub is slow: a
+          # shallow clone of this repository is 50 MB). One fetch at a time.
+          mirror() {
+            local dir=$1 url=$2
+            shift 2
+            mkdir -p "$(dirname "$dir")"
+            exec 9>"$dir.lock"
+            flock 9
+            if [ ! -d "$dir" ]; then
+              git init -q --bare "$dir.tmp"
+              git -C "$dir.tmp" config gc.auto 0
+              mv "$dir.tmp" "$dir"
+            fi
+            retry git -C "$dir" fetch -q --no-tags "$url" "$@"
+            flock -u 9
+          }
+          mirror "$CACHE/git/installer.git" "$REPO" "$REV" "+refs/heads/$BASE:refs/heads/$BASE"
+          # Later steps' working directories already exist under /workspace/src.
+          mkdir -p /workspace/src
+          cd /workspace/src
+          git init -q
+          echo "$CACHE/git/installer.git/objects" > .git/objects/info/alternates
+          git fetch -q --no-tags "$CACHE/git/installer.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git checkout -q --detach "$REV"
+          base=$(git merge-base "origin/$BASE" HEAD)
+          echo "$base" > /workspace/base
+          git log -1 --oneline
+          echo "base ($BASE): $base"
+          if [ "$SUBMODULES" = true ]; then
+            git submodule init -q
+            git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read -r key path; do
+              name=${key#submodule.}
+              name=${name%.path}
+              url=$(git config -f .gitmodules "submodule.$name.url")
+              sha=$(git rev-parse "HEAD:$path")
+              mirror "$CACHE/git/${url##*/}" "$url" "$sha"
+              git config "submodule.$name.url" "$CACHE/git/${url##*/}"
+            done
+            git -c protocol.file.allow=always submodule update -q --init --recursive
+            git submodule status --recursive
+          fi
+          # Path filters, as the workflows' `paths:`. FILTERS holds one "NAME GLOB..."
+          # line per filter and writes /workspace/run-NAME: "false" when no changed
+          # file matches (the steps that read it then report success unrun). A glob's
+          # `*` also matches `/`. When every changed file matches the ERE
+          # SKIP_IF_ONLY, /workspace/run is "false". A push or a forced run runs all.
+          filtering=false
+          changed=
+          if [ "$EVENT" = pull_request ] && [ "$FORCE" != true ]; then
+            filtering=true
+            changed=$(git diff --name-only "$base" HEAD)
+          fi
+          run=true
+          if $filtering && [ -n "${SKIP_IF_ONLY:-}" ] && [ -n "$changed" ] && ! grep -qvE "$SKIP_IF_ONLY" <<< "$changed"; then
+            echo "Every changed file matches $SKIP_IF_ONLY."
+            run=false
+          fi
+          echo "$run" > /workspace/run
+          set -f
+          while read -r name globs; do
+            [ -n "$name" ] || continue
+            hit=true
+            if $filtering; then
+              hit=false
+              while IFS= read -r f; do
+                for p in $globs; do
+                  if [[ $f == $p ]]; then hit=true; break 2; fi
+                done
+              done <<< "$changed"
+            fi
+            echo "$hit" > "/workspace/run-$name"
+            echo "path filter $name: $hit"
+          done <<< "${FILTERS:-}"
+          set +f
+      # apt_install, with the .debs on the cache volume.
+      - name: apt-script
+        default: |
+          # apt with the .debs on the cache volume. Only the download holds the lock
+          # (apt locks the archive directory); the install reads the finished files
+          # without it, and dpkg unpacks without fsync (a throwaway root).
+          # Source it, then `apt_install PACKAGE...`.
+          export DEBIAN_FRONTEND=noninteractive
+          . /etc/os-release
+          APT_CACHE="$CACHE/apt-$ID-$VERSION_ID"
+          rm -f /etc/apt/apt.conf.d/docker-clean
+          mkdir -p "$APT_CACHE/archives/partial"
+          echo "Dir::Cache::Archives \"$APT_CACHE/archives\";" > /etc/apt/apt.conf.d/90cache
+          echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/90unsafe-io
+          apt_updated=false
+          apt_install() {
+            $apt_updated || { apt-get -qq update; apt_updated=true; }
+            flock "$APT_CACHE/lock" apt-get -qq install -y --download-only "$@" >/dev/null
+            apt-get -qq -o Debug::NoLocking=true install -y "$@" >/dev/null
+          }
+      # dnf_install, with the RPMs on the cache volume.
+      - name: dnf-script
+        default: |
+          # dnf with the RPMs on the cache volume, one dnf at a time.
+          # Source it, then `dnf_install PACKAGE...`.
+          . /etc/os-release
+          DNF_CACHE="$CACHE/dnf-$ID-$VERSION_ID"
+          mkdir -p "$DNF_CACHE"
+          dnf_install() {
+            flock "$DNF_CACHE/lock" dnf -y -q install --setopt=install_weak_deps=False \
+              --setopt=keepcache=True --setopt=cachedir="$DNF_CACHE/cache" "$@"
+          }
+      # Cargo registry on the cache volume, rustc through the cluster's sccache.
+      - name: rust-script
+        default: |
+          # The cargo registry and git checkouts on the cache volume; compiled
+          # crates come from the cluster's sccache (WebDAV, keyed per repository).
+          # Source it in a rust image; sets RUSTC_WRAPPER.
+          mkdir -p "$CACHE/cargo/registry" "$CACHE/cargo/git"
+          ln -sfn "$CACHE/cargo/registry" "$CARGO_HOME/registry"
+          ln -sfn "$CACHE/cargo/git" "$CARGO_HOME/git"
+          SCCACHE_VERSION=v0.21.0
+          sccache_dir="$CACHE/bin/sccache-$SCCACHE_VERSION"
+          if [ ! -x "$sccache_dir/sccache" ]; then
+            sccache_tmp=$(mktemp -d)
+            curl -fsSL --retry 3 "https://github.com/mozilla/sccache/releases/download/$SCCACHE_VERSION/sccache-$SCCACHE_VERSION-x86_64-unknown-linux-musl.tar.gz" \
+              | tar -xz -C "$sccache_tmp" --strip-components=1
+            mkdir -p "$sccache_dir"
+            mv "$sccache_tmp/sccache" "$sccache_dir/sccache.$$" && mv "$sccache_dir/sccache.$$" "$sccache_dir/sccache"
+          fi
+          # The binary must be named exactly `sccache`.
+          export RUSTC_WRAPPER="$sccache_dir/sccache"
+          export SCCACHE_WEBDAV_ENDPOINT=http://sccache.build-cache.svc.cluster.local:8080/
+          export SCCACHE_WEBDAV_KEY_PREFIX=installer
+          export CARGO_INCREMENTAL=0
+          export CARGO_TERM_COLOR=never
+      # as_runner: run as a non-root user, as GitHub's runners do.
+      - name: runner-script
+        default: |
+          # GitHub's runners run the jobs as a non-root user (uid 1001), and some
+          # tests skip there what they would try as root (loop mounts). Source it,
+          # then `as_runner COMMAND...`; /workspace/src becomes the runner's.
+          id runner >/dev/null 2>&1 || useradd -m -u 1001 -s /bin/bash runner
+          chown -R runner: /workspace/src
+          as_runner() { setpriv --reuid=runner --regid=runner --init-groups env HOME=/home/runner USER=runner "$@"; }
+    workspaces:
+      - {name: cache}
+    tasks:
+      - name: gnome
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: apt-script}]
+          workspaces: [{name: cache}]
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+                # The workflows' paths.
+                - name: FILTERS
+                  value: |
+                    gnome bootc_installer/** data/** recipe.json tests/gui/** meson.build shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-gnome.yml .tekton/screenshots.yaml
+              script: $(params.clone-script)
+            - name: gnome
+              image: mirror.gcr.io/library/ubuntu:24.04
+              computeResources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: "3", memory: 4Gi}
+              workingDir: /workspace/src
+              env:
+                - {name: GTK_A11Y, value: none}
+                - {name: NO_AT_BRIDGE, value: "1"}
+                - {name: BOOTC_INSTALLER_PRODUCT_NAME, value: TunaOS}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-gnome)" = true ] || { echo "screenshots-gnome.yml's paths did not change: skipped."; exit 0; }
+                eval "$APT_SCRIPT"
+                apt_install python3-gi python3-gi-cairo python3-segno \
+                  gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-vte-3.91 \
+                  blueprint-compiler meson ninja-build libglib2.0-dev \
+                  desktop-file-utils appstream gettext \
+                  xvfb xauth imagemagick git
+                git config --global --add safe.directory '*'
+                meson setup build -Dbuild-fisherman=false --prefix=/tmp/tuna-install
+                ninja -C build
+                BOOTC_RESOURCE=$(find build -name bootc-installer.gresource | head -1)
+                export BOOTC_RESOURCE
+                rm -rf docs/screenshots
+                xvfb-run -a -s "-screen 0 1400x1000x24" \
+                  python3 tests/gui/capture-screens.py docs/screenshots
+                ls -l docs/screenshots
+
+      - name: gtk
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: runner-script, value: $(params.runner-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: apt-script}, {name: runner-script}]
+          workspaces: [{name: cache}]
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: RUNNER_SCRIPT, value: $(params.runner-script)}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "false"}
+                # The workflows' paths.
+                - name: FILTERS
+                  value: |
+                    xfce frontends/xfce/tuna_installer_xfce/** frontends/xfce/tests/** frontends/xfce/po/** frontends/xfce/flatpak/** shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-xfce.yml .tekton/screenshots.yaml
+                    pantheon frontends/pantheon/tuna_installer_pantheon/** frontends/pantheon/tests/** frontends/pantheon/po/** frontends/pantheon/flatpak/** shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-pantheon.yml .tekton/screenshots.yaml
+                    niri frontends/niri/ui/** frontends/niri/tests/** shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-niri.yml .tekton/screenshots.yaml
+              script: $(params.clone-script)
+            - name: xfce
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              image: mirror.gcr.io/library/ubuntu:24.04
+              computeResources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: "3", memory: 4Gi}
+              workingDir: /workspace/src/frontends/xfce
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-xfce)" = true ] || { echo "screenshots-xfce.yml's paths did not change: skipped."; exit 0; }
+                eval "$APT_SCRIPT"
+                apt_install python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+                  xvfb xauth imagemagick gettext python3-pytest
+                # As the runner's user: some tests make a file unreadable.
+                eval "$RUNNER_SCRIPT"
+                as_runner xvfb-run -a python3 -m pytest tests/ -q -p no:cacheprovider --ignore=tests/gui
+                as_runner xvfb-run -a python3 tests/gui/capture-screens.py docs/screenshots
+            - name: pantheon
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              image: mirror.gcr.io/library/ubuntu:24.04
+              computeResources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: "3", memory: 4Gi}
+              workingDir: /workspace/src/frontends/pantheon
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-pantheon)" = true ] || { echo "screenshots-pantheon.yml's paths did not change: skipped."; exit 0; }
+                eval "$APT_SCRIPT"
+                apt_install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-granite-7.0 libgranite-7-7 \
+                  xvfb xauth imagemagick gettext python3-pytest
+                # As the runner's user: some tests make a file unreadable.
+                eval "$RUNNER_SCRIPT"
+                as_runner xvfb-run -a python3 -m pytest tests/ -q -p no:cacheprovider --ignore=tests/gui
+                as_runner xvfb-run -a python3 tests/gui/capture-screens.py docs/screenshots
+            - name: niri
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              # screenshots-niri.yml sets up Python 3.12, Ubuntu 24.04's own.
+              image: mirror.gcr.io/library/ubuntu:24.04
+              computeResources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {cpu: "3", memory: 4Gi}
+              workingDir: /workspace/src/frontends/niri
+              env:
+                - {name: PIP_CACHE_DIR, value: $(workspaces.cache.path)/pip}
+                - {name: PIP_DISABLE_PIP_VERSION_CHECK, value: "1"}
+                - {name: PIP_ROOT_USER_ACTION, value: ignore}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-niri)" = true ] || { echo "screenshots-niri.yml's paths did not change: skipped."; exit 0; }
+                eval "$APT_SCRIPT"
+                # The Qt runtime libraries, plus what the runner image ships (node, pip).
+                apt_install libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+                  libglib2.0-0 imagemagick python3-pip python3-venv nodejs
+                python3 -m venv /workspace/venv
+                /workspace/venv/bin/pip install --quiet PyQt6 qrcode
+                export PATH=/workspace/venv/bin:$PATH
+                node tests/progress-fraction-test.mjs
+                python3 tests/gui/capture-screens.py docs/screenshots
+            - name: verdict
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {cpu: 100m, memory: 64Mi}
+              script: |
+                #!/bin/bash
+                failed=0
+                check() {
+                  local code
+                  code=$(cat "$2" 2>/dev/null || echo "no exit code")
+                  echo "$1: $code"
+                  [ "$code" = 0 ] || failed=1
+                }
+                check xfce "$(steps.step-xfce.exitCode.path)"
+                check pantheon "$(steps.step-pantheon.exitCode.path)"
+                check niri "$(steps.step-niri.exitCode.path)"
+                exit "$failed"
+
+      - name: kde
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: dnf-script}]
+          workspaces: [{name: cache}]
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+                # The workflows' paths.
+                - name: FILTERS
+                  value: |
+                    kde frontends/kde/src/** frontends/kde/modules/** frontends/kde/tests/** frontends/kde/CMakeLists.txt frontends/kde/i18n/** frontends/kde/*.json shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-kde.yml .tekton/screenshots.yaml
+              script: $(params.clone-script)
+            - name: fishermand
+              # The mock installer daemon: tuna-os/fisherman at the commit screenshots-kde.yml
+              # pins (newer than the submodule). Standard library only.
+              image: mirror.gcr.io/library/golang:1.26
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "4", memory: 4Gi}
+              env:
+                - {name: GOCACHE, value: $(workspaces.cache.path)/go/build}
+                - {name: GOFLAGS, value: -buildvcs=false}
+                - {name: GOTOOLCHAIN, value: local}
+                - {name: CGO_ENABLED, value: "0"}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-kde)" = true ] || exit 0
+                git config --global --add safe.directory '*'
+                ref=$(awk '/repository: tuna-os\/fisherman/ {f=1} f && /ref:/ {print $2; exit}' .github/workflows/screenshots-kde.yml)
+                echo "fishermand at $ref"
+                # The submodule's mirror on the cache volume is the same repository.
+                m=$(git config submodule.fisherman.url)
+                flock "$m.lock" git -C "$m" fetch -q --no-tags https://github.com/tuna-os/fisherman "$ref"
+                git clone -q --shared --no-checkout "$m" /workspace/fishermand-src
+                git -C /workspace/fishermand-src checkout -q --detach "$ref"
+                cd /workspace/fishermand-src/fisherman
+                go build -o /workspace/fishermand ./cmd/fishermand
+                /workspace/fishermand --list-scenarios
+            - name: kde
+              image: quay.io/fedora/fedora:45
+              workingDir: /workspace/src/frontends/kde
+              computeResources:
+                requests: {cpu: "1", memory: 1Gi}
+                limits: {cpu: "6", memory: 6Gi}
+              env:
+                - {name: FISHERMAND_BIN, value: /workspace/fishermand}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-kde)" = true ] || { echo "screenshots-kde.yml's paths did not change: skipped."; exit 0; }
+                eval "$DNF_SCRIPT"
+                dnf_install git tar findutils which \
+                  cmake ninja-build gcc-c++ \
+                  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg \
+                  qt6-qttools-devel qt6-linguist \
+                  kf6-kirigami kf6-kirigami-addons kf6-qqc2-desktop-style \
+                  kf6-breeze-icons dejavu-sans-fonts dejavu-sans-mono-fonts \
+                  ImageMagick python3
+                # Fatal on purpose: dnf resolves "breeze-icons" to something else.
+                rpm -q qt6-qtbase kf6-kirigami kf6-kirigami-addons \
+                       kf6-qqc2-desktop-style kf6-breeze-icons
+                test -f /usr/share/icons/breeze/index.theme
+                rm -rf docs/screenshots
+                cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_CAPTURE=ON -DBUILD_TESTING=ON
+                cmake --build build -j6
+                # A test crashes bash with SIGSEGV and waits 5 s for the end. The
+                # nodes pipe core dumps to the host's systemd-coredump, which can take
+                # longer than that on a busy node; no core, no wait.
+                ulimit -c 0
+                # TUNA_REQUIRE_FISHERMAND: no mock is a failure, not a skip.
+                mkdir -p /tmp/runtime-tests && chmod 700 /tmp/runtime-tests
+                XDG_RUNTIME_DIR=/tmp/runtime-tests TUNA_REQUIRE_FISHERMAND=1 \
+                  ctest --test-dir build --output-on-failure
+                # Qt's offscreen platform and the software scenegraph.
+                export XDG_RUNTIME_DIR=/tmp/runtime QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+                mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+                BOOTC_INSTALLER_PRODUCT_NAME=TunaOS BOOTC_INSTALLER_BRANDING=$PWD/../../shared/walkthrough/capture-branding.json \
+                  ./build/tuna-installer-capture docs/screenshots
+                if command -v magick >/dev/null; then IM=magick; else IM=convert; fi
+                $IM -delay 240 -loop 0 docs/screenshots/0[0-9]-*.png docs/screenshots/1[0-7]-*.png docs/screenshots/walkthrough.gif
+                ls -l docs/screenshots
+                python3 ../../shared/walkthrough/report_from_pngs.py kde docs/screenshots \
+                  --harness "tests/capture.cpp (Kirigami/QML, offscreen)" \
+                  --text-source qml-item-tree
+                # A variant ISO's branding (verification only).
+                mkdir -p /run/host/etc
+                printf 'NAME="Skipjack"\nPRETTY_NAME="Skipjack"\nID=skipjack\n' > /run/host/etc/os-release
+                mkdir -p /tmp/branding-check
+                ./build/tuna-installer-capture /tmp/branding-check
+                ls -l /tmp/branding-check
+
+      - name: cosmic
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: rust-script, value: $(params.rust-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: apt-script}, {name: rust-script}]
+          workspaces: [{name: cache}]
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: RUST_SCRIPT, value: $(params.rust-script)}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "false"}
+                # The workflows' paths.
+                - name: FILTERS
+                  value: |
+                    cosmic frontends/cosmic/src/** frontends/cosmic/tests/** frontends/cosmic/Cargo.toml frontends/cosmic/Cargo.lock shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-cosmic.yml .tekton/screenshots.yaml
+              script: $(params.clone-script)
+            - name: cosmic
+              # Latest stable Rust (screenshots-cosmic.yml installs `stable`).
+              image: mirror.gcr.io/library/rust:1-trixie
+              workingDir: /workspace/src/frontends/cosmic
+              computeResources:
+                requests: {cpu: "2", memory: 2Gi}
+                limits: {cpu: "8", memory: 12Gi}
+              env:
+                - {name: RUST_LOG, value: warn}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-cosmic)" = true ] || { echo "screenshots-cosmic.yml's paths did not change: skipped."; exit 0; }
+                eval "$APT_SCRIPT"
+                # screenshots-cosmic.yml's build and render list (Debian names).
+                apt_install pkg-config cmake clang \
+                  libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev \
+                  libfontconfig-dev libfreetype-dev \
+                  libinput-dev libudev-dev libgbm-dev libegl-dev libssl-dev \
+                  mesa-vulkan-drivers libvulkan1 adwaita-icon-theme \
+                  xvfb xauth imagemagick python3 python3-pil tini \
+                  libx11-xcb1 libxcursor1 libxi6 libxrandr2
+                eval "$RUST_SCRIPT"
+                cargo build --release
+                # tini as subreaper, as systemd is on a runner: the cancel test looks
+                # for its orphaned children, which the step's PID 1 never reaps.
+                tini -s -- cargo test --release --locked
+                # The software Vulkan ICD; its file name differs between Mesa builds.
+                for f in /usr/share/vulkan/icd.d/lvp_icd*.json; do
+                  [ -e "$f" ] && export VK_ICD_FILENAMES="$f" && break
+                done
+                echo "using ICD $VK_ICD_FILENAMES"
+                capture() { XDG_RUNTIME_DIR=$(mktemp -d) xvfb-run -a -s "-screen 0 1400x1000x24" ./target/release/tuna-installer-cosmic; }
+                echo "--- capture every screen (exits non-zero if a screen fails its pixel audit)"
+                mkdir -p docs/screenshots
+                TUNA_CAPTURE_DIR=docs/screenshots BOOTC_INSTALLER_PRODUCT_NAME=TunaOS \
+                  BOOTC_INSTALLER_BRANDING=/workspace/src/shared/walkthrough/capture-branding.json capture
+                echo "--- capture with a variant os-release"
+                mkdir -p /run/host/etc variant-screenshots
+                printf 'ID=tunaos\nPRETTY_NAME="Skipjack"\n' > /run/host/etc/os-release
+                TUNA_CAPTURE_DIR=variant-screenshots capture
+                rm -rf /run/host
+                echo "--- the pixel gate rejects a blank render"
+                if TUNA_BLANK_SELFTEST=1 TUNA_CAPTURE_DIR=$(mktemp -d) capture; then
+                  echo "pixel gate accepted a blank render" >&2
+                  exit 1
+                fi
+                echo "ok: gate rejected the blank render"
+                python3 tests/check-branding-capture.py --self-test
+                echo "--- the shared fork branding with a file logo"
+                fork=$PWD/docs/screenshots/fork-branding
+                python3 tests/check-branding-capture.py prepare "$fork"
+                TUNA_CAPTURE_DIR=$fork BOOTC_INSTALLER_BRANDING=$fork/branding.json capture
+                python3 tests/check-branding-capture.py check "$fork"
+                convert -delay 240 -loop 0 $(ls docs/screenshots/[0-9][0-9]-*.png | sort) docs/screenshots/walkthrough.gif
+                python3 ../../shared/walkthrough/report_from_pngs.py cosmic docs/screenshots \
+                  --harness "src/capture.rs (libcosmic on lavapipe under Xvfb)"
+                "$RUSTC_WRAPPER" --show-stats
+

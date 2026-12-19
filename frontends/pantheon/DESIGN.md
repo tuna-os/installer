@@ -12,7 +12,8 @@ built against: `skills/native-ness`, `skills/header-bar-menus`,
 ## Direction
 
 The system draws the installer. It follows the Pantheon stylesheet, the
-system accent colour and the dark style through `Granite.init()` and does
+system accent colour and the dark style through `Granite.init()`, selects
+the stylesheet when the system theme is not elementary's (`ui.select_stylesheet`), and does
 not ship a theme, a hex colour or any artwork of its own. A product's
 artwork comes from the branding contract (`assets`), never from this tree.
 There is no signature element: the HIG says an app that does one thing

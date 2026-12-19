@@ -197,11 +197,14 @@ jobs:
             if [ -n "$version_tag" ]; then echo "- \`${FRONTEND}-${version_tag}-<arch>\`"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The installers are retired from the tuna-os/docs remote
+      # (tuna-os/flatpak-index#285): the index steps only run when the
+      # repo variable PUBLISH_DOCS_FLATPAK_INDEX is 'true'.
       # The central Flatpak index (tuna-os/docs) keys entries by repo name;
       # the frontend goes in the tags so five entries under one package do
       # not overwrite each other's tag list.
       - name: Update central index (x86_64)
-        if: contains(fromJSON(inputs.archs), 'x86_64')
+        if: contains(fromJSON(inputs.archs), 'x86_64') && vars.PUBLISH_DOCS_FLATPAK_INDEX == 'true'
         uses: tuna-os/.github/.github/actions/publish-flatpak-index@main
         with:
           oci-dir: oci-${{ inputs.frontend }}-x86_64
@@ -210,7 +213,7 @@ jobs:
           tags: ${{ inputs.frontend }}${{ inputs.also-latest && ' latest' || '' }}
           ssh-key: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
       - name: Update central index (aarch64)
-        if: contains(fromJSON(inputs.archs), 'aarch64')
+        if: contains(fromJSON(inputs.archs), 'aarch64') && vars.PUBLISH_DOCS_FLATPAK_INDEX == 'true'
         uses: tuna-os/.github/.github/actions/publish-flatpak-index@main
         with:
           oci-dir: oci-${{ inputs.frontend }}-aarch64

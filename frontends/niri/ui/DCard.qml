@@ -1,7 +1,7 @@
 import QtQuick
 import "."
 
-// DMS DankCard: a surfaceContainerHigh panel with the medium corner radius
+// DMS DCard: a surfaceContainerHigh panel with the medium corner radius
 // and an optional title in the accent colour. Children go in `content`.
 Rectangle {
     id: card

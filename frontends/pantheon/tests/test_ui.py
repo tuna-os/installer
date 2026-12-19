@@ -150,3 +150,17 @@ def test_a_header_label_has_one_title_class():
         assert classes == [f"title-{level}"], (level, classes)
     assert len([c for c in ui.header_label("Heading").get_css_classes()
                 if c.startswith("title-")]) <= 1
+
+
+def test_stylesheet_is_selected_only_when_it_is_missing_and_installed():
+    assert ui.wants_stylesheet("Adwaita", True)
+    assert not ui.wants_stylesheet("Adwaita", False)
+    assert not ui.wants_stylesheet("io.elementary.stylesheet.orange", True)
+    assert not ui.wants_stylesheet("HighContrast", True)
+    assert ui.wants_stylesheet(None, True)
+
+
+def test_stylesheet_installed_looks_in_data_dirs(tmp_path):
+    (tmp_path / "themes" / ui.STYLESHEET).mkdir(parents=True)
+    assert ui.stylesheet_installed(data_dirs=[str(tmp_path)])
+    assert not ui.stylesheet_installed(data_dirs=[str(tmp_path / "none")])

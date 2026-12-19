@@ -10,12 +10,8 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk, Pango
-try:
-    gi.require_version("Atspi", "2.0")
-    from gi.repository import Atspi  # noqa: E402
-except (ValueError, ImportError):
-    Atspi = None
+gi.require_version("Atk", "1.0")
+from gi.repository import Atk, Gdk, GLib, Gtk, Pango
 
 from bootc_shared import completion  # noqa: E402
 from bootc_shared import plan as install_plan  # noqa: E402
@@ -73,13 +69,24 @@ def show_problem(label, problem):
     label.show()
 
 
+def reveal_icon_name(shown):
+    """The icon of the reveal toggle. view-reveal/view-conceal are GNOME
+    Adwaita names that Xfce icon themes
+    may lack; without them the freedesktop dialog-password stands in, and the
+    tooltip carries the state."""
+    wanted = "view-conceal-symbolic" if shown else "view-reveal-symbolic"
+    theme = Gtk.IconTheme.get_default()
+    if theme is not None and theme.has_icon(wanted):
+        return wanted
+    return "dialog-password"
+
+
 def toggle_reveal(entry, *_args):
     """Show or hide what a password entry holds; its icon follows."""
     shown = not entry.get_visibility()
     entry.set_visibility(shown)
     entry.set_icon_from_icon_name(
-        Gtk.EntryIconPosition.SECONDARY,
-        "view-conceal-symbolic" if shown else "view-reveal-symbolic")
+        Gtk.EntryIconPosition.SECONDARY, reveal_icon_name(shown))
     entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY,
                                 _("Hide") if shown else _("Show"))
 
@@ -90,7 +97,7 @@ def password_entry():
     entry = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD,
                       hexpand=True, width_chars=28, activates_default=True)
     entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY,
-                                  "view-reveal-symbolic")
+                                  reveal_icon_name(False))
     entry.set_icon_activatable(Gtk.EntryIconPosition.SECONDARY, True)
     entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, _("Show"))
     entry.connect("icon-press", toggle_reveal)
@@ -429,11 +436,11 @@ class NetworkPage(Page):
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
         self.settings_btn = a11y_name(
-            Gtk.Button(label=_("Network settings")), _("Network settings"))
+            Gtk.Button(label=_("Network _settings"), use_underline=True), _("Network settings"))
         self.settings_btn.connect("clicked", self._on_settings)
         bar.pack_start(self.settings_btn, False, False, 0)
         self.recheck_btn = a11y_name(
-            Gtk.Button(label=_("Recheck")), _("Recheck"))
+            Gtk.Button(label=_("_Recheck"), use_underline=True), _("Recheck"))
         self.recheck_btn.connect("clicked", lambda *_a: self.on_enter())
         bar.pack_start(self.recheck_btn, False, False, 0)
         self.pack_start(bar, False, False, 0)
@@ -532,7 +539,7 @@ class EulaPage(Page):
         # is Power off.
         self.accept.set_visible(self.loaded)
         self.pack_start(self.accept, False, False, 0)
-        self.off_btn = Gtk.Button(label=_("Power off"))
+        self.off_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.off_btn.connect(
             "clicked", lambda *_a: core.host_run(["systemctl", "poweroff"]))
         self.off_btn.set_visible(not self.loaded)
@@ -563,12 +570,11 @@ class RstPage(Page):
             "This computer uses Intel RST (RAID mode), which can hide disks. "
             "If the disk that you want is not in the list of the next step, "
             "switch the storage to AHCI in the firmware settings."))
-        if Atspi is not None:
-            alert.get_accessible().set_role(Atspi.Role.ALERT)
+        alert.get_accessible().set_role(Atk.Role.ALERT)
         self.pack_start(alert, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.off_btn = Gtk.Button(label=_("Power off"))
+        self.off_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.off_btn.connect(
             "clicked", lambda *_a: core.host_run(["systemctl", "poweroff"]))
         bar.pack_start(self.off_btn, False, False, 0)
@@ -839,10 +845,10 @@ class DestinationPage(Page):
                 False, False, 4)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        rescan = Gtk.Button(label=_("Rescan"))
+        rescan = Gtk.Button(label=_("_Rescan"), use_underline=True)
         rescan.connect("clicked", lambda *_a: self.on_enter())
         bar.pack_start(rescan, False, False, 0)
-        power = Gtk.Button(label=_("Power off"))
+        power = Gtk.Button(label=_("_Power off"), use_underline=True)
         power.connect("clicked", self._on_power_off)
         bar.pack_start(power, False, False, 0)
         self.listbox.pack_start(bar, False, False, 4)
@@ -999,7 +1005,7 @@ class SetupPage(Page):
         # image selection to take the filesystem from.
         self._entered = False
 
-        adv = Gtk.Expander(label=_("Advanced"))
+        adv = Gtk.Expander(label=_("_Advanced"), use_underline=True)
         # The daemon takes no filesystem: the image decides it.
         adv.set_no_show_all(core.backend() == "daemon")
         advbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=6)
@@ -1371,11 +1377,11 @@ class ConfirmPage(Page):
         netbar.set_halign(Gtk.Align.END)
         # Help to get online, not only a verdict (#301): the desktop's own
         # network tool, opened on the host.
-        self.net_settings = Gtk.Button(label=_("Network settings"))
+        self.net_settings = Gtk.Button(label=_("Network _settings"), use_underline=True)
         self.net_settings.connect("clicked", self._on_network_settings)
         self.net_settings.set_no_show_all(True)
         netbar.pack_start(self.net_settings, False, False, 0)
-        self.net_recheck = Gtk.Button(label=_("Recheck"))
+        self.net_recheck = Gtk.Button(label=_("_Recheck"), use_underline=True)
         self.net_recheck.connect("clicked", lambda *_args: self._check_network())
         self.net_recheck.set_no_show_all(True)
         netbar.pack_start(self.net_recheck, False, False, 0)
@@ -1831,7 +1837,7 @@ class ProgressPage(Page):
         # (gates.ConfirmCancelDialog, through the window).
         actions = Gtk.Box(spacing=8)
         actions.set_halign(Gtk.Align.END)
-        self.cancel_btn = Gtk.Button(label=_("Cancel"))
+        self.cancel_btn = Gtk.Button(label=_("Cancel"), use_underline=True)
         a11y_name(self.cancel_btn, _("Cancel"))
         self.cancel_btn.connect("clicked", self._on_cancel)
         actions.pack_start(self.cancel_btn, False, False, 0)
@@ -2014,7 +2020,8 @@ class RecoveryPage(Page):
         self.pack_start(self.body, False, False, 0)
         self.key_label = Gtk.Label(xalign=0, selectable=True)
         self.key_label.set_line_wrap(True)
-        self.key_label.modify_font(Pango.FontDescription("monospace 11"))
+        # The "monospace" class: the system monospace face at the user's size.
+        self.key_label.get_style_context().add_class("monospace")
         self.pack_start(self.key_label, False, False, 0)
         row = Gtk.Box(spacing=8)
         self.copy_btn = Gtk.Button(
@@ -2122,11 +2129,11 @@ class HandoffPage(Page):
         self.pack_start(self.body, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.not_now_btn = a11y_name(Gtk.Button(label=_("Not now")), _("Not now"))
+        self.not_now_btn = a11y_name(Gtk.Button(label=_("N_ot now"), use_underline=True), _("Not now"))
         self.not_now_btn.connect("clicked", lambda *_a: self.win.go(+1))
         bar.pack_start(self.not_now_btn, False, False, 0)
         self.continue_btn = a11y_name(
-            Gtk.Button(label=_("Continue")), _("Continue"))
+            Gtk.Button(label=_("_Continue"), use_underline=True), _("Continue"))
         self.continue_btn.get_style_context().add_class("suggested-action")
         self.continue_btn.connect("clicked", self._on_continue)
         bar.pack_start(self.continue_btn, False, False, 0)
@@ -2198,7 +2205,7 @@ class DonePage(Page):
         self.pack_start(self.body, False, False, 0)
         # The log of a failed install: closed, and with its own scroll bar, so
         # that the buttons stay in the window.
-        self.details = Gtk.Expander(label=_("Details"))
+        self.details = Gtk.Expander(label=_("_Details"), use_underline=True)
         self.details.set_no_show_all(True)
         self.details_view = Gtk.TextView(editable=False, monospace=True,
                                          wrap_mode=Gtk.WrapMode.WORD_CHAR)
@@ -2225,21 +2232,21 @@ class DonePage(Page):
         # with a Copy button (mirroring dialog_output.py) and shows only
         # on failure, when there is something to diagnose.
         actions = Gtk.Box(spacing=8)
-        self.try_btn = Gtk.Button(label=_("Try again"))
+        self.try_btn = Gtk.Button(label=_("_Try again"), use_underline=True)
         self.try_btn.connect("clicked", self._on_try_again)
         self.try_btn.set_no_show_all(True)
         self.reboot_btn = Gtk.Button(label=core.BRANDING.text("done_restart") or _("Restart now"))
         self.reboot_btn.get_style_context().add_class("suggested-action")
         self.reboot_btn.connect("clicked", self._on_reboot)
-        self.poweroff_btn = Gtk.Button(label=_("Power off"))
+        self.poweroff_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.poweroff_btn.connect("clicked", self.__on_poweroff)
-        self.log_btn = Gtk.Button(label=_("View install log"))
+        self.log_btn = Gtk.Button(label=_("_View install log"), use_underline=True)
         self.log_btn.connect("clicked", self.__on_view_log)
         self.log_btn.set_no_show_all(True)
-        self.not_now_btn = Gtk.Button(label=_("Not now"))
+        self.not_now_btn = Gtk.Button(label=_("N_ot now"), use_underline=True)
         self.not_now_btn.connect("clicked", self.__on_close)
         self.not_now_btn.set_no_show_all(True)
-        self.close_btn = Gtk.Button(label=_("Close"))
+        self.close_btn = Gtk.Button(label=_("Close"), use_underline=True)
         self.close_btn.connect("clicked", self.__on_close)
         actions.pack_end(self.reboot_btn, False, False, 0)
         actions.pack_end(self.poweroff_btn, False, False, 0)
