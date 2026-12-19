@@ -16,13 +16,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-niri.yml"
-  pull_request:
-    paths:
-      - "frontends/niri/ui/**"
-      - "frontends/niri/tests/**"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-niri.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:

@@ -16,15 +16,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-pantheon.yml"
-  pull_request:
-    paths:
-      - "frontends/pantheon/tuna_installer_pantheon/**"
-      - "frontends/pantheon/tests/**"
-      - "frontends/pantheon/po/**"
-      - "frontends/pantheon/flatpak/**"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-pantheon.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:

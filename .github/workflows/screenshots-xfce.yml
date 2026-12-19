@@ -18,15 +18,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-xfce.yml"
-  pull_request:
-    paths:
-      - "frontends/xfce/tuna_installer_xfce/**"
-      - "frontends/xfce/tests/**"
-      - "frontends/xfce/po/**"
-      - "frontends/xfce/flatpak/**"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-xfce.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:

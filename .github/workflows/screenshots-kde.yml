@@ -25,17 +25,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-kde.yml"
-  pull_request:
-    paths:
-      - "frontends/kde/src/**"
-      - "frontends/kde/modules/**"
-      - "frontends/kde/tests/**"
-      - "frontends/kde/CMakeLists.txt"
-      - "frontends/kde/i18n/**"
-      - "frontends/kde/*.json"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-kde.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:

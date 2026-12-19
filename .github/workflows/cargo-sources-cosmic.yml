@@ -13,7 +13,7 @@ name: cargo-sources (cosmic)
 on:
   push:
     branches: [dev]
-  pull_request:
+  # Pull requests run this on the tuna-os cluster instead: .tekton/lint.yaml (installer-lint).
   workflow_dispatch:
 
 permissions:

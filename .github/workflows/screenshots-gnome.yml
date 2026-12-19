@@ -23,16 +23,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-gnome.yml"
-  pull_request:
-    paths:
-      - "bootc_installer/**"
-      - "data/**"
-      - "recipe.json"
-      - "tests/gui/**"
-      - "meson.build"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-gnome.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:

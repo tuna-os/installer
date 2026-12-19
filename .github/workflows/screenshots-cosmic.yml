@@ -23,15 +23,7 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-cosmic.yml"
-  pull_request:
-    paths:
-      - "frontends/cosmic/src/**"
-      - "frontends/cosmic/tests/**"
-      - "frontends/cosmic/Cargo.toml"
-      - "frontends/cosmic/Cargo.lock"
-      - "shared/**"
-      - ".github/actions/push-to-dev/**"
-      - ".github/workflows/screenshots-cosmic.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
   workflow_dispatch:
 
 permissions:

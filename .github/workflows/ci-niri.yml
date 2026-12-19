@@ -21,17 +21,7 @@ on:
       - "shared/**"
       - "fisherman"
       - ".github/workflows/ci-niri.yml"
-  pull_request:
-    paths:
-      - "frontends/niri/installer/**"
-      - "frontends/niri/ui/**"
-      - "frontends/niri/tests/recipe-build.mjs"
-      - "frontends/niri/tests/plan-rows.mjs"
-      - "frontends/niri/i18n/**"
-      - "frontends/niri/translations/**"
-      - "shared/**"
-      - "fisherman"
-      - ".github/workflows/ci-niri.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/go.yaml and .tekton/lint.yaml (installer-go, installer-lint).
   workflow_dispatch:
 
 permissions:

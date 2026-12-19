@@ -29,15 +29,7 @@ on:
       - "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json"
       - "shared/**"
       - ".github/workflows/cargo-test-cosmic.yml"
-  pull_request:
-    paths:
-      - "frontends/cosmic/src/**"
-      - "frontends/cosmic/Cargo.toml"
-      - "frontends/cosmic/Cargo.lock"
-      - "frontends/cosmic/i18n/**"
-      - "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json"
-      - "shared/**"
-      - ".github/workflows/cargo-test-cosmic.yml"
+  # Pull requests run this on the tuna-os cluster instead: .tekton/cosmic.yaml (installer-cosmic).
   merge_group:
   workflow_dispatch:
 
