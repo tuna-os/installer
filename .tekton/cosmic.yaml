@@ -214,7 +214,7 @@ spec:
               image: mirror.gcr.io/library/golang:1.26
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: 100m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "4", memory: 4Gi}
               env:
                 - {name: GOCACHE, value: $(workspaces.cache.path)/go/build}
@@ -241,7 +241,7 @@ spec:
               image: mirror.gcr.io/library/rust:1-trixie
               workingDir: /workspace/src/frontends/cosmic
               computeResources:
-                requests: {cpu: "2", memory: 2Gi}
+                requests: {cpu: "1", memory: 1Gi}
                 limits: {cpu: "8", memory: 12Gi}
               env:
                 - {name: FISHERMAND_BIN, value: /workspace/fishermand}

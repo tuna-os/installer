@@ -234,7 +234,7 @@ spec:
             - name: gnome
               image: mirror.gcr.io/library/ubuntu:24.04
               computeResources:
-                requests: {cpu: 250m, memory: 512Mi}
+                requests: {cpu: 100m, memory: 512Mi}
                 limits: {cpu: "3", memory: 4Gi}
               workingDir: /workspace/src
               env:
@@ -306,7 +306,7 @@ spec:
               onError: continue
               image: mirror.gcr.io/library/ubuntu:24.04
               computeResources:
-                requests: {cpu: 250m, memory: 512Mi}
+                requests: {cpu: 100m, memory: 256Mi}
                 limits: {cpu: "3", memory: 4Gi}
               workingDir: /workspace/src/frontends/xfce
               script: |
@@ -326,7 +326,7 @@ spec:
               onError: continue
               image: mirror.gcr.io/library/ubuntu:24.04
               computeResources:
-                requests: {cpu: 250m, memory: 512Mi}
+                requests: {cpu: 100m, memory: 256Mi}
                 limits: {cpu: "3", memory: 4Gi}
               workingDir: /workspace/src/frontends/pantheon
               script: |
@@ -347,7 +347,7 @@ spec:
               # screenshots-niri.yml sets up Python 3.12, Ubuntu 24.04's own.
               image: mirror.gcr.io/library/ubuntu:24.04
               computeResources:
-                requests: {cpu: 250m, memory: 512Mi}
+                requests: {cpu: 100m, memory: 256Mi}
                 limits: {cpu: "3", memory: 4Gi}
               workingDir: /workspace/src/frontends/niri
               env:
@@ -427,7 +427,7 @@ spec:
               image: mirror.gcr.io/library/golang:1.26
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: 100m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "4", memory: 4Gi}
               env:
                 - {name: GOCACHE, value: $(workspaces.cache.path)/go/build}
@@ -453,7 +453,7 @@ spec:
               image: quay.io/fedora/fedora:45
               workingDir: /workspace/src/frontends/kde
               computeResources:
-                requests: {cpu: "1", memory: 1Gi}
+                requests: {cpu: "1", memory: 2Gi}
                 limits: {cpu: "6", memory: 6Gi}
               env:
                 - {name: FISHERMAND_BIN, value: /workspace/fishermand}
@@ -544,7 +544,7 @@ spec:
               image: mirror.gcr.io/library/rust:1-trixie
               workingDir: /workspace/src/frontends/cosmic
               computeResources:
-                requests: {cpu: "2", memory: 2Gi}
+                requests: {cpu: "1", memory: 1Gi}
                 limits: {cpu: "8", memory: 12Gi}
               env:
                 - {name: RUST_LOG, value: warn}

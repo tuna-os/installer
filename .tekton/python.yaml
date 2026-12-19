@@ -189,7 +189,7 @@ spec:
               image: mirror.gcr.io/library/python:3.12
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: 100m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 128Mi}
                 limits: {cpu: "1", memory: 1Gi}
               script: |
                 #!/bin/bash
@@ -204,7 +204,7 @@ spec:
               image: mirror.gcr.io/library/python:3.12
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: "1", memory: 1Gi}
+                requests: {cpu: 500m, memory: 1Gi}
                 limits: {cpu: "4", memory: 6Gi}
               env:
                 - {name: PIP_CACHE_DIR, value: $(workspaces.cache.path)/pip}
@@ -279,7 +279,7 @@ spec:
               image: mirror.gcr.io/library/ubuntu:24.04
               workingDir: /workspace/src
               computeResources:
-                requests: {cpu: "1", memory: 1Gi}
+                requests: {cpu: 500m, memory: 1Gi}
                 limits: {cpu: "4", memory: 6Gi}
               env:
                 - {name: GTK_A11Y, value: none}
