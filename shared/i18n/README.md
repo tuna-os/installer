@@ -12,6 +12,7 @@ GNOME has its own script, `po/update-pot.py`.
 | KDE | `qsTr()` (QML), `tr()` and `QCoreApplication::translate()` (C++) | `frontends/kde/i18n/tuna-installer-kde.ts` | `qmlStringsGoThroughQsTr` in `test_backend` |
 | Niri | `qsTr()` (QML) | `frontends/niri/i18n/tuna-installer-niri.ts` | `installer/i18n_test.go` |
 | XFCE | `_()` and `ngettext()` (gettext) | `frontends/xfce/po/tuna-installer-xfce.pot` | `tests/test_i18n.py` |
+| Pantheon | `_()` and `ngettext()` (gettext) | `frontends/pantheon/po/tuna-installer-pantheon.pot` | `tests/test_i18n.py` |
 | COSMIC | a constant of `ui::copy` that goes through `i18n::tr` | `frontends/cosmic/i18n/template.json` | `no_widget_takes_a_bare_string` in `ui.rs` |
 
 ## Commands
@@ -94,7 +95,7 @@ Each message gets its translation in this order:
 Each frontend has a test that loads its catalog and translates a known
 string: `shippedCatalogLoadsAndTranslates` in KDE `test_backend`,
 `translations/tests/test_catalog.cpp` for Niri (the `Translations (niri)`
-job of `ci-niri.yml`), `tests/test_catalogs.py` for XFCE and
+job of `ci-niri.yml`), `frontends/xfce/tests/test_catalogs.py` for XFCE (and `frontends/pantheon/tests/test_catalogs.py` for Pantheon) and
 `the_shipped_french_catalog_loads_and_translates` in COSMIC `i18n.rs`.
 The tests prove the catalog and the code that loads it. Only the
 `<frontend> / publish / Build OCI` job of each frontend proves that the

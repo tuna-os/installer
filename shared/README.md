@@ -1,6 +1,6 @@
 # shared/: the contracts between the frontends
 
-Five frontends live in this repository. They do not share a toolkit or a
+Six frontends live in this repository. They do not share a toolkit or a
 language. They share the contracts in this directory, and the fisherman
 backend.
 
@@ -53,7 +53,7 @@ The image catalog (`images.json`): where a frontend looks for it, which
 fields of a leaf go into the recipe, which image is selected at the start,
 and when the installer makes an account. `resolve.py` is the reference
 resolver, and `tests/unit/test_shared_catalog.py` runs it against
-`fixtures/`. The reader that GNOME and XFCE ship is `bootc_shared.catalog`
+`fixtures/`. The reader that GNOME, XFCE and Pantheon ship is `bootc_shared.catalog`
 (see `python/`). A new frontend reads `fixtures/catalog.json` with its own
 parser in a test and compares the result with `fixtures/expected.json`. See
 [catalog/README.md](catalog/README.md).
@@ -81,7 +81,7 @@ the matrix of `sbom.yml`, and one lock file list to `flatpak_sbom.py`.
 
 Each frontend has a metadata file with its build and test commands:
 `frontend-gnome.json` here for GNOME, and `frontends/<name>/frontend.json`
-for the other four. A file has three lists: `build`, `test` and
+for the other five. A file has three lists: `build`, `test` and
 `compliance`. Each command names the workflow and the job that runs it.
 `tests/unit/test_ci_frontend_meta.py` fails when a command is not a line
 of that job, in the same directory and with the same variables. Thus the
@@ -90,7 +90,7 @@ repository root:
 
 ```bash
 python3 shared/ci/frontend_tests.py --list           # the plan; runs nothing
-python3 shared/ci/frontend_tests.py                   # all tests of all five
+python3 shared/ci/frontend_tests.py                   # all tests of all six
 python3 shared/ci/frontend_tests.py kde niri:backend  # one frontend, one test
 python3 shared/ci/frontend_tests.py --compliance      # the recipe compliance tests
 ```
@@ -138,9 +138,9 @@ new driver reads that file and picks a leaf from it.
 ## `flatpak/`
 
 The Flatpak modules that more than one manifest builds. `go.json` is the Go
-toolchain, and all six manifests list it by path. `fisherman.json` builds
+toolchain, and all seven manifests list it by path. `fisherman.json` builds
 fisherman from the submodule and installs its catalog and polkit policy. The
-four frontend manifests list it by path, so the submodule gitlink is the only
+five frontend manifests list it by path, so the submodule gitlink is the only
 fisherman pin. GNOME keeps its own fisherman module, because it installs the
 catalog and the policy in other modules. flatpak-builder reads a source path
 in these files from `shared/flatpak/`, not from the manifest directory.
@@ -162,7 +162,7 @@ id as the page in its readiness stamp. See [flow/README.md](flow/README.md).
 
 ## `i18n/`
 
-The translation templates of KDE, Niri, XFCE and COSMIC. Each frontend
+The translation templates of KDE, Niri, XFCE, Pantheon and COSMIC. Each frontend
 marks its text in the way of its own toolkit, and has a template in the
 format of that toolkit: a Qt `.ts` file, a gettext `.pot` file, or the JSON
 catalog of COSMIC. `templates.py` writes the templates from the sources, and
@@ -212,7 +212,7 @@ language and runs it against `fraction-cases.json`,
 ## `python/`
 
 The package `bootc_shared`: the contract code that the two Python frontends
-(GNOME and XFCE) import. It has the readers for `probe/` and `recipe/`, the
+(GNOME, XFCE and Pantheon) import. It has the readers for `probe/` and `recipe/`, the
 parser for `progress/`, the resolver for `branding/`, the groups of
 `account/`, and the readiness stamp. It also has the logic that the two
 frontends had each written and that had drifted: the catalog reader
@@ -224,7 +224,7 @@ check (`network`), the stage and the command for fisherman
 in their contract directories, because the other three frontends read them
 there; `_data.py` lists the files that the package reads and finds them in
 a checkout and in an installed tree. The GNOME build installs the package
-and those files with `python/meson.build`. The XFCE Flatpak manifest copies
+and those files with `python/meson.build`. The XFCE and Pantheon Flatpak manifests copy
 them. `tests/unit/test_shared_python_package.py` fails when a build does not
 install a file, when a copy comes back in a frontend, and when a release
 does not count a change to the package as a change to XFCE. A new Python
@@ -254,7 +254,7 @@ recipe to the checks in `e2e/`. See [recipe/README.md](recipe/README.md).
 `recipe/fixtures/compliance.json` holds the choices of a person and the one
 recipe that each frontend must write for them. Each frontend has a test that
 makes the choices with its own recipe code and compares the result with that
-recipe. The `Recipe compliance` workflow runs the five tests, and fails when
+recipe. The `Recipe compliance` workflow runs the six tests, and fails when
 one recipe is different. A new frontend adds its test and a job to that
 workflow ("The compliance fixture" in [recipe/README.md](recipe/README.md)).
 
@@ -311,7 +311,7 @@ behaviour and runs it against the same fixtures.
 ## Required by this version
 
 Each frontend must support each row of this table in the version that
-`VERSION` names. A row names the case that holds all five frontends to
+`VERSION` names. A row names the case that holds all six frontends to
 it. The `Recipe compliance` workflow runs the cases of
 `recipe/fixtures/compliance.json` in each frontend.
 `tests/unit/test_shared_required.py` fails when a boot stack row or the
@@ -333,7 +333,7 @@ compliance case first. The removal of a row follows "Deprecate" and
 
 ## How a contract changes
 
-A change to a contract changes all five frontends at once. These rules
+A change to a contract changes all six frontends at once. These rules
 keep that visible. A change to a file in `shared/` starts the test workflow
 of each frontend (`tests/unit/test_ci_shared_path_filters.py`), so each
 frontend reads the new fixture in the same pull request.
@@ -348,7 +348,7 @@ frontend reads the new fixture in the same pull request.
   replaces it. First add a `CHANGELOG.md` entry with the word "Deprecated",
   the replacement, and the issue that tracks the removal. Readers keep
   support for the old form in that period.
-- **Remove.** Remove the old form only after all five frontends use the
+- **Remove.** Remove the old form only after all six frontends use the
   replacement, and after one promotion to `prod` shipped the deprecation
   entry. The removal is a `CHANGELOG.md` entry with the word "Removed". For
   a recipe field, fisherman must stop support first: the schema cannot lose

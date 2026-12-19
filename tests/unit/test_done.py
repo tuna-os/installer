@@ -33,6 +33,7 @@ def _build_gi_stubs():
     adw_mod = types.ModuleType("gi.repository.Adw")
     adw_mod.Bin = _StubBin
     adw_mod.Window = _StubBin
+    adw_mod.Dialog = _StubBin
 
     gobject_mod = types.ModuleType("gi.repository.GObject")
 

@@ -194,7 +194,7 @@ class TestSetRecoveryKey(unittest.TestCase):
             mod.Gdk.Display.get_default = orig_get_default
 
         clipboard.set.assert_called_once_with("ABC-123")
-        self.obj.copy_button.set_icon_name.assert_called_with("emblem-ok-symbolic")
+        self.obj.copy_button.set_icon_name.assert_called_with("object-select-symbolic")
         mod.GLib.timeout_add.assert_called_once()
 
 
