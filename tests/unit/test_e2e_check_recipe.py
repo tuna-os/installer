@@ -40,7 +40,7 @@ class AccountFollowsTheCatalog(unittest.TestCase):
             seen.add(needs)
             for case in entry["cases"]:
                 recipe = dict(case["recipe"])
-                for frontend in ("gnome", "kde", "cosmic", "niri", "xfce"):
+                for frontend in ("gnome", "kde", "cosmic", "niri", "xfce", "pantheon"):
                     self.assertIs(check.account_required(frontend, recipe, _catalog()), needs,
                                   (frontend, entry["imgref"], case["inputs"]))
                     with_user = check.account_failures(frontend, dict(recipe, user=USER), _catalog())
@@ -117,7 +117,7 @@ class WithoutACatalog(unittest.TestCase):
             self.assertEqual(check.account_failures(frontend, {"user": USER}, None), [])
 
     def test_the_rest_are_not_judged_rather_than_assumed(self):
-        for frontend in ("cosmic", "gnome", "kde", "niri", "xfce"):
+        for frontend in ("cosmic", "gnome", "kde", "niri", "xfce", "pantheon"):
             self.assertIsNone(check.account_required(frontend, {}, None))
             self.assertEqual(check.account_failures(frontend, {}, None), [])
 
@@ -245,6 +245,7 @@ E2E_CATALOG = os.path.join(REPO, "shared", "e2e", "catalog.json")
 DRIVERS = {
     "gnome": ("tests/e2e/run_gnome.py", '"shared" / "e2e" / "catalog.json"'),
     "xfce": ("frontends/xfce/tests/e2e/run.py", '"shared", "e2e", "catalog.json"'),
+    "pantheon": ("frontends/pantheon/tests/e2e/run.py", '"shared", "e2e", "catalog.json"'),
     "niri": ("frontends/niri/tests/e2e/run.py", '"shared", "e2e", "catalog.json"'),
     "kde": ("frontends/kde/CMakeLists.txt", "${TUNA_SHARED_DIR}/e2e/catalog.json"),
     "cosmic": ("frontends/cosmic/src/main.rs", '"/../../shared/e2e/catalog.json"'),
@@ -301,11 +302,12 @@ class OneCatalogForTheFiveDrivers(unittest.TestCase):
                   encoding="utf-8") as stream:
             niri_image = json.load(stream)["default_image"]
         picked = {"gnome": catalog["default_image"], "xfce": catalog["default_image"],
+                  "pantheon": catalog["default_image"],
                   "kde": catalog["default_image"], "niri": niri_image,
                   "cosmic": cosmic_leaf["imgref"]}
         accounts = {frontend: resolver.find(catalog, imgref)["needs_user_creation"]
                     for frontend, imgref in picked.items()}
-        self.assertEqual(accounts, {"gnome": True, "xfce": True, "kde": True,
+        self.assertEqual(accounts, {"gnome": True, "xfce": True, "pantheon": True, "kde": True,
                                     "niri": True, "cosmic": False})
 
     def test_no_driver_names_an_image_of_its_own(self):

@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Dump the installer's AT-SPI tree and check it against DESIGN.md.
+
+Run as `python3 -I tests/atspi-dump.py OUT.json [--watch] [--app NAME]
+[--timeout SECONDS]`. Needs pyatspi (python3-pyatspi) and a running AT-SPI bus.
+
+It finds the application in the AT-SPI registry, writes its whole tree
+(role, name, states, children) as JSON, then checks the names listed in
+DESIGN.md, "Names for the screen-reader and the shared harness":
+
+  * a header text `Step {n} of {total} · {title}`
+  * buttons named `Continue` and `Back`
+
+With --watch it keeps sampling until the application leaves the registry and
+writes OUT-01.json, OUT-02.json ... one per distinct tree (the capture mode
+steps through the pages by itself). The check then reads every dump: a name
+counts as found if any page has it.
+
+This is a report. It appends found/missing names to $GITHUB_STEP_SUMMARY and
+always exits 0, except for a usage error.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+
+HEADER = re.compile(r"^Step \d+ of \d+ · \S.*")
+BUTTONS = ("Continue", "Back")
+BUTTON_ROLES = ("push button", "button")
+DEFAULT_APP = "tuna-installer-cosmic"
+
+
+def walk(node, depth=0):
+    """Every node of a dumped tree, depth first."""
+    yield node
+    for child in node.get("children", []):
+        yield from walk(child, depth + 1)
+
+
+def check(trees):
+    """Names found and missing across the dumped trees."""
+    nodes = [n for t in trees for n in walk(t)]
+    texts = [n.get("name", "") for n in nodes] + [n.get("text", "") for n in nodes]
+    found = {"header": sorted({t for t in texts if HEADER.match(t or "")})}
+    for label in BUTTONS:
+        found[label] = [
+            n
+            for n in nodes
+            if n.get("name") == label and n.get("role") in BUTTON_ROLES
+        ] and [label]
+    missing = []
+    if not found["header"]:
+        missing.append("header 'Step {n} of {total} · {title}'")
+    missing += [f"button {b}" for b in BUTTONS if not found[b]]
+    return found, missing
+
+
+def dump_node(acc, depth=0, limit=40):
+    node = {"role": "", "name": "", "states": [], "children": []}
+    try:
+        node["role"] = acc.getRoleName()
+        node["name"] = acc.name or ""
+        node["states"] = sorted(
+            s.value_nick if hasattr(s, "value_nick") else str(s)
+            for s in acc.getState().getStates()
+        )
+        if depth < limit:
+            for i in range(acc.childCount):
+                child = acc.getChildAtIndex(i)
+                if child is not None:
+                    node["children"].append(dump_node(child, depth + 1, limit))
+    except Exception as err:  # a node can vanish while we read it
+        node["error"] = str(err)
+    return node
+
+
+def find_app(pyatspi, name):
+    desktop = pyatspi.Registry.getDesktop(0)
+    for i in range(desktop.childCount):
+        try:
+            app = desktop.getChildAtIndex(i)
+        except Exception:
+            continue
+        if app is not None and name in (app.name or ""):
+            return app
+    return None
+
+
+def summary(found, missing, files, error):
+    lines = ["### AT-SPI names (cosmic)", ""]
+    if error:
+        lines += [f"No tree was dumped: {error}", ""]
+    else:
+        lines += [f"Dumped {len(files)} tree(s).", ""]
+        header = found["header"]
+        lines.append(
+            f"- header: {'found, e.g. `' + header[0] + '`' if header else 'MISSING'}"
+        )
+        for b in BUTTONS:
+            lines.append(f"- button {b}: {'found' if found[b] else 'MISSING'}")
+        lines.append("")
+        lines.append(
+            "Missing: " + (", ".join(missing) if missing else "nothing")
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--app", default=DEFAULT_APP)
+    ap.add_argument("--timeout", type=float, default=60.0)
+    ap.add_argument("--watch", action="store_true")
+    args = ap.parse_args(argv)
+
+    files, trees, error = [], [], ""
+    try:
+        import pyatspi
+    except ImportError as err:
+        pyatspi, error = None, f"pyatspi is not installed ({err})"
+
+    if pyatspi:
+        stem, ext = os.path.splitext(args.out)
+        deadline = time.monotonic() + args.timeout
+        seen, ever_seen = set(), False
+        while time.monotonic() < deadline:
+            app = find_app(pyatspi, args.app)
+            if app is None:
+                if ever_seen:
+                    break
+                time.sleep(0.5)
+                continue
+            ever_seen = True
+            tree = dump_node(app)
+            digest = hashlib.sha256(
+                json.dumps(tree, sort_keys=True).encode()
+            ).hexdigest()
+            if digest not in seen:
+                seen.add(digest)
+                path = f"{stem}-{len(files) + 1:02d}{ext}" if args.watch else args.out
+                with open(path, "w") as fh:
+                    json.dump(tree, fh, indent=1)
+                files.append(path)
+                trees.append(tree)
+            if not args.watch:
+                break
+            time.sleep(0.4)
+        if not trees:
+            error = f"application '{args.app}' did not appear in the AT-SPI registry"
+
+    found, missing = check(trees)
+    text = summary(found, missing, files, error)
+    print(text)
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a") as fh:
+            fh.write(text + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

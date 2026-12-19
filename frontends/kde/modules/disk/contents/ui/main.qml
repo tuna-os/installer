@@ -107,7 +107,7 @@ TunaComponents.SetupModule {
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
             }
 
-            TextField {
+            Kirigami.SearchField {
                 id: catalogSearch
                 visible: InstallerController.hasCatalog && !InstallerController.isLive
                 objectName: "catalogSearch"
@@ -242,7 +242,7 @@ TunaComponents.SetupModule {
                 // daemon-unreachable).
                 FormCard.FormButtonDelegate {
                     objectName: "diskRescanButton"
-                    text: qsTr("Look for disks again")
+                    text: qsTr("Look for Disks Again")
                     icon.name: "view-refresh-symbolic"
                     onClicked: {
                         InstallerController.refreshDaemonFacts();

@@ -12,9 +12,9 @@ name: Release
 #   - a Flatpak OCI publish + index update for each frontend whose tree
 #     changed since the last commit published for it (so a failed publish
 #     is retried by the next run), all into the one package
-#     ghcr.io/tuna-os/bootc-installer:{gnome,kde,cosmic,niri,xfce}
+#     ghcr.io/tuna-os/bootc-installer:{gnome,kde,cosmic,niri,xfce,pantheon}
 #     (publish-oci.yml)
-#   - <frontend>.spdx.json for each of the five frontends: an SPDX SBOM of
+#   - <frontend>.spdx.json for each of the six frontends: an SPDX SBOM of
 #     the Flatpak that this commit builds (`sbom` job: sbom.yml, shared/ci/flatpak_sbom.py)
 #   - a GitHub build-provenance attestation for each .flatpak bundle and each
 #     SBOM (keyless, Sigstore; `gh attestation verify`, docs/RELEASE.md)
@@ -53,6 +53,7 @@ jobs:
       cosmic: ${{ steps.changes.outputs.cosmic }}
       niri: ${{ steps.changes.outputs.niri }}
       xfce: ${{ steps.changes.outputs.xfce }}
+      pantheon: ${{ steps.changes.outputs.pantheon }}
     steps:
       - name: Only prod or a tag
         env:
@@ -165,7 +166,7 @@ jobs:
           pattern: sbom-*
           merge-multiple: true
 
-      # A release without its five SBOMs is not cut: a missing one means an
+      # A release without its six SBOMs is not cut: a missing one means an
       # `sbom` leg failed. The same check as each leg of sbom.yml.
       - name: Check the SBOMs
         env:
@@ -173,7 +174,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 shared/ci/flatpak_sbom.py check --commit "$SHA" \
-            gnome.spdx.json kde.spdx.json cosmic.spdx.json niri.spdx.json xfce.spdx.json
+            gnome.spdx.json kde.spdx.json cosmic.spdx.json niri.spdx.json xfce.spdx.json pantheon.spdx.json
 
       - uses: actions/attest-build-provenance@v4.2.2
         with:
@@ -196,6 +197,7 @@ jobs:
             cosmic.spdx.json
             niri.spdx.json
             xfce.spdx.json
+            pantheon.spdx.json
           )
           if [ -f org.bootcinstaller.Installer-aarch64.flatpak ]; then
             assets+=(org.bootcinstaller.Installer-aarch64.flatpak)
@@ -302,5 +304,18 @@ jobs:
     uses: $/.github/workflows/publish-flatpak.yml
     with:
       frontend: xfce
+    secrets:
+      FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
+
+  publish-pantheon:
+    name: Publish (pantheon)
+    needs: [guard, release]
+    if: needs.guard.outputs.pantheon == 'true'
+    permissions:
+      contents: write
+      packages: write
+    uses: $/.github/workflows/publish-flatpak.yml
+    with:
+      frontend: pantheon
     secrets:
       FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
