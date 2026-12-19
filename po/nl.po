@@ -520,11 +520,11 @@ msgid "Encryption type"
 msgstr "Apparaat­versleuteling"
 
 #: bootc_installer/defaults/encryption.py:319
-msgid "Weak \\u2014 make it longer or more complex"
+msgid "Weak — make it longer or more complex"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:324
-msgid "Fair \\u2014 consider making it longer"
+msgid "Fair — consider making it longer"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:329
@@ -949,23 +949,23 @@ msgstr ""
 
 #: bootc_installer/views/progress.py:198
 #, python-format
-msgid "Downloading\\u2026 (%s of %s parts)"
+msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
 #: bootc_installer/views/progress.py:200 bootc_installer/views/progress.py:202
-msgid "Downloading system image\\u2026"
+msgid "Downloading system image…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:204
-msgid "Compressing\\u2026"
+msgid "Compressing…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:206
-msgid "Optimizing drive\\u2026"
+msgid "Optimizing drive…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:330
-msgid "Stopping the installation\\u2026"
+msgid "Stopping the installation…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:610
