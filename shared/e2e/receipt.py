@@ -95,7 +95,7 @@ def outcome_of(assertions, cleanup):
     return worst
 
 
-def validate(receipt, claim=None, artifact_dir=None, secrets=()):
+def validate(receipt, claim=None, artifact_dir=None, secrets=(), expect=None):
     """Reasons that this receipt cannot stand for its capability (or for
     `claim`). An empty list is a valid receipt."""
     bad = []
@@ -183,6 +183,16 @@ def validate(receipt, claim=None, artifact_dir=None, secrets=()):
         if claim == "installed-media" and target.get("subject") == "iso" \
                 and not (ident.get("iso") or {}).get("sha256"):
             bad.append("a claim about an ISO needs the ISO identity")
+    # What the caller knows the run to be. A receipt of another source,
+    # image, session or attempt cannot stand for this one; an absent
+    # identity is a mismatch, not a match.
+    for key, got in (("source_revision", ident.get("source_revision")),
+                     ("session", ident.get("session")),
+                     ("attempt", ident.get("attempt")),
+                     ("image_digest", (ident.get("image") or {}).get("digest"))):
+        want = (expect or {}).get(key)
+        if want not in (None, "") and str(got) != str(want):
+            bad.append(f"identity.{key} is {got!r}, expected {want!r}")
     text = json.dumps(receipt)
     for value in secrets:
         if value and value in text:
@@ -279,6 +289,10 @@ def main(argv=None):
     p.add_argument("receipt")
     p.add_argument("--claim")
     p.add_argument("--dir")
+    p.add_argument("--expect-source")
+    p.add_argument("--expect-session")
+    p.add_argument("--expect-attempt")
+    p.add_argument("--expect-image-digest")
     for name in ("walkthrough", "canary"):
         p = sub.add_parser(name)
         if name == "walkthrough":
@@ -300,7 +314,9 @@ def main(argv=None):
 
     if args.cmd == "validate":
         with open(args.receipt, encoding="utf-8") as stream:
-            problems = validate(json.load(stream), args.claim, args.dir)
+            problems = validate(json.load(stream), args.claim, args.dir, expect={
+                "source_revision": args.expect_source, "session": args.expect_session,
+                "attempt": args.expect_attempt, "image_digest": args.expect_image_digest})
         for problem in problems:
             print(f"FAIL: {problem}", file=sys.stderr)
         return 1 if problems else 0

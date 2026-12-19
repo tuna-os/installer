@@ -183,6 +183,9 @@ reasons a receipt cannot stand for its capability:
 - A required assertion that is failed, blocked, not-run, flaky or unknown
   cannot give `passed`. `unsupported` and `inapplicable` need a reason.
   The check is per capability: one bad receipt does not fail another.
+- `--expect-source`, `--expect-session`, `--expect-attempt` and
+  `--expect-image-digest` reject a receipt of another source, session,
+  attempt or image; a missing identity does not match.
 - A mandatory artifact needs its sha256, and `--dir` checks it.
 - A pass after a failed attempt must be `flaky`, and the attempts list keeps
   the first failure. A `secret` or `destructive` action is not retried.

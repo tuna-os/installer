@@ -149,6 +149,25 @@ class Canary(unittest.TestCase):
         r["identity"]["session"] = ""
         self.assertTrue(any("identity.session" in p for p in receipt.validate(r)))
 
+    def test_identity_mismatch_is_rejected(self):
+        r = canary()
+        ok = {"source_revision": "a" * 40, "session": "s1", "attempt": 1}
+        self.assertEqual(receipt.validate(r, expect=ok), [])
+        for key, wrong in (("source_revision", "b" * 40), ("session", "s2"),
+                           ("attempt", 2), ("image_digest", "sha256:x")):
+            bad = receipt.validate(r, expect={**ok, key: wrong})
+            self.assertTrue(any(key in p for p in bad), (key, bad))
+
+    def test_identity_mismatch_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "r.json")
+            json.dump(canary(), open(out, "w"))
+            def run(*a):
+                return subprocess.run([sys.executable, "-I", os.path.join(E2E, "receipt.py"),
+                                       "validate", out, *a], capture_output=True, text=True).returncode
+            self.assertEqual(run("--expect-source", "a" * 40), 0)
+            self.assertEqual(run("--expect-source", "b" * 40), 1)
+
     def test_unknown_version(self):
         r = canary()
         r["version"] = 2
