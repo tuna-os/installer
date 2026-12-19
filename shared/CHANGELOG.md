@@ -18,6 +18,48 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-19: flow screens: niri status
+
+- Changed: `flow/screens.yaml` marks the screens that the niri frontend now
+  renders (`try-or-install`, `prerelease`, `eula`, `rst`, `wipe-or-free`,
+  `recovery-key` with QR, `handoff`).
+- No schema, report field or frontend behaviour changes.
+
+Contracts version: `2.5.1`
+Contracts sha256: `9309ec4e4ada76a856ee36bf9c4ef29b3845643e1bc17c3b45185d56a8267ca7`
+
+## 2026-12-19: fishermand enrols the recovery key and returns recoveryKey and luksNode
+
+- Changed (`flow/screens.yaml`, `flow/README.md`): on every encrypted
+  install (encrypted installs only for now; `Validate` refuses
+  `encryption.type: none` with `unsupported_config`), `fishermand` enrols a
+  recovery key itself during `io.tunaos.Fisherman.Install` (a TPM-only disk
+  must never be left with only the TPM2 slot, not even until the frontend
+  acts) and returns `recoveryKey` and `luksNode` in the `complete` event
+  (proposed, lands with #500; #502).
+- Frontends show `recoveryKey`, pass `luksNode` (never the whole-disk path)
+  to `io.systemd.CryptEnroll.Enroll`, and call `MakeRecoveryKey`/`Enroll`
+  only as a fallback if a daemon omits `recoveryKey`.
+- Clarified `handoff-error` under `mock_scenarios` alongside
+  `recovery-key-error` and `passphrase-enroll-error`.
+- MINOR: adds the proposed `recoveryKey` and `luksNode` fields to the
+  `recovery-key` / `install` flow contract.
+
+Contracts version: `2.5.0`
+Contracts sha256: `c96aee7286ddc6ab7f34f5586d5bcf004d73c3659021e74eed4a8c867cf99db0`
+
+## 2026-12-17: the walkthrough page drops the STE markers
+
+- Changed: `walkthrough/aggregate.py` no longer wraps the gap list of
+  `docs/walkthrough/README.md` in `ste-disable`/`ste-enable` comments, and
+  its comments no longer refer to the STE prose check, which the
+  organization removed. The page shows the same text.
+- Used by: `walkthrough.yml`, which builds the page. No frontend reads it.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.4.1`
+Contracts sha256: `75e952ff082d4809cd5cfabdd0c949b93cae397852228bdd0b90a4ae5f17def2`
+
 ## 2026-12-14: the Pantheon frontend joins the frontend tables
 
 - Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,

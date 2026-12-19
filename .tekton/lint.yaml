@@ -1,0 +1,308 @@
+# Pipelines-as-Code: the small pull-request checks, run on the tuna-os k3s
+# cluster (namespace pac-tuna-os) instead of GitHub-hosted runners. PaC
+# reports them as the check "Pipelines as Code CI / installer-lint".
+#
+#   actionlint         actionlint.yml "actionlint" (its path filter)
+#   cargo-sources      cargo-sources-cosmic.yml "cargo-sources matches
+#                      Cargo.lock (cosmic)" (every pull request)
+#   flatpak-manifests  validate-flatpak.yml "Validate Flatpak manifests"
+#                      (its path filter)
+#   niri-translations  ci-niri.yml "Translations (niri)" (its path filter)
+#
+# A step whose path filter matches no changed file reports success unrun.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: installer-lint
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[pull_request]"
+    pipelinesascode.tekton.dev/on-target-branch: "[dev, prod]"
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
+    pipelinesascode.tekton.dev/max-keep-runs: "5"
+spec:
+  params:
+    - {name: repo_url, value: "{{ repo_url }}"}
+    - {name: revision, value: "{{ revision }}"}
+    - {name: target_branch, value: "{{ target_branch }}"}
+    - {name: event, value: "{{ event_type }}"}
+  taskRunTemplate:
+    serviceAccountName: pac-runner
+  timeouts:
+    pipeline: 30m
+  workspaces:
+    # Download caches and git mirrors (installer-ci-cache, on bihar).
+    - name: cache
+      persistentVolumeClaim: {claimName: installer-ci-cache}
+  pipelineSpec:
+    params:
+      - {name: repo_url}
+      - {name: revision}
+      - {name: target_branch}
+      - {name: event}
+      # "true" runs every step whatever the diff (manual runs).
+      - {name: force, default: "false"}
+      # The clone step of every task (the same in each .tekton file): the
+      # pull request's head from a mirror on the cache volume to /workspace/src,
+      # the merge base with the target branch to /workspace/base, and the path
+      # filters' results to /workspace/run*.
+      - name: clone-script
+        default: |
+          #!/bin/bash
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          retry() { for a in 1 2 3 4; do "$@" && return 0; [ "$a" = 4 ] && return 1; sleep $((a * 10)); done; }
+          # mirror DIR URL REFSPEC...: a bare mirror on the cache volume, so a run
+          # fetches only the objects it lacks (bihar's link to GitHub is slow: a
+          # shallow clone of this repository is 50 MB). One fetch at a time.
+          mirror() {
+            local dir=$1 url=$2
+            shift 2
+            mkdir -p "$(dirname "$dir")"
+            exec 9>"$dir.lock"
+            flock 9
+            if [ ! -d "$dir" ]; then
+              git init -q --bare "$dir.tmp"
+              git -C "$dir.tmp" config gc.auto 0
+              mv "$dir.tmp" "$dir"
+            fi
+            retry git -C "$dir" fetch -q --no-tags "$url" "$@"
+            flock -u 9
+          }
+          mirror "$CACHE/git/installer.git" "$REPO" "$REV" "+refs/heads/$BASE:refs/heads/$BASE"
+          # Later steps' working directories already exist under /workspace/src.
+          mkdir -p /workspace/src
+          cd /workspace/src
+          git init -q
+          echo "$CACHE/git/installer.git/objects" > .git/objects/info/alternates
+          git fetch -q --no-tags "$CACHE/git/installer.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git checkout -q --detach "$REV"
+          base=$(git merge-base "origin/$BASE" HEAD)
+          echo "$base" > /workspace/base
+          git log -1 --oneline
+          echo "base ($BASE): $base"
+          if [ "$SUBMODULES" = true ]; then
+            git submodule init -q
+            git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read -r key path; do
+              name=${key#submodule.}
+              name=${name%.path}
+              url=$(git config -f .gitmodules "submodule.$name.url")
+              sha=$(git rev-parse "HEAD:$path")
+              mirror "$CACHE/git/${url##*/}" "$url" "$sha"
+              git config "submodule.$name.url" "$CACHE/git/${url##*/}"
+            done
+            git -c protocol.file.allow=always submodule update -q --init --recursive
+            git submodule status --recursive
+          fi
+          # Path filters, as the workflows' `paths:`. FILTERS holds one "NAME GLOB..."
+          # line per filter and writes /workspace/run-NAME: "false" when no changed
+          # file matches (the steps that read it then report success unrun). A glob's
+          # `*` also matches `/`. When every changed file matches the ERE
+          # SKIP_IF_ONLY, /workspace/run is "false". A push or a forced run runs all.
+          filtering=false
+          changed=
+          if [ "$EVENT" = pull_request ] && [ "$FORCE" != true ]; then
+            filtering=true
+            changed=$(git diff --name-only "$base" HEAD)
+          fi
+          run=true
+          if $filtering && [ -n "${SKIP_IF_ONLY:-}" ] && [ -n "$changed" ] && ! grep -qvE "$SKIP_IF_ONLY" <<< "$changed"; then
+            echo "Every changed file matches $SKIP_IF_ONLY."
+            run=false
+          fi
+          echo "$run" > /workspace/run
+          set -f
+          while read -r name globs; do
+            [ -n "$name" ] || continue
+            hit=true
+            if $filtering; then
+              hit=false
+              while IFS= read -r f; do
+                for p in $globs; do
+                  if [[ $f == $p ]]; then hit=true; break 2; fi
+                done
+              done <<< "$changed"
+            fi
+            echo "$hit" > "/workspace/run-$name"
+            echo "path filter $name: $hit"
+          done <<< "${FILTERS:-}"
+          set +f
+      # apt_install, with the .debs on the cache volume.
+      - name: apt-script
+        default: |
+          # apt with the .debs on the cache volume. Only the download holds the lock
+          # (apt locks the archive directory); the install reads the finished files
+          # without it, and dpkg unpacks without fsync (a throwaway root).
+          # Source it, then `apt_install PACKAGE...`.
+          export DEBIAN_FRONTEND=noninteractive
+          . /etc/os-release
+          APT_CACHE="$CACHE/apt-$ID-$VERSION_ID"
+          rm -f /etc/apt/apt.conf.d/docker-clean
+          mkdir -p "$APT_CACHE/archives/partial"
+          echo "Dir::Cache::Archives \"$APT_CACHE/archives\";" > /etc/apt/apt.conf.d/90cache
+          echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/90unsafe-io
+          apt_updated=false
+          apt_install() {
+            $apt_updated || { apt-get -qq update; apt_updated=true; }
+            flock "$APT_CACHE/lock" apt-get -qq install -y --download-only "$@" >/dev/null
+            apt-get -qq -o Debug::NoLocking=true install -y "$@" >/dev/null
+          }
+      # dnf_install, with the RPMs on the cache volume.
+      - name: dnf-script
+        default: |
+          # dnf with the RPMs on the cache volume, one dnf at a time.
+          # Source it, then `dnf_install PACKAGE...`.
+          . /etc/os-release
+          DNF_CACHE="$CACHE/dnf-$ID-$VERSION_ID"
+          mkdir -p "$DNF_CACHE"
+          dnf_install() {
+            flock "$DNF_CACHE/lock" dnf -y -q install --setopt=install_weak_deps=False \
+              --setopt=keepcache=True --setopt=cachedir="$DNF_CACHE/cache" "$@"
+          }
+    workspaces:
+      - {name: cache}
+    tasks:
+      - name: lint
+        workspaces: [{name: cache, workspace: cache}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+          - {name: dnf-script, value: $(params.dnf-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: apt-script}, {name: dnf-script}]
+          workspaces: [{name: cache}]
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+              - {name: DNF_SCRIPT, value: $(params.dnf-script)}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+                # The workflows' paths. Every Flatpak manifest builds fisherman from the
+                # submodule, hence the submodule.
+                - name: FILTERS
+                  value: |
+                    actionlint .github/workflows/** .tekton/lint.yaml
+                    flatpak flatpak/*.json frontends/*/flatpak/*.json shared/flatpak/** shared/ci/flatpak_manifest.py meson.build meson_options.txt bootc_installer/meson.build .github/workflows/validate-flatpak.yml .tekton/lint.yaml
+                    niri frontends/niri/installer/** frontends/niri/ui/** frontends/niri/tests/recipe-build.mjs frontends/niri/tests/plan-rows.mjs frontends/niri/i18n/** frontends/niri/translations/** shared/** fisherman .github/workflows/ci-niri.yml .tekton/lint.yaml
+              script: $(params.clone-script)
+            - name: actionlint
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              # The image and digest actionlint.yml runs (shellcheck and pyflakes
+              # included; shellcheck's findings are ignored there as here).
+              image: mirror.gcr.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "2", memory: 1Gi}
+              script: |
+                #!/bin/sh
+                set -eu
+                [ "$(cat /workspace/run-actionlint)" = true ] || { echo "No workflow changed: skipped."; exit 0; }
+                actionlint -color -ignore shellcheck
+            - name: cargo-sources
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              image: mirror.gcr.io/library/python:3.12-slim
+              workingDir: /workspace/src/frontends/cosmic
+              computeResources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                # frontends/cosmic/justfile's check-cargo-sources and
+                # check-cargo-sources-selftest, which cargo-sources-cosmic.yml runs:
+                # flatpak/cargo-sources.json vendors every package of Cargo.lock, and
+                # the check rejects a desynced file.
+                python3 .github/scripts/check-cargo-sources.py
+                python3 .github/scripts/check-cargo-sources.py --selftest
+            - name: flatpak-manifests
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              image: mirror.gcr.io/library/ubuntu:24.04
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "2", memory: 1Gi}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-flatpak)" = true ] || { echo "validate-flatpak.yml's paths did not change: skipped."; exit 0; }
+                eval "$APT_SCRIPT"
+                apt_install flatpak-builder jq python3
+                # validate-flatpak.yml's two steps.
+                for manifest in flatpak/*installer*.json; do
+                  echo "Validating $manifest..."
+                  python3 -m json.tool "$manifest" > /dev/null
+                  app_id=$(jq -r '."app-id"' "$manifest")
+                  runtime=$(jq -r '.runtime' "$manifest")
+                  command=$(jq -r '.command' "$manifest")
+                  test -n "$app_id" && test "$app_id" != null
+                  test -n "$runtime" && test "$runtime" != null
+                  test -n "$command" && test "$command" != null
+                  echo "ok $app_id"
+                done
+                manifests=(flatpak/org.bootcinstaller.*.json frontends/*/flatpak/org.tunaos.Installer*.json)
+                for manifest in "${manifests[@]}"; do
+                  flatpak-builder --show-manifest "$manifest" > /dev/null
+                  echo "ok $manifest"
+                done
+                python3 shared/ci/flatpak_manifest.py "${manifests[@]}"
+            - name: niri-translations
+              # One frontend failing does not hide the others: the verdict step
+              # fails the task.
+              onError: continue
+              image: quay.io/fedora/fedora:45
+              workingDir: /workspace/src/frontends/niri
+              computeResources:
+                requests: {cpu: 500m, memory: 512Mi}
+                limits: {cpu: "4", memory: 4Gi}
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                [ "$(cat /workspace/run-niri)" = true ] || { echo "ci-niri.yml's paths did not change: skipped."; exit 0; }
+                eval "$DNF_SCRIPT"
+                dnf_install cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel qt6-linguist
+                cmake -S translations -B build -G Ninja -DBUILD_TESTING=ON
+                cmake --build build
+                ctest --test-dir build --output-on-failure
+            - name: verdict
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {cpu: 100m, memory: 64Mi}
+              script: |
+                #!/bin/bash
+                failed=0
+                check() {
+                  local code
+                  code=$(cat "$2" 2>/dev/null || echo "no exit code")
+                  echo "$1: $code"
+                  [ "$code" = 0 ] || failed=1
+                }
+                check actionlint "$(steps.step-actionlint.exitCode.path)"
+                check cargo-sources "$(steps.step-cargo-sources.exitCode.path)"
+                check flatpak-manifests "$(steps.step-flatpak-manifests.exitCode.path)"
+                check niri-translations "$(steps.step-niri-translations.exitCode.path)"
+                exit "$failed"
+
