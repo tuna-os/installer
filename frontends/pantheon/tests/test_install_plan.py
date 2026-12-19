@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bootc_shared import plan as install_plan  # noqa: E402
 from gi.repository import GLib  # noqa: E402
 
-from tuna_installer_pantheon import app, core, pages  # noqa: E402
+from tuna_installer_pantheon import app, core, pages, pages_setup  # noqa: E402
 
 # conftest replaces core.request_plan in every test; this is the real one.
 REAL_REQUEST_PLAN = core.request_plan
@@ -72,7 +72,8 @@ def page_for(monkeypatch):
     monkeypatch.setattr(core, "probe", lambda refresh=False: (None, "no probe in tests"))
     monkeypatch.setattr(pages.ConfirmPage, "_check_source", lambda self, r: None)
     monkeypatch.setattr(pages.ConfirmPage, "_check_network", lambda self: None)
-    monkeypatch.setattr(pages.GLib, "idle_add", lambda fn, *a: fn(*a))
+    # ConfirmPage lives in pages_setup; pages re-exports names, not GLib.
+    monkeypatch.setattr(pages_setup.GLib, "idle_add", lambda fn, *a: fn(*a))
 
     def make(answer, r=None):
         page = pages.ConfirmPage(_Win(r or recipe()))
