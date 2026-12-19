@@ -258,6 +258,30 @@ fn flow_an_install_that_fails_in_its_first_steps_leaves_the_install_page() {
 }
 
 #[test]
+fn flow_a_device_lost_install_leaves_the_install_page() {
+    let mut w = wizard_or_skip!("device-lost");
+    w.app.firstboot_owns_user = true;
+    w.continue_to(Page::Confirm);
+    w.send(Message::StartInstall);
+    assert_eq!(w.app.page(), Page::Done);
+    assert!(!w.app.install_ok());
+    assert!(!w.app.install_cancelled());
+    assert_eq!(w.app.daemon_failure(), Some("device_lost"));
+    w.send(Message::TryAgain);
+    assert_eq!(w.app.page(), Page::Confirm);
+}
+
+#[test]
+fn flow_intel_rst_shows_the_rst_page_before_the_disk() {
+    let mut w = wizard_or_skip!("rst");
+    w.app.firstboot_owns_user = true;
+    let seen = w.continue_to(Page::DiskSelect);
+    let at = |p: Page| seen.iter().position(|s| *s == p);
+    assert!(at(Page::Rst).is_some(), "no rst page: {seen:?}");
+    assert!(at(Page::Rst) < at(Page::DiskSelect), "{seen:?}");
+}
+
+#[test]
 fn flow_a_refused_choice_leaves_the_install_page() {
     // ConfigureTarget refuses the locale before any disk step.
     let mut w = wizard_or_skip!("happy");
