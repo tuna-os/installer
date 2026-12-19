@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-19: flow screens: niri status
+
+- Changed: `flow/screens.yaml` marks the screens that the niri frontend now
+  renders (`try-or-install`, `prerelease`, `eula`, `rst`, `wipe-or-free`,
+  `recovery-key` with QR, `handoff`).
+- No schema, report field or frontend behaviour changes.
+
+Contracts version: `2.3.3`
+Contracts sha256: `52b4656ece09d41c186c1b73b61fd2b99a587acc6989565b26bbc67a4ba58b1f`
+
 ## 2026-11-25: readiness stamps a window that is already mapped
 
 - Fixed: `python/bootc_shared/readiness.py` `arm()` writes the stamp at once
