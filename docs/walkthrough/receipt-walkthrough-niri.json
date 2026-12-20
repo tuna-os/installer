@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50572389584",
+    "run_id": "50578660905",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "26b91f66853092f46923c1d96e323faba2a29864",
-    "harness_revision": "26b91f66853092f46923c1d96e323faba2a29864",
+    "source_revision": "27b2b0c0ed46c56e47c4569b9c7155559f899af2",
+    "harness_revision": "27b2b0c0ed46c56e47c4569b9c7155559f899af2",
     "image": {}
   },
   "observation": {
@@ -87,7 +87,7 @@
     {
       "name": "03-source.png",
       "mandatory": true,
-      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5"
+      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47"
     },
     {
       "name": "04-disk.png",
@@ -167,7 +167,7 @@
     {
       "name": "19-recovery.png",
       "mandatory": true,
-      "sha256": "346a686d915afb554aa9ebb1346efde47aec98466cc3ea01ddc8c3f87f5fe293"
+      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335"
     },
     {
       "name": "20-handoff.png",
