@@ -209,9 +209,12 @@ The canary receipt records `identity.image` as `{ref, digest}`: the image
 the recipe installs, and its digest from a bounded `skopeo inspect` (or
 `podman image inspect`) lookup. A value that cannot be resolved is `null`,
 never guessed, and the class stays `modified-canary`, so the digest does
-not make it shipped-media proof. #270 still has two open items: receipts for
-`browser-walkthrough.yml` (`shared/browser`), and a harness-level test that
-runs `vm-install.sh`'s owned-resource cleanup on a forced failure.
+not make it shipped-media proof. #270's one open item is receipts for
+`browser-walkthrough.yml` (`shared/browser`). The owned-resource cleanup of
+`vm-install.sh` on a forced failure is tested by `tests/unit/test_e2e_vm_cleanup.py`,
+which runs the real script with stub `sudo`, `just` and `losetup` and the
+`E2E_VM_OUT`, `E2E_VM_DISK`, `E2E_VM_FISH`, `E2E_VM_LOOPDEV` and
+`E2E_VM_FISHERMAN` path overrides (each defaults to its CI path).
 
 `tests/unit/test_e2e_receipt.py` holds positive fixtures and one negative
 control for each rule. Not here: OCR and live-frame capture adapters, and
