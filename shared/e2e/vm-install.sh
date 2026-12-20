@@ -34,9 +34,10 @@ RECIPE_IN=$(readlink -f "${1:?recipe path}")   # absolute: the rest of this runs
 FRONTEND=${2:?frontend name}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-FISH="$REPO/fisherman"
-DISK_FILE=/tmp/tuna-e2e-vm-disk.img
-OUT=/tmp/tuna-e2e-vm   # publication staging: the job uploads this, nothing else
+FISH="${E2E_VM_FISH:-$REPO/fisherman}"
+DISK_FILE="${E2E_VM_DISK:-/tmp/tuna-e2e-vm-disk.img}"
+LOOPDEV_FILE="${E2E_VM_LOOPDEV:-/tmp/bootcrew-loopdev.txt}"   # where fisherman records the loop device
+OUT="${E2E_VM_OUT:-/tmp/tuna-e2e-vm}"   # publication staging: the job uploads this, nothing else
 rm -rf "$OUT"
 mkdir -p "$OUT"
 PRIV=$(mktemp -d /tmp/tuna-e2e-vm-private.XXXXXX)   # 0700: never uploaded
@@ -88,14 +89,14 @@ if [[ "$WANT" =~ ^/dev/loop[0-9]+$ ]] && [ -b "$WANT" ] && ! sudo losetup "$WANT
   truncate -s 120G "$DISK_FILE"   # fisherman's DISK_SIZE (justfile)
   sudo losetup "$WANT" "$DISK_FILE"
   OWNED_LOOP=1
-  echo "$WANT" > /tmp/bootcrew-loopdev.txt
+  echo "$WANT" > "$LOOPDEV_FILE"
   echo "Loop device: $WANT (the recipe's own disk)"
 else
   echo "The recipe's disk ${WANT:-<none>} is not a free loop device here; using the next free one"
   just setup-loop "$DISK_FILE"
   OWNED_LOOP=1
 fi
-LOOPDEV=$(cat /tmp/bootcrew-loopdev.txt)
+LOOPDEV=$(cat "$LOOPDEV_FILE")
 
 python3 "$HERE/check-recipe.py" --vm "$RECIPE_IN" "$LOOPDEV" "$PRIV/recipe.json" --frontend "$FRONTEND"
 # Image identity for the receipt: the ref the recipe installs, and its digest
@@ -145,7 +146,7 @@ VM_TIMEOUT=600
 if [ -n "$PASSPHRASE" ]; then VM_TIMEOUT=800; fi
 
 echo "=== installing $FRONTEND's recipe onto $LOOPDEV"
-sudo /tmp/fisherman "$PRIV/recipe.json" 2>&1 | tee "$PRIV/install.log" | redact
+sudo "${E2E_VM_FISHERMAN:-/tmp/fisherman}" "$PRIV/recipe.json" 2>&1 | tee "$PRIV/install.log" | redact
 
 echo "=== enabling SSH in the installed system"
 # fisherman's script writes root's authorized_keys into the stateroot var
