@@ -7,6 +7,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -29,7 +30,11 @@ func TestHandoffPage(t *testing.T) {
 		// The page matches Probe's handoff hint: migrate, soft_reboot,
 		// or reboot when the hint is missing.
 		`root.handoffMode = facts.handoffMode || "reboot"`,
-		`HandoffJs.handoffBody(root.handoffMode, root.handoffStarted, root.handoffError, qsTr)`,
+		`HandoffJs.handoffKey(root.handoffMode, root.handoffStarted, root.handoffError)`,
+		`qsTr("Handing the installed system over…")`,
+		`qsTr("The live session has become the installed system. Data from this session carries over.")`,
+		`qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")`,
+		`qsTr("Restart now to boot into the installed system.")`,
 		`if (root.showHandoffScreen) pages.push(14)`,
 		`case 14: if (root.handoffKeepsRunning && root.handoffError === "") Qt.quit(); break`,
 	} {
@@ -57,35 +62,45 @@ func handoffBodyJS(t *testing.T, in map[string]any) string {
 	return got
 }
 
-// The rendered body for each wire mode, from the model. An unknown, missing
-// or prose-spelled mode reads as the reboot copy.
-func TestHandoffBodyCopy(t *testing.T) {
-	const (
-		migrate    = "The live session has become the installed system. Data from this session carries over."
-		softReboot = "Restart now to boot into the installed copy. Data from this session does not carry over."
-		reboot     = "Restart now to boot into the installed system."
-	)
+// The body key for each wire mode, from the model. An unknown, missing or
+// prose-spelled mode reads as the reboot copy.
+func TestHandoffBodyKey(t *testing.T) {
 	for _, c := range []struct{ mode, want string }{
-		{"migrate", migrate},
-		{"soft_reboot", softReboot},
-		{"reboot", reboot},
-		{"soft-reboot", reboot},
-		{"", reboot},
-		{"nonsense", reboot},
+		{"migrate", "migrate"},
+		{"soft_reboot", "soft_reboot"},
+		{"reboot", "reboot"},
+		{"soft-reboot", "reboot"},
+		{"", "reboot"},
+		{"nonsense", "reboot"},
 	} {
 		got := handoffBodyJS(t, map[string]any{"mode": c.mode, "started": true, "error": ""})
 		if got != c.want {
-			t.Errorf("mode %q: body %q, want %q", c.mode, got, c.want)
+			t.Errorf("mode %q: key %q, want %q", c.mode, got, c.want)
 		}
 	}
-	// A missing mode (null) is the reboot copy too.
-	if got := handoffBodyJS(t, map[string]any{"mode": nil, "started": true}); got != reboot {
-		t.Errorf("missing mode: body %q", got)
+	if got := handoffBodyJS(t, map[string]any{"mode": nil, "started": true}); got != "reboot" {
+		t.Errorf("missing mode: key %q", got)
 	}
-	if got := handoffBodyJS(t, map[string]any{"mode": "migrate", "started": false}); got != "Handing the installed system over…" {
-		t.Errorf("before the call: body %q", got)
+	if got := handoffBodyJS(t, map[string]any{"mode": "migrate", "started": false}); got != "pending" {
+		t.Errorf("before the call: key %q", got)
 	}
-	if got := handoffBodyJS(t, map[string]any{"mode": "migrate", "started": true, "error": "boom"}); got != "boom" {
-		t.Errorf("error: body %q", got)
+	if got := handoffBodyJS(t, map[string]any{"mode": "migrate", "started": true, "error": "boom"}); got != "error" {
+		t.Errorf("error: key %q", got)
+	}
+}
+
+// handoff.js holds no user-facing text: the strings stay qsTr literals in
+// installer.qml, where lupdate extracts them.
+func TestHandoffJSHasNoText(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "ui", "handoff.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(data)
+	if lits := bareLiterals(src); len(lits) != 0 {
+		t.Errorf("handoff.js has prose literals: %q", lits)
+	}
+	if strings.Contains(src, "tr(") {
+		t.Error("handoff.js calls tr(")
 	}
 }

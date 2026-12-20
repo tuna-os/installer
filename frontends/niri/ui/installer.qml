@@ -3509,7 +3509,14 @@ ApplicationWindow {
                     }
                     StyledText {
                         objectName: "handoffBody"
-                        text: HandoffJs.handoffBody(root.handoffMode, root.handoffStarted, root.handoffError, qsTr)
+                        text: {
+                            const k = HandoffJs.handoffKey(root.handoffMode, root.handoffStarted, root.handoffError)
+                            return k === "error" ? root.handoffError
+                                : k === "pending" ? qsTr("Handing the installed system over…")
+                                : k === "migrate" ? qsTr("The live session has become the installed system. Data from this session carries over.")
+                                : k === "soft_reboot" ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
+                                : qsTr("Restart now to boot into the installed system.")
+                        }
                         color: root.handoffError !== "" ? Theme.error : Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter

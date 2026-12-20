@@ -1,7 +1,7 @@
-// Runs ui/handoff.js, the copy of the handoff page, without a QML engine.
+// Runs ui/handoff.js, the key of the handoff page, without a QML engine.
 //
 // stdin: {"mode": ..., "started": bool, "error": str}. stdout: the body
-// text, as JSON. installer/handoff_test.go runs this for each mode.
+// key, as JSON. installer/handoff_test.go runs this for each mode.
 //
 //     node tests/handoff-copy.mjs < input.json
 import { readFileSync } from "node:fs";
@@ -14,11 +14,10 @@ const src = readFileSync(join(here, "..", "ui", "handoff.js"), "utf8")
   .split("\n")
   .filter((l) => !l.startsWith(".pragma"))
   .join("\n");
-// qsTr is a QML global; with no catalog it returns its argument.
 const lib = {};
 vm.runInNewContext(src, lib);
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 process.stdout.write(
-  JSON.stringify(lib.handoffBody(input.mode, input.started, input.error || "", (s) => s)),
+  JSON.stringify(lib.handoffKey(input.mode, input.started, input.error || "")),
 );
