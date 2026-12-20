@@ -19,6 +19,7 @@ import "."
 import "progress.js" as BarMath
 import "recipe.js" as RecipeJs
 import "plan.js" as PlanJs
+import "handoff.js" as HandoffJs
 import "i18n.js" as I18n
 
 ApplicationWindow {
@@ -3508,13 +3509,14 @@ ApplicationWindow {
                     }
                     StyledText {
                         objectName: "handoffBody"
-                        text: root.handoffError !== "" ? root.handoffError
-                            : !root.handoffStarted ? qsTr("Handing the installed system over…")
-                            : root.handoffMode === "migrate"
-                            ? qsTr("The live session has become the installed system. Data from this session carries over.")
-                            : root.handoffMode === "soft_reboot"
-                            ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
-                            : qsTr("Restart now to boot into the installed system.")
+                        text: {
+                            const k = HandoffJs.handoffKey(root.handoffMode, root.handoffStarted, root.handoffError)
+                            return k === "error" ? root.handoffError
+                                : k === "pending" ? qsTr("Handing the installed system over…")
+                                : k === "migrate" ? qsTr("The live session has become the installed system. Data from this session carries over.")
+                                : k === "soft_reboot" ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
+                                : qsTr("Restart now to boot into the installed system.")
+                        }
                         color: root.handoffError !== "" ? Theme.error : Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
