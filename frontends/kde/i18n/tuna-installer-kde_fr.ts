@@ -159,7 +159,7 @@
 <context>
     <name>Main</name>
     <message>
-        <source>Exit installer?</source>
+        <source>Exit Installer?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -167,7 +167,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keep installing</source>
+        <source>Keep Installing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -273,18 +273,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Step %1 of %2 · %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Step %1 of %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Welcome</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
@@ -295,6 +283,18 @@
     <message>
         <source>Next</source>
         <translation>Suivant</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2 · %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Welcome</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -517,7 +517,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Look for disks again</source>
+        <source>Look for Disks Again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -601,7 +601,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy install log</source>
+        <source>Copy Install Log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -777,7 +777,7 @@
         <translation>Annuler</translation>
     </message>
     <message>
-        <source>Stop the installation?</source>
+        <source>Stop the Installation?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -785,11 +785,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop the installation</source>
+        <source>Stop the Installation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keep installing</source>
+        <source>Keep Installing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

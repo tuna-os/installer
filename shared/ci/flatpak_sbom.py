@@ -65,6 +65,7 @@ LOCKFILES = {
     "cosmic": COMMON_LOCKFILES + ("frontends/cosmic/Cargo.lock",),
     "niri": COMMON_LOCKFILES + ("frontends/niri/installer/go.mod",),
     "xfce": COMMON_LOCKFILES,
+    "pantheon": COMMON_LOCKFILES,
 }
 # Copied when they exist next to a go.mod: a module with no dependency has no
 # go.sum.

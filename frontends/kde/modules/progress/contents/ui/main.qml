@@ -60,7 +60,7 @@ TunaComponents.SetupModule {
                 id: cancelDialog
                 objectName: "cancelConfirmDialog"
 
-                title: qsTr("Stop the installation?")
+                title: qsTr("Stop the Installation?")
                 // During the copy of this computer's system the disk has
                 // not changed yet (#267).
                 subtitle: InstallerController.copyCancel && InstallerController.text("progress_reuse_cancel") !== ""
@@ -70,7 +70,7 @@ TunaComponents.SetupModule {
                 customFooterActions: [
                     Kirigami.Action {
                         objectName: "cancelConfirmStop"
-                        text: qsTr("Stop the installation")
+                        text: qsTr("Stop the Installation")
                         icon.name: "dialog-cancel-symbolic"
                         onTriggered: {
                             cancelDialog.close();
@@ -79,7 +79,7 @@ TunaComponents.SetupModule {
                     },
                     Kirigami.Action {
                         objectName: "cancelConfirmKeep"
-                        text: qsTr("Keep installing")
+                        text: qsTr("Keep Installing")
                         onTriggered: cancelDialog.close()
                     }
                 ]
@@ -140,14 +140,14 @@ TunaComponents.SetupModule {
                 // style. If someone on a real Breeze desktop confirms the
                 // native delegates paint there, these can go.
                 background: Rectangle {
-                    implicitWidth: 200
-                    implicitHeight: 6
+                    implicitWidth: Kirigami.Units.gridUnit * 11
+                    implicitHeight: Kirigami.Units.mediumSpacing
                     radius: height / 2
                     color: Kirigami.Theme.alternateBackgroundColor
                 }
 
                 contentItem: Item {
-                    implicitHeight: 6
+                    implicitHeight: Kirigami.Units.mediumSpacing
 
                     Rectangle {
                         width: installBar.visualPosition * parent.width
@@ -207,7 +207,7 @@ TunaComponents.SetupModule {
                     text: InstallerController.log
                     readOnly: true
                     wrapMode: TextEdit.NoWrap
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     background: null
 
                     // Follow the tail, the way the old QPlainTextEdit did.

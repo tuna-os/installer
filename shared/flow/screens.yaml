@@ -105,7 +105,7 @@ screens:
     frontends:
       kde: {status: missing, note: "The welcome module introduces the install. It has no Try action."}
       cosmic: {status: partial, note: "`welcome` introduces the product. It has no Try action."}
-      niri: {status: missing, note: "Welcome page, no Try action."}
+      niri: {status: have, note: "Welcome page on live media: Try quits into the live session, Install now advances. Off live media one button."}
       xfce: {status: missing, note: "WelcomePage, no Try action."}
 
   - id: language
@@ -210,7 +210,7 @@ screens:
     frontends:
       kde: {status: missing, note: ""}
       cosmic: {status: missing, note: ""}
-      niri: {status: missing, note: ""}
+      niri: {status: have, note: "Page `prerelease`, shown when os-release says pre-release; Continue."}
       xfce: {status: missing, note: ""}
 
   - id: eula
@@ -232,7 +232,7 @@ screens:
     frontends:
       kde: {status: missing, note: ""}
       cosmic: {status: missing, note: ""}
-      niri: {status: missing, note: ""}
+      niri: {status: have, note: "Page `eula`; an accept box gates Continue, Power off beside it."}
       xfce: {status: missing, note: ""}
 
   - id: rst
@@ -255,7 +255,7 @@ screens:
     frontends:
       kde: {status: missing, note: ""}
       cosmic: {status: missing, note: ""}
-      niri: {status: missing, note: ""}
+      niri: {status: have, note: "Page `rst`; warns and continues, with Power off and Firmware setup."}
       xfce: {status: missing, note: ""}
 
   - id: disk
@@ -301,7 +301,7 @@ screens:
     frontends:
       kde: {status: missing, note: "The confirm card lists the devices that are erased. No choice."}
       cosmic: {status: missing, note: ""}
-      niri: {status: missing, note: ""}
+      niri: {status: have, note: "Page `wipe-or-free`; free space or erase, both rows keyboard reachable."}
       xfce: {status: missing, note: ""}
 
   - id: encryption
@@ -317,7 +317,10 @@ screens:
     note: >-
       gnome-setup asks AFTER the install (`disk-passphrase`) and enrols with CryptEnroll.Enroll,
       unlocking with the empty password that SysInstall set. A native frontend asks BEFORE
-      confirm and passes it to Install. The daemon keeps no unencrypted choice: it refuses `none` (#465).
+      confirm and passes it to Install. Encrypted installs only for now: Validate refuses
+      `encryption.type: none` with `unsupported_config` (#465, #502). When a frontend calls
+      CryptEnroll.Enroll directly, it passes `luksNode` from the `complete` event (proposed,
+      lands with #500; e.g. /dev/nvme0n1p2), not the whole-disk path.
     failure_states: [no-tpm, passphrase-mismatch, passphrase-enroll-failed]
     accessibility: {name: Disk encryption, fields: [Passphrase, Confirm passphrase]}
     gnome_setup: {status: present, note: "Page `Disk Passphrase`, only when /sys/class/tpm has no TPM 2. Comes after the install, before the recovery key."}
@@ -380,11 +383,12 @@ screens:
     outputs: []
     varlink: [io.tunaos.Fisherman.Install, io.systemd.SysInstall.Run, io.tunaos.Fisherman.Cancel]
     note: >-
-      Streaming call with `more`. The last reply has empty parameters. Phases from SysInstall:
-      validate_block_device, load_credentials, encrypt_credentials, install_partitions,
-      mount_partitions, install_kernel, install_bootloader, unmount_partitions. Only
-      install_partitions has a percent. A frontend ignores a phase it does not know.
-      Cancel goes over a second connection and only while `cancellable` is true.
+      Streaming call with `more`. For io.systemd.SysInstall.Run, the last reply has empty parameters;
+      phases are validate_block_device, load_credentials, encrypt_credentials, install_partitions,
+      mount_partitions, install_kernel, install_bootloader, unmount_partitions (only install_partitions
+      has a percent). For io.tunaos.Fisherman.Install, the `complete` event carries `recoveryKey`
+      and `luksNode` (proposed, lands with #500; see `recovery-key`). A frontend ignores a phase it
+      does not know. Cancel goes over a second connection and only while `cancellable` is true.
     failure_states: [device-lost, repart-error, cancelled, daemon-unreachable]
     accessibility: {name: Installing, progress_bar: Installation progress, buttons: [Cancel]}
     gnome_setup: {status: partial, note: "Page `Installing`. No cancel. A failure shows `Installation Failed` and the error text, with no next action."}
@@ -398,16 +402,28 @@ screens:
     title: Recovery key
     required_for_harness: true
     kind: page
-    applies_when: The disk is encrypted.
+    applies_when: "The disk is encrypted (encrypted installs only for now; Validate refuses `encryption.type: none` with `unsupported_config`)."
     skip_when: Never under the daemon.
     blocking: true
-    inputs: [recovery key]
+    inputs:
+      - "recoveryKey from Install complete event (proposed, lands with #500; string matching recovery_key_shape)"
+      - "luksNode from Install complete event (proposed, lands with #500; LUKS partition node, e.g. /dev/nvme0n1p2, for fallback CryptEnroll.Enroll)"
     outputs: [{saved: "bool, the user ticked the box"}]
-    varlink: [io.systemd.CryptEnroll.MakeRecoveryKey, io.systemd.CryptEnroll.Enroll]
+    varlink: [io.tunaos.Fisherman.Install, io.systemd.CryptEnroll.MakeRecoveryKey, io.systemd.CryptEnroll.Enroll]
     note: >-
-      gnome-setup makes the key when the page opens and enrols it when the user presses Done.
-      The key is a text label. Its accessible name is the key itself: match it by shape (see the
-      test contract). A QR button opens a dialog with the code. The key never reaches a log.
+      On every encrypted install (encrypted installs only for now; Validate refuses
+      `encryption.type: none` with `unsupported_config`), fishermand enrols a recovery key itself
+      during io.tunaos.Fisherman.Install and returns it in the `complete` event as `recoveryKey`
+      (proposed, lands with #500; a string matching `recovery_key_shape`). A TPM-only disk must
+      never be left with only the TPM2 slot, not even until the frontend acts. The frontend shows
+      `recoveryKey` and calls io.systemd.CryptEnroll.MakeRecoveryKey and io.systemd.CryptEnroll.Enroll
+      only as a fallback for a daemon that leaves `recoveryKey` out (gnome-setup makes the key when
+      the page opens and enrols it when the user presses Done). In the same `complete` event,
+      `luksNode` (proposed, lands with #500; the LUKS partition node, for example /dev/nvme0n1p2)
+      is the node a frontend passes to CryptEnroll.Enroll—do not pass the whole-disk path (such
+      as /dev/nvme0n1). The key is a text label. Its accessible name is the key itself: match it
+      by shape (see the test contract). A QR button opens a dialog with the code. The key never
+      reaches a log.
     failure_states: [recovery-key-failed]
     accessibility:
       name: Recovery key
@@ -418,7 +434,7 @@ screens:
     frontends:
       kde: {status: partial, note: "Panel on the done module: key, copy button, ack checkbox. No QR. Not its own screen."}
       cosmic: {status: partial, note: "Panel on the done page. No QR. libcosmic has a `qr_code` feature."}
-      niri: {status: partial, note: "Panel on the done page. No QR."}
+      niri: {status: have, note: "Recovery key page with copy, acknowledgement and a QR code."}
       xfce: {status: partial, note: "On the done page. Restart now stays off until the user acknowledges."}
 
   - id: handoff
@@ -428,12 +444,12 @@ screens:
     applies_when: After the install and the recovery key.
     skip_when: Never.
     blocking: false
-    inputs: ["handoff mode from Probe: migrate | soft-reboot | reboot"]
+    inputs: ["handoff mode from Probe: migrate | soft_reboot | reboot"]
     outputs: []
     varlink: [io.tunaos.Fisherman.Handoff, io.systemd.Shutdown.SoftReboot, io.systemd.Shutdown.Reboot]
     modes:
       migrate: "btrfs cells. The live session becomes the installed system. Nothing restarts. Data of the live session stays."
-      soft-reboot: "EL10 cells. Userspace restarts into the copy. Data of the live session does not carry over."
+      soft_reboot: "EL10 cells. Userspace restarts into the copy. Data of the live session does not carry over."
       reboot: "Fallback. A full restart."
     failure_states: [handoff-failed]
     accessibility: {name: Handoff, buttons: [Continue, Not now]}
@@ -441,7 +457,7 @@ screens:
     frontends:
       kde: {status: missing, note: ""}
       cosmic: {status: missing, note: ""}
-      niri: {status: missing, note: ""}
+      niri: {status: have, note: "Page `handoff`; migrate or soft reboot as Probe reports, with a retry button."}
       xfce: {status: missing, note: ""}
 
   - id: done
@@ -515,8 +531,8 @@ mock_scenarios:
   recovery-key-error: {reaches: [recovery-key], note: "MakeRecoveryKey fails."}
   passphrase-enroll-error: {reaches: [encryption], note: "Enroll returns PasswordIncorrect."}
   handoff-migrate: {reaches: [handoff], note: "Mode migrate."}
-  handoff-soft-reboot: {reaches: [handoff], note: "Mode soft-reboot."}
-  handoff-error: {reaches: [handoff], note: "Handoff fails."}
+  handoff-soft-reboot: {reaches: [handoff], note: "Mode soft_reboot."}
+  handoff-error: {reaches: [handoff], note: "io.tunaos.Fisherman.Handoff fails after a complete install."}
   slow: {reaches: [install], note: "Progress at a fixed slow rate, for screenshots."}
 
 # Test contract. See README.md, "Test contract".

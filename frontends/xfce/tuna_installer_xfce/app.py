@@ -183,8 +183,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
         outer.pack_start(scroll, True, True, 0)
 
         nav = Gtk.Box(spacing=8, margin=12)
-        self.back_btn = Gtk.Button(label=_("Back"))
-        self.next_btn = Gtk.Button(label=_("Next"), can_default=True)
+        self.back_btn = Gtk.Button(label=_("Back"), use_underline=True)
+        self.next_btn = Gtk.Button(label=_("Next"), can_default=True,
+                                  use_underline=True)
         self.back_btn.connect("clicked", lambda *_args: self.go(-1))
         self.next_btn.connect("clicked", lambda *_args: self.go(+1))
         nav.pack_end(self.next_btn, False, False, 0)
@@ -817,6 +818,7 @@ class InstallerApp(Gtk.Application):
         gate = gates.required_gate()
         if gate is not None:
             win = self.get_active_window() or gates.GATE_BUILDERS[gate]()
+            win.set_icon_name(APP_ID)
             self.add_window(win)
             readiness.arm(win, APP_ID, page=gate)
             win.show_all()

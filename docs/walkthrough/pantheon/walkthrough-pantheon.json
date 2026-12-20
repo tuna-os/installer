@@ -1,0 +1,379 @@
+{
+  "flavor": "pantheon",
+  "frames": 20,
+  "rendered_frames": 20,
+  "advanced_transitions": 19,
+  "visual_states": 20,
+  "activation_key": null,
+  "ocr": false,
+  "screens": {
+    "welcome": true,
+    "disk": true,
+    "encryption": true,
+    "summary": true,
+    "install": true,
+    "done": true
+  },
+  "strict": true,
+  "failures": 0,
+  "failure_reasons": [],
+  "screen_outcomes": {
+    "welcome": {
+      "required": true,
+      "evidence": [
+        "welcome"
+      ],
+      "outcome": "passed"
+    },
+    "disk": {
+      "required": true,
+      "evidence": [
+        "destination"
+      ],
+      "outcome": "passed"
+    },
+    "encryption": {
+      "required": false,
+      "evidence": [
+        "setup"
+      ],
+      "outcome": "passed"
+    },
+    "summary": {
+      "required": true,
+      "evidence": [
+        "confirm"
+      ],
+      "outcome": "passed"
+    },
+    "install": {
+      "required": false,
+      "evidence": [
+        "progress"
+      ],
+      "outcome": "passed"
+    },
+    "done": {
+      "required": false,
+      "evidence": [
+        "handoff",
+        "done"
+      ],
+      "outcome": "passed"
+    }
+  },
+  "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff",
+  "source": "offscreen-capture",
+  "harness": "tests/gui/capture-screens.py (GTK4 + Granite under Xvfb)",
+  "text_source": "widget-tree",
+  "screens_detail": {
+    "welcome": {
+      "required": true,
+      "reached": true,
+      "on_pages": [
+        "welcome"
+      ],
+      "matched_keywords": [
+        "welcome"
+      ]
+    },
+    "disk": {
+      "required": true,
+      "reached": true,
+      "on_pages": [
+        "destination"
+      ],
+      "matched_keywords": [
+        "be installed"
+      ]
+    },
+    "encryption": {
+      "required": false,
+      "reached": true,
+      "on_pages": [
+        "setup"
+      ],
+      "matched_keywords": [
+        "disk encryption"
+      ]
+    },
+    "summary": {
+      "required": true,
+      "reached": true,
+      "on_pages": [
+        "confirm"
+      ],
+      "matched_keywords": [
+        "confirm installation"
+      ]
+    },
+    "install": {
+      "required": false,
+      "reached": true,
+      "on_pages": [
+        "progress"
+      ],
+      "matched_keywords": [
+        "do not power off",
+        "partitioning"
+      ]
+    },
+    "done": {
+      "required": false,
+      "reached": true,
+      "on_pages": [
+        "handoff",
+        "done"
+      ],
+      "matched_keywords": [
+        "is installed",
+        "remove the installation media"
+      ]
+    }
+  },
+  "pages": [
+    {
+      "name": "welcome",
+      "png": "docs/screenshots/01-welcome.png",
+      "rendered": true,
+      "colours": 511,
+      "flat": 0.829,
+      "ink": 0.04084782608695652,
+      "stddev": 0.11612669655219655,
+      "sha256": "268c010c11921b4d42d7e4eda1cc328deb66c5b79f338b62bd0c69c6e5b20880",
+      "text_excerpt": "Welcome to TunaOS This assistant installs TunaOS on this computer.\n\nYou&apos;ll choose what to install and where; nothing is written to any disk until you confirm on the final step. Welcome to TunaOS This assistant installs TunaOS on this c"
+    },
+    {
+      "name": "language",
+      "png": "docs/screenshots/02-language.png",
+      "rendered": true,
+      "colours": 490,
+      "flat": 0.5599565217391305,
+      "ink": 0.06530434782608696,
+      "stddev": 0.13537736157703614,
+      "sha256": "1097a62a52683e306c5a350174083eb119dedb45359440c1058070d83d833af1",
+      "text_excerpt": "Language  Language Search languages Keep the image's setting English (US)"
+    },
+    {
+      "name": "keyboard",
+      "png": "docs/screenshots/03-keyboard.png",
+      "rendered": true,
+      "colours": 557,
+      "flat": 0.5253043478260869,
+      "ink": 0.07058695652173913,
+      "stddev": 0.14101380629151405,
+      "sha256": "2e00e6dd62ef823c4b7b56179d08e5a3d97a9c757de398f925f1d9fb008af6ac",
+      "text_excerpt": "Keyboard layout  Keyboard layout Search keyboards Dari Albanian Armenian Arabic German (Austria) English (Australia) Azerbaijani Bosnian Bangla Belgian Bulgarian Portuguese (Brazil) Braille Dzongkha Tswana Belarusian French (Canada) French "
+    },
+    {
+      "name": "timezone",
+      "png": "docs/screenshots/04-timezone.png",
+      "rendered": true,
+      "colours": 632,
+      "flat": 0.4371086956521739,
+      "ink": 0.07839130434782608,
+      "stddev": 0.1455352214409806,
+      "sha256": "5d369a53779f9cfe5dc5c592c1f279fe54363f279c5da72df5e2f291af2a7151",
+      "text_excerpt": "Time zone  Time zone Search time zones Abidjan (Africa) Accra (Africa) Acre (Brazil) ACT (Australia) Adak (America) Addis Ababa (Africa) Adelaide (Australia) Aden (Asia) Alaska (US) Aleutian (US) Algiers (Africa) Almaty (Asia) Amman (Asia) "
+    },
+    {
+      "name": "network",
+      "png": "docs/screenshots/05-network.png",
+      "rendered": true,
+      "colours": 381,
+      "flat": 0.8696521739130435,
+      "ink": 0.009391304347826087,
+      "stddev": 0.065435471254306,
+      "sha256": "20c76d67ea7324741c564130503f81cda8c986750a9c73f5bb012a391b6d540b",
+      "text_excerpt": "Network  Network Network settings Network settings Recheck Recheck"
+    },
+    {
+      "name": "prerelease",
+      "png": "docs/screenshots/06-prerelease.png",
+      "rendered": true,
+      "colours": 399,
+      "flat": 0.8772391304347826,
+      "ink": 0.012260869565217391,
+      "stddev": 0.07085246115464677,
+      "sha256": "86a7a5a3002a94358d1327d375ba8b9d988829d5dfa3655d8b2abd8036775310",
+      "text_excerpt": "Disclaimer  Disclaimer This is pre-release software. It may break, and it may lose data. Do not install it on a computer that matters."
+    },
+    {
+      "name": "eula",
+      "png": "docs/screenshots/07-eula.png",
+      "rendered": true,
+      "colours": 405,
+      "flat": 0.5665652173913044,
+      "ink": 0.005869565217391304,
+      "stddev": 0.0664409187031607,
+      "sha256": "71a0e03b165d2bf071fe17597beea6cf6b062a37a9f7e564b68f11c02194e8bd",
+      "text_excerpt": "Terms of use  Terms of use The terms could not be loaded. Power off Power off"
+    },
+    {
+      "name": "source",
+      "png": "docs/screenshots/08-source.png",
+      "rendered": true,
+      "colours": 539,
+      "flat": 0.7791739130434783,
+      "ink": 0.017434782608695652,
+      "stddev": 0.08557581510301004,
+      "sha256": "9919417ce0b28b2d08ecce64462e721f74ac68021e01db30491357e612399168",
+      "text_excerpt": "What do you want to install?  What do you want to install? Search images Capture Desktop \u203a Beta Capture Desktop \u203a Beta ghcr.io/example/os:beta Capture Desktop \u203a Edge Capture Desktop \u203a Edge ghcr.io/example/os:edge Capture Desktop \u203a Stable Ca"
+    },
+    {
+      "name": "rst",
+      "png": "docs/screenshots/09-rst.png",
+      "rendered": true,
+      "colours": 458,
+      "flat": 0.8622173913043478,
+      "ink": 0.01582608695652174,
+      "stddev": 0.07764619720584533,
+      "sha256": "b248de36fd4554314e28d4ea3ba1dfdb08d9f4d438d517d295777a57689cd78b",
+      "text_excerpt": "Intel RST  Intel RST This computer uses Intel RST (RAID mode), which can hide disks. If the disk that you want is not in the list of the next step, switch the storage to AHCI in the firmware settings. Power off Power off"
+    },
+    {
+      "name": "destination",
+      "png": "docs/screenshots/10-destination.png",
+      "rendered": true,
+      "colours": 513,
+      "flat": 0.8441304347826087,
+      "ink": 0.02682608695652174,
+      "stddev": 0.09690591720723916,
+      "sha256": "4a4d1d8da9f380b71b7a1050590afedb996dbd8b6aed3f73865c47bb1c7520af",
+      "text_excerpt": "Where should TunaOS be installed?  Where should TunaOS be installed? Samsung SSD 870 EVO 500GB    /dev/sda    465.8 GiB    SATA Samsung SSD 870 EVO 500GB    /dev/sda    465.8 GiB    SATA Extreme SSD    /dev/sdc    931.5 GiB    USB Extreme S"
+    },
+    {
+      "name": "wipe",
+      "png": "docs/screenshots/11-wipe.png",
+      "rendered": true,
+      "colours": 465,
+      "flat": 0.8664130434782609,
+      "ink": 0.017543478260869567,
+      "stddev": 0.08196410047961628,
+      "sha256": "f5ede161d67c637efb93fc5f26f2156cf2489d95b4a122251cc1146914e49327",
+      "text_excerpt": "Existing data found  Existing data found Samsung SSD 870 EVO 500GB holds a partitioned disk. Keep it and install into the free space, or erase the whole disk. Install to Free Space Install to Free Space Use Entire Disk Use Entire Disk"
+    },
+    {
+      "name": "setup",
+      "png": "docs/screenshots/12-setup.png",
+      "rendered": true,
+      "colours": 532,
+      "flat": 0.7569347826086956,
+      "ink": 0.013847826086956522,
+      "stddev": 0.07640606789050397,
+      "sha256": "9358c0baf7a9016cd2e438111add07ce0bb800976078d8dd55754c10cda4ef6d",
+      "text_excerpt": "Disk encryption  Disk encryption No encryption No encryption Anyone with the disk can read your files. Passphrase Passphrase You'll type it at every boot. TPM TPM Unlocks automatically on this hardware. TPM + passphrase TPM + passphrase Aut"
+    },
+    {
+      "name": "identity",
+      "png": "docs/screenshots/13-identity.png",
+      "rendered": true,
+      "colours": 615,
+      "flat": 0.6351739130434783,
+      "ink": 0.021847826086956523,
+      "stddev": 0.10297913480157747,
+      "sha256": "1f031461c45e4747eba7ca49abbdbfb9cb8189582c1ed9adc991e87eb123b7be",
+      "text_excerpt": "Name this computer  Name this computer Hostname Your account  Your account Username Full name Password Confirm password"
+    },
+    {
+      "name": "confirm",
+      "png": "docs/screenshots/14-confirm.png",
+      "rendered": true,
+      "colours": 471,
+      "flat": 0.8498043478260869,
+      "ink": 0.020195652173913045,
+      "stddev": 0.09053550873825429,
+      "sha256": "c78c8357bf09476de08071c2c4f3c9752a72380ec13f2f3bb147a6a3d54bba6f",
+      "text_excerpt": "Confirm installation  Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Target disk: /dev/sda Filesystem: btrfs Encryption: No encryption Hostname: example Image: ghcr.io/example/os:stable User: jo Language:"
+    },
+    {
+      "name": "progress",
+      "png": "docs/screenshots/15-progress.png",
+      "rendered": true,
+      "colours": 548,
+      "flat": 0.49734782608695655,
+      "ink": 0.016565217391304347,
+      "stddev": 0.09151687044248864,
+      "sha256": "789ec8f71c25acef4d67cc12e2e787a8555500ceca2ee48ef551404a1ec85f9b",
+      "text_excerpt": "Installing TunaOS\u2026  Installing TunaOS\u2026  36\u200a% Do not power off the computer. [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n "
+    },
+    {
+      "name": "recovery",
+      "png": "docs/screenshots/16-recovery.png",
+      "rendered": true,
+      "colours": 459,
+      "flat": 0.8566304347826087,
+      "ink": 0.013108695652173914,
+      "stddev": 0.07509631931251694,
+      "sha256": "2680aba62a496a4a2d740ead1e77e3510ed8f72a0eef993dd4ffe8f4c2844f13",
+      "text_excerpt": "Save your recovery key  Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy.  Copy to clipboard Copy to cl"
+    },
+    {
+      "name": "handoff",
+      "png": "docs/screenshots/17-handoff.png",
+      "rendered": true,
+      "colours": 413,
+      "flat": 0.8733913043478261,
+      "ink": 0.014565217391304348,
+      "stddev": 0.07623683243657417,
+      "sha256": "7c66759244d3b6b9e32b17066d12934aa5850a5a7ec1c258d679bdca6f6b29e9",
+      "text_excerpt": "Handoff  Handoff The system is installed. Continuing restarts the computer into it; remove the install media when asked. Not now Not now Continue Continue"
+    },
+    {
+      "name": "done",
+      "png": "docs/screenshots/18-done.png",
+      "rendered": true,
+      "colours": 495,
+      "flat": 0.8480652173913044,
+      "ink": 0.023282608695652175,
+      "stddev": 0.09566202403336331,
+      "sha256": "b07552d3b080aea38be036a9c5e76295d63ce3a48df4b3672ab62f6d5f6081ad",
+      "text_excerpt": "TunaOS is installed  TunaOS is installed Remove the installation media and restart the computer.\n\nThe new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Close Close Not now Not now Powe"
+    },
+    {
+      "name": "recovery",
+      "png": "docs/screenshots/19-recovery.png",
+      "rendered": true,
+      "colours": 459,
+      "flat": 0.8536086956521739,
+      "ink": 0.014652173913043479,
+      "stddev": 0.07746867397215125,
+      "sha256": "c080fcd60badf144e8bbb9ca67e88575502f25ed44e6cfc79ee311ff1fe93f9b",
+      "text_excerpt": "Save your recovery key  Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz"
+    },
+    {
+      "name": "cancelled",
+      "png": "docs/screenshots/20-cancelled.png",
+      "rendered": true,
+      "colours": 497,
+      "flat": 0.844304347826087,
+      "ink": 0.017717391304347827,
+      "stddev": 0.08945386519450567,
+      "sha256": "3208fe146f014a6d6a9819f85e424531751036c92c3c3fe3b34a9cd4930f7b9e",
+      "text_excerpt": "Installation cancelled  Installation cancelled You stopped the installation. The target disk holds an incomplete system: start the installer again to use it.\n\nFull log: /home/runner/.local/state/tuna-installer/install.log Close Close Try ag"
+    }
+  ],
+  "transition_pixels": [
+    48620,
+    54002,
+    29522,
+    38886,
+    7352,
+    9315,
+    19200,
+    21243,
+    21498,
+    20920,
+    19090,
+    25380,
+    28877,
+    27206,
+    22258,
+    16259,
+    23901,
+    26927,
+    24461
+  ],
+  "spec_drift": [],
+  "notes": "GPU-less capture: pages are driven programmatically and text is read from the widget tree, so this reports SCREEN PARITY only. It does not measure keyboard navigation, compositor rendering, or that the frontend launches under its real desktop \u2014 those stay the VM walkthrough's job."
+}

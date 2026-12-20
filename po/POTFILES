@@ -16,7 +16,6 @@ bootc_installer/gtk/dialog-credits.blp
 bootc_installer/gtk/dialog-disk-confirm.blp
 bootc_installer/gtk/dialog-output.blp
 bootc_installer/gtk/dialog-poweroff.blp
-bootc_installer/gtk/dialog.blp
 bootc_installer/gtk/done.blp
 bootc_installer/gtk/layout-yes-no.blp
 bootc_installer/gtk/progress.blp

@@ -18,6 +18,74 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-19: handoff wire-spelling conformance cases (#454)
+
+- Changed: new `probe/handoff-cases.json` feeds `migrate`, `soft_reboot` and
+  `reboot` to each frontend's probe parser; `flow/screens.yaml` states the
+  wire spelling `soft_reboot`.
+- No schema, report field or frontend behaviour changes.
+
+Contracts version: `2.5.2`
+Contracts sha256: `a451c02707ee5b08d07da4b98097b5455dc8b194a42de86d3d769e46329cf9a0`
+
+## 2026-12-19: flow screens: niri status
+
+- Changed: `flow/screens.yaml` marks the screens that the niri frontend now
+  renders (`try-or-install`, `prerelease`, `eula`, `rst`, `wipe-or-free`,
+  `recovery-key` with QR, `handoff`).
+- No schema, report field or frontend behaviour changes.
+
+Contracts version: `2.5.1`
+Contracts sha256: `9309ec4e4ada76a856ee36bf9c4ef29b3845643e1bc17c3b45185d56a8267ca7`
+
+## 2026-12-19: fishermand enrols the recovery key and returns recoveryKey and luksNode
+
+- Changed (`flow/screens.yaml`, `flow/README.md`): on every encrypted
+  install (encrypted installs only for now; `Validate` refuses
+  `encryption.type: none` with `unsupported_config`), `fishermand` enrols a
+  recovery key itself during `io.tunaos.Fisherman.Install` (a TPM-only disk
+  must never be left with only the TPM2 slot, not even until the frontend
+  acts) and returns `recoveryKey` and `luksNode` in the `complete` event
+  (proposed, lands with #500; #502).
+- Frontends show `recoveryKey`, pass `luksNode` (never the whole-disk path)
+  to `io.systemd.CryptEnroll.Enroll`, and call `MakeRecoveryKey`/`Enroll`
+  only as a fallback if a daemon omits `recoveryKey`.
+- Clarified `handoff-error` under `mock_scenarios` alongside
+  `recovery-key-error` and `passphrase-enroll-error`.
+- MINOR: adds the proposed `recoveryKey` and `luksNode` fields to the
+  `recovery-key` / `install` flow contract.
+
+Contracts version: `2.5.0`
+Contracts sha256: `c96aee7286ddc6ab7f34f5586d5bcf004d73c3659021e74eed4a8c867cf99db0`
+
+## 2026-12-17: the walkthrough page drops the STE markers
+
+- Changed: `walkthrough/aggregate.py` no longer wraps the gap list of
+  `docs/walkthrough/README.md` in `ste-disable`/`ste-enable` comments, and
+  its comments no longer refer to the STE prose check, which the
+  organization removed. The page shows the same text.
+- Used by: `walkthrough.yml`, which builds the page. No frontend reads it.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.4.1`
+Contracts sha256: `75e952ff082d4809cd5cfabdd0c949b93cae397852228bdd0b90a4ae5f17def2`
+
+## 2026-12-14: the Pantheon frontend joins the frontend tables
+
+- Added (optional, additive): a `pantheon` entry in `walkthrough/aggregate.py`,
+  `walkthrough/features.py`, `walkthrough/parity_report.py` and the frontend
+  enum of `walkthrough/features.schema.json`; a `pantheon` target in
+  `i18n/templates.py` and `i18n/catalogs.py`; `pantheon` rows in
+  `ci/frontends.json`, `ci/flatpak_sbom.py`, `ci/published_freshness.py` and
+  `e2e/test-credentials.json`.
+- Used by: the new Pantheon frontend (`frontends/pantheon/`). The other four
+  frontends read none of the new entries and do not change.
+- MINOR: a new value in the features schema is an addition that an old reader
+  cannot read.
+
+Contracts version: `2.4.0`
+Contracts sha256: `b47fc01ebdd9e0308de5ea29d560e4b6d91f22b0fb2e6e7188d69a7525785b06`
+
 ## 2026-12-11: the daemon keeps no unencrypted choice
 
 - Changed text: `flow/screens.yaml`, the `disk-passphrase` note. It says the
