@@ -228,7 +228,7 @@ class Processor:
                 raise ValueError(f"Unsupported root filesystem: {fs!r}")
             filesystem = fs
             if filesystem == "btrfs":
-                btrfs_subvolumes = disk_info.get("btrfsSubvolumes", False)
+                btrfs_subvolumes = disk_info.get("btrfsSubvolumes", True)
         elif isinstance(disk_info, str):
             disk_device = disk_info
 
@@ -399,8 +399,9 @@ class Processor:
                 extras = catalog.resolve_extras(source["extras"])
                 break
         # Overriding a btrfs disk selection with ext4 must clear its stale flag.
-        btrfs_subvolumes = (filesystem == "btrfs" and isinstance(disk_info, dict)
-                           and bool(disk_info.get("btrfsSubvolumes", False)))
+        btrfs_subvolumes = (filesystem == "btrfs"
+                           and (not isinstance(disk_info, dict)
+                                or bool(disk_info.get("btrfsSubvolumes", True))))
 
         # --- User account ---
         user_info = merged.get("user", {})
