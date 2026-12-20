@@ -1,6 +1,7 @@
 """The COSMIC AT-SPI dump script: empty-tree report and the no-pyatspi path."""
 
 import importlib.util
+import json
 import pathlib
 import sys
 
@@ -63,3 +64,83 @@ def test_main_without_pyatspi(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step))
     assert not m.main([str(tmp_path / "t.json"), "--timeout", "0.1"])
     assert "No tree was dumped" in step.read_text()
+
+
+class FakeAcc:
+    def __init__(self, name="", role="frame", children=(), count=None):
+        self.name = name
+        self._role = role
+        self._children = list(children)
+        self.childCount = len(self._children) if count is None else count
+
+    def getRoleName(self):
+        return self._role
+
+    def getState(self):
+        return self
+
+    def getStates(self):
+        return []
+
+    def getChildAtIndex(self, i):
+        return self._children[i]
+
+
+def run_watch(m, monkeypatch, tmp_path, page_at, ends):
+    """Run main(--watch) on a fake clock. page_at(t) names the page shown."""
+    clock = [0.0]
+    monkeypatch.setattr(m.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(m.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+
+    class Desktop:
+        @property
+        def childCount(self):
+            return 1 if clock[0] < ends else 0
+
+        def getChildAtIndex(self, i):
+            page = FakeAcc(page_at(clock[0]), "page")
+            return FakeAcc("tuna-installer-cosmic", "application", [page])
+
+    fake = type(sys)("pyatspi")
+    fake.Registry = type("R", (), {"getDesktop": staticmethod(lambda n: Desktop())})
+    monkeypatch.setitem(sys.modules, "pyatspi", fake)
+    step = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step))
+    out = tmp_path / "t.json"
+    assert m.main([str(out), "--watch", "--timeout", "100"]) == 0
+    return step.read_text()
+
+
+def test_dump_node_records_child_count():
+    m = load()
+    node = m.dump_node(FakeAcc("x", "frame", [FakeAcc("c", "button")], count=3))
+    assert node["childCount"] == 3
+    assert node["children"][0]["name"] == "c"
+
+
+def test_final_waits_three_seconds_on_new_page(tmp_path, monkeypatch):
+    m = load()
+    # Page changes at t=2.9; the app exits before the new page held 3 s.
+    run_watch(m, monkeypatch, tmp_path, lambda t: "A" if t < 2.9 else "B", ends=5.0)
+    assert not (tmp_path / "t-final.json").exists()
+
+
+def test_final_is_the_last_stable_page(tmp_path, monkeypatch):
+    m = load()
+    run_watch(m, monkeypatch, tmp_path, lambda t: "A" if t < 2.9 else "B", ends=8.0)
+    final = json.loads((tmp_path / "t-final.json").read_text())
+    assert final["children"][0]["name"] == "B"
+
+
+def test_numbering_is_contiguous_with_final(tmp_path, monkeypatch):
+    m = load()
+
+    def page(t):
+        return "A" if t < 4.0 else "B" if t < 4.4 else "C"
+
+    text = run_watch(m, monkeypatch, tmp_path, page, ends=9.0)
+    names = sorted(p.name for p in tmp_path.glob("t-*.json"))
+    assert names == ["t-01.json", "t-02.json", "t-03.json", "t-final.json"]
+    assert "Dumped 3 tree(s)." in text
+    final = json.loads((tmp_path / "t-final.json").read_text())
+    assert final["children"][0]["name"] == "C"

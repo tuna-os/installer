@@ -154,7 +154,8 @@ def main(argv):
         stem, ext = os.path.splitext(args.out)
         deadline = time.monotonic() + args.timeout
         seen, ever_seen = set(), False
-        page_since, last_digest, final_taken = None, None, False
+        page_since, last_digest, final_digest = None, None, None
+        final_path = f"{stem}-final{ext}"
         while time.monotonic() < deadline:
             app = find_app(pyatspi, args.app)
             if app is None:
@@ -163,35 +164,29 @@ def main(argv):
                 time.sleep(0.5)
                 continue
             ever_seen = True
+            now = time.monotonic()
             tree = dump_node(app)
-            if (
-                args.watch
-                and not final_taken
-                and page_since is not None
-                and time.monotonic() - page_since >= 3.0
-            ):
-                # Final sample: the app has sat on one page for 3 s+, which
-                # rules out a cache artifact or a timing race.
-                final_taken = True
-                path = f"{stem}-final{ext}"
-                with open(path, "w") as fh:
-                    json.dump(tree, fh, indent=1)
-                files.append(path)
-                trees.append(tree)
             digest = hashlib.sha256(
                 json.dumps(tree, sort_keys=True).encode()
             ).hexdigest()
-            if digest not in seen:
-                seen.add(digest)
-                path = f"{stem}-{len(files) + 1:02d}{ext}" if args.watch else args.out
-                with open(path, "w") as fh:
+            if digest != last_digest:
+                page_since, last_digest = now, digest
+                if digest not in seen:
+                    seen.add(digest)
+                    path = f"{stem}-{len(files) + 1:02d}{ext}" if args.watch else args.out
+                    with open(path, "w") as fh:
+                        json.dump(tree, fh, indent=1)
+                    files.append(path)
+                    trees.append(tree)
+            elif args.watch and now - page_since >= 3.0 and final_digest != digest:
+                # Final sample: the app has held this page for 3 s+, which
+                # rules out a cache artifact or a timing race. The last
+                # stable page wins; it is not one of the numbered trees.
+                final_digest = digest
+                with open(final_path, "w") as fh:
                     json.dump(tree, fh, indent=1)
-                files.append(path)
-                trees.append(tree)
             if not args.watch:
                 break
-            if page_since is None or digest != last_digest:
-                page_since, last_digest = time.monotonic(), digest
             time.sleep(0.4)
         if not trees:
             error = f"application '{args.app}' did not appear in the AT-SPI registry"
