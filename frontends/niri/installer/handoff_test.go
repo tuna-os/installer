@@ -29,7 +29,7 @@ func TestHandoffPage(t *testing.T) {
 		// The page matches Probe's handoff hint: migrate, soft_reboot,
 		// or reboot when the hint is missing.
 		`root.handoffMode = facts.handoffMode || "reboot"`,
-		`HandoffJs.handoffBody(root.handoffMode, root.handoffStarted, root.handoffError)`,
+		`HandoffJs.handoffBody(root.handoffMode, root.handoffStarted, root.handoffError, qsTr)`,
 		`if (root.showHandoffScreen) pages.push(14)`,
 		`case 14: if (root.handoffKeepsRunning && root.handoffError === "") Qt.quit(); break`,
 	} {

@@ -3509,7 +3509,7 @@ ApplicationWindow {
                     }
                     StyledText {
                         objectName: "handoffBody"
-                        text: HandoffJs.handoffBody(root.handoffMode, root.handoffStarted, root.handoffError)
+                        text: HandoffJs.handoffBody(root.handoffMode, root.handoffStarted, root.handoffError, qsTr)
                         color: root.handoffError !== "" ? Theme.error : Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter

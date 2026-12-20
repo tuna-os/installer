@@ -15,10 +15,10 @@ const src = readFileSync(join(here, "..", "ui", "handoff.js"), "utf8")
   .filter((l) => !l.startsWith(".pragma"))
   .join("\n");
 // qsTr is a QML global; with no catalog it returns its argument.
-const lib = { qsTr: (s) => s };
+const lib = {};
 vm.runInNewContext(src, lib);
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 process.stdout.write(
-  JSON.stringify(lib.handoffBody(input.mode, input.started, input.error || "")),
+  JSON.stringify(lib.handoffBody(input.mode, input.started, input.error || "", (s) => s)),
 );
