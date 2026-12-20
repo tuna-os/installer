@@ -192,9 +192,9 @@
       "rendered": true,
       "colours": 289,
       "flat": 0.854558629776021,
-      "ink": 0.03665349143610013,
-      "stddev": 0.15313293954708226,
-      "sha256": "626e14c63265c3e6043d36bcdaf346359e39f8ede4f1fe9cc08d5b4f3354d8c8",
+      "ink": 0.03666666666666667,
+      "stddev": 0.15315454481604412,
+      "sha256": "0b9d2f6da4689788fb43a721379a3d67138d435464e3117f664198dc3388ca83",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -225,9 +225,9 @@
       "rendered": true,
       "colours": 327,
       "flat": 0.7092094861660079,
-      "ink": 0.01160737812911726,
-      "stddev": 0.06751091000285021,
-      "sha256": "b9871fa743b8778ba6a25ba8bc5177e5ddd5b56cca7c7734e4f642ed1ded6dcf",
+      "ink": 0.0049934123847167325,
+      "stddev": 0.06024159663014559,
+      "sha256": "365506e44a098bd40e0ab2ea675d1f3b84b631c4ac439b550a6e178a9ccae167",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -235,10 +235,10 @@
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
       "colours": 355,
-      "flat": 0.5575494071146245,
+      "flat": 0.557536231884058,
       "ink": 0.010355731225296443,
-      "stddev": 0.06958793571250879,
-      "sha256": "4ddda4960941b96b7420addade559dbe2a8b4a84109cc66e7fbb3cc9baeb9528",
+      "stddev": 0.06962653202077902,
+      "sha256": "ce36fc275c23a344bec4953f676bdae3a785681dfb0e3e4a9046e078f0ed85e5",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -280,12 +280,12 @@
     28076,
     29442,
     25157,
-    71222,
-    64096,
+    71219,
+    64102,
     46736,
-    43786,
-    42507,
-    37577,
+    43789,
+    42538,
+    37611,
     38819,
     44061
   ],
