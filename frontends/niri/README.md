@@ -212,7 +212,7 @@ TUNA_BACKEND=$PWD/tuna-installer-backend quickshell -p ../ui/installer.qml
 
 `screenshots-niri-gpu.yml` (dispatch only) runs the real niri and Quickshell
 on a GPU render node against the mock fishermand and captures every page with
-`grim` (`tests/gpu/run.sh`). It fails on an all-black or uniform capture. It
+`grim` (`frontends/niri/tests/gpu/run.sh`). It fails on an all-black or uniform capture. It
 needs the `tuna-iso-gpu` runner set, so an org admin must add tuna-os/installer
 to its runner group (Org settings → Actions → Runner groups). Until then a
 dispatched run stays queued. The seven-stage bonito:niri cell run stays in the
