@@ -42,6 +42,7 @@ mkdir -p "$OUT"
 PRIV=$(mktemp -d /tmp/tuna-e2e-vm-private.XXXXXX)   # 0700: never uploaded
 export ARTIFACTS_DIR="$PRIV/bootcrew"               # boot-verify.sh writes its logs here
 mkdir -p "$ARTIFACTS_DIR"
+IMAGE_REF=""; IMAGE_DIGEST=""   # the canary image the recipe installs; empty = unknown
 OWNED_LOOP=0   # set to 1 only once this script attached its own disk
 publish_and_clean() {
   local rc=$?
@@ -59,6 +60,8 @@ publish_and_clean() {
   fi
   sudo rm -rf "$PRIV" || { cleanup=failed; detail="$detail private directory"; }
   local flags=(--frontend "$FRONTEND" --cleanup "$cleanup" --cleanup-detail "${detail# }")
+  [ -n "$IMAGE_REF" ] && flags+=(--image-ref "$IMAGE_REF")
+  [ -n "$IMAGE_DIGEST" ] && flags+=(--image-digest "$IMAGE_DIGEST")
   [ -f "$PRIV.install.ok" ] && flags+=(--install-ok)
   [ -f "$PRIV.boot.ok" ] && flags+=(--boot-ok)
   python3 "$HERE/receipt.py" canary "${flags[@]}" --stage-dir "$OUT" \
@@ -95,6 +98,17 @@ fi
 LOOPDEV=$(cat /tmp/bootcrew-loopdev.txt)
 
 python3 "$HERE/check-recipe.py" --vm "$RECIPE_IN" "$LOOPDEV" "$PRIV/recipe.json" --frontend "$FRONTEND"
+# Image identity for the receipt: the ref the recipe installs, and its digest
+# from a bounded, read-only lookup. A failed lookup leaves the digest unknown.
+IMAGE_REF=$(field "$PRIV/recipe.json" 'r.get("image", "")' 2>/dev/null) || IMAGE_REF=""
+if [ -n "$IMAGE_REF" ]; then
+  if command -v skopeo >/dev/null 2>&1; then
+    IMAGE_DIGEST=$(timeout 60 skopeo inspect --format '{{.Digest}}' "docker://${IMAGE_REF#docker://}" 2>/dev/null) || IMAGE_DIGEST=""
+  elif command -v podman >/dev/null 2>&1; then
+    IMAGE_DIGEST=$(timeout 60 podman image inspect --format '{{.Digest}}' "$IMAGE_REF" 2>/dev/null) || IMAGE_DIGEST=""
+  fi
+  [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || IMAGE_DIGEST=""
+fi
 # The log shows the recipe summary: no secret, only allowlisted keys.
 python3 "$HERE/publish.py" summary "$PRIV/recipe.json" --frontend "$FRONTEND"
 # GitHub masks the values in the job log too, for a line that no redact
