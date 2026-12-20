@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / "shared/probe/handoff-cases.json").read_text())["cases"]
 PAGES = {
     "kde": ROOT / "frontends/kde/modules/handoff/contents/ui/main.qml",
-    "niri": ROOT / "frontends/niri/ui/installer.qml",
+    "niri": ROOT / "frontends/niri/ui/handoff.js",
 }
 
 
