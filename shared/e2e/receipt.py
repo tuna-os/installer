@@ -27,6 +27,7 @@ A receipt binds:
 
     receipt.py validate RECEIPT.json [--claim CLASS] [--dir ARTIFACT_DIR]
     receipt.py walkthrough REPORT.json --out FILE --run-id ID ...
+    receipt.py browser REPORT.json --out FILE --run-id ID [--dir PNG_DIR] ...
     receipt.py canary --frontend NAME --out FILE --run-id ID ...
 
 `validate` returns a list of reasons. The receipt validates for its claim
@@ -256,6 +257,44 @@ def from_walkthrough(report, png_dir=None, **identity):
     return receipt
 
 
+def from_browser(report, png_dir=None, **identity):
+    """The receipt of `browser-walkthrough-<frontend>.json` (shared/browser).
+    Pages are requested programmatically, not by clicks; Broadway ships text
+    as textures, so only the Qt wasm scene gives semantic text."""
+    toolkit = report.get("toolkit")
+    receipt = base(report.get("frontend", "unknown"), "browser-walkthrough",
+                   "programmatic-capture", **identity)
+    receipt["toolkit"] = toolkit
+    receipt["harness"] = report.get("harness")
+    receipt["observation"] = {
+        "semantic": "qt-scene" if toolkit == "qt-wasm" else None,
+        "ocr": None, "pixels": "png-size-and-distinct",
+        "input_delivery": "programmatic", "backend_outcome": None,
+    }
+    pages = report.get("pages") or []
+    for page in pages:
+        name = os.path.basename(page.get("png") or "") or f"{page.get('name')}.png"
+        ok = bool(page.get("settled")) and (page.get("bytes") or 0) >= 4000 \
+            and bool(page.get("distinct")) \
+            and (toolkit != "gtk4" or bool(page.get("surface")))
+        receipt["assertions"].append({
+            "id": f"page:{page.get('name')}", "required": True,
+            "outcome": "passed" if ok else "failed",
+            "inputs": {"bytes": page.get("bytes"), "settled": page.get("settled"),
+                       "distinct": page.get("distinct")}})
+        path = os.path.join(png_dir, name) if png_dir else None
+        receipt["artifacts"].append({
+            "name": name, "mandatory": True,
+            "sha256": sha256_file(path) if path and os.path.isfile(path) else None})
+    receipt["assertions"].append({
+        "id": "walk", "required": True,
+        "outcome": "passed" if report.get("ok") is True and pages else "failed",
+        "inputs": {"ok": report.get("ok"), "pages": len(pages)}})
+    receipt["cleanup"] = {"outcome": "not-needed"}
+    receipt["outcome"] = outcome_of(receipt["assertions"], receipt["cleanup"])
+    return receipt
+
+
 def from_canary(frontend, install_ok, boot_ok, cleanup, staged=(), **identity):
     """The receipt of vm-install.sh. The class is `modified-canary`: the
     image, kernel arguments and SSH are the run's own changes."""
@@ -297,10 +336,12 @@ def main(argv=None):
     p.add_argument("--expect-session")
     p.add_argument("--expect-attempt")
     p.add_argument("--expect-image-digest")
-    for name in ("walkthrough", "canary"):
+    for name in ("walkthrough", "browser", "canary"):
         p = sub.add_parser(name)
-        if name == "walkthrough":
+        if name in ("walkthrough", "browser"):
             p.add_argument("report")
+            if name == "browser":
+                p.add_argument("--dir")
         else:
             p.add_argument("--frontend", required=True)
             p.add_argument("--install-ok", action="store_true")
@@ -329,6 +370,9 @@ def main(argv=None):
     if args.cmd == "walkthrough":
         with open(args.report, encoding="utf-8") as stream:
             receipt = from_walkthrough(json.load(stream), **_identity(args))
+    elif args.cmd == "browser":
+        with open(args.report, encoding="utf-8") as stream:
+            receipt = from_browser(json.load(stream), args.dir, **_identity(args))
     else:
         staged = []
         if args.stage_dir and os.path.isdir(args.stage_dir):
