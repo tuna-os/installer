@@ -38,25 +38,25 @@ for _ in $(seq 1 100); do
 done
 test -S "$XDG_RUNTIME_DIR/host-0"
 
+export TUNA_BACKEND=$niri_dir/installer/tuna-installer-niri
+export TUNA_FISHERMAN_SOCKET=$work/fsock/io.tunaos.Fisherman
+export TUNA_INSTALLER_BACKEND=daemon
+
 cat > "$work/niri.kdl" <<KDL
 spawn-at-startup "quickshell" "-p" "$niri_dir/ui/installer.qml"
 KDL
-(
-  export WAYLAND_DISPLAY=host-0
-  exec niri -c "$work/niri.kdl"
-) &
+WAYLAND_DISPLAY=host-0 niri -c "$work/niri.kdl" &
 pids+=($!)
 nested=
 for _ in $(seq 1 200); do
-  nested=$(cd "$XDG_RUNTIME_DIR" && ls -1 wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1 || true)
+  for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+    if [ -S "$s" ]; then nested=$(basename "$s"); break; fi
+  done
   [ -n "$nested" ] && break
   sleep 0.2
 done
 test -n "$nested"
 export WAYLAND_DISPLAY=$nested
-export TUNA_BACKEND=$niri_dir/installer/tuna-installer-niri
-export TUNA_FISHERMAN_SOCKET=$work/fsock/io.tunaos.Fisherman
-export TUNA_INSTALLER_BACKEND=daemon
 
 sleep 15 # let Quickshell open the window
 for i in $(seq -w 1 "$pages"); do
