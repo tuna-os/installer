@@ -116,6 +116,68 @@ class WalkthroughCli(unittest.TestCase):
             self.assertEqual(receipt.main(["validate", out, "--expect-source", "c" * 40]), 1)
 
 
+class BrowserCli(unittest.TestCase):
+    REV = "a" * 40
+
+    def report(self, d, toolkit="gtk4", **page):
+        names = ("welcome", "disk")
+        pages = []
+        for i, n in enumerate(names):
+            with open(os.path.join(d, f"{n}.png"), "wb") as f:
+                f.write(b"x" * (5000 + i))
+            p = {"name": n, "png": f"/abs/{n}.png", "bytes": 5000 + i, "settled": True,
+                 "distinct": True, "surface": {"w": 1, "h": 1}}
+            if n == "disk":
+                p.update(page)
+            pages.append(p)
+        path = os.path.join(d, "report.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"frontend": "gnome", "toolkit": toolkit, "harness": "walk.mjs",
+                       "pages": pages, "ok": True}, f)
+        return path
+
+    def build(self, d, path):
+        out = os.path.join(d, "receipt.json")
+        self.assertEqual(receipt.main(["browser", path, "--out", out, "--dir", d,
+                                       "--run-id", "5", "--session", "browser-gnome",
+                                       "--source-revision", self.REV,
+                                       "--harness-revision", self.REV]), 0)
+        return out, json.load(open(out))
+
+    def test_passing_gtk4_validates(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d, self.report(d))
+            self.assertEqual(r["outcome"], "passed")
+            self.assertEqual(r["observation"]["input_delivery"], "programmatic")
+            self.assertIsNone(r["observation"]["ocr"])
+            self.assertIsNone(r["observation"]["semantic"])
+            self.assertEqual(receipt.main(["validate", out, "--dir", d,
+                                           "--expect-source", self.REV]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--claim", "installed-media"]), 1)
+
+    def test_unsettled_or_not_distinct_page_is_not_passed(self):
+        for bad in ({"settled": False}, {"distinct": False}):
+            with tempfile.TemporaryDirectory() as d:
+                _, r = self.build(d, self.report(d, **bad))
+                self.assertNotEqual(r["outcome"], "passed")
+
+    def test_missing_png_fails_validate(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.report(d)
+            os.remove(os.path.join(d, "disk.png"))
+            out, _ = self.build(d, path)
+            self.assertEqual(receipt.main(["validate", out, "--dir", d]), 1)
+
+    def test_semantic_depends_on_toolkit(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, r = self.build(d, self.report(d, toolkit="qt-wasm"))
+            self.assertEqual(r["observation"]["semantic"], "qt-scene")
+        with tempfile.TemporaryDirectory() as d:
+            _, r = self.build(d, self.report(d, toolkit="gtk3", surface=None))
+            self.assertIsNone(r["observation"]["semantic"])
+            self.assertEqual(r["outcome"], "passed")
+
+
 class CanaryImageCli(unittest.TestCase):
     DIGEST = "sha256:" + "d" * 64
 
