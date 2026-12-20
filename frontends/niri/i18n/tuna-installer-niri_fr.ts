@@ -547,22 +547,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Handing the installed system over…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The live session has become the installed system. Data from this session carries over.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Restart now to boot into the installed copy. Data from this session does not carry over.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Restart now to boot into the installed system.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Restart</source>
         <translation>Redémarrer</translation>
     </message>
