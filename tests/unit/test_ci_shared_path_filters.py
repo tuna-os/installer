@@ -11,9 +11,11 @@ The workflows keep their path filters. A workflow with no filter must be in
 REQUIRED_CHECKS (tests/unit/test_promote_gate.py), and none of these is a
 required check.
 
-Pull requests run these checks on the tuna-os cluster (.tekton/), where the
-clone step's FILTERS env holds one "NAME GLOB..." line per filter. Each such
-filter is the workflow's push filter plus its own .tekton file.
+Pull requests run most of these checks on the tuna-os cluster (.tekton/),
+where the clone step's FILTERS env holds one "NAME GLOB..." line per filter.
+Each such filter is the workflow's push filter plus its own .tekton file.
+A workflow in GITHUB_PULL_REQUESTS runs pull requests on GitHub with its
+push filter.
 """
 
 import os
@@ -46,12 +48,16 @@ PULL_REQUEST_FILTERS = {
     "screenshots-niri.yml": [("screenshots.yaml", "niri")],
     "screenshots-xfce.yml": [("screenshots.yaml", "xfce")],
     "screenshots-pantheon.yml": [("screenshots.yaml", "pantheon")],
-    "ci-niri.yml": [("go.yaml", "niri"), ("lint.yaml", "niri")],
+    "ci-niri.yml": [("lint.yaml", "niri")],
     "cargo-test-cosmic.yml": [("cosmic.yaml", "cosmic")],
     # No push filter to compare: a push to dev always validates.
     "validate-flatpak.yml": [],
     "actionlint.yml": [("lint.yaml", "actionlint")],
 }
+
+
+# Pull requests that run on GitHub, with the workflow's push filter.
+GITHUB_PULL_REQUESTS = ["ci-niri.yml"]
 
 
 def tekton_filters(name):
@@ -114,8 +120,16 @@ class SharedPathFilterTest(unittest.TestCase):
 
     def test_pull_requests_run_on_the_cluster_only(self):
         for name in PULL_REQUEST_FILTERS:
+            if name in GITHUB_PULL_REQUESTS:
+                continue
             with self.subTest(workflow=name):
                 self.assertNotIn("pull_request", triggers(name))
+
+    def test_a_github_pull_request_uses_the_push_filter(self):
+        for name in GITHUB_PULL_REQUESTS:
+            with self.subTest(workflow=name):
+                on = triggers(name)
+                self.assertEqual(on["pull_request"]["paths"], on["push"]["paths"])
 
     def test_a_pull_request_and_a_push_use_the_same_filter(self):
         for name, filters in PULL_REQUEST_FILTERS.items():
