@@ -62,8 +62,18 @@ def publish_jobs(frontend, jobs):
 def published(frontend, jobs):
     """Whether a run really published this frontend."""
     mine = publish_jobs(frontend, jobs)
-    return bool(mine) and all(
-        job.get("status") == "completed" and job.get("conclusion") == "success" for job in mine
+    # publish-oci.yml has a builder job per SDK family; the two families not
+    # selected by this frontend's input are skipped by their job-level `if`.
+    # The successful Publish job is gated on the selected builder succeeding.
+    required = [
+        job for job in mine
+        if not (
+            job.get("conclusion") == "skipped"
+            and str(job.get("name", "")).rsplit(" / ", 1)[-1].startswith("Build OCI (")
+        )
+    ]
+    return bool(required) and all(
+        job.get("status") == "completed" and job.get("conclusion") == "success" for job in required
     )
 
 
