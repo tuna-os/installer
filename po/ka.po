@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2023-07-16 04:26+0000\n"
 "Last-Translator: Temuri Doghonadze <temuri.doghonadze@gmail.com>\n"
 "Language-Team: Georgian <https://hosted.weblate.org/projects/vanilla-os/"
@@ -787,10 +787,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "რეცეპტი არ არის ლექსიკონი"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "რეცეპტს აკლია '{key}' გასაღები"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "რეცეპტი არ არის ლექსიკონი"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "ნაბიჯი {step} არ არის ლექსიკონი"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1089,14 +1099,6 @@ msgstr ""
 #: bootc_installer/windows/main_window.py:770
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "რეცეპტს აკლია '{key}' გასაღები"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "ნაბიჯი {step} არ არის ლექსიკონი"
 
 #~ msgid "Default"
 #~ msgstr "ნაგულისხმები"

@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2023-12-24 12:17+0000\n"
 "Last-Translator: Muhammed Dalgalı <muhammedalgali2@gmail.com>\n"
 "Language-Team: Turkish <https://hosted.weblate.org/projects/vanilla-os/"
@@ -797,10 +797,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "Tarif dosyası bir dizin değildir"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "'{key}' anahtarı tarif dosyasında kayıp"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "Tarif dosyası bir dizin değildir"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "{step} adımı bir dizin değildir"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1105,14 +1115,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Power Off..."
 #~ msgstr "Kapat"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "'{key}' anahtarı tarif dosyasında kayıp"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "{step} adımı bir dizin değildir"
 
 #~ msgid "NVIDIA® Drivers"
 #~ msgstr "NVIDIA® Sürücüleri"

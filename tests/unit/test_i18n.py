@@ -6,6 +6,7 @@ files of another project, and Python's own gettext was never pointed at a
 domain at all.
 """
 
+import ast
 import gettext
 import importlib.util
 import pathlib
@@ -173,6 +174,28 @@ def test_unicode_punctuation_msgids_use_literal_characters():
     escaped_unicode = re.compile(r"\\u20[0-9a-fA-F]{2}")
     assert not escaped_unicode.search(source_text)
     assert not escaped_unicode.search(template_text)
+
+
+def test_no_translatable_string_is_an_f_string():
+    """An f-string is filled in before the lookup, so it never matches a
+    catalog; and whether xgettext extracts it depends on the gettext version.
+    Write `_("... {key} ...").format(key=key)`."""
+    offenders = []
+    for path in sorted((ROOT / "bootc_installer").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id in ("_", "N_", "C_", "NC_")
+                    and any(isinstance(arg, ast.JoinedStr) for arg in node.args)):
+                offenders.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+    assert offenders == []
+
+
+def test_the_recipe_error_translations_are_not_obsolete():
+    template = update_pot.messages(PO / f"{i18n.DOMAIN}.pot")
+    german = update_pot.messages(PO / "de.po")
+    for msgid in ("Recipe is missing the '{key}' key", "Step {step_key} is not a dictionary"):
+        assert ("", msgid, "") in template, msgid
+        assert ("", msgid, "") in german, msgid
 
 
 def test_the_named_strings_are_wrapped_at_their_source():

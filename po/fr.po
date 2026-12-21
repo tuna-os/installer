@@ -15,7 +15,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2024-01-09 21:09+0000\n"
 "Last-Translator: tachyglossues <tachyglossues@gmail.com>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/vanilla-os/"
@@ -799,10 +799,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "La recette n’est pas un dictionnaire"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "La touche '{key}' est manque à la recette"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "La recette n’est pas un dictionnaire"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "L’étape {step} n’est pas un dictionnaire"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1108,14 +1118,6 @@ msgstr ""
 
 #~ msgid "Power Off..."
 #~ msgstr "Éteindre..."
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "La touche '{key}' est manque à la recette"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "L’étape {step} n’est pas un dictionnaire"
 
 #~ msgid "Internet"
 #~ msgstr "Internet"

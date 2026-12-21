@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2023-12-22 13:50+0000\n"
 "Last-Translator: lmj0927 <lmjj0927@naver.com>\n"
 "Language-Team: Korean <https://hosted.weblate.org/projects/vanilla-os/"
@@ -795,10 +795,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "레시피는 사전이 아닙니다"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "레시피에 '{key}' 키가 누락되었습니다"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "레시피는 사전이 아닙니다"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "{step} 단계는 사전이 아닙니다"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1105,14 +1115,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Power Off..."
 #~ msgstr "전원 시스템 종료"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "레시피에 '{key}' 키가 누락되었습니다"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "{step} 단계는 사전이 아닙니다"
 
 #~ msgid "NVIDIA® Drivers"
 #~ msgstr "NVIDIA® 드라이버"

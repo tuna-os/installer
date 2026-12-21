@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2023-11-30 23:03+0000\n"
 "Last-Translator: Tomasz Dyńka <gramyteraz12@gmail.com>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/vanilla-os/"
@@ -795,10 +795,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "Recepta to nie słownik"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "W przepisie brakuje klawisza '{key}'"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "Recepta to nie słownik"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "Krok {step} nie jest słownikiem"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1103,14 +1113,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Power Off..."
 #~ msgstr "Wyłącz"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "W przepisie brakuje klawisza '{key}'"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "Krok {step} nie jest słownikiem"
 
 #~ msgid "NVIDIA® Drivers"
 #~ msgstr "Sterowniki NVIDIA®"

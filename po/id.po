@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2023-12-30 08:05+0000\n"
 "Last-Translator: Reza Almanda <rezaalmanda27@gmail.com>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/vanilla-os/"
@@ -798,10 +798,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "Resep bukanlah kamus"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "Resep tidak memiliki kunci '{key}'"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "Resep bukanlah kamus"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "Langkah {step} bukanlah sebuah kamus"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1108,14 +1118,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Power Off..."
 #~ msgstr "Matikan Daya"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "Resep tidak memiliki kunci '{key}'"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "Langkah {step} bukanlah sebuah kamus"
 
 #~ msgid "NVIDIA® Drivers"
 #~ msgstr "Driver NVIDIA®"

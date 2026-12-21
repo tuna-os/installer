@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2024-01-09 21:09+0000\n"
 "Last-Translator: Vin <k3kelm4vw@mozmail.com>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/vanilla-os/"
@@ -796,10 +796,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "Рецепт не является словарём"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "В рецепте отсутствует ключ '{key}'"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "Рецепт не является словарём"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "Шаг {step} не словарь"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1105,14 +1115,6 @@ msgstr ""
 
 #~ msgid "Power Off..."
 #~ msgstr "Выключение…"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "В рецепте отсутствует ключ '{key}'"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "Шаг {step} не словарь"
 
 #~ msgid "Internet"
 #~ msgstr "Интернет"

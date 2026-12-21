@@ -16,7 +16,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2024-01-13 18:18+0000\n"
 "Last-Translator: Ettore Atalan <atalanttore@googlemail.com>\n"
 "Language-Team: German <https://hosted.weblate.org/projects/vanilla-os/"
@@ -801,10 +801,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "Rezept ist kein Wörterbuch"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "Rezept vermisst den '{key}'-Schlüssel"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "Rezept ist kein Wörterbuch"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "Schritt {step} ist kein Wörterbuch"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1111,14 +1121,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Power Off..."
 #~ msgstr "Ausschalten"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "Rezept vermisst den '{key}'-Schlüssel"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "Schritt {step} ist kein Wörterbuch"
 
 #~ msgid "Internet"
 #~ msgstr "Internet"

@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2024-01-01 14:07+0000\n"
 "Last-Translator: lakejason0 <sunliyuan200402@outlook.com>\n"
 "Language-Team: Chinese (Traditional) <https://hosted.weblate.org/projects/"
@@ -789,10 +789,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "配方的資料型別不是字典"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "配方缺少 '{key}' 鍵"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "配方的資料型別不是字典"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "步驟 {step} 的資料型別不是字典"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1098,14 +1108,6 @@ msgstr ""
 
 #~ msgid "Power Off..."
 #~ msgstr "關機…"
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "配方缺少 '{key}' 鍵"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "步驟 {step} 的資料型別不是字典"
 
 #~ msgid "Internet"
 #~ msgstr "網際網路"

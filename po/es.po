@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:45+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: 2024-01-01 14:07+0000\n"
 "Last-Translator: Nacho Colorado <nachocolorado04@gmail.com>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/vanilla-os/"
@@ -793,10 +793,20 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "Una receta no es un diccionario"
 
+#: bootc_installer/utils/recipe.py:206
+#, python-brace-format
+msgid "Recipe is missing the '{key}' key"
+msgstr "La receta no contiene la clave '{key}'"
+
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "Una receta no es un diccionario"
+
+#: bootc_installer/utils/recipe.py:215
+#, fuzzy, python-brace-format
+msgid "Step {step_key} is not a dictionary"
+msgstr "El paso {step} no es un diccionario"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -1102,14 +1112,6 @@ msgstr ""
 
 #~ msgid "Power Off..."
 #~ msgstr "Apagar..."
-
-#, python-brace-format
-#~ msgid "Recipe is missing the '{key}' key"
-#~ msgstr "La receta no contiene la clave '{key}'"
-
-#, fuzzy, python-brace-format
-#~ msgid "Step {step_key} is not a dictionary"
-#~ msgstr "El paso {step} no es un diccionario"
 
 #~ msgid "Internet"
 #~ msgstr "Internet"
