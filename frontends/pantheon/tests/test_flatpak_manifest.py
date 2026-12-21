@@ -52,7 +52,10 @@ def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     )
     startup_commands = " ".join(startup_job.replace("\\\n", "").split())
 
-    assert "if: inputs.frontend == 'pantheon'" in startup_job
+    assert (
+        "if: inputs.frontend == 'pantheon' && "
+        "contains(fromJSON(inputs.archs), 'x86_64')"
+    ) in startup_job
     assert "needs: build-oci" in startup_job
     assert "runs-on: ubuntu-24.04" in startup_job
     assert "timeout-minutes: 30" in startup_job
@@ -66,12 +69,18 @@ def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     assert "GObject.type_name(Granite.Toast.__gtype__) != 'void'" in startup_job
     assert (
         "timeout --kill-after=5s 20s dbus-run-session -- xvfb-run -a "
-        "env -u LD_LIBRARY_PATH flatpak run --user org.tunaos.InstallerPantheon"
+        "env -u LD_LIBRARY_PATH flatpak run --user --command=sh "
+        "org.tunaos.InstallerPantheon -c"
     ) in startup_commands
+    assert '/app/bin/tuna-installer-pantheon &' in startup_job
+    assert 'stamp="${XDG_RUNTIME_DIR:?}/tuna-installer-ready"' in startup_job
+    assert 'cat "$stamp"' in startup_job
+    assert 'grep -Fqx "window=InstallerWindow" "$stamp"' in startup_job
+    assert 'grep -Fqx "signal=gtk-map" "$stamp"' in startup_job
+    assert 'grep -Fqx "page=try-or-install" "$stamp"' in startup_job
     assert 'if [ "$status" -ne 124 ]; then' in startup_job
     assert "Traceback (most recent call last)" in startup_job
     assert "could not create new GType" in startup_job
-    assert "tuna-installer-ready" not in startup_job
 
     build_job = (
         workflow.split("  build-oci:\n", 1)[1]

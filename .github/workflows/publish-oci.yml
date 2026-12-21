@@ -150,7 +150,7 @@ jobs:
   pantheon-startup:
     name: Pantheon Flatpak startup
     needs: build-oci
-    if: inputs.frontend == 'pantheon'
+    if: inputs.frontend == 'pantheon' && contains(fromJSON(inputs.archs), 'x86_64')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -189,7 +189,30 @@ jobs:
           trap 'rm -f "$log"' EXIT
           set +e
           timeout --kill-after=5s 20s dbus-run-session -- xvfb-run -a \
-            env -u LD_LIBRARY_PATH flatpak run --user org.tunaos.InstallerPantheon \
+            env -u LD_LIBRARY_PATH flatpak run --user --command=sh \
+            org.tunaos.InstallerPantheon -c '
+              set -eu
+              /app/bin/tuna-installer-pantheon &
+              app_pid=$!
+              stamp="${XDG_RUNTIME_DIR:?}/tuna-installer-ready"
+              attempt=0
+              while [ "$attempt" -lt 15 ]; do
+                if [ -f "$stamp" ]; then
+                  cat "$stamp"
+                  grep -Fqx "window=InstallerWindow" "$stamp"
+                  grep -Fqx "signal=gtk-map" "$stamp"
+                  grep -Fqx "page=try-or-install" "$stamp"
+                  wait "$app_pid"
+                fi
+                if ! kill -0 "$app_pid" 2>/dev/null; then
+                  wait "$app_pid"
+                fi
+                sleep 1
+                attempt=$((attempt + 1))
+              done
+              echo "Timed out waiting for the welcome-page readiness stamp" >&2
+              exit 1
+            ' \
             >"$log" 2>&1
           status=$?
           set -e
