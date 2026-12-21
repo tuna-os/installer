@@ -62,7 +62,7 @@ just coverage
 
 ### 3. Check Cargo Sources for Flatpak
 
-If you mutate `Cargo.lock` or add/update dependencies, you **must** update `flatpak/cargo-sources.json`:
+If you mutate `Cargo.lock` or add/update dependencies, you **must** update `frontends/cosmic/flatpak/cargo-sources.json`:
 
 ```bash
 # Regenerate cargo sources

@@ -537,7 +537,7 @@ spec:
                 # The workflows' paths.
                 - name: FILTERS
                   value: |
-                    cosmic frontends/cosmic/src/** frontends/cosmic/tests/** frontends/cosmic/Cargo.toml frontends/cosmic/Cargo.lock shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-cosmic.yml .tekton/screenshots.yaml
+                    cosmic frontends/cosmic/src/** frontends/cosmic/tests/** frontends/cosmic/Cargo.toml frontends/cosmic/Cargo.lock frontends/cosmic/native/** frontends/cosmic/patches/** shared/** .github/actions/push-to-dev/** .github/workflows/screenshots-cosmic.yml .tekton/screenshots.yaml
               script: $(params.clone-script)
             - name: cosmic
               # Latest stable Rust (screenshots-cosmic.yml installs `stable`).

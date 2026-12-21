@@ -206,7 +206,7 @@ spec:
                 # cargo-test-cosmic.yml's paths.
                 - name: FILTERS
                   value: |
-                    cosmic frontends/cosmic/src/** frontends/cosmic/Cargo.toml frontends/cosmic/Cargo.lock frontends/cosmic/i18n/** frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json shared/** .github/workflows/cargo-test-cosmic.yml .tekton/cosmic.yaml
+                    cosmic frontends/cosmic/src/** frontends/cosmic/Cargo.toml frontends/cosmic/Cargo.lock frontends/cosmic/native/** frontends/cosmic/patches/** frontends/cosmic/i18n/** frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json shared/** .github/workflows/cargo-test-cosmic.yml .tekton/cosmic.yaml
               script: $(params.clone-script)
             - name: fishermand
               # The mock installer daemon: tuna-os/fisherman at the commit cargo-test-cosmic.yml
