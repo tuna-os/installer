@@ -17,7 +17,7 @@ from gi.repository import Gtk  # noqa: E402,F401
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-from tuna_installer_xfce import core, daemon, pages  # noqa: E402
+from tuna_installer_xfce import app, core, daemon, pages  # noqa: E402
 
 
 class _Win:
@@ -131,6 +131,46 @@ def test_a_known_disk_state_is_said_once(monkeypatch, steps, key):
     body = _failed_after(monkeypatch, steps)
     assert MAY not in body
     assert core.BRANDING.text(key) in body
+
+
+@pytest.mark.parametrize("steps, disk_changed", [
+    (["validate_device"], None),
+    (["validate_device", "partition"], None),
+    (["validate_device", "partition", "luks"], True),
+])
+def test_a_dropped_stream_says_only_what_is_known_of_the_disk(
+        monkeypatch, steps, disk_changed):
+    """The daemon may go on writing after the connection is lost, so a drop
+    before the partition step does not mean that the disk is unchanged."""
+    def stream():
+        for index, step in enumerate(steps):
+            yield {"event": "step_started", "stepId": step,
+                   "stepIndex": index, "totalSteps": 11}
+        raise ConnectionResetError("connection lost")
+
+    class Now:
+        """threading.Thread, but the work is done when start() returns."""
+        def __init__(self, target, daemon=None):
+            self.start = target
+
+    monkeypatch.setattr(core, "get_daemon", lambda: types.SimpleNamespace(
+        configure_target=lambda **target: None,
+        install=lambda config: stream()))
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *args: fn(*args))
+    monkeypatch.setattr(app.threading, "Thread", Now)
+    lines, finished = [], []
+    window = types.SimpleNamespace(
+        _new_install_log=lambda: types.SimpleNamespace(write=lambda text: None),
+        _cancel_requested=False,
+        daemon_config=lambda recipe: {},
+        _daemon_line=lambda page, text: lines.append(json.loads(text)),
+        _finish_daemon_install=lambda *args: finished.append(args))
+    app.InstallerWindow._start_daemon_install(window, None, {})
+    assert [line["step_id"] for line in lines[:-1]] == steps
+    assert lines[-1]["type"] == "error"
+    assert lines[-1]["code"] == "daemon_unreachable"
+    assert lines[-1]["disk_changed"] is disk_changed
+    assert finished == [("disconnected", "")]
 
 
 # ─── A4: the Flatpak ships the QR code module ────────────────────────────────
@@ -278,7 +318,7 @@ def test_no_bare_warning_icon_before_a_disk_is_picked(monkeypatch):
     assert not page.warn.get_visible()
     labels = [c.get_label() for box in page.listbox.get_children()
               for c in box.get_children() if isinstance(c, (Gtk.Label, Gtk.Button))]
-    assert "Rescan" in labels and "Power off" in labels
+    assert "_Rescan" in labels and "_Power off" in labels
     window.destroy()
 
 
@@ -319,7 +359,7 @@ def test_a_page_that_raises_still_shows_a_way_out(monkeypatch):
     texts = [c.get_label() for box in page.listbox.get_children()
              for c in box.get_children() if isinstance(c, (Gtk.Label, Gtk.Button))]
     assert any("probe went away" in t for t in texts)
-    assert "Rescan" in texts and not page.can_continue()
+    assert "_Rescan" in texts and not page.can_continue()
 
 
 class _VarlinkReply(Exception):
