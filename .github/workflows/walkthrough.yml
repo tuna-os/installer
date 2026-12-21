@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   gate:
-    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # main
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # d4585a645868
 
   aggregate:
     timeout-minutes: 60 # provisional

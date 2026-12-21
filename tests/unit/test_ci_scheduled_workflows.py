@@ -16,6 +16,7 @@ SCHEDULE_GATE = (
     "tuna-os/ci/.github/workflows/reusable-schedule-gate.yml"
     "@90c6227399752d716eaca106e9ce9b3463c1ddcb"
 )
+SCHEDULE_GATE_VERSION = "d4585a645868"
 
 
 def load(name):
@@ -41,6 +42,8 @@ def test_nightly_and_walkthrough_gate_only_duplicate_schedule_runs():
         workflow = load(name)
         assert workflow["permissions"]["actions"] == "read"
         assert workflow["jobs"]["gate"]["uses"] == SCHEDULE_GATE
+        source = (WORKFLOWS / name).read_text(encoding="utf-8")
+        assert f"{SCHEDULE_GATE} # {SCHEDULE_GATE_VERSION}" in source
         for job_name, job in workflow["jobs"].items():
             if job_name == "gate":
                 continue
