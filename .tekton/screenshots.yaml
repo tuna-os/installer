@@ -560,12 +560,13 @@ spec:
                   libinput-dev libudev-dev libgbm-dev libegl-dev libssl-dev \
                   mesa-vulkan-drivers libvulkan1 adwaita-icon-theme \
                   xvfb xauth imagemagick python3 python3-pil tini \
-                  libx11-xcb1 libxcursor1 libxi6 libxrandr2
+                  libx11-xcb1 libxcursor1 libxi6 libxrandr2 \
+                  at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
                 eval "$RUST_SCRIPT"
-                cargo build --release
+                cargo build --config native/cargo-patch.toml --release
                 # tini as subreaper, as systemd is on a runner: the cancel test looks
                 # for its orphaned children, which the step's PID 1 never reaps.
-                tini -s -- cargo test --release --locked
+                tini -s -- cargo test --config native/cargo-patch.toml --release --locked
                 # The software Vulkan ICD; its file name differs between Mesa builds.
                 for f in /usr/share/vulkan/icd.d/lvp_icd*.json; do
                   [ -e "$f" ] && export VK_ICD_FILENAMES="$f" && break
@@ -576,6 +577,34 @@ spec:
                 mkdir -p docs/screenshots
                 TUNA_CAPTURE_DIR=docs/screenshots BOOTC_INSTALLER_PRODUCT_NAME=TunaOS \
                   BOOTC_INSTALLER_BRANDING=/workspace/src/shared/walkthrough/capture-branding.json capture
+                echo "--- require widget nodes in the AT-SPI tree"
+                export XDG_RUNTIME_DIR="$(mktemp -d)"
+                chmod 700 "$XDG_RUNTIME_DIR"
+                export TUNA_CAPTURE_DIR="$(mktemp -d)"
+                export BOOTC_INSTALLER_PRODUCT_NAME=TunaOS
+                export BOOTC_INSTALLER_BRANDING=/workspace/src/shared/walkthrough/capture-branding.json
+                export ATSPI_OUT=/workspace/atspi
+                mkdir -p "$ATSPI_OUT"
+                cat > /tmp/atspi-session.sh <<'INNER'
+                set -u
+                /usr/libexec/at-spi-bus-launcher --launch-immediately &
+                for _ in $(seq 1 20); do
+                  if dbus-send --session --dest=org.a11y.Bus --type=method_call --print-reply \
+                      /org/a11y/bus org.freedesktop.DBus.Properties.Set \
+                      string:org.a11y.Status string:ScreenReaderEnabled variant:boolean:true \
+                      >/dev/null 2>&1; then
+                    break
+                  fi
+                  sleep 0.5
+                done
+                ./target/release/tuna-installer-cosmic &
+                app=$!
+                dump_status=0
+                python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child || dump_status=$?
+                wait "$app" || true
+                exit "$dump_status"
+                INNER
+                xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- bash /tmp/atspi-session.sh
                 echo "--- capture with a variant os-release"
                 mkdir -p /run/host/etc variant-screenshots
                 printf 'ID=tunaos\nPRETTY_NAME="Skipjack"\n' > /run/host/etc/os-release

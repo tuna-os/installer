@@ -259,11 +259,11 @@ spec:
                 eval "$RUST_SCRIPT"
                 # tini as subreaper, as systemd is on a runner: the cancel test looks
                 # for its orphaned children, which the step's PID 1 never reaps.
-                tini -s -- cargo test -- --nocapture
+                tini -s -- cargo test --config native/cargo-patch.toml -- --nocapture
                 # A skip is a pass for cargo. This is what fails when the mock was not
                 # there, so that green means the daemon path ran.
                 test -x "$FISHERMAND_BIN"
-                tini -s -- cargo test -- --nocapture flow_ mock_ 2>&1 | tee /workspace/daemon-tests.log
+                tini -s -- cargo test --config native/cargo-patch.toml -- --nocapture flow_ mock_ 2>&1 | tee /workspace/daemon-tests.log
                 ! grep -q '^SKIPPED' /workspace/daemon-tests.log
                 "$RUSTC_WRAPPER" --show-stats
 

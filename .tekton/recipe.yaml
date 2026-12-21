@@ -490,6 +490,6 @@ spec:
                   libfontconfig-dev libfreetype-dev \
                   libinput-dev libudev-dev libgbm-dev libegl-dev libssl-dev
                 eval "$RUST_SCRIPT"
-                cargo test --locked recipe_compliance -- --nocapture
+                cargo test --config native/cargo-patch.toml --locked recipe_compliance -- --nocapture
                 "$RUSTC_WRAPPER" --show-stats
 
