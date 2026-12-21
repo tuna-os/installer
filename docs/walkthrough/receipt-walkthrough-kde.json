@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50893575328",
+    "run_id": "50907149887",
     "attempt": 1,
     "session": "screenshots-kde",
-    "source_revision": "385c17fd9dafab1d110571a202520df91ca12935",
-    "harness_revision": "385c17fd9dafab1d110571a202520df91ca12935",
+    "source_revision": "32d2a06fe5f21be1602537a58963c56e31b50fca",
+    "harness_revision": "32d2a06fe5f21be1602537a58963c56e31b50fca",
     "image": {}
   },
   "observation": {
@@ -147,7 +147,7 @@
     {
       "name": "14-install.png",
       "mandatory": true,
-      "sha256": "42939d69593a7de73cffb1e67774a7f6d698277ac892b51dca1f8b1d6257476a"
+      "sha256": "3b322a6597449915974f444bc8943fb69a72c97d0ad93d82739fa6c9ce5da156"
     },
     {
       "name": "15-recovery.png",
@@ -167,7 +167,7 @@
     {
       "name": "18-cancel-confirm.png",
       "mandatory": true,
-      "sha256": "f32fff91b499df3488035e16e7fa121341348de79255e4bb8fffd05690a1c69e"
+      "sha256": "ae041971bacc1a3f91fdbd85ea8b558073802324d79d49e9024f9f79399af541"
     },
     {
       "name": "19-cancelled.png",
