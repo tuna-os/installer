@@ -47,10 +47,13 @@ def test_granite_typelib_uses_soname_without_library_path_workaround():
 def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     workflow = (ROOT / ".github" / "workflows" / "publish-oci.yml").read_text()
     publish_job = workflow.split("\n  publish:\n", 1)[1]
-    assert "needs: [build-oci, pantheon-startup]" in publish_job
-    assert "always()" in publish_job
-    assert "needs.build-oci.result == 'success'" in publish_job
-    assert "needs.pantheon-startup.result == 'skipped'" in publish_job
+    assert (
+        "needs: [build-oci-gnome, build-oci-kde, "
+        "build-oci-freedesktop, pantheon-startup]"
+    ) in publish_job
+    assert "!cancelled()" in publish_job
+    assert "needs['build-oci-gnome'].result == 'success'" in publish_job
+    assert "needs['pantheon-startup'].result == 'skipped'" in publish_job
 
     startup_job = (
         workflow.split("  pantheon-startup:\n", 1)[1]
@@ -62,7 +65,7 @@ def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
         "if: inputs.frontend == 'pantheon' && "
         "contains(fromJSON(inputs.archs), 'x86_64')"
     ) in startup_job
-    assert "needs: build-oci" in startup_job
+    assert "needs: build-oci-gnome" in startup_job
     assert "runs-on: ubuntu-24.04" in startup_job
     assert "timeout-minutes: 30" in startup_job
     assert "permissions:\n      contents: read" in startup_job
@@ -89,7 +92,7 @@ def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     assert "could not create new GType" in startup_job
 
     build_job = (
-        workflow.split("  build-oci:\n", 1)[1]
+        workflow.split("  build-oci-gnome:\n", 1)[1]
         .split("\n  pantheon-startup:", 1)[0]
     )
     assert "Smoke-test Pantheon Flatpak startup" not in build_job

@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50582594346",
+    "run_id": "50875108441",
     "attempt": 1,
     "session": "screenshots-pantheon",
-    "source_revision": "b60c05f6e507e46b3b14512c32c0f7764cebe5c0",
-    "harness_revision": "b60c05f6e507e46b3b14512c32c0f7764cebe5c0",
+    "source_revision": "5a62031a75087cb4ea13abbd5e89e257edcd7a85",
+    "harness_revision": "5a62031a75087cb4ea13abbd5e89e257edcd7a85",
     "image": {}
   },
   "observation": {

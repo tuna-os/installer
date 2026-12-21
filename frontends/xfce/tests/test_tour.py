@@ -11,6 +11,7 @@ gi.require_version("Gtk", "3.0")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tuna_installer_xfce import tour  # noqa: E402
+
 tour_module = tour
 
 

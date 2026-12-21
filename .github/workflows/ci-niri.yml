@@ -30,7 +30,18 @@ on:
       - "shared/**"
       - "fisherman"
       - ".github/workflows/ci-niri.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/go.yaml and .tekton/lint.yaml (installer-go, installer-lint).
+  # The push filter.
+  pull_request:
+    paths:
+      - "frontends/niri/installer/**"
+      - "frontends/niri/ui/**"
+      - "frontends/niri/tests/recipe-build.mjs"
+      - "frontends/niri/tests/plan-rows.mjs"
+      - "frontends/niri/i18n/**"
+      - "frontends/niri/translations/**"
+      - "shared/**"
+      - "fisherman"
+      - ".github/workflows/ci-niri.yml"
   workflow_dispatch:
 
 permissions:
@@ -130,7 +141,7 @@ jobs:
     timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Translations (niri)
     runs-on: ubuntu-24.04
-    container: quay.io/fedora/fedora:45
+    container: quay.io/fedora/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
     permissions:
       contents: read
     defaults:

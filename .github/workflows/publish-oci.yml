@@ -78,8 +78,9 @@ permissions:
   packages: write
 
 jobs:
-  build-oci:
-    name: Build OCI (${{ matrix.arch }})
+  build-oci-gnome:
+    name: Build OCI (GNOME, ${{ matrix.arch }})
+    if: inputs.flatpak-builder-image == 'gnome-51'
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
@@ -87,7 +88,7 @@ jobs:
       matrix:
         arch: ${{ fromJSON(inputs.archs) }}
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:${{ inputs.flatpak-builder-image }}
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
       options: --privileged
       # See flatpak.yml: the runtimes must not sit in an overlay layer.
       volumes:
@@ -149,7 +150,7 @@ jobs:
 
   pantheon-startup:
     name: Pantheon Flatpak startup
-    needs: build-oci
+    needs: build-oci-gnome
     if: inputs.frontend == 'pantheon' && contains(fromJSON(inputs.archs), 'x86_64')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -227,11 +228,128 @@ jobs:
             echo "::error::Pantheon Flatpak logged an import or GType failure"
             exit 1
           fi
+  build-oci-kde:
+    name: Build OCI (KDE, ${{ matrix.arch }})
+    if: inputs.flatpak-builder-image == 'kde-6.11'
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.archs) }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
+      options: --privileged
+      volumes:
+        - /var/lib/flatpak
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: ${{ inputs.checkout-submodules && 'recursive' || 'false' }}
+          persist-credentials: false
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+        id: build
+        continue-on-error: true
+        with:
+          arch: ${{ matrix.arch }}
+          bundle: ${{ inputs.app-id }}-${{ matrix.arch }}.flatpak
+          manifest-path: ${{ inputs.manifest-path }}
+          cache-key: flatpak-builder-${{ inputs.frontend }}-${{ matrix.arch }}-${{ github.sha }}
+          upload-artifact: false
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+        if: steps.build.outcome == 'failure'
+        with:
+          arch: ${{ matrix.arch }}
+          bundle: ${{ inputs.app-id }}-${{ matrix.arch }}.flatpak
+          manifest-path: ${{ inputs.manifest-path }}
+          cache-key: flatpak-builder-${{ inputs.frontend }}-${{ matrix.arch }}-retry-${{ github.sha }}
+          upload-artifact: false
+
+      - name: Export OCI
+        env:
+          ARCH: ${{ matrix.arch }}
+          FRONTEND: ${{ inputs.frontend }}
+          APP_ID: ${{ inputs.app-id }}
+        run: |
+          set -euo pipefail
+          flatpak build-bundle --oci --arch="$ARCH" repo "oci-${FRONTEND}-${ARCH}" "$APP_ID"
+          ls -l "oci-${FRONTEND}-${ARCH}"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: oci-${{ inputs.frontend }}-${{ matrix.arch }}
+          path: oci-${{ inputs.frontend }}-${{ matrix.arch }}/
+          retention-days: 1
+
+  build-oci-freedesktop:
+    name: Build OCI (Freedesktop, ${{ matrix.arch }})
+    if: inputs.flatpak-builder-image == 'freedesktop-25.08'
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.archs) }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447
+      options: --privileged
+      volumes:
+        - /var/lib/flatpak
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: ${{ inputs.checkout-submodules && 'recursive' || 'false' }}
+          persist-credentials: false
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+        id: build
+        continue-on-error: true
+        with:
+          arch: ${{ matrix.arch }}
+          bundle: ${{ inputs.app-id }}-${{ matrix.arch }}.flatpak
+          manifest-path: ${{ inputs.manifest-path }}
+          cache-key: flatpak-builder-${{ inputs.frontend }}-${{ matrix.arch }}-${{ github.sha }}
+          upload-artifact: false
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+        if: steps.build.outcome == 'failure'
+        with:
+          arch: ${{ matrix.arch }}
+          bundle: ${{ inputs.app-id }}-${{ matrix.arch }}.flatpak
+          manifest-path: ${{ inputs.manifest-path }}
+          cache-key: flatpak-builder-${{ inputs.frontend }}-${{ matrix.arch }}-retry-${{ github.sha }}
+          upload-artifact: false
+
+      - name: Export OCI
+        env:
+          ARCH: ${{ matrix.arch }}
+          FRONTEND: ${{ inputs.frontend }}
+          APP_ID: ${{ inputs.app-id }}
+        run: |
+          set -euo pipefail
+          flatpak build-bundle --oci --arch="$ARCH" repo "oci-${FRONTEND}-${ARCH}" "$APP_ID"
+          ls -l "oci-${FRONTEND}-${ARCH}"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: oci-${{ inputs.frontend }}-${{ matrix.arch }}
+          path: oci-${{ inputs.frontend }}-${{ matrix.arch }}/
+          retention-days: 1
 
   publish:
     name: Publish
-    needs: [build-oci, pantheon-startup]
-    if: ${{ always() && inputs.publish && needs.build-oci.result == 'success' && (needs.pantheon-startup.result == 'success' || needs.pantheon-startup.result == 'skipped') }}
+    needs: [build-oci-gnome, build-oci-kde, build-oci-freedesktop, pantheon-startup]
+    if: >-
+      !cancelled() &&
+      inputs.publish &&
+      (
+        (inputs.flatpak-builder-image == 'gnome-51' && needs['build-oci-gnome'].result == 'success') ||
+        (inputs.flatpak-builder-image == 'kde-6.11' && needs['build-oci-kde'].result == 'success') ||
+        (inputs.flatpak-builder-image == 'freedesktop-25.08' && needs['build-oci-freedesktop'].result == 'success')
+      ) &&
+      (needs['pantheon-startup'].result == 'success' || needs['pantheon-startup'].result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

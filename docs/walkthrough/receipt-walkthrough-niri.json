@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50660629706",
+    "run_id": "50874903091",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "ac49a5adb9417f106a6f5b3847b611418d13e8ad",
-    "harness_revision": "ac49a5adb9417f106a6f5b3847b611418d13e8ad",
+    "source_revision": "fb0d463921724022ce230f1040ed7e0c68cd50e5",
+    "harness_revision": "fb0d463921724022ce230f1040ed7e0c68cd50e5",
     "image": {}
   },
   "observation": {
@@ -107,7 +107,7 @@
     {
       "name": "07-confirm.png",
       "mandatory": true,
-      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783"
+      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609"
     },
     {
       "name": "08-progress.png",
@@ -132,7 +132,7 @@
     {
       "name": "12-cancel-confirm.png",
       "mandatory": true,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c"
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73"
     },
     {
       "name": "13-cancelled.png",
@@ -162,12 +162,12 @@
     {
       "name": "18-eula.png",
       "mandatory": true,
-      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0"
+      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d"
     },
     {
       "name": "19-recovery.png",
       "mandatory": true,
-      "sha256": "970182d99195a786d859f91136870c77b27b89ef079ab2ea894c9fc8715d1f4e"
+      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335"
     },
     {
       "name": "20-handoff.png",

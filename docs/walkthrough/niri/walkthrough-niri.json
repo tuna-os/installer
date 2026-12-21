@@ -207,11 +207,11 @@
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 580,
+      "colours": 581,
       "flat": 0.4952666666666667,
       "ink": 0.046066666666666665,
-      "stddev": 0.11807641824326244,
-      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783",
+      "stddev": 0.11806920227794218,
+      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
       "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
@@ -266,7 +266,7 @@
       "flat": 0.41036666666666666,
       "ink": 0.039066666666666666,
       "stddev": 0.10955738937997742,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c",
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -331,8 +331,8 @@
       "colours": 237,
       "flat": 0.9005,
       "ink": 0.010733333333333333,
-      "stddev": 0.06271314020081287,
-      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0",
+      "stddev": 0.06273929351746083,
+      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d",
       "text_excerpt": "Step 5 of 13 \u00b7 Terms of use Terms of use License agreement Example Terms of Use.\n\nThese terms govern the trial of this image. I have read and accept the Terms of Use I have read and accept the Terms of Use Back Back Continue Continue Enter "
     },
     {
@@ -342,8 +342,8 @@
       "colours": 393,
       "flat": 0.9084666666666666,
       "ink": 0.025,
-      "stddev": 0.08892443304636935,
-      "sha256": "970182d99195a786d859f91136870c77b27b89ef079ab2ea894c9fc8715d1f4e",
+      "stddev": 0.0888850306351237,
+      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
