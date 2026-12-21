@@ -268,14 +268,22 @@ Branch strategy: `feature/xyz → dev → prod`. Never open PRs directly against
 
 ### Pull-request checks run on the tuna-os cluster (`.tekton/`)
 
-Pipelines-as-Code runs the PR checks on the tuna-os k3s cluster (namespace
+Pipelines-as-Code runs some PR checks on the tuna-os k3s cluster (namespace
 `pac-tuna-os`); they report as `Pipelines as Code CI / <name>`:
-`installer-go` (Go Tests, Go backend (niri)), `installer-python` (Python
-Tests), `installer-recipe` (Recipe compliance, all six frontends),
 `installer-cosmic` (Cargo Tests (cosmic)), `installer-lint` (actionlint,
 cargo-sources, Validate Flatpak manifests, Translations (niri)),
 `installer-screenshots` (the six screenshots-*.yml). The workflows keep
 push, merge_group and manual runs; only `pull_request` moved.
+
+The required gates came back to GitHub on 2026-12-21 (hybrid CI: fast
+gates on GitHub, heavy builds on the cluster). On the contended cluster
+`installer-go`, `installer-python` and `installer-recipe` queued a median
+of ~100-115 min and `installer-python`/`installer-recipe` hit their 40/50
+min timeouts, while the same jobs take 2-5 min on a hosted runner. Go
+Tests, Python Tests, Recipe compliance and ci-niri.yml run on
+`pull_request` again, and the `tier-a` ruleset requires their job names
+(`Unit Tests`, `Shared contract version`, `Unit Tests (no display)`,
+`UI Integration Tests (offscreen GTK)`, `Recipe compliance`).
 
 A measured pilot runs beside GitHub, non-required: `installer-e2e`
 (e2e.yml), `installer-flatpak` (flatpak.yml: Build (production), Build
@@ -301,7 +309,7 @@ for frequent, light required checks. Do not make the pilot checks required.
   creates the directory first and the submodule checkout then fails. `cd`
   in the script.
 - GitHub's runners are non-root; fisherman's loop-mount tests run (and fail
-  unprivileged) as root, so `installer-go` runs them as uid 1001.
+  unprivileged) as root, so the retired `installer-go` ran them as uid 1001.
 - Privileged steps, and why: flatpak-builder's bubblewrap mounts `/proc`,
   which an unprivileged container's masked `/proc` refuses (a user-namespaced
   pod with an unmasked `/proc` would do, but Tekton's pod template has no
