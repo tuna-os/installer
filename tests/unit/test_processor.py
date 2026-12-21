@@ -54,6 +54,18 @@ def _auto_finals(disk="/dev/vda", fs="xfs", image="ghcr.io/tuna-os/yellowfin:gno
 # ── Auto-disk tests ────────────────────────────────────────────────────────────
 
 class TestAutoDisk:
+    @pytest.mark.parametrize("disk_info", [
+        {"auto": {"disk": "/dev/vda"}},
+        {"disk": "/dev/vda"},
+        "/dev/vda",
+    ])
+    def test_missing_filesystem_falls_back_to_btrfs(self, disk_info):
+        fin = _auto_finals()
+        fin[0]["disk"] = disk_info
+        r = _load(Processor.gen_install_recipe("log", fin, _SYS_RECIPE))
+        assert r["filesystem"] == "btrfs"
+        assert r["btrfsSubvolumes"] is True
+
     def test_basic_xfs(self, tmp_path):
         path = Processor.gen_install_recipe("log", _auto_finals(), _SYS_RECIPE)
         r = _load(path)

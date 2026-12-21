@@ -16,9 +16,9 @@ frontend with no such run within the lookback, or whose baseline is not an
 ancestor of the commit being released, is published.
 
 The path rule is published_freshness.touches, the one definition both
-scripts share: gnome is everything outside frontends/, docs/ and top-level
-*.md; the others are frontends/<name>/ and the files in shared/ that their
-manifest copies.
+scripts share: gnome is its build inputs outside frontends/, docs/, .github/,
+.tekton/, top-level markdown and .ste-budget files; the others are
+frontends/<name>/ and the files in shared/ that their manifest copies.
 
     python3 shared/ci/release_changes.py --repo OWNER/REPO --run-id "$GITHUB_RUN_ID" \
         --github-output "$GITHUB_OUTPUT"
@@ -62,8 +62,18 @@ def publish_jobs(frontend, jobs):
 def published(frontend, jobs):
     """Whether a run really published this frontend."""
     mine = publish_jobs(frontend, jobs)
-    return bool(mine) and all(
-        job.get("status") == "completed" and job.get("conclusion") == "success" for job in mine
+    # publish-oci.yml has a builder job per SDK family; the two families not
+    # selected by this frontend's input are skipped by their job-level `if`.
+    # The successful Publish job is gated on the selected builder succeeding.
+    required = [
+        job for job in mine
+        if not (
+            job.get("conclusion") == "skipped"
+            and str(job.get("name", "")).rsplit(" / ", 1)[-1].startswith("Build OCI (")
+        )
+    ]
+    return bool(required) and all(
+        job.get("status") == "completed" and job.get("conclusion") == "success" for job in required
     )
 
 

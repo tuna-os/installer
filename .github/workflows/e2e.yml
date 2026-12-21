@@ -247,7 +247,7 @@ jobs:
     name: E2E (kde)
     runs-on: ubuntu-24.04
     container:
-      image: quay.io/fedora/fedora:45
+      image: quay.io/fedora/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
       # shared/e2e/setup.sh attaches a loop device as the target disk:
       # fisherman refuses a regular file (disk_not_disk). A container gets
       # the loop devices only when it is privileged.
@@ -349,6 +349,7 @@ jobs:
           receipt="/tmp/tuna-e2e-vm/receipt-$FRONTEND.json"
           python3 shared/e2e/receipt.py validate "$receipt" --dir /tmp/tuna-e2e-vm \
             --expect-source "$(git rev-parse HEAD)" --expect-attempt "$RUN_ATTEMPT"
+          python3 -c 'import json,sys; i = json.load(open(sys.argv[1]))["identity"].get("image") or {}; print("canary image:", i.get("ref"), i.get("digest") or "digest unknown")' "$receipt"
           if python3 shared/e2e/receipt.py validate "$receipt" --claim installed-media 2>/dev/null; then
             echo "::error::the modified canary receipt validated as installed-media"
             exit 1
