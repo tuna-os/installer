@@ -38,6 +38,8 @@ on:
       - "frontends/cosmic/src/**"
       - "frontends/cosmic/Cargo.toml"
       - "frontends/cosmic/Cargo.lock"
+      - "frontends/cosmic/native/**"
+      - "frontends/cosmic/patches/**"
       - "frontends/cosmic/i18n/**"
       - "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json"
       - "shared/**"
@@ -107,6 +109,9 @@ jobs:
 
       - name: cargo test
         run: cargo test --config native/cargo-patch.toml -- --nocapture
+
+      - name: iced_winit accessibility unit test
+        run: cargo test --config native/cargo-patch.toml -p iced_winit --lib a11y
 
       # A skip is a pass for cargo. This step is what fails when the mock
       # was not there, so that a green job means the daemon path ran.

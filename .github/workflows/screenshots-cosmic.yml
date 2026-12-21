@@ -33,6 +33,8 @@ on:
       - "frontends/cosmic/tests/**"
       - "frontends/cosmic/Cargo.toml"
       - "frontends/cosmic/Cargo.lock"
+      - "frontends/cosmic/native/**"
+      - "frontends/cosmic/patches/**"
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-cosmic.yml"

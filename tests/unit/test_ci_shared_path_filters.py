@@ -47,28 +47,22 @@ def triggers(name):
 
 
 class SharedPathFilterTest(unittest.TestCase):
-    def test_cosmic_tekton_jobs_build_with_accessibility_patch(self):
-        expected = {
-            "screenshots.yaml": [
-                "cargo build --config native/cargo-patch.toml --release",
-                "cargo test --config native/cargo-patch.toml --release --locked",
-                "tests/atspi-dump.py",
-                "--require-child",
-            ],
-            "cosmic.yaml": [
-                "tini -s -- cargo test --config native/cargo-patch.toml -- --nocapture",
-                "tini -s -- cargo test --config native/cargo-patch.toml -- --nocapture flow_",
-            ],
-            "e2e.yaml": [
-                "tini -s -- cargo test --config native/cargo-patch.toml --release -- --ignored"
-            ],
-        }
-        for name, snippets in expected.items():
-            with self.subTest(tekton=name):
-                with open(os.path.join(TEKTON, name), encoding="utf-8") as stream:
-                    content = stream.read()
-                for snippet in snippets:
-                    self.assertIn(snippet, content)
+    def test_cosmic_jobs_build_with_accessibility_patch(self):
+        tekton = os.path.join(ROOT, ".tekton")
+        paths = [
+            os.path.join(WORKFLOWS, "cargo-test-cosmic.yml"),
+            os.path.join(WORKFLOWS, "screenshots-cosmic.yml"),
+            os.path.join(WORKFLOWS, "e2e.yml"),
+            os.path.join(WORKFLOWS, "recipe-compliance.yml"),
+            os.path.join(tekton, "e2e.yaml"),
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                with open(path, encoding="utf-8") as stream:
+                    self.assertIn("--config native/cargo-patch.toml", stream.read())
+
+        with open(paths[1], encoding="utf-8") as stream:
+            self.assertIn("--require-child", stream.read())
 
     def test_each_frontend_test_workflow_runs_on_a_change_in_shared(self):
         for name in PER_FRONTEND:

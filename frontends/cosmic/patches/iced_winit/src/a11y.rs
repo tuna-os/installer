@@ -80,3 +80,25 @@ impl iced_accessibility::accesskit::DeactivationHandler for WinitDeactivationHan
             .unbounded_send(Control::AccessibilityEnabled(false));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::build_tree_update;
+    use iced_accessibility::A11yTree;
+    use iced_accessibility::accesskit::{Node, NodeId, Role};
+
+    #[test]
+    fn build_tree_update_includes_widget_nodes() {
+        let window_id = NodeId(7);
+        let widget_id = NodeId(42);
+        let widget_tree = A11yTree::leaf(Node::new(Role::Button), widget_id);
+
+        let update = build_tree_update(7, "Installer".to_owned(), widget_tree);
+
+        let (root_id, window) = &update.nodes[0];
+        assert_eq!(*root_id, window_id);
+        assert_eq!(window.label(), Some("Installer"));
+        assert_eq!(window.children(), &[widget_id]);
+        assert!(update.nodes.iter().any(|(id, _)| *id == widget_id));
+    }
+}
