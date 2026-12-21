@@ -38,6 +38,9 @@ a11y = ["iced_accessibility", "iced_runtime/a11y"]
 single-instance = []
 
 [dependencies]
+# No `rev` on the libcosmic deps: Cargo treats a different `rev` as a different
+# source, so the app would link two copies of iced_runtime. The commit is
+# pinned by ../../Cargo.lock; build this crate with `--locked -p iced_winit`.
 iced_futures = { version = "0.14.0", git = "https://github.com/pop-os/libcosmic" }
 iced_graphics = { version = "0.14.0", git = "https://github.com/pop-os/libcosmic" }
 iced_runtime = { version = "0.14.0", git = "https://github.com/pop-os/libcosmic" }

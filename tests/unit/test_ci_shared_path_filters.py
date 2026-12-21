@@ -64,14 +64,18 @@ class SharedPathFilterTest(unittest.TestCase):
         with open(paths[1], encoding="utf-8") as stream:
             self.assertIn("--require-child", stream.read())
 
-    def test_cosmic_accessibility_test_targets_patched_manifest(self):
+    def test_cosmic_accessibility_test_uses_the_main_lockfile(self):
+        # The patch crate has no Cargo.lock of its own. Built by its manifest
+        # path it would resolve (and run) whatever libcosmic HEAD is that day.
         workflow = os.path.join(WORKFLOWS, "cargo-test-cosmic.yml")
         with open(workflow, encoding="utf-8") as stream:
-            self.assertIn(
-                "cargo test --config native/cargo-patch.toml "
-                "--manifest-path patches/iced_winit/Cargo.toml --lib a11y",
-                stream.read(),
-            )
+            text = stream.read()
+        self.assertIn(
+            "cargo test --config native/cargo-patch.toml --locked "
+            "-p iced_winit --lib a11y",
+            text,
+        )
+        self.assertNotIn("--manifest-path patches/", text)
 
     def test_cosmic_coverage_uses_accessibility_patch(self):
         justfile = os.path.join(ROOT, "frontends", "cosmic", "justfile")

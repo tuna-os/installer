@@ -110,8 +110,10 @@ jobs:
       - name: cargo test
         run: cargo test --config native/cargo-patch.toml -- --nocapture
 
+      # By package, not by --manifest-path: the patch crate has no lockfile,
+      # so on its own it would resolve unpinned dependencies on every run.
       - name: iced_winit accessibility unit test
-        run: cargo test --config native/cargo-patch.toml --manifest-path patches/iced_winit/Cargo.toml --lib a11y
+        run: cargo test --config native/cargo-patch.toml --locked -p iced_winit --lib a11y
 
       # A skip is a pass for cargo. This step is what fails when the mock
       # was not there, so that a green job means the daemon path ran.
