@@ -266,33 +266,40 @@ CI uses `submodules: recursive` — always push both before opening a PR.
 
 Branch strategy: `feature/xyz → dev → prod`. Never open PRs directly against `prod`.
 
-### Pull-request checks run on the tuna-os cluster (`.tekton/`)
+### Pull-request checks and the tuna-os cluster (`.tekton/`)
 
-Pipelines-as-Code runs some PR checks on the tuna-os k3s cluster (namespace
-`pac-tuna-os`); they report as `Pipelines as Code CI / <name>`:
-`installer-cosmic` (Cargo Tests (cosmic)), `installer-lint` (actionlint,
-cargo-sources, Validate Flatpak manifests, Translations (niri)),
-`installer-screenshots` (the six screenshots-*.yml). The workflows keep
-push, merge_group and manual runs; only `pull_request` moved.
+Every pull-request check runs on GitHub (hybrid CI: fast gates on GitHub,
+heavy builds on the cluster). From 2026-12-19 to 2026-12-21 most PR checks
+ran through Pipelines-as-Code on the tuna-os k3s cluster (namespace
+`pac-tuna-os`), but the cluster was contended and they queued far longer
+than they ran:
 
-The required gates came back to GitHub on 2026-12-21 (hybrid CI: fast
-gates on GitHub, heavy builds on the cluster). On the contended cluster
-`installer-go`, `installer-python` and `installer-recipe` queued a median
-of ~100-115 min and `installer-python`/`installer-recipe` hit their 40/50
-min timeouts, while the same jobs take 2-5 min on a hosted runner. Go
-Tests, Python Tests, Recipe compliance and ci-niri.yml run on
-`pull_request` again, and the `tier-a` ruleset requires their job names
-(`Unit Tests`, `Shared contract version`, `Unit Tests (no display)`,
-`UI Integration Tests (offscreen GTK)`, `Recipe compliance`).
+| Check | Cluster (queue / run) | GitHub (run) |
+|-------|-----------------------|--------------|
+| `installer-go` / `-python` / `-recipe` | ~100-115 min median; python/recipe hit 40/50 min timeouts | 2-5 min |
+| `installer-lint` | 43 min / 7.5 min | <1 min |
+| `installer-screenshots` | 43 min / 7.5 min | 1-7 min per frontend |
+| `installer-cosmic` | 15+ min, often cancelled before it ran | 1-3 min |
+| `installer-flatpak` (pilot) | 15-45 min / 22.5 min | 3-4 min |
 
-A measured pilot runs beside GitHub, non-required: `installer-e2e`
-(e2e.yml), `installer-flatpak` (flatpak.yml: Build (production), Build
-(devel), Packaged GNOME host branding) and `installer-flatpak-frontends`
-(flatpak-frontends.yml). Those workflows keep every pull-request job on
-GitHub and stay the required checks; the PipelineRuns only measure what the
-heavy, privileged lanes cost on the cluster (CPU, time, queue, cache).
-Heavy, KVM, GPU, macOS and fork jobs are expected to stay on GitHub; PaC is
-for frequent, light required checks. Do not make the pilot checks required.
+So on 2026-12-21 Go Tests, Python Tests, Recipe compliance and ci-niri.yml
+(#632), then actionlint, cargo-sources, Validate Flatpak manifests, Cargo
+Tests (cosmic) and the six screenshots-*.yml went back to `pull_request`
+with their push filters (`tests/unit/test_ci_shared_path_filters.py` holds
+the two equal), and `.tekton/{go,python,recipe,lint,cosmic,screenshots}.yaml`
+were removed. The `tier-a` ruleset requires the GitHub job names.
+
+What is left in `.tekton/` is the measured pilot of the privileged lanes:
+`installer-e2e` (e2e.yml), `installer-flatpak` (flatpak.yml: Build
+(production), Build (devel), Packaged GNOME host branding) and
+`installer-flatpak-frontends` (flatpak-frontends.yml). They run only on
+demand: comment `/pilot-e2e`, `/pilot-flatpak`, `/pilot-flatpak-frontends`
+or `/pilot-all` on a pull request (`on-comment`, no `on-event`;
+`tests/unit/test_tekton_privileged.py` holds that). The GitHub workflows
+stay the required checks. Do not make the pilot checks required, and do not
+put `on-event: [pull_request]` back on them while the cluster is contended:
+each pull request then queues three heavy PipelineRuns that GitHub already
+runs faster.
 
 - PR runs use the `.tekton/` of `dev` (`pipelinerun_provenance:
   default_branch`): a PR cannot change its own CI, and a `.tekton` change
@@ -301,10 +308,9 @@ for frequent, light required checks. Do not make the pilot checks required.
   create -f` it.
 - Each task clones from a git mirror on the `installer-ci-cache` PVC (bihar's
   link to GitHub is slow; a shallow clone is 50 MB). Path filters are the
-  clone step's `FILTERS`; `tests/unit/test_ci_shared_path_filters.py` holds
-  them equal to the workflows' push filters, and
-  `tests/unit/test_tekton_privileged.py` holds flatpak-frontends' filters
-  equal to its `changes` regex.
+  clone step's `FILTERS` (a forced or non-`pull_request` run, such as a
+  `/pilot-*` comment run, runs every task); `tests/unit/test_tekton_privileged.py`
+  holds flatpak-frontends' filters equal to its `changes` regex.
 - Never set a step's `workingDir` inside the `fisherman` submodule: Tekton
   creates the directory first and the submodule checkout then fails. `cd`
   in the script.
