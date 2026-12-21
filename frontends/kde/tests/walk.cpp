@@ -538,6 +538,37 @@ bool walkMigrate()
                      u"disk"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s, u"done"_s});
 }
 
+// handoff-soft-reboot: the page says the desktop restarts, not the computer
+// and not a migrate. The text is read from the rendered items.
+bool walkSoftReboot()
+{
+    Walk w(u"soft-reboot"_s, u"handoff-soft-reboot"_s, "none");
+    w.toDisk();
+    if (w.ok())
+        w.controller()->setDisk(u"/dev/nvme0n1"_s);
+    settle(200);
+    w.next(u"account"_s);
+    w.account();
+    w.next(u"confirm"_s);
+    w.install(u"recovery-key"_s);
+    w.recoveryKey();
+    w.at(u"handoff"_s);
+    w.expect(w.ok() && w.controller()->handoffMode() == u"soft_reboot"_s, u"the handoff mode is not soft_reboot"_s);
+    const QQuickItem *heading = w.item(u"handoffHeading"_s);
+    const QQuickItem *body = w.item(u"handoffBody"_s);
+    const QString headingText = heading ? heading->property("text").toString() : QString();
+    const QString bodyText = body ? body->property("text").toString() : QString();
+    w.expect(headingText == u"Restart into the installed system"_s, u"the soft_reboot heading reads: "_s + headingText);
+    w.expect(bodyText.startsWith(u"The desktop restarts into the installed system."_s),
+             u"the soft_reboot body reads: "_s + bodyText);
+    // Not the full-reboot copy a mismatched spelling would show.
+    w.expect(headingText != u"Restart the computer"_s, u"the soft_reboot heading is the reboot copy"_s);
+    w.expect(!bodyText.startsWith(u"The computer restarts into the installed system."_s),
+             u"the soft_reboot body is the reboot copy"_s);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"disk"_s, u"account"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s});
+}
+
 // existing-data and no-tpm: the wipe-or-free choice, the passphrase, and
 // Not now on the handoff.
 bool walkExistingDataNoTpm()
@@ -786,11 +817,12 @@ int main(int argc, char *argv[])
     failed += walkTerms() ? 0 : 1;
     failed += walkHappy() ? 0 : 1;
     failed += walkMigrate() ? 0 : 1;
+    failed += walkSoftReboot() ? 0 : 1;
     failed += walkExistingDataNoTpm() ? 0 : 1;
     failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
     failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
     failed += walkCancel() ? 0 : 1;
-    const int ran = 11 - skipped; // 11 walks exist; skipped ones are reported apart
+    const int ran = 12 - skipped; // 12 walks exist; skipped ones are reported apart
     out << (failed ? "FAILED: " : "PASSED: ") << (ran - failed) << " of " << ran << " walks";
     if (skipped)
         out << " (" << skipped << " skipped)";

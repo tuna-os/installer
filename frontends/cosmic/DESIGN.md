@@ -195,14 +195,46 @@ capture artifacts.
 
 ### Names for the screen-reader and the shared harness
 
-What the code sets, read from `src/main.rs` and `src/ui.rs`. It is not a
-measurement of a live AT-SPI tree. The `a11y` feature (accesskit) is on in
-`Cargo.toml`. CI now dumps the tree of the capture run into the `atspi-cosmic`
-artifact (`tests/atspi-dump.py`, the "dump the AT-SPI tree" step of
-`screenshots-cosmic.yml`) and checks the names in this section there: the
-header text and the **Continue** and **Back** buttons. The step reports in the
-job summary and does not fail the build; read the artifact for what the tree
-holds.
+Measured on 2026-12-19, run 50530263207 of `screenshots-cosmic.yml`
+(`tests/atspi-dump.py --watch`, artifact `atspi-cosmic`): the tree held only
+the application node `tuna-installer-cosmic` and one frame with an empty name
+and no children, and it did not change through the capture. None of the names
+below (the header `Step {n} of {total} · {title}`, **Continue**, **Back**,
+**Done**, **Try again**, the recovery key) were exposed. The shared harness
+must keep using OCR for COSMIC until this is fixed. The `a11y` feature
+(accesskit) is on in `Cargo.toml`. The dump script now also reports an empty
+tree in the job summary, records `childCount` read on each frame, and takes a
+final sample (`-final.json`) after the app has stayed on one page for 3 s, to
+rule out a cache artifact or a timing race.
+
+The list below is what the code sets (from `src/main.rs` and `src/ui.rs`), not
+what the tree shows.
+
+#### Why the tree is empty (hypotheses)
+
+Read from libcosmic 43a50cb (the `Cargo.lock` pin) and its `iced/` fork; not
+yet confirmed by a run.
+
+1. **Most likely: the winit shell never pushes widget nodes.** The window
+   adapter is created in `init_adapter` (`iced/winit/src/lib.rs`).
+   `WinitActivationHandler::request_initial_tree` (`iced/winit/src/a11y.rs`)
+   answers with a single `Role::Window` node, labelled with an empty title
+   (`title: String::new()`), and sends `Control::AccessibilityEnabled(true)`.
+   That sets `a11y_enabled` in the event loop (`Event::AccessibilityEnabled`),
+   but nothing reads it: `UserInterface::a11y_nodes`
+   (`iced/runtime/src/user_interface.rs`) has no caller under `iced/winit` or
+   `iced/runtime`, and there is no `Adapter::update_if_active` call. This
+   matches the measurement: one nameless frame, no children.
+2. Widgets do implement `Widget::a11y_nodes` (`iced/core/src/widget.rs`,
+   default is an empty `A11yTree`; `row`, `column`, `svg`, `image` and the
+   libcosmic wrappers in `src/widget/` forward it), so a fix belongs in the
+   shell: call `a11y_nodes` after each draw while `a11y_enabled` is set and
+   hand the `TreeUpdate` to the window's adapter. This is a libcosmic/iced
+   change, not a Cargo feature or a one-line setup call in this crate, so the
+   Rust code here is unchanged.
+3. Secondary: even once the tree is pushed, the nodes need names. Text and
+   button widgets set them from their content, but icon-only buttons and
+   containers without `.id()`/`.name()` will show as unnamed.
 
 - The header shows `Step {n} of {total} · {title}` (`header_start` in
   `src/main.rs`), where `{title}` is `Page::title()` (a message id of

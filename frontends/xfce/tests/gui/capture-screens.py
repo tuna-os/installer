@@ -101,7 +101,7 @@ import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402, I001
 
 from tuna_installer_xfce import core  # noqa: E402
 
@@ -604,7 +604,9 @@ def main():
         # working code.
         page_failures = []
         if f["colours"] < 60:
-            page_failures.append(f"{f['name']}: only {f['colours']} distinct colours — did not render")
+            page_failures.append(
+                f"{f['name']}: only {f['colours']} distinct colours — did not render"
+            )
         if f["flat"] > 0.985:
             page_failures.append(f"{f['name']}: {f['flat']*100:.1f}% one flat colour — blank page")
         if f["ink"] < 0.003:

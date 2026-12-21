@@ -773,6 +773,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 on %2. %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>

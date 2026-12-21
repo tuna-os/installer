@@ -10,15 +10,15 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402, I001
 
 from bootc_shared import progress as progress_parser  # noqa: E402
 from bootc_shared import readiness  # noqa: E402
 
-from . import core, gates
-from .i18n import _
-from . import locale as locale_checks
-from .pages import (
+from . import core, gates  # noqa: E402
+from .i18n import _  # noqa: E402
+from . import locale as locale_checks  # noqa: E402
+from .pages import (  # noqa: E402
     PAGE_ORDER,
     ConfirmPage,
     DestinationPage,
@@ -61,7 +61,7 @@ def spec_page(name):
     return SPEC_IDS.get(name, "unknown")
 
 
-from .trawlline import TrawlLine
+from .trawlline import TrawlLine  # noqa: E402
 
 
 def spawn_fisherman(argv, stdin_data=b""):
@@ -686,7 +686,11 @@ class InstallerWindow(Gtk.ApplicationWindow):
                               daemon_client.line_text({
                                   "type": "error",
                                   "message": str(exc) or _("lost the daemon"),
-                                  "code": "daemon_unreachable"}))
+                                  "code": "daemon_unreachable",
+                                  # The daemon may have gone on writing
+                                  # after the stream dropped: only a
+                                  # change already seen is certain.
+                                  "disk_changed": True if changed else None}))
             GLib.idle_add(self._finish_daemon_install, terminal, "")
 
         threading.Thread(target=work, daemon=True).start()

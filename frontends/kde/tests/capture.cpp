@@ -1020,6 +1020,31 @@ int main(int argc, char *argv[])
         }
         if (step.second == u"14-install"_s && !progressBarIsDrawn(window, image, out))
             return 1;
+        if (step.second == u"14-install"_s) {
+            QQuickItem *message = findItemByName(window->contentItem(),
+                                                 u"installProgressMessage"_s);
+            if (!message) {
+                out << "FAIL: the install sentence is missing\n";
+                return 1;
+            }
+            QString title = controller->text(u"progress_title"_s);
+            title.replace(QRegularExpression(u"\\s*(…|\\.\\.\\.)\\s*$"_s),
+                          QString());
+            const QString selectedDisk = controller->selectedDiskLabel();
+            const QString disk =
+                selectedDisk.isEmpty() ? controller->disk() : selectedDisk;
+            const QString expected =
+                QStringLiteral("%1 on %2. %3")
+                    .arg(title)
+                    .arg(disk)
+                    .arg(controller->text(u"progress_note"_s));
+            const QString actual = message->property("text").toString();
+            if (actual != expected) {
+                out << "FAIL: install sentence is \"" << actual
+                    << "\", expected \"" << expected << "\"\n";
+                return 1;
+            }
+        }
         // The last page before the disk is written says who will sign in,
         // and never the password.
         if (step.second == u"13-confirm"_s) {

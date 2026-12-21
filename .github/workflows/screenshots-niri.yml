@@ -16,7 +16,15 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-niri.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
+  pull_request:
+    paths:
+      - "frontends/niri/ui/**"
+      - "frontends/niri/tests/**"
+      - "shared/**"
+      - ".github/actions/push-to-dev/**"
+      - ".github/workflows/screenshots-niri.yml"
   workflow_dispatch:
 
 permissions:

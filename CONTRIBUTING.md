@@ -72,12 +72,13 @@ CI gate: `--cov-fail-under=51` (the minimum coverage for unit tests).
 
 ### PR checks versus the weekly branch sweep
 
-Most PR checks run on the tuna-os cluster through Pipelines-as-Code
-(`.tekton/`), and report as `Pipelines as Code CI / installer-*`. They check
-the PR head SHA and its pinned fisherman submodule, with the PR's diff
-against `dev` deciding the path-filtered parts. The same workflows still run
-on GitHub for pushes, merge groups and manual runs, and check the event SHA.
-End to end, the Flatpak builds and the SBOM dry run stay on GitHub for PRs.
+Every PR check runs on GitHub. Path-filtered checks (the screenshots, the
+cosmic cargo tests, the niri CI, Validate Flatpak manifests, actionlint) use
+the same filter for pull requests as for pushes. The tuna-os cluster
+(Pipelines-as-Code, `.tekton/`) keeps only the non-required pilots of the
+End to end and Flatpak lanes, which run when a maintainer comments
+`/pilot-e2e`, `/pilot-flatpak`, `/pilot-flatpak-frontends` or `/pilot-all`
+on a PR.
 
 `CI Tests` checks `prod` and `dev`, not the PR head. It runs on PRs only when
 `.github/workflows/nightly.yml` changes. The Sunday 06:00 UTC schedule and

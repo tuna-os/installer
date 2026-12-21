@@ -482,6 +482,14 @@ class TestBootcDefaultDiskRefreshFromImageStep(unittest.TestCase):
         obj.hostname_entry.set_text.assert_called_once_with("bluefin-host")
         getattr(obj, "_BootcDefaultDisk__setup_filesystem_row").assert_called_once_with(["xfs", "btrfs"])
 
+    def test_empty_filesystem_list_falls_back_to_btrfs(self):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj.filesystem_row = MagicMock()
+        setattr(obj, "_BootcDefaultDisk__check_fs_tool", MagicMock())
+        getattr(obj, "_BootcDefaultDisk__setup_filesystem_row")([])
+        obj.filesystem_row.get_visible.return_value = False
+        self.assertEqual(getattr(obj, "_BootcDefaultDisk__get_selected_filesystem")(), "btrfs")
+
     def test_refresh_from_image_step_preserves_custom_hostname(self):
         obj = self._make_obj("custom-host", {"default_hostname": "bluefin", "supported_filesystems": ["xfs"]})
 

@@ -38,13 +38,13 @@ TunaComponents.SetupModule {
             }
 
             Label {
-                objectName: "progressHeading"
-                // Title, then the disk as Confirm names it, then the note:
-                // three sentences. The path glued after the title read
-                // "Installing Bonito… /dev/vda." (#514).
-                text: InstallerController.text("progress_title") + " "
-                    + qsTr("Disk: %1.").arg(InstallerController.selectedDiskLabel || InstallerController.disk)
-                    + " " + InstallerController.text("progress_note")
+                objectName: "installProgressMessage"
+                // One sentence: the title's trailing ellipsis would otherwise
+                // sit in front of the disk ("Installing Bonito… /dev/vda.").
+                text: qsTr("%1 on %2. %3").arg(
+                    InstallerController.text("progress_title").replace(/\s*(…|\.\.\.)\s*$/, ""))
+                    .arg(InstallerController.selectedDiskLabel || InstallerController.disk)
+                    .arg(InstallerController.text("progress_note"))
                 wrapMode: Text.Wrap
 
                 Layout.fillWidth: true
