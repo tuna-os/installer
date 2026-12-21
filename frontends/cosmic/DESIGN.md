@@ -228,9 +228,17 @@ The hypothesis is confirmed in the exact libcosmic `Cargo.lock` pin,
    window adapter via `update_if_active`. `native/cargo-patch.toml` applies
    this patch only to native builds; the browser build keeps its independent
    pins in `web/cargo-patch.toml`.
+   The AccessKit handlers run on another thread, so they wake the event loop
+   after they queue a message; a screen reader started on an idle window gets
+   the tree without waiting for input.
 4. The screenshot workflow now runs `tests/atspi-dump.py --require-child` so
    it fails if the capture has no non-window nodes. The dump still reports
    missing names rather than gating on full page coverage.
+
+Known gap: the tree always reports the window as the focused node. AT-SPI does
+not learn which widget has keyboard focus, so a screen reader gets no focus
+change when the user presses Tab. This needs a follow-up in
+`patches/iced_winit/src/a11y.rs`.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set

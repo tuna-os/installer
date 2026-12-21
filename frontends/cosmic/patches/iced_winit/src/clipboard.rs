@@ -55,6 +55,17 @@ pub(crate) struct ControlSender {
     pub(crate) proxy: winit::event_loop::EventLoopProxy,
 }
 
+#[cfg(feature = "a11y")]
+impl ControlSender {
+    /// Queues a [`Control`] and wakes the event loop, so that it is handled
+    /// even if no window event follows. The runner polls the channel with a
+    /// no-op waker, so the send alone does not wake it.
+    pub(crate) fn send_control(&self, control: Control) {
+        let _ = self.sender.unbounded_send(control);
+        self.proxy.wake_up();
+    }
+}
+
 impl dnd::Sender<DndSurface> for ControlSender {
     fn send(
         &self,

@@ -1,5 +1,5 @@
 use crate::Control;
-use crate::futures::futures::channel::mpsc;
+use crate::clipboard::ControlSender;
 
 use iced_accessibility::A11yTree;
 use iced_accessibility::accesskit::{
@@ -34,16 +34,15 @@ pub(crate) fn build_tree_update(
 }
 
 pub(super) struct WinitActivationHandler {
-    pub(super) proxy: mpsc::UnboundedSender<Control>,
+    pub(super) sender: ControlSender,
     pub(super) node_id: u64,
     pub(super) title: String,
 }
 
 impl ActivationHandler for WinitActivationHandler {
     fn request_initial_tree(&mut self) -> Option<iced_accessibility::accesskit::TreeUpdate> {
-        let _ = self
-            .proxy
-            .unbounded_send(Control::AccessibilityEnabled(true));
+        self.sender
+            .send_control(Control::AccessibilityEnabled(true));
         let mut node = Node::new(Role::Window);
         node.set_label(self.title.clone());
         let root = NodeId(self.node_id);
@@ -58,34 +57,127 @@ impl ActivationHandler for WinitActivationHandler {
 
 pub(super) struct WinitActionHandler {
     pub(super) id: core::window::Id,
-    pub(super) proxy: mpsc::UnboundedSender<Control>,
+    pub(super) sender: ControlSender,
 }
 
 impl iced_accessibility::accesskit::ActionHandler for WinitActionHandler {
     fn do_action(&mut self, request: iced_accessibility::accesskit::ActionRequest) {
-        let _ = self
-            .proxy
-            .unbounded_send(Control::Accessibility(self.id, request));
+        self.sender
+            .send_control(Control::Accessibility(self.id, request));
     }
 }
 
 pub(super) struct WinitDeactivationHandler {
-    pub(super) proxy: mpsc::UnboundedSender<Control>,
+    pub(super) sender: ControlSender,
 }
 
 impl iced_accessibility::accesskit::DeactivationHandler for WinitDeactivationHandler {
     fn deactivate_accessibility(&mut self) {
-        let _ = self
-            .proxy
-            .unbounded_send(Control::AccessibilityEnabled(false));
+        self.sender
+            .send_control(Control::AccessibilityEnabled(false));
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::build_tree_update;
+    use super::{
+        WinitActionHandler, WinitActivationHandler, WinitDeactivationHandler, build_tree_update,
+    };
+    use crate::Control;
+    use crate::clipboard::ControlSender;
+    use crate::futures::futures::channel::mpsc;
     use iced_accessibility::A11yTree;
-    use iced_accessibility::accesskit::{Node, NodeId, Role};
+    use iced_accessibility::accesskit::{
+        Action, ActionHandler, ActionRequest, ActivationHandler, DeactivationHandler, Node, NodeId,
+        Role, TreeId,
+    };
+    use iced_runtime::core::window;
+    use std::sync::{Arc, Mutex};
+    use winit::event_loop::EventLoopProxy;
+    use winit_core::event_loop::EventLoopProxyProvider;
+
+    /// Stands in for the event loop: a wake-up drains the queue, as
+    /// `proxy_wake_up` does. A control that is queued after the wake-up, or
+    /// without one, never arrives, as on an idle window.
+    struct IdleLoop {
+        receiver: Mutex<mpsc::UnboundedReceiver<Control>>,
+        received: Mutex<Vec<Control>>,
+    }
+
+    impl std::fmt::Debug for IdleLoop {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("IdleLoop")
+        }
+    }
+
+    impl EventLoopProxyProvider for IdleLoop {
+        fn wake_up(&self) {
+            let mut receiver = self.receiver.lock().unwrap();
+            while let Ok(control) = receiver.try_recv() {
+                self.received.lock().unwrap().push(control);
+            }
+        }
+    }
+
+    fn idle_loop() -> (ControlSender, Arc<IdleLoop>) {
+        let (sender, receiver) = mpsc::unbounded();
+        let idle = Arc::new(IdleLoop {
+            receiver: Mutex::new(receiver),
+            received: Mutex::default(),
+        });
+        let proxy = EventLoopProxy::new(idle.clone());
+        (ControlSender { sender, proxy }, idle)
+    }
+
+    #[test]
+    fn activation_reaches_an_idle_event_loop() {
+        let (sender, idle) = idle_loop();
+        let mut handler = WinitActivationHandler {
+            sender,
+            node_id: 7,
+            title: "Installer".to_owned(),
+        };
+
+        assert!(handler.request_initial_tree().is_some());
+
+        assert!(matches!(
+            idle.received.lock().unwrap().as_slice(),
+            [Control::AccessibilityEnabled(true)]
+        ));
+    }
+
+    #[test]
+    fn action_reaches_an_idle_event_loop() {
+        let (sender, idle) = idle_loop();
+        let window = window::Id::unique();
+        let mut handler = WinitActionHandler { id: window, sender };
+
+        handler.do_action(ActionRequest {
+            action: Action::Click,
+            target_tree: TreeId::ROOT,
+            target_node: NodeId(42),
+            data: None,
+        });
+
+        assert!(matches!(
+            idle.received.lock().unwrap().as_slice(),
+            [Control::Accessibility(id, request)]
+                if *id == window && request.target_node == NodeId(42)
+        ));
+    }
+
+    #[test]
+    fn deactivation_reaches_an_idle_event_loop() {
+        let (sender, idle) = idle_loop();
+        let mut handler = WinitDeactivationHandler { sender };
+
+        handler.deactivate_accessibility();
+
+        assert!(matches!(
+            idle.received.lock().unwrap().as_slice(),
+            [Control::AccessibilityEnabled(false)]
+        ));
+    }
 
     #[test]
     fn build_tree_update_includes_widget_nodes() {

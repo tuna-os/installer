@@ -665,20 +665,24 @@ where
 
             let node_id = iced_runtime::core::id::window_node_id();
 
+            // AccessKit calls the handlers from its own thread.
+            let sender = clipboard::ControlSender {
+                sender: self.control_sender.clone(),
+                proxy: event_loop.create_proxy(),
+            };
+
             let activation_handler = WinitActivationHandler {
-                proxy: self.control_sender.clone(),
+                sender: sender.clone(),
                 node_id,
                 title: title.clone(),
             };
 
             let action_handler = WinitActionHandler {
                 id,
-                proxy: self.control_sender.clone(),
+                sender: sender.clone(),
             };
 
-            let deactivation_handler = WinitDeactivationHandler {
-                proxy: self.control_sender.clone(),
-            };
+            let deactivation_handler = WinitDeactivationHandler { sender };
 
             _ = self.adapters.insert(
                 id,
