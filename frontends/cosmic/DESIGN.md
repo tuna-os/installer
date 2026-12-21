@@ -201,40 +201,44 @@ the application node `tuna-installer-cosmic` and one frame with an empty name
 and no children, and it did not change through the capture. None of the names
 below (the header `Step {n} of {total} · {title}`, **Continue**, **Back**,
 **Done**, **Try again**, the recovery key) were exposed. The shared harness
-must keep using OCR for COSMIC until this is fixed. The `a11y` feature
+keeps using OCR for COSMIC until page-name coverage is measured. The `a11y` feature
 (accesskit) is on in `Cargo.toml`. The dump script now also reports an empty
 tree in the job summary, records `childCount` read on each frame, and takes a
 final sample (`-final.json`) after the app has stayed on one page for 3 s, to
 rule out a cache artifact or a timing race.
 
-The list below is what the code sets (from `src/main.rs` and `src/ui.rs`), not
-what the tree shows.
+#### Why the tree was empty (confirmed) and the local fix
 
-#### Why the tree is empty (hypotheses)
+The hypothesis is confirmed in the exact libcosmic `Cargo.lock` pin,
+`43a50cb6f5af18fa6cbea535fb46460a3c5cd573`, including its `iced/` submodule:
 
-Read from libcosmic 43a50cb (the `Cargo.lock` pin) and its `iced/` fork; not
-yet confirmed by a run.
+1. `iced/winit/src/a11y.rs:16-30` handles the initial tree request by returning
+   only a `Role::Window` node. The pinned `iced/winit/src/lib.rs:637-666`
+   creates its activation handler with an empty title. The widget tree is not
+   in this initial response.
+2. The pinned `iced/winit/src/lib.rs:1213-1226` draws the UI but never calls
+   `a11y_nodes`. The only use of `a11y_enabled` is the assignment at
+   `iced/winit/src/lib.rs:1638-1640`; there is no call to the adapter's
+   `update_if_active`. `iced/runtime/src/user_interface.rs:607-615` exposes
+   `UserInterface::a11y_nodes`, but the pinned shell has no caller. The source
+   behavior explains the measured empty frame.
+3. This frontend carries a local copy of that `iced_winit` crate in
+   `patches/iced_winit/`. When accessibility is enabled, it requests a redraw,
+   calls `a11y_nodes` after each draw, and sends the resulting tree to the
+   window adapter via `update_if_active`. `native/cargo-patch.toml` applies
+   this patch only to native builds; the browser build keeps its independent
+   pins in `web/cargo-patch.toml`.
+4. The screenshot workflow now runs `tests/atspi-dump.py --require-child` so
+   it fails if the capture has no non-window nodes. The dump still reports
+   missing names rather than gating on full page coverage.
 
-1. **Most likely: the winit shell never pushes widget nodes.** The window
-   adapter is created in `init_adapter` (`iced/winit/src/lib.rs`).
-   `WinitActivationHandler::request_initial_tree` (`iced/winit/src/a11y.rs`)
-   answers with a single `Role::Window` node, labelled with an empty title
-   (`title: String::new()`), and sends `Control::AccessibilityEnabled(true)`.
-   That sets `a11y_enabled` in the event loop (`Event::AccessibilityEnabled`),
-   but nothing reads it: `UserInterface::a11y_nodes`
-   (`iced/runtime/src/user_interface.rs`) has no caller under `iced/winit` or
-   `iced/runtime`, and there is no `Adapter::update_if_active` call. This
-   matches the measurement: one nameless frame, no children.
-2. Widgets do implement `Widget::a11y_nodes` (`iced/core/src/widget.rs`,
-   default is an empty `A11yTree`; `row`, `column`, `svg`, `image` and the
-   libcosmic wrappers in `src/widget/` forward it), so a fix belongs in the
-   shell: call `a11y_nodes` after each draw while `a11y_enabled` is set and
-   hand the `TreeUpdate` to the window's adapter. This is a libcosmic/iced
-   change, not a Cargo feature or a one-line setup call in this crate, so the
-   Rust code here is unchanged.
-3. Secondary: even once the tree is pushed, the nodes need names. Text and
-   button widgets set them from their content, but icon-only buttons and
-   containers without `.id()`/`.name()` will show as unnamed.
+Secondary: even with a populated tree, icon-only buttons and containers
+without `.id()`/`.name()` may remain unnamed. Text and button widgets set
+names from their content.
+
+The list below describes names set by the frontend (`src/main.rs` and
+`src/ui.rs`); the AT-SPI dump still needs to confirm which names reach the
+tree.
 
 - The header shows `Step {n} of {total} · {title}` (`header_start` in
   `src/main.rs`), where `{title}` is `Page::title()` (a message id of

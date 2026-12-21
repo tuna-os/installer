@@ -4,7 +4,7 @@
   "build": [
     {
       "id": "release",
-      "run": "cargo build --release",
+      "run": "cargo build --config native/cargo-patch.toml --release",
       "cwd": "frontends/cosmic",
       "workflow": "screenshots-cosmic.yml",
       "job": "capture",
@@ -14,7 +14,7 @@
   "test": [
     {
       "id": "unit",
-      "run": "cargo test -- --nocapture",
+      "run": "cargo test --config native/cargo-patch.toml -- --nocapture",
       "cwd": "frontends/cosmic",
       "workflow": "cargo-test-cosmic.yml",
       "job": "test",
@@ -24,7 +24,7 @@
   "compliance": [
     {
       "id": "recipe",
-      "run": "cargo test --locked recipe_compliance -- --nocapture",
+      "run": "cargo test --config native/cargo-patch.toml --locked recipe_compliance -- --nocapture",
       "cwd": "frontends/cosmic",
       "workflow": "recipe-compliance.yml",
       "job": "cosmic",

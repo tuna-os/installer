@@ -4,7 +4,7 @@
 capture:
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo build --release
+    cargo build --config native/cargo-patch.toml --release
     for f in /usr/share/vulkan/icd.d/lvp_icd*.json; do
       [ -e "$f" ] && export VK_ICD_FILENAMES="$f" && break
     done
@@ -15,14 +15,14 @@ capture:
     convert -delay 240 -loop 0 $(ls docs/screenshots/[0-9][0-9]-*.png | sort) docs/screenshots/walkthrough.gif
 
 run:
-    cargo run --release
+    cargo run --config native/cargo-patch.toml --release
 
 check:
-    cargo build
+    cargo build --config native/cargo-patch.toml
 
 # Run the unit tests. Pure logic — no compositor, Vulkan ICD or Xvfb needed.
 test:
-    cargo test --locked
+    cargo test --config native/cargo-patch.toml --locked
 
 # Executes the tests and emits lcov.info in one build. This is the command a
 # CI job should run and upload, so the 45%/70% targets in the root codecov.yml stop
@@ -37,7 +37,7 @@ coverage:
 capture-selftest:
     #!/usr/bin/env bash
     set -uo pipefail
-    cargo build --release
+    cargo build --config native/cargo-patch.toml --release
     for f in /usr/share/vulkan/icd.d/lvp_icd*.json; do
       [ -e "$f" ] && export VK_ICD_FILENAMES="$f" && break
     done

@@ -96,6 +96,14 @@ def frames(trees):
     return [c for t in trees for c in t.get("children", [])]
 
 
+def widget_node_count(trees):
+    """Count all nodes below the app's frame/window nodes."""
+    return sum(
+        sum(1 for _ in walk(frame)) - 1
+        for frame in frames(trees)
+    )
+
+
 def tree_is_empty(trees):
     """True when there are frames and every one has zero children."""
     fr = frames(trees)
@@ -122,6 +130,7 @@ def summary(found, missing, files, error, trees=()):
                 f"cached children={len(f.get('children', []))}",
                 "",
             ]
+        lines.append(f"- non-window child nodes: {widget_node_count(trees)}")
         header = found["header"]
         lines.append(
             f"- header: {'found, e.g. `' + header[0] + '`' if header else 'MISSING'}"
@@ -142,6 +151,11 @@ def main(argv):
     ap.add_argument("--app", default=DEFAULT_APP)
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--watch", action="store_true")
+    ap.add_argument(
+        "--require-child",
+        action="store_true",
+        help="exit unsuccessfully if the tree has no non-window child nodes",
+    )
     args = ap.parse_args(argv)
 
     files, trees, error = [], [], ""
@@ -198,7 +212,7 @@ def main(argv):
     if target:
         with open(target, "a") as fh:
             fh.write(text + "\n")
-    return 0
+    return int(args.require_child and widget_node_count(trees) == 0)
 
 
 if __name__ == "__main__":
