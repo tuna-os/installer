@@ -226,6 +226,17 @@ if(BUILD_CAPTURE AND BUILD_TESTING AND NOT EMSCRIPTEN)
     set_tests_properties(tuna-installer-walk PROPERTIES
         SKIP_RETURN_CODE 77
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    # The window and the hero pages on a small screen. No daemon, so it has
+    # no skip.
+    qt_add_executable(tuna-installer-layout tests/layout.cpp)
+    target_link_libraries(tuna-installer-layout PRIVATE tunainstallerapp tunainstallerappplugin)
+    target_compile_definitions(tuna-installer-layout PRIVATE
+        LAYOUT_PROBE_FIXTURE="${TUNA_SHARED_DIR}/probe/fixtures/laptop.json")
+    # 1024x600 less a panel with 200 % text (Plasma's default is 10 pt), and
+    # 1024x600 at 200 % display scale, which is smaller than the minimum size.
+    add_test(NAME tuna-installer-layout-large-text COMMAND tuna-installer-layout 1024 556 20)
+    add_test(NAME tuna-installer-layout-scaled COMMAND tuna-installer-layout 512 300 10)
 endif()
 
 option(BUILD_E2E "Build the end-to-end driver that launches the real backend path" OFF)

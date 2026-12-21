@@ -289,10 +289,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Step %1 of %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Welcome</source>
         <translation type="unfinished"></translation>
     </message>
@@ -601,7 +597,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy Install Log</source>
+        <source>Copy install log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

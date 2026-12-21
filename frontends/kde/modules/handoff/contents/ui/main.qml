@@ -59,6 +59,7 @@ TunaComponents.SetupModule {
         maximumContentWidth: root.cardWidth
 
         Kirigami.Icon {
+            objectName: "handoffIcon"
             source: root.mode === "migrate" ? "system-switch-user" : "system-reboot"
             fallback: "system-reboot"
             implicitWidth: Kirigami.Units.iconSizes.huge

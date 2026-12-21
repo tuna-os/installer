@@ -52,9 +52,9 @@ Kirigami.AbstractApplicationWindow {
 
     title: qsTr("%1 Installer").arg(InstallerController.productName)
 
-    // Never larger than the screen. With large text (gridUnit grows with
-    // the font) the minimum alone was larger than a 1024x600 screen. The
-    // pages scroll, so a small window loses no content.
+    // Never larger than the screen. The initial height is larger than a
+    // 1024x600 screen less its panel, and at 200 % display scale the minimum
+    // is larger too. The pages scroll, so a small window loses no content.
     // Before the window is on a screen the available size can be 0: then
     // the grid unit size applies.
     function fitScreen(size: real, available: real): real {

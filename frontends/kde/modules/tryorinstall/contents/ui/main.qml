@@ -20,100 +20,93 @@ TunaComponents.SetupModule {
 
     Accessible.name: qsTr("Welcome")
 
-    // A plain Item, not a ScrollView: this step is short enough never to
-    // scroll (see the done step for why that matters).
-    contentItem: Item {
+    contentItem: CenteredPage {
         Accessible.name: qsTr("Welcome")
+        maximumContentWidth: root.cardWidth
 
-        ColumnLayout {
-            anchors.centerIn: parent
-            width: Math.min(root.cardWidth, parent.width)
+        Kirigami.Icon {
+            objectName: "tryLogo"
+            source: InstallerController.welcomeImageSource
+                || InstallerController.logoSource
+                || "system-software-install"
+            fallback: "system-software-install"
+            implicitWidth: Kirigami.Units.iconSizes.enormous
+            implicitHeight: Kirigami.Units.iconSizes.enormous
+
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+        }
+
+        Kirigami.Heading {
+            objectName: "tryHeading"
+            // The product's welcome line (branding copy), on live media
+            // and off it: the screen contract finds this screen by it.
+            text: InstallerController.text("welcome_title")
+            level: 1
+            type: Kirigami.Heading.Type.Primary
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+
+            Layout.fillWidth: true
+        }
+
+        Label {
+            text: InstallerController.text("welcome_subtitle")
+            visible: text.length > 0
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+
+            Layout.fillWidth: true
+        }
+
+        Label {
+            text: InstallerController.isLive
+                ? qsTr("Try %1 without changing this computer, or install it.").arg(InstallerController.productName)
+                : qsTr("This wizard will guide you through installing %1 onto this computer.").arg(InstallerController.productName)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            opacity: 0.75
+
+            Layout.fillWidth: true
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+        }
+
+        RowLayout {
             spacing: Kirigami.Units.largeSpacing
 
-            Kirigami.Icon {
-                objectName: "tryLogo"
-                source: InstallerController.welcomeImageSource
-                    || InstallerController.logoSource
-                    || "system-software-install"
-                fallback: "system-software-install"
-                implicitWidth: Kirigami.Units.iconSizes.enormous
-                implicitHeight: Kirigami.Units.iconSizes.enormous
+            Layout.alignment: Qt.AlignHCenter
 
-                Layout.alignment: Qt.AlignHCenter
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
+            Button {
+                objectName: "tryButton"
+                visible: InstallerController.isLive
+                Accessible.name: qsTr("Try %1").arg(InstallerController.productName)
+                text: qsTr("Try %1").arg(InstallerController.productName)
+
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: Kirigami.Units.largeSpacing
+                leftPadding: Kirigami.Units.gridUnit
+                rightPadding: Kirigami.Units.gridUnit
+
+                onClicked: Qt.quit()
             }
 
-            Kirigami.Heading {
-                objectName: "tryHeading"
-                // The product's welcome line (branding copy), on live media
-                // and off it: the screen contract finds this screen by it.
-                text: InstallerController.text("welcome_title")
-                level: 1
-                type: Kirigami.Heading.Type.Primary
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
+            Button {
+                objectName: "installNowButton"
+                Accessible.name: text
+                // Off live media the button carries the product's own
+                // word for leaving the welcome screen (branding copy).
+                text: InstallerController.isLive ? qsTr("Install now")
+                                                 : InstallerController.text("welcome_button")
+                icon.name: "arrow-right-symbolic"
 
-                Layout.fillWidth: true
-            }
+                highlighted: true
 
-            Label {
-                text: InstallerController.text("welcome_subtitle")
-                visible: text.length > 0
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: Kirigami.Units.largeSpacing
+                leftPadding: Kirigami.Units.gridUnit
+                rightPadding: Kirigami.Units.gridUnit
 
-                Layout.fillWidth: true
-            }
-
-            Label {
-                text: InstallerController.isLive
-                    ? qsTr("Try %1 without changing this computer, or install it.").arg(InstallerController.productName)
-                    : qsTr("This wizard will guide you through installing %1 onto this computer.").arg(InstallerController.productName)
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                opacity: 0.75
-
-                Layout.fillWidth: true
-                Layout.bottomMargin: Kirigami.Units.largeSpacing
-            }
-
-            RowLayout {
-                spacing: Kirigami.Units.largeSpacing
-
-                Layout.alignment: Qt.AlignHCenter
-
-                Button {
-                    objectName: "tryButton"
-                    visible: InstallerController.isLive
-                    Accessible.name: qsTr("Try %1").arg(InstallerController.productName)
-                    text: qsTr("Try %1").arg(InstallerController.productName)
-
-                    topPadding: Kirigami.Units.largeSpacing
-                    bottomPadding: Kirigami.Units.largeSpacing
-                    leftPadding: Kirigami.Units.gridUnit
-                    rightPadding: Kirigami.Units.gridUnit
-
-                    onClicked: Qt.quit()
-                }
-
-                Button {
-                    objectName: "installNowButton"
-                    Accessible.name: text
-                    // Off live media the button carries the product's own
-                    // word for leaving the welcome screen (branding copy).
-                    text: InstallerController.isLive ? qsTr("Install now")
-                                                     : InstallerController.text("welcome_button")
-                    icon.name: "arrow-right-symbolic"
-
-                    highlighted: true
-
-                    topPadding: Kirigami.Units.largeSpacing
-                    bottomPadding: Kirigami.Units.largeSpacing
-                    leftPadding: Kirigami.Units.gridUnit
-                    rightPadding: Kirigami.Units.gridUnit
-
-                    onClicked: root.advanceRequested()
-                }
+                onClicked: root.advanceRequested()
             }
         }
     }

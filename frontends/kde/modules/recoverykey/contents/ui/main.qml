@@ -54,6 +54,7 @@ TunaComponents.SetupModule {
         maximumContentWidth: root.cardWidth
 
         Kirigami.Icon {
+            objectName: "recoveryIcon"
             source: "dialog-password"
             fallback: "document-encrypt"
             implicitWidth: Kirigami.Units.iconSizes.huge
