@@ -8,7 +8,6 @@
 
 import os
 
-import pytest
 from bootc_shared import readiness
 
 import tuna_installer_xfce  # noqa: F401  (puts shared/python on the path)

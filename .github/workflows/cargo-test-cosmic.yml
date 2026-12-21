@@ -31,7 +31,17 @@ on:
       - "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json"
       - "shared/**"
       - ".github/workflows/cargo-test-cosmic.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/cosmic.yaml (installer-cosmic).
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
+  pull_request:
+    paths:
+      - "frontends/cosmic/src/**"
+      - "frontends/cosmic/Cargo.toml"
+      - "frontends/cosmic/Cargo.lock"
+      - "frontends/cosmic/i18n/**"
+      - "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json"
+      - "shared/**"
+      - ".github/workflows/cargo-test-cosmic.yml"
   merge_group:
   workflow_dispatch:
 

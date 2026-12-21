@@ -4,9 +4,11 @@
 # <frontend>) in one check.
 #
 # A MEASURED PILOT, not a move: e2e.yml keeps running every pull request on
-# GitHub (those are the required checks). This PipelineRun runs beside it,
-# non-required, so the cluster's cost of this lane (CPU, time, queue, cache)
-# can be measured before deciding where it lives. Heavy KVM lanes like this
+# GitHub (those are the required checks). This PipelineRun is non-required
+# and runs only on demand: comment `/pilot-e2e` (or `/pilot-all`) on a
+# pull request. It ran on every pull request from 2026-12-20 to 2026-12-21;
+# on the contended cluster it queued 15-45 min and ran slower than GitHub,
+# so it no longer fires automatically. Heavy KVM lanes like this
 # one are expected to stay on GitHub.
 #
 # One task per frontend, three steps each:
@@ -42,7 +44,8 @@ kind: PipelineRun
 metadata:
   name: installer-e2e
   annotations:
-    pipelinesascode.tekton.dev/on-event: "[pull_request]"
+    # On demand only: a pull-request comment `/pilot-e2e` (or `/pilot-all`).
+    pipelinesascode.tekton.dev/on-comment: "^/pilot-(e2e|all)$"
     pipelinesascode.tekton.dev/on-target-branch: "[dev]"
     pipelinesascode.tekton.dev/cancel-in-progress: "true"
     pipelinesascode.tekton.dev/max-keep-runs: "5"
