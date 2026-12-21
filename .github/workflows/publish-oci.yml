@@ -188,6 +188,7 @@ jobs:
           log="$(mktemp)"
           trap 'rm -f "$log"' EXIT
           set +e
+          # shellcheck disable=SC2016
           timeout --kill-after=5s 20s dbus-run-session -- xvfb-run -a \
             env -u LD_LIBRARY_PATH flatpak run --user --command=sh \
             org.tunaos.InstallerPantheon -c '
