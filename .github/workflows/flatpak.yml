@@ -27,7 +27,48 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Cheap, and first: a broken manifest, or a pull request that cannot change
+  # the GNOME bundles, must not start three builds (#619).
+  gate:
+    name: Flatpak gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the GNOME manifests
+        run: |
+          python3 shared/ci/flatpak_manifest.py flatpak/org.bootcinstaller.*.json
+          python3 flatpak/generate-devel.py --check
+      # A list of paths to skip, not of paths to build: an unknown path, an
+      # empty diff or a failed diff builds. --no-renames lists the old path of
+      # a moved file too. Every event but a pull request builds, because
+      # promotion and release need the bundles of that exact commit.
+      - name: Decide whether to build
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.sha }}
+        run: |
+          build=true
+          if [ "$EVENT_NAME" = "pull_request" ] &&
+            changed=$(git diff --no-renames --name-only "$BASE" "$HEAD") &&
+            [ -n "$changed" ] &&
+            ! grep -qvE '^(docs/|frontends/|\.tekton/|[^/]+\.md$)' <<<"$changed"; then
+            build=false
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   production:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (production)
     runs-on: ubuntu-24.04
@@ -77,6 +118,8 @@ jobs:
   # not the runner's architecture, and omitting it installs the x86_64 SDK on
   # an arm64 runner (bwrap: Exec format error).
   production-aarch64:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (production, aarch64)
     runs-on: ubuntu-24.04-arm
@@ -121,6 +164,8 @@ jobs:
           retention-days: 30
 
   devel:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (devel)
     runs-on: ubuntu-24.04

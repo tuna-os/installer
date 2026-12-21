@@ -54,7 +54,7 @@ on the actual `dev` commit, never the PR's.
 
 | Workflow | Gates | Runs on |
 |---|---|---|
-| `flatpak.yml` | GNOME production (x86_64 + aarch64) and devel bundles build | every push |
+| `flatpak.yml` | GNOME production (x86_64 + aarch64) and devel bundles build. A gate job runs first: a pull request that touches only `docs/`, `frontends/`, `.tekton/` or root-level `*.md` files does not build the GNOME bundles, while every dev push does | every push |
 | `python-test.yml` | GTK frontend unit + UI tests, coverage ratchet | every push |
 | `go-test.yml` | fisherman submodule vet + tests + race | every push |
 | `flatpak-frontends.yml` | kde / cosmic / niri / xfce / pantheon Flatpaks build (publish=false) | when that frontend changed |
