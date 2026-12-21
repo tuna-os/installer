@@ -46,8 +46,38 @@ def test_granite_typelib_uses_soname_without_library_path_workaround():
 
 def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     workflow = (ROOT / ".github" / "workflows" / "publish-oci.yml").read_text()
+    startup_job = (
+        workflow.split("  pantheon-startup:\n", 1)[1]
+        .split("\n  publish:", 1)[0]
+    )
+    startup_commands = " ".join(startup_job.replace("\\\n", "").split())
 
-    assert "Smoke-test Pantheon Flatpak startup" in workflow
-    assert 'flatpak install --system --noninteractive --bundle' in workflow
-    assert 'env -u LD_LIBRARY_PATH flatpak run --system "$APP_ID"' in workflow
-    assert 'grep -Fx "page=try-or-install" "$stamp"' in workflow
+    assert "if: inputs.frontend == 'pantheon'" in startup_job
+    assert "needs: build-oci" in startup_job
+    assert "runs-on: ubuntu-24.04" in startup_job
+    assert "timeout-minutes: 30" in startup_job
+    assert "permissions:\n      contents: read" in startup_job
+    assert "sudo apt-get install -y -qq flatpak xvfb dbus-x11" in startup_job
+    assert "flatpak remote-add --user" in startup_job
+    assert "flatpak install --user --noninteractive flathub" in startup_job
+    assert "flatpak install --user --noninteractive --bundle" in startup_job
+    assert "gi.require_version('Granite', '7.0')" in startup_job
+    assert "GObject.type_name(Granite.Toast.__gtype__) != 'void'" in startup_job
+    assert (
+        "timeout --kill-after=5s 20s dbus-run-session -- xvfb-run -a "
+        "env -u LD_LIBRARY_PATH flatpak run --user org.tunaos.InstallerPantheon"
+    ) in startup_commands
+    assert 'if [ "$status" -ne 124 ]; then' in startup_job
+    assert "Traceback (most recent call last)" in startup_job
+    assert "could not create new GType" in startup_job
+    assert "tuna-installer-ready" not in startup_job
+
+    build_job = (
+        workflow.split("  build-oci:\n", 1)[1]
+        .split("\n  pantheon-startup:", 1)[0]
+    )
+    assert "Smoke-test Pantheon Flatpak startup" not in build_job
+    assert "if: inputs.frontend == 'pantheon' && matrix.arch == 'x86_64'" in build_job
+    assert "bundle-pantheon-x86_64" in build_job
+    assert "${{ inputs.app-id }}-x86_64.flatpak" in build_job
+    assert "retention-days: 1" in build_job

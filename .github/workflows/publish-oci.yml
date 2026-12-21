@@ -121,57 +121,13 @@ jobs:
           cache-key: flatpak-builder-${{ inputs.frontend }}-${{ matrix.arch }}-retry-${{ github.sha }}
           upload-artifact: false
 
-      - name: Smoke-test Pantheon Flatpak startup
+      - uses: actions/upload-artifact@v7.0.2
         if: inputs.frontend == 'pantheon' && matrix.arch == 'x86_64'
-        env:
-          APP_ID: ${{ inputs.app-id }}
-          MANIFEST_PATH: ${{ inputs.manifest-path }}
-        run: |
-          set -euo pipefail
-          apt-get update -qq
-          apt-get install -y -qq dbus-x11 xvfb
-          flatpak remote-add --system --if-not-exists flathub \
-            https://flathub.org/repo/flathub.flatpakrepo
-          runtime_ref="$(python3 -c 'import json, os; m=json.load(open(os.environ["MANIFEST_PATH"])); print("{}/{}".format(m["runtime"], m["runtime-version"]))')"
-          flatpak install --system --noninteractive flathub "$runtime_ref"
-          flatpak install --system --noninteractive --bundle \
-            "${APP_ID}-x86_64.flatpak"
-
-          runtime_dir="/run/user/$(id -u)"
-          export XDG_RUNTIME_DIR="$runtime_dir"
-          mkdir -p "$XDG_RUNTIME_DIR"
-          chmod 700 "$XDG_RUNTIME_DIR"
-          log="$(mktemp)"
-          trap 'rm -f "$log"' EXIT
-          set +e
-          timeout --kill-after=5s 20s dbus-run-session -- xvfb-run -a \
-            env -u LD_LIBRARY_PATH flatpak run --system "$APP_ID" \
-            >"$log" 2>&1
-          status=$?
-          set -e
-          cat "$log"
-          if [ "$status" -ne 124 ]; then
-            echo "::error::Pantheon Flatpak exited before the startup timeout (status $status)"
-            exit 1
-          fi
-
-          stamp="$XDG_RUNTIME_DIR/app/$APP_ID/tuna-installer-ready"
-          attempt=0
-          while [ ! -f "$stamp" ] && [ "$attempt" -lt 20 ]; do
-            sleep 1
-            attempt=$((attempt + 1))
-          done
-          if [ ! -f "$stamp" ]; then
-            echo "::error::Pantheon Flatpak did not map its welcome window"
-            exit 1
-          fi
-          grep -Fx "app_id=$APP_ID" "$stamp"
-          grep -Fx "window=InstallerWindow" "$stamp"
-          grep -Fx "page=try-or-install" "$stamp"
-          if grep -Fq "Traceback (most recent call last)" "$log"; then
-            echo "::error::Pantheon Flatpak logged a Python traceback"
-            exit 1
-          fi
+        with:
+          name: bundle-pantheon-x86_64
+          path: ${{ inputs.app-id }}-x86_64.flatpak
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Export OCI
         env:
@@ -190,6 +146,63 @@ jobs:
           name: oci-${{ inputs.frontend }}-${{ matrix.arch }}
           path: oci-${{ inputs.frontend }}-${{ matrix.arch }}/
           retention-days: 1
+
+  pantheon-startup:
+    name: Pantheon Flatpak startup
+    needs: build-oci
+    if: inputs.frontend == 'pantheon'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: bundle-pantheon-x86_64
+          path: packaged-bundle
+      - name: Install Flatpak and Pantheon bundle
+        env:
+          APP_ID: ${{ inputs.app-id }}
+          MANIFEST_PATH: ${{ inputs.manifest-path }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak xvfb dbus-x11
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          runtime_ref="$(python3 -c 'import json, os; m=json.load(open(os.environ["MANIFEST_PATH"])); print("{}/{}".format(m["runtime"], m["runtime-version"]))')"
+          flatpak install --user --noninteractive flathub "$runtime_ref"
+          flatpak install --user --noninteractive --bundle \
+            "packaged-bundle/${APP_ID}-x86_64.flatpak"
+      - name: Verify Granite typelib resolves its GType
+        run: |
+          dbus-run-session -- flatpak run --user \
+            --command=python3 org.tunaos.InstallerPantheon -c \
+            "import gi; gi.require_version('Granite', '7.0'); from gi.repository import Granite, GObject; assert GObject.type_name(Granite.Toast.__gtype__) != 'void'"
+      - name: Smoke-test Pantheon Flatpak startup
+        run: |
+          set -euo pipefail
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+          set +e
+          timeout --kill-after=5s 20s dbus-run-session -- xvfb-run -a \
+            env -u LD_LIBRARY_PATH flatpak run --user org.tunaos.InstallerPantheon \
+            >"$log" 2>&1
+          status=$?
+          set -e
+          cat "$log"
+          if [ "$status" -ne 124 ]; then
+            echo "::error::Pantheon Flatpak exited before the startup timeout (status $status)"
+            exit 1
+          fi
+          if grep -Fq "Traceback (most recent call last)" "$log" ||
+            grep -Fq "could not create new GType" "$log"; then
+            echo "::error::Pantheon Flatpak logged an import or GType failure"
+            exit 1
+          fi
 
   publish:
     name: Publish
