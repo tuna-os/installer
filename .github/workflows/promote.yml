@@ -66,7 +66,7 @@ on:
   # this tick matters only when every workflow_run firing for a commit was
   # lost, and GitHub may deliver it hours late.
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       sha:

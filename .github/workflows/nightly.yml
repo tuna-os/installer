@@ -6,10 +6,11 @@ on:
     paths:
       - '.github/workflows/nightly.yml'
   schedule:
-    - cron: '0 6 * * 0'   # 06:00 UTC weekly (Sunday)
+    - cron: '13 19 * * 0'   # 19:13 UTC weekly (Sunday)
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -17,7 +18,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  gate:
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@97fd9b98c426a66dc5b7f5e80b65a4a8332eb0e7 # main
+
   go-tests:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +58,8 @@ jobs:
         run: go test -race -count=1 -timeout=60s ./...
 
   python-unit:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -76,6 +84,8 @@ jobs:
       - run: pytest tests/unit/ -v --tb=short
 
   python-ui:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -125,6 +135,8 @@ jobs:
         run: xvfb-run -a python3 -m pytest tests/ui/ -v --tb=short -p no:cacheprovider
 
   python-integration:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -184,8 +196,8 @@ jobs:
   # closes it once a sweep is green again. Add any new job to `needs`.
   report-schedule-failure:
     name: Report weekly sweep
-    if: always() && github.event_name == 'schedule'
-    needs: [go-tests, python-unit, python-ui, python-integration]
+    if: always() && github.event_name == 'schedule' && needs.gate.outputs.skip != 'true'
+    needs: [gate, go-tests, python-unit, python-ui, python-integration]
     runs-on: ubuntu-24.04
     permissions:
       issues: write
