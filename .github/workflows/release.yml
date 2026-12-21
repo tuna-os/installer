@@ -41,6 +41,7 @@ concurrency:
 
 jobs:
   guard:
+    timeout-minutes: 15 # provisional
     name: Guard
     runs-on: ubuntu-24.04
     permissions:
@@ -126,6 +127,7 @@ jobs:
     uses: $/.github/workflows/sbom.yml
 
   release:
+    timeout-minutes: 60 # provisional
     name: Cut release
     needs: [guard, build, sbom]
     # `build` is the whole flatpak.yml, aarch64 leg included, so its result is

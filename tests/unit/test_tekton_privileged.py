@@ -4,7 +4,9 @@ e2e.yml, flatpak.yml and flatpak-frontends.yml run on GitHub-hosted runners
 for every pull request, and they keep doing so: those are the required
 checks. .tekton/ (e2e.yaml, flatpak.yaml, flatpak-frontends.yaml) runs the
 same jobs as non-required PipelineRuns, privileged pods with /dev/kvm for
-the boot tests, to measure what they cost on the cluster. These tests keep
+the boot tests, to measure what they cost on the cluster. They run only on
+demand (a `/pilot-<name>` pull-request comment), never on every pull
+request: the cluster's queue made them slower than GitHub. These tests keep
 the two sides in step: each GitHub job has its task on the cluster, and a
 frontend's filter on the cluster is the one its workflow applies.
 """
@@ -36,6 +38,18 @@ def tasks(name):
 
 def steps(task):
     return {s["name"]: s for s in task["taskSpec"]["steps"]}
+
+
+class OnDemandTest(unittest.TestCase):
+    def test_the_pilots_run_only_on_a_comment(self):
+        for name in ("e2e", "flatpak", "flatpak-frontends"):
+            with self.subTest(pilot=name):
+                annotations = load(".tekton", f"{name}.yaml")["metadata"]["annotations"]
+                self.assertNotIn("pipelinesascode.tekton.dev/on-event", annotations)
+                pattern = re.compile(annotations["pipelinesascode.tekton.dev/on-comment"])
+                self.assertTrue(pattern.search(f"/pilot-{name}"))
+                self.assertTrue(pattern.search("/pilot-all"))
+                self.assertFalse(pattern.search("/retest"))
 
 
 class E2ETest(unittest.TestCase):

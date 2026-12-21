@@ -191,10 +191,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.854558629776021,
-      "ink": 0.03666666666666667,
-      "stddev": 0.1531432773791438,
-      "sha256": "5935d0b01b4b47d4da619b99689b802ce24c9dc7110d35228e000c666641c32a",
+      "flat": 0.8545849802371541,
+      "ink": 0.0366798418972332,
+      "stddev": 0.15313816296342234,
+      "sha256": "0c6435cf0703079b299c985961f5107ee8d33ba630c44b4e6f0358a98c34adeb",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -236,9 +236,9 @@
       "rendered": true,
       "colours": 355,
       "flat": 0.557536231884058,
-      "ink": 0.010342555994729908,
-      "stddev": 0.06954576076938127,
-      "sha256": "58e8ac4a09a75bb5460a0307a85d372de5891fc6180c2fc18789f3757570c811",
+      "ink": 0.010303030303030303,
+      "stddev": 0.06944231549645984,
+      "sha256": "79b965cdf6c4f3452d95de7f064e7f12a2bca7ea7938f35d449dceca4e7ca63e",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -281,11 +281,11 @@
     29442,
     25157,
     71221,
-    64102,
+    64100,
     46736,
     43789,
-    42526,
-    37592,
+    42509,
+    37579,
     38819,
     44061
   ],
