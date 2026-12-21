@@ -38,6 +38,7 @@ TunaComponents.SetupModule {
             }
 
             Label {
+                objectName: "installProgressMessage"
                 // One sentence: the title's trailing ellipsis would otherwise
                 // sit in front of the disk ("Installing Bonito… /dev/vda.").
                 text: qsTr("%1 on %2. %3").arg(
