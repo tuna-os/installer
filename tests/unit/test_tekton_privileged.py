@@ -42,12 +42,26 @@ class E2ETest(unittest.TestCase):
     def test_each_e2e_frontend_job_has_a_task_with_both_layers(self):
         jobs = load(".github", "workflows", "e2e.yml")["jobs"]
         frontends = jobs["install"]["strategy"]["matrix"]["frontend"]
-        self.assertEqual(sorted(j for j in jobs if j != "install"), sorted(frontends))
+        self.assertEqual(sorted(j for j in jobs if j not in ("gate", "install")), sorted(frontends))
         on_cluster = tasks("e2e.yaml")
         self.assertEqual(sorted(on_cluster), sorted(f"e2e-{f}" for f in frontends))
         for f in frontends:
             with self.subTest(frontend=f):
                 self.assertEqual(list(steps(on_cluster[f"e2e-{f}"])), ["clone", "frontend", "install"])
+
+    def test_cheap_gate_precedes_frontends_and_install_matrix_is_bounded(self):
+        jobs = load(".github", "workflows", "e2e.yml")["jobs"]
+        self.assertEqual(jobs["gate"]["name"], "E2E gate")
+        for frontend in jobs["install"]["strategy"]["matrix"]["frontend"]:
+            with self.subTest(frontend=frontend):
+                needs = jobs[frontend]["needs"]
+                self.assertIn("gate", needs if isinstance(needs, list) else [needs])
+
+        install_needs = jobs["install"]["needs"]
+        self.assertIn("gate", install_needs if isinstance(install_needs, list) else [install_needs])
+        strategy = jobs["install"]["strategy"]
+        self.assertLessEqual(strategy["max-parallel"], 6)
+        self.assertTrue(strategy["fail-fast"])
 
     def test_the_boot_step_gets_kvm(self):
         for name, task in tasks("e2e.yaml").items():

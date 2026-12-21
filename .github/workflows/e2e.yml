@@ -50,8 +50,30 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  gate:
+    name: E2E gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: validate shared E2E inputs and scripts
+        run: |
+          python3 -m json.tool shared/e2e/catalog.json >/dev/null
+          python3 -m json.tool shared/e2e/test-credentials.json >/dev/null
+          python3 -m json.tool shared/recipe/fisherman-recipe.schema.json >/dev/null
+          bash -n shared/e2e/setup.sh shared/e2e/fisherman-shim.sh shared/e2e/vm-install.sh
+          PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pycache" python3 -m py_compile \
+            shared/e2e/check-recipe.py shared/e2e/publish.py shared/e2e/receipt.py \
+            tests/e2e/run_gnome.py \
+            frontends/xfce/tests/e2e/run.py \
+            frontends/pantheon/tests/e2e/run.py \
+            frontends/niri/tests/e2e/run.py
+
   gnome:
     name: E2E (gnome)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -91,6 +113,7 @@ jobs:
 
   xfce:
     name: E2E (xfce)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -126,6 +149,7 @@ jobs:
 
   pantheon:
     name: E2E (pantheon)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -161,6 +185,7 @@ jobs:
 
   niri:
     name: E2E (niri)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -204,6 +229,7 @@ jobs:
 
   cosmic:
     name: E2E (cosmic)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -245,6 +271,7 @@ jobs:
 
   kde:
     name: E2E (kde)
+    needs: gate
     runs-on: ubuntu-24.04
     container:
       image: quay.io/fedora/fedora:45
@@ -298,11 +325,12 @@ jobs:
 
   install:
     name: E2E (install ${{ matrix.frontend }})
-    needs: [gnome, kde, cosmic, niri, xfce, pantheon]
+    needs: [gate, gnome, kde, cosmic, niri, xfce, pantheon]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 6
       matrix:
         frontend: [gnome, kde, cosmic, niri, xfce, pantheon]
     steps:
