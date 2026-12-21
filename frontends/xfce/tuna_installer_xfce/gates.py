@@ -37,10 +37,10 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402, I001
 
-from . import core, locale as locale_checks
-from .i18n import _
+from . import core, locale as locale_checks  # noqa: E402
+from .i18n import _  # noqa: E402
 
 
 def required_gate(unmet=None):
