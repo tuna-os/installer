@@ -311,7 +311,33 @@ def test_every_flatpak_builder_step_is_retried_once():
             for key in ("arch", "bundle", "manifest-path", "upload-artifact"):
                 assert second["with"].get(key) == first["with"].get(key), (where, key)
             found += 1
-    assert found == 4, "flatpak.yml has three builder jobs and publish-oci.yml one"
+    assert found == 6, "flatpak.yml has three builder jobs and publish-oci.yml three"
+
+
+def test_publish_oci_selects_the_matching_digest_pinned_builder():
+    workflow = load(WORKFLOWS / "publish-oci.yml")
+    builders = {
+        "build-oci-gnome": (
+            "gnome-51",
+            "ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:",
+        ),
+        "build-oci-kde": (
+            "kde-6.11",
+            "ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:",
+        ),
+        "build-oci-freedesktop": (
+            "freedesktop-25.08",
+            "ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:",
+        ),
+    }
+    for job_name, (image_tag, image_prefix) in builders.items():
+        job = workflow["jobs"][job_name]
+        assert job["if"] == f"inputs.flatpak-builder-image == '{image_tag}'"
+        assert job["container"]["image"].startswith(image_prefix)
+
+    publish = workflow["jobs"]["publish"]
+    assert publish["needs"] == list(builders)
+    assert "!cancelled()" in publish["if"]
 
 
 def test_every_flatpak_builder_container_keeps_its_runtimes_off_the_overlay():
