@@ -14,7 +14,7 @@ SCHEDULED = {
 }
 SCHEDULE_GATE = (
     "tuna-os/ci/.github/workflows/reusable-schedule-gate.yml"
-    "@97fd9b98c426a66dc5b7f5e80b65a4a8332eb0e7"
+    "@90c6227399752d716eaca106e9ce9b3463c1ddcb"
 )
 
 
@@ -52,6 +52,15 @@ def test_nightly_and_walkthrough_gate_only_duplicate_schedule_runs():
     report = nightly["jobs"]["report-schedule-failure"]
     assert "gate" in report["needs"]
     assert "needs.gate.outputs.skip != 'true'" in report["if"]
+
+
+def test_nightly_gate_failure_is_reported_as_a_sweep_failure():
+    report = load("nightly.yml")["jobs"]["report-schedule-failure"]
+    assert report["env"]["GATE_RESULT"] == "${{ needs.gate.result }}"
+    script = report["steps"][0]["run"]
+    assert '"$GATE_RESULT"' in script
+    assert 'success|skipped) ;;' in script
+    assert '*) failed=true ;;' in script
 
 
 def test_workflow_concurrency_serializes_without_cancelling_runs():

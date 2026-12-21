@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   gate:
-    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@97fd9b98c426a66dc5b7f5e80b65a4a8332eb0e7 # main
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # main
 
   go-tests:
     needs: gate
@@ -206,6 +206,7 @@ jobs:
       ISSUE_TITLE: Weekly CI Tests sweep is failing
       ISSUE_LABEL: nightly-failure
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GATE_RESULT: ${{ needs.gate.result }}
       GO_TESTS: ${{ needs.go-tests.result }}
       PYTHON_UNIT: ${{ needs.python-unit.result }}
       PYTHON_UI: ${{ needs.python-ui.result }}
@@ -215,7 +216,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=false
-          for result in "$GO_TESTS" "$PYTHON_UNIT" "$PYTHON_UI" "$PYTHON_INTEGRATION"; do
+          for result in "$GATE_RESULT" "$GO_TESTS" "$PYTHON_UNIT" "$PYTHON_UI" "$PYTHON_INTEGRATION"; do
             case "$result" in
               success|skipped) ;;
               *) failed=true ;;
@@ -240,6 +241,7 @@ jobs:
             echo
             echo "| Job | Result |"
             echo "|---|---|"
+            echo "| gate | $GATE_RESULT |"
             echo "| go-tests | $GO_TESTS |"
             echo "| python-unit | $PYTHON_UNIT |"
             echo "| python-ui | $PYTHON_UI |"

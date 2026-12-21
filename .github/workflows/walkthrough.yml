@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   gate:
-    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@97fd9b98c426a66dc5b7f5e80b65a4a8332eb0e7 # main
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # main
 
   aggregate:
     name: Aggregate walkthroughs
