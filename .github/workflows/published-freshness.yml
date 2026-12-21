@@ -1,29 +1,18 @@
 name: Published freshness
 
-# Checks, once a day, that the tuna-os Flatpak remote serves every frontend
-# from the build `prod` last released. The remote resolves installs through
-# https://tunaos.org/flatpak/index/static (docs/RELEASE.md), and release.yml
-# publishes all five frontends to ghcr.io/tuna-os/bootc-installer:<frontend>
-# (publish-oci.yml). Issue #158 is what this catches: kde, cosmic, niri and
-# xfce kept being served from the orphaned pre-migration entries
-# tuna-os/tuna-installer-*, and every other check stayed green. It also
-# catches one frontend's publish replacing another's images under the shared
-# tuna-os/bootc-installer entry: on 2026-10-08 the niri publish left that
-# entry with niri alone, and GNOME dropped out of the index.
+# Checks, once a day, that each GHCR frontend tag contains the build `prod`
+# last released. release.yml publishes each frontend to
+# ghcr.io/tuna-os/bootc-installer:<frontend> (publish-oci.yml).
 #
 # The comparison is shared/ci/published_freshness.py
-# (tests/unit/test_ci_published_freshness.py). Per frontend it fails when:
-#   - any tuna-os/tuna-installer-* entry still serves it;
-#   - tuna-os/bootc-installer has no image tagged with it, or lacks an arch;
-#   - the image was built from a commit whose frontend tree differs from the
-#     head of the last successful release.yml run on prod (same path rule as
-#     release.yml's change detection);
+# (tests/unit/test_ci_published_freshness.py). It reads the image's
+# org.flatpak.subject label ("Built from <sha>") directly from GHCR. Per
+# frontend it fails when the tag is missing, or when the source commit differs
+# from the last successful release.yml run on prod and shipping inputs changed;
 #   - prod HEAD has changes to it and the newest release run on prod ended
 #     without success. A release still queued or running is only noted.
-# The source commit comes from the image's org.flatpak.subject label
-# ("Built from <sha>"); the index carries no OCI revision label. An image
-# without that subject is compared by build time instead, which cannot tell
-# two builds of the same tree apart. The script's header has the details.
+# Files such as .ste-budget and .tekton metadata are not shipping inputs.
+# The script's header has the details.
 #
 # On failure it opens, or updates, ONE issue labelled `published-freshness`
 # with the report; it closes that issue once everything matches again. The
@@ -60,7 +49,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Compare the index with prod
+      - name: Compare GHCR tags with prod
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,7 +61,7 @@ jobs:
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ -f "$RUNNER_TEMP/report.md" ]; then cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
 
-      # rc 2 means the check could not run (index or API unreachable). That
+      # rc 2 means the check could not run (registry or API unreachable). That
       # says nothing about freshness, so the issue is left as it is.
       - name: Open, update or close the tracking issue
         if: steps.check.outputs.rc == '0' || steps.check.outputs.rc == '1'
