@@ -30,8 +30,7 @@ on:
       - "shared/**"
       - "fisherman"
       - ".github/workflows/ci-niri.yml"
-  # The push filter. Translations (niri) also runs in .tekton/lint.yaml
-  # (installer-lint); Go backend (niri) runs only here.
+  # The push filter.
   pull_request:
     paths:
       - "frontends/niri/installer/**"
