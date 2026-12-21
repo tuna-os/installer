@@ -42,6 +42,10 @@ def test_nightly_and_walkthrough_gate_only_duplicate_schedule_runs():
         assert workflow["permissions"]["actions"] == "read"
         assert workflow["jobs"]["gate"]["uses"] == SCHEDULE_GATE
         source = (WORKFLOWS / name).read_text(encoding="utf-8")
+        assert (
+            "# The reusable schedule gate needs actions: read to check for successful "
+            "runs of this workflow at the same SHA."
+        ) in source
         assert f"{SCHEDULE_GATE} # main" in source
         assert "zizmor: ignore[ref-version-mismatch]" in source
         for job_name, job in workflow["jobs"].items():

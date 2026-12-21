@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  # The reusable schedule gate needs actions: read to check for successful runs of this workflow at the same SHA.
   actions: read
   contents: read
 

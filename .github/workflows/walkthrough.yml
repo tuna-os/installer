@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  # The reusable schedule gate needs actions: read to check for successful runs of this workflow at the same SHA.
   actions: read
 
 concurrency:
