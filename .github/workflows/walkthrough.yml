@@ -40,6 +40,7 @@ jobs:
     uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # main
 
   aggregate:
+    timeout-minutes: 60 # provisional
     name: Aggregate walkthroughs
     needs: gate
     runs-on: ubuntu-24.04

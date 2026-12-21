@@ -24,6 +24,7 @@ jobs:
   go-tests:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
+    timeout-minutes: 30 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -60,6 +61,7 @@ jobs:
   python-unit:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
+    timeout-minutes: 30 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -86,6 +88,7 @@ jobs:
   python-ui:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
+    timeout-minutes: 60 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +140,7 @@ jobs:
   python-integration:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
+    timeout-minutes: 60 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -195,6 +199,7 @@ jobs:
   # updates, ONE issue labelled `nightly-failure` while the sweep is red and
   # closes it once a sweep is green again. Add any new job to `needs`.
   report-schedule-failure:
+    timeout-minutes: 15 # provisional
     name: Report weekly sweep
     if: always() && github.event_name == 'schedule' && needs.gate.outputs.skip != 'true'
     needs: [gate, go-tests, python-unit, python-ui, python-integration]
