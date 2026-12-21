@@ -64,6 +64,15 @@ class SharedPathFilterTest(unittest.TestCase):
         with open(paths[1], encoding="utf-8") as stream:
             self.assertIn("--require-child", stream.read())
 
+    def test_cosmic_accessibility_test_targets_patched_manifest(self):
+        workflow = os.path.join(WORKFLOWS, "cargo-test-cosmic.yml")
+        with open(workflow, encoding="utf-8") as stream:
+            self.assertIn(
+                "cargo test --config native/cargo-patch.toml "
+                "--manifest-path patches/iced_winit/Cargo.toml --lib a11y",
+                stream.read(),
+            )
+
     def test_cosmic_coverage_uses_accessibility_patch(self):
         justfile = os.path.join(ROOT, "frontends", "cosmic", "justfile")
         with open(justfile, encoding="utf-8") as stream:
