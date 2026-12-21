@@ -1,46 +1,21 @@
 #!/usr/bin/env python3
-"""Is every frontend's published Flatpak the build `prod` last released?
+"""Are both GHCR frontend architecture tags the build `prod` last released?
 
-The tuna-os Flatpak remote resolves installs through one static index
-(https://tunaos.org/flatpak/index/static, the URL docs/RELEASE.md gives
-downstreams). release.yml publishes each frontend to the one package
-ghcr.io/tuna-os/bootc-installer, tagged with the frontend name
-(publish-oci.yml), and updates that index. This script reads the index and
-says, per frontend, whether what it serves is what `prod` should have
-published. Issue #158 is the failure it exists to catch: four frontends kept
-being served from the orphaned pre-migration entries
-tuna-os/tuna-installer-{kde,cosmic,niri,xfce}, and nothing noticed.
+publish-oci.yml pushes each Flatpak to
+ghcr.io/tuna-os/bootc-installer:<frontend> and
+ghcr.io/tuna-os/bootc-installer:<frontend>-aarch64. This check reads
+org.flatpak.subject from each public OCI image config and compares its source
+commit with the last successful release.yml run on prod. A subject without a
+sha falls back to org.flatpak.timestamp.
 
-What the index carries, per image (one per architecture):
-  Name (the registry repository), Tags, Architecture, Digest, and the Flatpak
-  labels, of which three matter here:
-    org.flatpak.ref        app/<app id>/<arch>/<branch>
-    org.flatpak.subject    "Built from <40-hex git sha>" (the commit the
-                           publishing workflow ran on)
-    org.flatpak.timestamp  build time, unix seconds
-The index has no OCI revision/created label, so the source commit comes from
-org.flatpak.subject. When a subject does not carry a sha the check falls back
-to the timestamp: the image must be newer than the last commit that changed
-that frontend's tree up to the released commit. That fallback cannot tell two
-builds of the same tree apart; the sha comparison can.
-
-What "should have been published" means mirrors release.yml exactly:
-release.yml republishes a frontend only when its tree changed since the
-last commit published for it (release_changes.py, which uses `touches`
-below), so the served commit need not BE the released commit. It
-must be on prod, and either an ancestor of the released commit with no
-change to that frontend's tree in between, using release.yml's own path rule
-(gnome: anything outside frontends/, docs/, .github/ and top-level *.md; the others:
-frontends/<name>/, the files in shared/ that the manifest copies, and the
-fisherman pin that every non-GNOME manifest builds), or
-newer than it (a release still publishing, or the hand-dispatched republish
-on prod that docs/RELEASE.md lists).
-
-The released commit is the head of the last successful release.yml run on
-prod. If prod HEAD has changes to a frontend that its served build does not
-cover and the newest release run on prod has finished without publishing
-them, that frontend is stale too.
-A release still queued or running is reported, not failed.
+The published commit need not be the release commit: release.yml only
+republishes a frontend when files used to build it changed since its last
+successful publish. `touches` applies that shipping-input rule. A published
+commit must be on prod and either an ancestor of the successful release with
+no intervening frontend input changes, or newer than it (a release is still
+publishing, or prod was republished by hand). Changes on prod not covered by
+the tag are stale once the newest release run has completed; a queued or
+running release is only noted.
 
 Exit status: 0 everything is fresh, 1 something is stale, 2 the check itself
 could not run. Run it locally from a clone that has origin/prod fetched:
@@ -57,30 +32,30 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
+import urllib.error
 from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import frontend_table  # noqa: E402
 
-INDEX_URL = "https://tunaos.org/flatpak/index/static"
+REGISTRY_URL = "https://ghcr.io"
 PACKAGE = "tuna-os/bootc-installer"
-LEGACY_PREFIX = "tuna-os/tuna-installer-"
 # The frontends and their app ids come from frontends.json, the table that
 # publish-flatpak.yml publishes from, so the check cannot expect an app id
 # that the publish does not use.
 _TABLE = frontend_table.load()
 FRONTENDS = tuple(_TABLE)
 APP_IDS = {name: row["app-id"] for name, row in _TABLE.items()}
-# publish-flatpak.yml publishes x86_64 and aarch64; the index names them in
-# OCI terms.
-ARCHS = ("amd64", "arm64")
-
 _SUBJECT_SHA = re.compile(r"\bBuilt from ([0-9a-f]{40})\b")
-_GNOME_EXCLUDED = re.compile(r"^(frontends/|docs/|\.github/|README\.md|[^/]+\.md$)")
+_GNOME_EXCLUDED = re.compile(
+    r"^(frontends/|docs/|\.github/|\.tekton/|README\.md|[^/]+\.md$)"
+)
 # Not in any Flatpak: a frontend's docs (screenshots, walkthroughs, audits)
 # and its markdown. Regenerated screenshots must not mark the build stale.
 _FRONTEND_EXCLUDED = re.compile(r"^frontends/[^/]+/(docs/|(.*/)?[^/]+\.md$)")
+_NON_SHIPPING = re.compile(r"(^|/)\.ste-budget$")
 # What a frontend's Flatpak is built from outside its own tree. The XFCE and
 # Pantheon manifests copy the bootc_shared package and the data files that the
 # package reads (shared/python/bootc_shared/_data.py, FILES), so a change
@@ -140,49 +115,30 @@ class Verdict:
     served: list = field(default_factory=list)
 
 
-def parse_index(doc: dict) -> list:
-    """Flatten the index into one Image per (repository, architecture)."""
-    images = []
-    for result in doc.get("Results") or []:
-        repo = result.get("Name", "")
-        for img in result.get("Images") or []:
-            labels = img.get("Labels") or {}
-            m = _SUBJECT_SHA.search(labels.get("org.flatpak.subject", ""))
-            ts = labels.get("org.flatpak.timestamp")
-            images.append(
-                Image(
-                    repo=repo,
-                    arch=img.get("Architecture", ""),
-                    tags=list(img.get("Tags") or []),
-                    digest=img.get("Digest", ""),
-                    app_ref=labels.get("org.flatpak.ref", ""),
-                    timestamp=int(ts) if ts and str(ts).isdigit() else None,
-                    commit=m.group(1) if m else None,
-                )
-            )
-    return images
+def parse_ghcr_image(frontend: str, config: dict, digest: str = "", tag: str | None = None) -> Image:
+    """Extract the Flatpak source labels from one OCI image config."""
+    labels = config.get("config", {}).get("Labels") or {}
+    m = _SUBJECT_SHA.search(labels.get("org.flatpak.subject", ""))
+    ts = labels.get("org.flatpak.timestamp")
+    return Image(
+        repo=PACKAGE,
+        arch=config.get("architecture", ""),
+        tags=[tag or frontend],
+        digest=digest,
+        app_ref=labels.get("org.flatpak.ref", ""),
+        timestamp=int(ts) if ts and str(ts).isdigit() else None,
+        commit=m.group(1) if m else None,
+    )
 
 
 def touches(frontend: str, paths) -> list:
     """The paths release.yml would count as a change to this frontend."""
+    paths = [p for p in paths if p and not _NON_SHIPPING.search(p)]
     if frontend == "gnome":
-        return [p for p in paths if p and not _GNOME_EXCLUDED.match(p)]
+        return [p for p in paths if not _GNOME_EXCLUDED.match(p)]
     prefixes = (f"frontends/{frontend}/", *_SHARED_INPUTS.get(frontend, ()))
     return [p for p in paths
             if (p.startswith(prefixes) and not _FRONTEND_EXCLUDED.match(p)) or p in _FISHERMAN_PIN]
-
-
-def served_images(frontend: str, images) -> tuple:
-    """(current-package images, legacy-entry images) serving this frontend."""
-    app_id = APP_IDS[frontend]
-    current = [i for i in images if i.repo == PACKAGE and frontend in i.tags]
-    legacy = [
-        i
-        for i in images
-        if i.repo.startswith(LEGACY_PREFIX)
-        and (i.repo == LEGACY_PREFIX + frontend or i.app_id == app_id)
-    ]
-    return current, legacy
 
 
 def _short(sha):
@@ -206,30 +162,28 @@ def evaluate(frontend, images, released, history):
       last_change_time(frontend, sha) -> unix seconds | None
     """
     v = Verdict(frontend=frontend, stale=False)
-    current, legacy = served_images(frontend, images)
-    v.served = current + legacy
+    tag_arches = {
+        frontend: "amd64",
+        f"{frontend}-aarch64": "arm64",
+    }
+    current = [
+        i for i in images
+        if i.repo == PACKAGE and any(tag in tag_arches for tag in i.tags)
+    ]
+    v.served = current
 
-    for repo in sorted({i.repo for i in legacy}):
-        imgs = [i for i in legacy if i.repo == repo]
-        archs = "/".join(i.arch for i in imgs)
-        built = min((i.timestamp for i in imgs if i.timestamp), default=None)
-        commits = ", ".join(sorted({_short(i.commit) for i in imgs}))
-        v.reasons.append(
-            f"served from orphaned pre-migration entry `{repo}` ({archs}, "
-            f"`{imgs[0].app_id}`, built {_when(built)} from {commits}); "
-            f"nothing publishes there any more"
-        )
-
-    if not current:
-        v.reasons.append(f"no `{PACKAGE}` entry tagged `{frontend}` in the index")
-    else:
-        for arch in ARCHS:
-            if not any(i.arch == arch for i in current):
-                v.reasons.append(f"`{PACKAGE}:{frontend}` has no {arch} image in the index")
-        for img in current:
+    for tag, arch in tag_arches.items():
+        tagged = [img for img in current if tag in img.tags]
+        if not tagged:
+            v.reasons.append(f"no `{PACKAGE}:{tag}` tag in GHCR")
+        for img in tagged:
+            if img.arch != arch:
+                v.reasons.append(
+                    f"`{PACKAGE}:{tag}` carries architecture `{img.arch}`, expected `{arch}`"
+                )
             if img.app_id != APP_IDS[frontend]:
                 v.reasons.append(
-                    f"`{PACKAGE}:{frontend}` ({img.arch}) carries `{img.app_ref}`, "
+                    f"`{PACKAGE}:{tag}` ({img.arch}) carries `{img.app_ref}`, "
                     f"expected app id `{APP_IDS[frontend]}`"
                 )
 
@@ -256,7 +210,8 @@ def evaluate(frontend, images, released, history):
 def _check_image(v, img, rel, head, history):
     """Check one served image; return its commit when it is newer than rel."""
     fe = v.frontend
-    label = f"`{PACKAGE}:{fe}` ({img.arch})"
+    tag = next((tag for tag in img.tags if tag in (fe, f"{fe}-aarch64")), fe)
+    label = f"`ghcr.io/{PACKAGE}:{tag}` ({img.arch})"
     if img.commit is None:
         # No sha in the subject: fall back to the build time.
         newest = history.last_change_time(fe, rel)
@@ -265,7 +220,7 @@ def _check_image(v, img, rel, head, history):
         elif newest is not None and img.timestamp < newest:
             v.reasons.append(
                 f"{label} was built {_when(img.timestamp)}, before the last {fe} "
-                f"change released in {_short(rel)} ({_when(newest)}); the index "
+                f"change released in {_short(rel)} ({_when(newest)}); the image "
                 f"has no source commit for this image, so this is a time comparison"
             )
         return None
@@ -324,12 +279,12 @@ def _check_pending(v, released, base, history):
     )
 
 
-def render(verdicts, released, index_url) -> str:
+def render(verdicts, released, registry_url) -> str:
     stale = [v for v in verdicts if v.stale]
     lines = [
         "## Published Flatpak freshness",
         "",
-        f"- index: {index_url}",
+        f"- registry: {registry_url}/{PACKAGE}",
         f"- prod HEAD: `{_short(released.get('prod_head'))}`",
         f"- last successful release.yml on prod: `{_short(released.get('sha'))}`",
         "",
@@ -338,7 +293,11 @@ def render(verdicts, released, index_url) -> str:
     ]
     for v in verdicts:
         where = ", ".join(
-            sorted({f"`{i.repo}` {i.arch} {_short(i.commit)}" for i in v.served})
+            sorted({
+                f"`{i.repo}:{tag}` {i.arch} {_short(i.commit)}"
+                for i in v.served
+                for tag in i.tags
+            })
         ) or "nothing"
         lines.append(f"| {v.frontend} | {'**stale**' if v.stale else 'fresh'} | {where} |")
     lines.append("")
@@ -410,22 +369,57 @@ def release_state(repo, prod_head):
     }
 
 
-def load_index(url, path):
-    if path:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    # The host rejects urllib's default User-Agent with a 403.
-    req = urllib.request.Request(
-        url, headers={"Accept": "application/json", "User-Agent": "bootc-installer-freshness"}
-    )
+def _registry_json(url, token=None, accept="application/json"):
+    headers = {"Accept": accept, "User-Agent": "bootc-installer-freshness"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.load(resp)
 
 
+def load_ghcr_token():
+    scope = urllib.parse.quote(f"repository:{PACKAGE}:pull", safe=":")
+    response = _registry_json(f"{REGISTRY_URL}/token?scope={scope}")
+    token = response.get("token") or response.get("access_token")
+    if not token:
+        raise ValueError("GHCR did not return a pull token")
+    return token
+
+
+def load_ghcr_image(frontend, token, tag=None):
+    endpoint = f"{REGISTRY_URL}/v2/{PACKAGE}"
+    tag = tag or frontend
+    accept = ", ".join((
+        "application/vnd.oci.image.manifest.v1+json",
+        "application/vnd.docker.distribution.manifest.v2+json",
+    ))
+    manifest_url = f"{endpoint}/manifests/{tag}"
+    try:
+        manifest = _registry_json(manifest_url, token, accept)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    config = manifest.get("config")
+    if not config or not config.get("digest"):
+        raise ValueError(f"GHCR tag {tag!r} has no OCI image config")
+    image_config = _registry_json(f"{endpoint}/blobs/{config['digest']}", token)
+    return parse_ghcr_image(frontend, image_config, config["digest"], tag)
+
+
+def load_ghcr_images():
+    token = load_ghcr_token()
+    images = []
+    for frontend in FRONTENDS:
+        for tag in (frontend, f"{frontend}-aarch64"):
+            if image := load_ghcr_image(frontend, token, tag):
+                images.append(image)
+    return images
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--index-url", default=INDEX_URL)
-    p.add_argument("--index-file", help="read the index from a file instead of the URL")
     p.add_argument("--repo", default="tuna-os/bootc-installer")
     p.add_argument("--git-dir", default=".")
     p.add_argument("--prod-ref", default="origin/prod")
@@ -434,7 +428,7 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     try:
-        images = parse_index(load_index(args.index_url, args.index_file))
+        images = load_ghcr_images()
         history = GitHistory(args.git_dir)
         released = release_state(args.repo, history.rev_parse(args.prod_ref))
     except Exception as exc:  # noqa: BLE001 - any failure here means "could not check"
@@ -442,7 +436,7 @@ def main(argv=None):
         return 2
 
     verdicts = [evaluate(fe, images, released, history) for fe in FRONTENDS]
-    report = render(verdicts, released, args.index_url)
+    report = render(verdicts, released, REGISTRY_URL)
     print(report, end="")
     if args.report:
         with open(args.report, "w", encoding="utf-8") as f:
