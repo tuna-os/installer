@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50893575167",
+    "run_id": "50916775946",
     "attempt": 1,
     "session": "screenshots-xfce",
-    "source_revision": "385c17fd9dafab1d110571a202520df91ca12935",
-    "harness_revision": "385c17fd9dafab1d110571a202520df91ca12935",
+    "source_revision": "6ce08f910c806508dafcb8c7fcce79ac9839dadc",
+    "harness_revision": "6ce08f910c806508dafcb8c7fcce79ac9839dadc",
     "image": {}
   },
   "observation": {
@@ -107,7 +107,7 @@
     {
       "name": "07-eula.png",
       "mandatory": true,
-      "sha256": "aeca5b74f0092b14beb0c1be4584e3617758cf5322b6716bf0e4f384d2a5ffe8"
+      "sha256": "a387d0c0f13ab80d8df062a3dce431e15c1479597f73e3a46d58fa4cb45388ff"
     },
     {
       "name": "08-source.png",

@@ -184,7 +184,7 @@ GTK3 / PyGObject. Source: `frontends/xfce/`.
 | <img src="xfce/04-timezone.png" width="360"> | **timezone**  <br><sub>Time zone Abidjan (Africa) Accra (Africa) Acre (Brazil) ACT (Australia) Adak (America) Addis Ababa (Africa) Adelaide (Australia) Aden (Asia)</sub> |
 | <img src="xfce/05-network.png" width="360"> | **network**  <br><sub>Network Network settings Network settings Recheck Recheck</sub> |
 | <img src="xfce/06-prerelease.png" width="360"> | **prerelease**  <br><sub>Disclaimer This is pre-release software. It may break, and it may lose data. Do not install it on a computer that matters.</sub> |
-| <img src="xfce/07-eula.png" width="360"> | **eula**  <br><sub>Terms of use The terms could not be loaded. I have read and accept the Terms of Use I have read and accept the Terms of Use Power off Power</sub> |
+| <img src="xfce/07-eula.png" width="360"> | **eula**  <br><sub>Terms of use The terms could not be loaded. Power off Power off</sub> |
 | <img src="xfce/08-source.png" width="360"> | **source**  <br><sub>What do you want to install? Capture Desktop › Beta Capture Desktop › Beta ghcr.io/example/os:beta Capture Desktop › Edge Capture Desktop ›</sub> |
 | <img src="xfce/09-rst.png" width="360"> | **rst**  <br><sub>Intel RST This computer uses Intel RST (RAID mode), which can hide disks. If the disk that you want is not in the list of the next step, swi</sub> |
 | <img src="xfce/10-destination.png" width="360"> | **destination**  <br><sub>Where should TunaOS be installed? Samsung SSD 870 EVO 500GB /dev/sda 465.8 GiB SATA Samsung SSD 870 EVO 500GB /dev/sda 465.8 GiB SATA Extrem</sub> |
