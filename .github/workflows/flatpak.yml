@@ -219,7 +219,7 @@ jobs:
           printf '%s\n' '{"name":"Example Packaged Remix","logo":"/usr/share/pixmaps/example fork #1.svg"}' | sudo tee /etc/bootc-installer/branding.json
           printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#13b97d"/></svg>' | sudo tee '/usr/share/pixmaps/example fork #1.svg'
           image_ref='localhost/qualification/example:latest'
-          printf '%s\n' '{"default_image":"%s","fallback_flatpaks":[],"images":[{"name":"Example Packaged Remix","imgref":"%s","composefs":true,"bootloader":"systemd","filesystem":"ext4"}]}' "$image_ref" "$image_ref" | sudo tee /etc/bootc-installer/images.json
+          printf '{"default_image":"%s","fallback_flatpaks":[],"images":[{"name":"Example Packaged Remix","imgref":"%s","composefs":true,"bootloader":"systemd","filesystem":"ext4"}]}\n' "$image_ref" "$image_ref" | sudo tee /etc/bootc-installer/images.json
       - name: Decode host logo with installed sandbox widgets
         run: |
           set -o pipefail
