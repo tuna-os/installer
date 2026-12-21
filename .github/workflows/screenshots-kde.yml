@@ -25,7 +25,19 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-kde.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
+  pull_request:
+    paths:
+      - "frontends/kde/src/**"
+      - "frontends/kde/modules/**"
+      - "frontends/kde/tests/**"
+      - "frontends/kde/CMakeLists.txt"
+      - "frontends/kde/i18n/**"
+      - "frontends/kde/*.json"
+      - "shared/**"
+      - ".github/actions/push-to-dev/**"
+      - ".github/workflows/screenshots-kde.yml"
   workflow_dispatch:
 
 permissions:
