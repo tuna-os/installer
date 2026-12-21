@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   gate:
-    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # d4585a645868
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # main # zizmor: ignore[ref-version-mismatch] tuna-os/ci has no release tags; this SHA is a commit on main that Renovate moves forward
 
   go-tests:
     needs: gate
