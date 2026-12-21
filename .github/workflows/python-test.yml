@@ -123,6 +123,7 @@ jobs:
         run: |
           pip install ruff==0.17.2
           python3 -m ruff check bootc_installer/ tests/
+          (cd frontends/xfce && python3 -m ruff check .)
 
       - name: Run unit tests
         run: pytest tests/unit/ -v --tb=short --cov=bootc_installer --cov-report=xml --cov-report=term-missing --cov-fail-under=51
