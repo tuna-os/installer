@@ -191,10 +191,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.854558629776021,
-      "ink": 0.03666666666666667,
-      "stddev": 0.1531432773791438,
-      "sha256": "5935d0b01b4b47d4da619b99689b802ce24c9dc7110d35228e000c666641c32a",
+      "flat": 0.8545849802371541,
+      "ink": 0.0366798418972332,
+      "stddev": 0.15313886143515662,
+      "sha256": "adbf78c92a8134e9de7da1613e4489be0fcdd3a5baa977fae8b031e66e583a7d",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -225,9 +225,9 @@
       "rendered": true,
       "colours": 327,
       "flat": 0.7092094861660079,
-      "ink": 0.0049934123847167325,
-      "stddev": 0.06024159663014559,
-      "sha256": "365506e44a098bd40e0ab2ea675d1f3b84b631c4ac439b550a6e178a9ccae167",
+      "ink": 0.008945981554677207,
+      "stddev": 0.06378189950845857,
+      "sha256": "6b2aaafddfbc304201ced58ab54576db756973134f961056363062deb3b6a0e6",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -237,8 +237,8 @@
       "colours": 355,
       "flat": 0.557536231884058,
       "ink": 0.010342555994729908,
-      "stddev": 0.06954576076938127,
-      "sha256": "58e8ac4a09a75bb5460a0307a85d372de5891fc6180c2fc18789f3757570c811",
+      "stddev": 0.06958684555903077,
+      "sha256": "bfdc112b4b1690103f619549c69c38b6b9c5593c9c318842cfa56d6c2ab3ee15",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -281,11 +281,11 @@
     29442,
     25157,
     71221,
-    64102,
+    64099,
     46736,
-    43789,
-    42526,
-    37592,
+    43790,
+    42522,
+    37584,
     38819,
     44061
   ],

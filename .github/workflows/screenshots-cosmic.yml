@@ -23,7 +23,17 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-cosmic.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
+  pull_request:
+    paths:
+      - "frontends/cosmic/src/**"
+      - "frontends/cosmic/tests/**"
+      - "frontends/cosmic/Cargo.toml"
+      - "frontends/cosmic/Cargo.lock"
+      - "shared/**"
+      - ".github/actions/push-to-dev/**"
+      - ".github/workflows/screenshots-cosmic.yml"
   workflow_dispatch:
 
 permissions:

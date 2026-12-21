@@ -108,6 +108,11 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Check registry image digest pins
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/tuna-os/.github/7033c8703d8778162700f39451a956a5078e6229/scripts/check-image-digest-pins.py -o check-image-digest-pins.py
+          python3 check-image-digest-pins.py --extra shared/ci/frontends.json
+
       - name: Set up Python
         uses: actions/setup-python@v7.1.0
         with:
@@ -153,7 +158,25 @@ jobs:
     if: needs.changes.outputs.docs_only == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - run: echo "Documentation-only change — unit tests skipped ✓"
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find merge base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          echo "DOC_REFS_BASE=$(git merge-base "$BASE" "$HEAD")" >> "$GITHUB_ENV"
+
+      - name: Check changed documentation references
+        run: python3 tests/unit/test_doc_references.py -v
+
+      - name: Skip remaining Python suites
+        run: echo "Documentation-only change — remaining unit and UI suites skipped ✓"
 
   # ── Job 2: GTK integration tests (offscreen backend + compiled resources) ──
   ui:
