@@ -173,7 +173,7 @@ jobs:
           sudo apt-get install -y -qq flatpak xvfb dbus-x11
           flatpak remote-add --user --if-not-exists flathub \
             https://flathub.org/repo/flathub.flatpakrepo
-          runtime_ref="$(python3 -c 'import json, os; m=json.load(open(os.environ["MANIFEST_PATH"])); print("{}/{}".format(m["runtime"], m["runtime-version"]))')"
+          runtime_ref="$(python3 -c 'import json, os; m=json.load(open(os.environ["MANIFEST_PATH"])); print("{0}//{1}".format(m["runtime"], m["runtime-version"]))')"
           flatpak install --user --noninteractive flathub "$runtime_ref"
           flatpak install --user --noninteractive --bundle \
             "packaged-bundle/${APP_ID}-x86_64.flatpak"

@@ -59,6 +59,7 @@ def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     assert "permissions:\n      contents: read" in startup_job
     assert "sudo apt-get install -y -qq flatpak xvfb dbus-x11" in startup_job
     assert "flatpak remote-add --user" in startup_job
+    assert 'print("{0}//{1}".format(m["runtime"], m["runtime-version"]))' in startup_job
     assert "flatpak install --user --noninteractive flathub" in startup_job
     assert "flatpak install --user --noninteractive --bundle" in startup_job
     assert "gi.require_version('Granite', '7.0')" in startup_job
