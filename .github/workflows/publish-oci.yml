@@ -229,8 +229,8 @@ jobs:
 
   publish:
     name: Publish
-    needs: build-oci
-    if: inputs.publish
+    needs: [build-oci, pantheon-startup]
+    if: ${{ always() && inputs.publish && needs.build-oci.result == 'success' && (needs.pantheon-startup.result == 'success' || needs.pantheon-startup.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

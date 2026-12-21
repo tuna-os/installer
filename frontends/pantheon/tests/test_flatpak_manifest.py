@@ -46,6 +46,12 @@ def test_granite_typelib_uses_soname_without_library_path_workaround():
 
 def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
     workflow = (ROOT / ".github" / "workflows" / "publish-oci.yml").read_text()
+    publish_job = workflow.split("\n  publish:\n", 1)[1]
+    assert "needs: [build-oci, pantheon-startup]" in publish_job
+    assert "always()" in publish_job
+    assert "needs.build-oci.result == 'success'" in publish_job
+    assert "needs.pantheon-startup.result == 'skipped'" in publish_job
+
     startup_job = (
         workflow.split("  pantheon-startup:\n", 1)[1]
         .split("\n  publish:", 1)[0]
