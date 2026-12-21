@@ -336,7 +336,7 @@ def test_publish_oci_selects_the_matching_digest_pinned_builder():
         assert job["container"]["image"].startswith(image_prefix)
 
     publish = workflow["jobs"]["publish"]
-    assert publish["needs"] == list(builders)
+    assert publish["needs"] == [*builders, "pantheon-startup"]
     assert "!cancelled()" in publish["if"]
 
 
