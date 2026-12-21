@@ -105,6 +105,7 @@ env:
     Detect changed frontends
     cargo-sources matches Cargo.lock (cosmic)
     Validate Flatpak manifests
+    E2E gate
     E2E (gnome)
     E2E (kde)
     E2E (cosmic)
