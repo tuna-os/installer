@@ -7,6 +7,7 @@ import re
 MANIFEST = (pathlib.Path(__file__).resolve().parent.parent
             / "flatpak" / "org.tunaos.InstallerPantheon.json")
 GRANITE_MANIFEST = MANIFEST.with_name("granite-7.json")
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 def _module(name):
@@ -41,3 +42,12 @@ def test_granite_typelib_uses_soname_without_library_path_workaround():
     assert "-            '@PLAINNAME@'," in patch
     assert "+            'libgranite-7.so.7'," in patch
     assert "LD_LIBRARY_PATH" not in MANIFEST.read_text()
+
+
+def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
+    workflow = (ROOT / ".github" / "workflows" / "publish-oci.yml").read_text()
+
+    assert "Smoke-test Pantheon Flatpak startup" in workflow
+    assert 'flatpak install --system --noninteractive --bundle' in workflow
+    assert 'env -u LD_LIBRARY_PATH flatpak run --system "$APP_ID"' in workflow
+    assert 'grep -Fx "page=try-or-install" "$stamp"' in workflow
