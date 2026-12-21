@@ -108,6 +108,11 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Check registry image digest pins
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/tuna-os/.github/7033c8703d8778162700f39451a956a5078e6229/scripts/check-image-digest-pins.py -o check-image-digest-pins.py
+          python3 check-image-digest-pins.py --extra shared/ci/frontends.json
+
       - name: Set up Python
         uses: actions/setup-python@v7.1.0
         with:

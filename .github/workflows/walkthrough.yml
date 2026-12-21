@@ -24,27 +24,33 @@ on:
     types: [completed]
     branches: [dev]
   schedule:
-    - cron: "41 5 * * *"
+    - cron: "41 11 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  # The reusable schedule gate needs actions: read to check for successful runs of this workflow at the same SHA.
   actions: read
 
 concurrency:
-  group: walkthrough
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  gate:
+    uses: tuna-os/ci/.github/workflows/reusable-schedule-gate.yml@90c6227399752d716eaca106e9ce9b3463c1ddcb # main # zizmor: ignore[ref-version-mismatch] tuna-os/ci has no release tags; this SHA is a commit on main that Renovate moves forward
+
   aggregate:
     timeout-minutes: 60 # provisional
     name: Aggregate walkthroughs
+    needs: gate
     runs-on: ubuntu-24.04
     # A fork pull request from a branch named dev also matches branches: [dev].
     if: >-
-      github.event_name != 'workflow_run' ||
+      needs.gate.outputs.skip != 'true' &&
+      (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
     steps:
       - uses: actions/checkout@v7.0.1 # zizmor: ignore[artipacked] the push-to-dev step later commits and pushes from this checkout
         with:
