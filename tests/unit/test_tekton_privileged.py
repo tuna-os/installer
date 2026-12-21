@@ -63,6 +63,23 @@ class E2ETest(unittest.TestCase):
         self.assertLessEqual(strategy["max-parallel"], 6)
         self.assertTrue(strategy["fail-fast"])
 
+    def test_gate_checks_each_e2e_script_syntax_separately(self):
+        jobs = load(".github", "workflows", "e2e.yml")["jobs"]
+        run = next(
+            step["run"] for step in jobs["gate"]["steps"]
+            if step.get("name") == "validate shared E2E inputs and scripts"
+        )
+        syntax_checks = [
+            line.strip().removeprefix("bash -n ")
+            for line in run.splitlines()
+            if line.strip().startswith("bash -n ")
+        ]
+        self.assertEqual(syntax_checks, [
+            "shared/e2e/setup.sh",
+            "shared/e2e/fisherman-shim.sh",
+            "shared/e2e/vm-install.sh",
+        ])
+
     def test_the_boot_step_gets_kvm(self):
         for name, task in tasks("e2e.yaml").items():
             with self.subTest(task=name):

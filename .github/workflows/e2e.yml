@@ -63,7 +63,9 @@ jobs:
           python3 -m json.tool shared/e2e/catalog.json >/dev/null
           python3 -m json.tool shared/e2e/test-credentials.json >/dev/null
           python3 -m json.tool shared/recipe/fisherman-recipe.schema.json >/dev/null
-          bash -n shared/e2e/setup.sh shared/e2e/fisherman-shim.sh shared/e2e/vm-install.sh
+          bash -n shared/e2e/setup.sh
+          bash -n shared/e2e/fisherman-shim.sh
+          bash -n shared/e2e/vm-install.sh
           PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pycache" python3 -m py_compile \
             shared/e2e/check-recipe.py shared/e2e/publish.py shared/e2e/receipt.py \
             tests/e2e/run_gnome.py \
