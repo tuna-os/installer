@@ -342,7 +342,7 @@ jobs:
     name: Publish
     needs: [build-oci-gnome, build-oci-kde, build-oci-freedesktop, pantheon-startup]
     if: >-
-      always() &&
+      !cancelled() &&
       inputs.publish &&
       (
         (inputs.flatpak-builder-image == 'gnome-51' && needs['build-oci-gnome'].result == 'success') ||

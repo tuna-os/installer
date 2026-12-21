@@ -51,7 +51,7 @@ def test_flatpak_ci_starts_the_built_app_on_the_welcome_page():
         "needs: [build-oci-gnome, build-oci-kde, "
         "build-oci-freedesktop, pantheon-startup]"
     ) in publish_job
-    assert "always()" in publish_job
+    assert "!cancelled()" in publish_job
     assert "needs['build-oci-gnome'].result == 'success'" in publish_job
     assert "needs['pantheon-startup'].result == 'success'" in publish_job
     assert "needs['pantheon-startup'].result == 'skipped'" in publish_job
