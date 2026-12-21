@@ -175,7 +175,9 @@ def test_a_choice_of_filesystems_is_the_users():
     # The start is the leaf's `filesystem`, also when it is not the first.
     assert filesystem_options({"supported_filesystems": ["ext4", "btrfs"],
                                "default_filesystem": "btrfs"}) == (["ext4", "btrfs"], 1)
-    assert filesystem_options({}) == (["xfs"], 0)
+    # A leaf that names no filesystem is a non-EL base: btrfs (#542). An
+    # EL10 leaf says `xfs` itself, so the page never guesses XFS.
+    assert filesystem_options({}) == (["btrfs"], 0)
 
 
 def test_gnome_reads_the_shared_reader_and_has_no_copy():

@@ -185,7 +185,7 @@ pub enum Page {
     /// enrols when the user presses Done.
     RecoveryKey,
     /// Hand the installed system over (screens.yaml `handoff`): migrate,
-    /// soft-reboot, or reboot, as the daemon's Probe reported.
+    /// soft_reboot, or reboot, as the daemon's Probe reported.
     Handoff,
     Done,
 }

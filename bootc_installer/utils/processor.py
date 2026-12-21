@@ -20,6 +20,8 @@ import logging
 from bootc_shared import branding, catalog
 from bootc_shared.account import resolve_groups
 
+from bootc_installer.defaults.disk_plan import PAGE_FILESYSTEMS
+
 logger = logging.getLogger("Installer::Processor")
 
 
@@ -207,7 +209,7 @@ class Processor:
         # boot partitions.
         disk_info = merged.get("disk", {})
         disk_device = ""
-        filesystem = "xfs"
+        filesystem = PAGE_FILESYSTEMS[0]
         btrfs_subvolumes = False
 
         if (isinstance(disk_info, dict) and disk_info
@@ -221,12 +223,12 @@ class Processor:
                 disk_device = disk_info["disk"]
             elif "device" in disk_info:
                 disk_device = disk_info["device"]
-            fs = disk_info.get("filesystem", "xfs")
+            fs = disk_info.get("filesystem", PAGE_FILESYSTEMS[0])
             if fs not in ("xfs", "ext4", "btrfs", "zfs"):
                 raise ValueError(f"Unsupported root filesystem: {fs!r}")
             filesystem = fs
             if filesystem == "btrfs":
-                btrfs_subvolumes = disk_info.get("btrfsSubvolumes", False)
+                btrfs_subvolumes = disk_info.get("btrfsSubvolumes", True)
         elif isinstance(disk_info, str):
             disk_device = disk_info
 
@@ -397,8 +399,9 @@ class Processor:
                 extras = catalog.resolve_extras(source["extras"])
                 break
         # Overriding a btrfs disk selection with ext4 must clear its stale flag.
-        btrfs_subvolumes = (filesystem == "btrfs" and isinstance(disk_info, dict)
-                           and bool(disk_info.get("btrfsSubvolumes", False)))
+        btrfs_subvolumes = (filesystem == "btrfs"
+                           and (not isinstance(disk_info, dict)
+                                or bool(disk_info.get("btrfsSubvolumes", True))))
 
         # --- User account ---
         user_info = merged.get("user", {})

@@ -3,7 +3,10 @@ name: Python Tests
 on:
   push:
     branches: [prod, dev]
-  # Pull requests run this on the tuna-os cluster instead: .tekton/python.yaml (installer-python).
+  # A required check: no path filter. Back from the tuna-os cluster
+  # (.tekton/, 2026-12-19 to 2026-12-21): hybrid CI keeps fast gates on GitHub.
+  pull_request:
+    branches: [prod, dev]
   merge_group:
   workflow_dispatch:
 
@@ -105,6 +108,11 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Check registry image digest pins
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/tuna-os/.github/7033c8703d8778162700f39451a956a5078e6229/scripts/check-image-digest-pins.py -o check-image-digest-pins.py
+          python3 check-image-digest-pins.py --extra shared/ci/frontends.json
+
       - name: Set up Python
         uses: actions/setup-python@v7.1.0
         with:
@@ -123,6 +131,7 @@ jobs:
         run: |
           pip install ruff==0.17.2
           python3 -m ruff check bootc_installer/ tests/
+          (cd frontends/xfce && python3 -m ruff check .)
 
       - name: Run unit tests
         run: pytest tests/unit/ -v --tb=short --cov=bootc_installer --cov-report=xml --cov-report=term-missing --cov-fail-under=51
@@ -149,7 +158,25 @@ jobs:
     if: needs.changes.outputs.docs_only == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - run: echo "Documentation-only change — unit tests skipped ✓"
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find merge base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          echo "DOC_REFS_BASE=$(git merge-base "$BASE" "$HEAD")" >> "$GITHUB_ENV"
+
+      - name: Check changed documentation references
+        run: python3 tests/unit/test_doc_references.py -v
+
+      - name: Skip remaining Python suites
+        run: echo "Documentation-only change — remaining unit and UI suites skipped ✓"
 
   # ── Job 2: GTK integration tests (offscreen backend + compiled resources) ──
   ui:

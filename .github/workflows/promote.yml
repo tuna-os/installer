@@ -66,7 +66,7 @@ on:
   # this tick matters only when every workflow_run firing for a commit was
   # lost, and GitHub may deliver it hours late.
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       sha:
@@ -105,6 +105,7 @@ env:
     Detect changed frontends
     cargo-sources matches Cargo.lock (cosmic)
     Validate Flatpak manifests
+    E2E gate
     E2E (gnome)
     E2E (kde)
     E2E (cosmic)
@@ -129,6 +130,7 @@ jobs:
   # displaced (dozens of red-looking `cancelled` Promote runs). This job runs
   # outside the group and ends those firings at once, green.
   triage:
+    timeout-minutes: 15 # provisional
     name: Triage
     # Each completed workflow on dev fires this workflow, so a push makes
     # about twenty firings at once. With runners saturated they queued as
@@ -169,6 +171,7 @@ jobs:
           echo "proceed=true" >> "$GITHUB_OUTPUT"
 
   gate:
+    timeout-minutes: 60 # provisional
     name: Gate
     needs: triage
     if: needs.triage.outputs.proceed == 'true'
@@ -337,6 +340,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   promote:
+    timeout-minutes: 15 # provisional
     name: Promote
     needs: gate
     if: needs.gate.outputs.promote == 'true'
