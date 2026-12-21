@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 01:00+0000\n"
+"POT-Creation-Date: 2026-12-21 16:45+0000\n"
 "PO-Revision-Date: 2023-12-29 16:06+0000\n"
 "Last-Translator: Balázs Szeles <zutvas@gmail.com>\n"
 "Language-Team: Hungarian <https://hosted.weblate.org/projects/vanilla-os/"
@@ -22,19 +22,18 @@ msgstr ""
 "X-Generator: Weblate 5.4-dev\n"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
-#: data/org.bootcinstaller.Installer.desktop.in:3
+#: data/org.bootcinstaller.Installer.desktop.in:2
 #: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:616
 #, fuzzy
 msgid "bootc Installer"
 msgstr "Ne legyen telepítve"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:7
-msgid "Install TunaOS on your computer"
+msgid "Install an operating system on your computer"
 msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:9
-msgid ""
-"A graphical installer for TunaOS and other bootc-based operating systems."
+msgid "A graphical installer for bootc-based operating systems."
 msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:24
@@ -74,6 +73,10 @@ msgstr "Kérjük várjon, amíg a kapcsolat ellenőrzése befejeződik"
 
 #: bootc_installer/gtk/default-conn-check.blp:31
 msgid "Network settings"
+msgstr ""
+
+#: bootc_installer/gtk/default-conn-check.blp:41
+msgid "Check Again"
 msgstr ""
 
 #: bootc_installer/gtk/default-disk.blp:22
@@ -200,8 +203,7 @@ msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:41
 msgid ""
-"Select a BootcOS image to install, or enter a custom bootc-compatible image "
-"URL."
+"Select an image to install, or enter a custom bootc-compatible image URL."
 msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:54
@@ -294,7 +296,8 @@ msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:58
 #: bootc_installer/gtk/dialog-poweroff.blp:5
-#: bootc_installer/gtk/dialog-poweroff.blp:22
+#: bootc_installer/gtk/dialog-poweroff.blp:16
+#: bootc_installer/gtk/window-unsupported.blp:52
 msgid "Power Off"
 msgstr "Kikapcsolás"
 
@@ -304,22 +307,24 @@ msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:87
 #: bootc_installer/gtk/dialog-credits.blp:5 bootc_installer/gtk/window.blp:56
+#: bootc_installer/windows/dialog_credits.py:210
+#: bootc_installer/windows/dialog_credits.py:216
 msgid "Credits"
 msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:5
-#: bootc_installer/gtk/dialog-disk-confirm.blp:22
-#: bootc_installer/gtk/dialog-disk-confirm.blp:34
+#: bootc_installer/gtk/dialog-disk-confirm.blp:21
+#: bootc_installer/gtk/dialog-disk-confirm.blp:33
 msgid "Confirm Changes"
 msgstr "Változások megerősítése"
 
-#: bootc_installer/gtk/dialog-disk-confirm.blp:17
+#: bootc_installer/gtk/dialog-disk-confirm.blp:16
 #: bootc_installer/gtk/progress.blp:328
 #: bootc_installer/windows/main_window.py:662
 msgid "Cancel"
 msgstr "Mégse"
 
-#: bootc_installer/gtk/dialog-disk-confirm.blp:23
+#: bootc_installer/gtk/dialog-disk-confirm.blp:22
 msgid ""
 "The following changes will be made to your disk. Please review them "
 "carefully."
@@ -331,22 +336,18 @@ msgstr ""
 msgid "Log"
 msgstr "Napló"
 
-#: bootc_installer/gtk/dialog-output.blp:17
+#: bootc_installer/gtk/dialog-output.blp:15
 msgid "Copy All"
 msgstr ""
 
-#: bootc_installer/gtk/dialog-poweroff.blp:38
+#: bootc_installer/gtk/dialog-poweroff.blp:32
 msgid "Restart"
 msgstr "Újraindítás"
 
-#: bootc_installer/gtk/dialog-poweroff.blp:54
+#: bootc_installer/gtk/dialog-poweroff.blp:48
 #, fuzzy
 msgid "Restart Into Firmware Setup"
 msgstr "Újraindítás a Firmware Setup-ba"
-
-#: bootc_installer/gtk/dialog.blp:5
-msgid "Showing Information"
-msgstr "Információ megjelenítése"
 
 #: bootc_installer/gtk/done.blp:19
 msgid "Finished!"
@@ -369,7 +370,7 @@ msgstr ""
 msgid "Reboot Now"
 msgstr "Újraindítás most"
 
-#: bootc_installer/gtk/done.blp:76
+#: bootc_installer/gtk/done.blp:76 bootc_installer/windows/dialog.py:31
 msgid "Close"
 msgstr "Bezárás"
 
@@ -381,6 +382,11 @@ msgstr ""
 msgid "Enable"
 msgstr ""
 
+#: bootc_installer/gtk/layout-yes-no.blp:48
+#, fuzzy
+msgid "More Information"
+msgstr "Információ megjelenítése"
+
 #: bootc_installer/gtk/progress.blp:77
 msgid "Installation Video Coming Soon!"
 msgstr ""
@@ -389,13 +395,13 @@ msgstr ""
 msgid "Installation will continue normally. Feel free to browse around. Rawr."
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:860
-#: bootc_installer/views/progress.py:937
+#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:859
+#: bootc_installer/views/progress.py:936
 #, fuzzy
 msgid "Installing"
 msgstr "Telepítés…"
 
-#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:868
+#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:867
 msgid "0:00 elapsed"
 msgstr ""
 
@@ -418,13 +424,26 @@ msgstr "Telepítés megerősítése"
 msgid "key"
 msgstr "kulcs"
 
-#: bootc_installer/gtk/window-cpu.blp:52 bootc_installer/gtk/window-ram.blp:52
-msgid "Continue..."
+#: bootc_installer/gtk/window-cpu.blp:32
+msgid "Not Enough CPU Cores"
 msgstr ""
 
-#: bootc_installer/gtk/window-unsupported.blp:52
-msgid "Power Off..."
-msgstr "Kikapcsolás..."
+#. Continue is a plain control label, not a line in the product's
+#. voice, and GNOME is the one frontend with this button (the others
+#. gate their Restart button instead), so it is not a contract key.
+#: bootc_installer/gtk/window-cpu.blp:52 bootc_installer/gtk/window-ram.blp:52
+#: bootc_installer/views/recovery_key.py:60
+msgid "Continue"
+msgstr ""
+
+#: bootc_installer/gtk/window-ram.blp:32
+msgid "Not Enough RAM"
+msgstr ""
+
+#: bootc_installer/gtk/window-unsupported.blp:32
+#, fuzzy
+msgid "Cannot Install"
+msgstr "Ne legyen telepítve"
 
 #: bootc_installer/gtk/window.blp:20
 msgid "Back"
@@ -447,38 +466,38 @@ msgstr ""
 msgid "Installer requires an active internet connection"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:113
+#: bootc_installer/defaults/disk.py:112
 msgid "Entire disk will be used."
 msgstr "A teljes lemez felhasználásra kerül."
 
-#: bootc_installer/defaults/disk.py:117
+#: bootc_installer/defaults/disk.py:116
 #, python-format
 msgid "LVM volume group: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:118
+#: bootc_installer/defaults/disk.py:117
 #, fuzzy
 msgid "Volume group will be removed."
 msgstr "A napló nem kerül tárolásra."
 
-#: bootc_installer/defaults/disk.py:122
+#: bootc_installer/defaults/disk.py:121
 #, python-format
 msgid "LVM physical volume: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:123
+#: bootc_installer/defaults/disk.py:122
 msgid "Physical volume will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:189
+#: bootc_installer/defaults/disk.py:188
 msgid "Could not detect disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:192
+#: bootc_installer/defaults/disk.py:191
 msgid "No disks detected"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:194
+#: bootc_installer/defaults/disk.py:193
 msgid ""
 "Connect a disk of at least 50 GiB to install to. Nothing can be installed "
 "until one is available."
@@ -486,32 +505,34 @@ msgstr ""
 
 #. ZFS is experimental in fisherman (no VM test boots it): the
 #. branding copy says so.
-#: bootc_installer/defaults/disk.py:348
+#: bootc_installer/defaults/disk.py:347
 msgid "Btrfs (with subvolumes)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:384
+#: bootc_installer/defaults/disk.py:383
+#, python-brace-format
 msgid "Install the \"{}\" package on the host to use this filesystem"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:387
+#: bootc_installer/defaults/disk.py:386
+#, python-brace-format
 msgid "Missing host tool: \"{}\" — install the \"{}\" package"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:467
+#: bootc_installer/defaults/disk.py:466
 msgid "Virtual disk (for VMs / testing)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:469
+#: bootc_installer/defaults/disk.py:468
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:605
+#: bootc_installer/defaults/disk.py:604
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:607
+#: bootc_installer/defaults/disk.py:606
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
@@ -523,15 +544,19 @@ msgid "Encryption type"
 msgstr "Eszköz titkosítása"
 
 #: bootc_installer/defaults/encryption.py:319
-msgid "Weak \\u2014 make it longer or more complex"
+msgid "Weak — make it longer or more complex"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:324
-msgid "Fair \\u2014 consider making it longer"
+msgid "Fair — consider making it longer"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:329
 msgid "Strong passphrase"
+msgstr ""
+
+#: bootc_installer/defaults/image.py:276
+msgid "Recipe Images"
 msgstr ""
 
 #: bootc_installer/defaults/qr_companion.py:163
@@ -611,7 +636,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: bootc_installer/defaults/timezone.py:229
+#: bootc_installer/defaults/timezone.py:232
 #, python-format
 msgid "(at %s, %s)"
 msgstr ""
@@ -767,20 +792,10 @@ msgstr ""
 msgid "Recipe is not a dictionary"
 msgstr "A recept nem egy bejegyzés"
 
-#: bootc_installer/utils/recipe.py:206
-#, python-brace-format
-msgid "Recipe is missing the '{key}' key"
-msgstr "A receptből hiányzik a '{key}' kulcs"
-
 #: bootc_installer/utils/recipe.py:210
 #, fuzzy
 msgid "Recipe steps is not a dictionary"
 msgstr "A recept nem egy bejegyzés"
-
-#: bootc_installer/utils/recipe.py:215
-#, fuzzy, python-brace-format
-msgid "Step {step_key} is not a dictionary"
-msgstr "A {step} lépés nem egy bejegyzés"
 
 #: bootc_installer/views/confirm.py:96
 #, fuzzy
@@ -873,6 +888,7 @@ msgid ""
 msgstr ""
 
 #: bootc_installer/views/done.py:140 bootc_installer/views/done.py:340
+#, python-brace-format
 msgid "Error: {}"
 msgstr ""
 
@@ -952,24 +968,25 @@ msgstr ""
 
 #: bootc_installer/views/progress.py:198
 #, python-format
-msgid "Downloading\\u2026 (%s of %s parts)"
+msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
 #: bootc_installer/views/progress.py:200 bootc_installer/views/progress.py:202
-msgid "Downloading system image\\u2026"
+msgid "Downloading system image…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:204
-msgid "Compressing\\u2026"
+msgid "Compressing…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:206
-msgid "Optimizing drive\\u2026"
+msgid "Optimizing drive…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:330
-msgid "Stopping the installation\\u2026"
-msgstr ""
+#, fuzzy
+msgid "Stopping the installation…"
+msgstr "Telepítés megerősítése"
 
 #: bootc_installer/views/progress.py:610
 #, python-format
@@ -998,14 +1015,12 @@ msgstr ""
 msgid "I have saved my recovery key"
 msgstr ""
 
-#. Continue is a plain control label, not a line in the product's
-#. voice, and GNOME is the one frontend with this button (the others
-#. gate their Restart button instead), so it is not a contract key.
-#: bootc_installer/views/recovery_key.py:60
-msgid "Continue"
-msgstr ""
+#: bootc_installer/windows/dialog_credits.py:211
+#, fuzzy
+msgid "Data not available"
+msgstr "Nem elérhető"
 
-#: bootc_installer/windows/dialog_output.py:25
+#: bootc_installer/windows/dialog_output.py:24
 #, fuzzy
 msgid "Log not available."
 msgstr "Nem elérhető"
@@ -1054,35 +1069,46 @@ msgstr "A napló nem kerül tárolásra."
 msgid "Exit"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:686
+#: bootc_installer/windows/main_window.py:696
 #, fuzzy
 msgid "Cancel the installation?"
 msgstr "Telepítés megerősítése"
 
-#: bootc_installer/windows/main_window.py:687
+#: bootc_installer/windows/main_window.py:697
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:690
+#: bootc_installer/windows/main_window.py:700
 #, fuzzy
 msgid "Continue Installation"
 msgstr "Telepítés megerősítése"
 
-#: bootc_installer/windows/main_window.py:691
+#: bootc_installer/windows/main_window.py:701
 #, fuzzy
 msgid "Cancel Installation"
 msgstr "Telepítés megerősítése"
 
-#: bootc_installer/windows/main_window.py:751
+#: bootc_installer/windows/main_window.py:761
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:760
+#: bootc_installer/windows/main_window.py:770
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""
+
+#~ msgid "Power Off..."
+#~ msgstr "Kikapcsolás..."
+
+#, python-brace-format
+#~ msgid "Recipe is missing the '{key}' key"
+#~ msgstr "A receptből hiányzik a '{key}' kulcs"
+
+#, fuzzy, python-brace-format
+#~ msgid "Step {step_key} is not a dictionary"
+#~ msgstr "A {step} lépés nem egy bejegyzés"
 
 #~ msgid "Internet"
 #~ msgstr "Internet"
