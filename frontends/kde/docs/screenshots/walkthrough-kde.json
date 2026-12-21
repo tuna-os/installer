@@ -291,12 +291,12 @@
       "name": "install",
       "png": "docs/screenshots/14-install.png",
       "rendered": true,
-      "colours": 342,
+      "colours": 339,
       "flat": 0.7577829415795275,
       "ink": 0.24132332350224922,
-      "stddev": 0.07708268933105897,
-      "sha256": "42939d69593a7de73cffb1e67774a7f6d698277ac892b51dca1f8b1d6257476a",
-      "text_excerpt": "Step 11 of 12 \u00b7 Installing\nInstalling\nInstalling TunaOS\u2026 /dev/nvme0n1. Do not power off the computer.\nStep 5 of 8 \u2014 Installing TunaOS\u2026\n[1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting fi"
+      "stddev": 0.0771287388380159,
+      "sha256": "3b322a6597449915974f444bc8943fb69a72c97d0ad93d82739fa6c9ce5da156",
+      "text_excerpt": "Step 11 of 12 \u00b7 Installing\nInstalling\nInstalling TunaOS on /dev/nvme0n1. Do not power off the computer.\nStep 5 of 8 \u2014 Installing TunaOS\u2026\n[1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting "
     },
     {
       "name": "recovery",
@@ -335,12 +335,12 @@
       "name": "cancel-confirm",
       "png": "docs/screenshots/18-cancel-confirm.png",
       "rendered": true,
-      "colours": 507,
+      "colours": 506,
       "flat": 0.6543480203771561,
-      "ink": 0.14509786397354546,
-      "stddev": 0.10552040211454532,
-      "sha256": "f32fff91b499df3488035e16e7fa121341348de79255e4bb8fffd05690a1c69e",
-      "text_excerpt": "Step 11 of 12 \u00b7 Installing\nInstalling\nInstalling TunaOS\u2026 /dev/nvme0n1. Do not power off the computer.\nStep 5 of 8 \u2014 Installing TunaOS\u2026\n[1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting fi"
+      "ink": 0.145157446301427,
+      "stddev": 0.10553958573280028,
+      "sha256": "ae041971bacc1a3f91fdbd85ea8b558073802324d79d49e9024f9f79399af541",
+      "text_excerpt": "Step 11 of 12 \u00b7 Installing\nInstalling\nInstalling TunaOS on /dev/nvme0n1. Do not power off the computer.\nStep 5 of 8 \u2014 Installing TunaOS\u2026\n[1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting "
     },
     {
       "name": "cancelled",
@@ -390,12 +390,12 @@
     8706,
     12559,
     11691,
-    11942,
-    13491,
+    11971,
+    13516,
     8880,
     8844,
-    174136,
-    173964,
+    174153,
+    173981,
     7443,
     193288
   ],
