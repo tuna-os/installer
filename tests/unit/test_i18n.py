@@ -148,6 +148,33 @@ def test_the_template_has_the_strings_the_old_one_never_saw():
     assert not any("Vanilla" in m for m in msgids), "a string of the project this was forked from"
 
 
+def test_unicode_punctuation_msgids_use_literal_characters():
+    affected = (
+        "Weak — make it longer or more complex",
+        "Fair — consider making it longer",
+        "Downloading… (%s of %s parts)",
+        "Downloading system image…",
+        "Compressing…",
+        "Optimizing drive…",
+        "Stopping the installation…",
+    )
+    sources = (
+        ROOT / "bootc_installer/defaults/encryption.py",
+        ROOT / "bootc_installer/views/progress.py",
+    )
+    source_text = "\n".join(path.read_text(encoding="utf-8") for path in sources)
+    template = PO / f"{i18n.DOMAIN}.pot"
+    template_text = template.read_text(encoding="utf-8")
+    msgids = {msgid for _ctxt, msgid, _plural in update_pot.messages(template)}
+
+    for msgid in affected:
+        assert f'_("{msgid}")' in source_text, msgid
+        assert msgid in msgids, msgid
+    escaped_unicode = re.compile(r"\\u20[0-9a-fA-F]{2}")
+    assert not escaped_unicode.search(source_text)
+    assert not escaped_unicode.search(template_text)
+
+
 def test_the_named_strings_are_wrapped_at_their_source():
     user = (ROOT / "bootc_installer/defaults/user.py").read_text()
     for label in ("Weak", "Fair", "Good", "Strong"):
