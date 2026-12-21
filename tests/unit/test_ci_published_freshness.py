@@ -31,11 +31,13 @@ def oci_config(frontend, arch="amd64", commit=REL, ts=1_790_000_000):
     return {"architecture": arch, "config": {"Labels": labels}}
 
 
-def current(frontend, commit=REL, archs=("amd64",), ts=1_790_000_000):
-    return [
-        pf.parse_ghcr_image(frontend, oci_config(frontend, arch, commit, ts))
-        for arch in archs
-    ]
+def current(frontend, commit=REL, archs=("amd64", "arm64"), ts=1_790_000_000):
+    images = []
+    for arch in archs:
+        image = pf.parse_ghcr_image(frontend, oci_config(frontend, arch, commit, ts))
+        image.tags = [frontend if arch == "amd64" else f"{frontend}-aarch64"]
+        images.append(image)
+    return images
 
 
 class FakeHistory:
@@ -95,6 +97,23 @@ def test_missing_registry_tag_returns_no_image(monkeypatch):
 
     monkeypatch.setattr(pf.urllib.request, "urlopen", missing_manifest)
     assert pf.load_ghcr_image("pantheon", "token") is None
+
+
+def test_loads_both_architecture_tags(monkeypatch):
+    requested = []
+    monkeypatch.setattr(pf, "FRONTENDS", ("kde",))
+    monkeypatch.setattr(pf, "load_ghcr_token", lambda: "token")
+    monkeypatch.setattr(
+        pf,
+        "load_ghcr_image",
+        lambda frontend, token, tag: requested.append((frontend, token, tag)),
+    )
+
+    assert pf.load_ghcr_images() == []
+    assert requested == [
+        ("kde", "token", "kde"),
+        ("kde", "token", "kde-aarch64"),
+    ]
 
 
 # ── the release.yml path rule ─────────────────────────────────────────────
@@ -221,6 +240,21 @@ def test_render_names_each_stale_frontend():
 def test_missing_tag_is_stale():
     verdict = check("pantheon", [])
     assert verdict.stale and "`tuna-os/bootc-installer:pantheon`" in verdict.reasons[0]
+
+
+def test_missing_aarch64_tag_is_stale():
+    verdict = check("kde", current("kde", archs=("amd64",)))
+    assert verdict.stale
+    assert any("kde-aarch64" in reason and "no" in reason for reason in verdict.reasons)
+
+
+def test_stale_aarch64_tag_makes_frontend_stale():
+    images = current("kde")
+    images[1].commit = OLD
+    history = FakeHistory({(OLD, REL): ["frontends/kde/main.qml"]})
+    verdict = check("kde", images, history=history)
+    assert verdict.stale
+    assert any("kde-aarch64" in reason and "never published" in reason for reason in verdict.reasons)
 
 
 def test_frontend_tag_current_and_stale_subjects():

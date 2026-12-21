@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Is every GHCR frontend tag the build `prod` last released?
+"""Are both GHCR frontend architecture tags the build `prod` last released?
 
 publish-oci.yml pushes each Flatpak to
-ghcr.io/tuna-os/bootc-installer:<frontend>. This check reads
+ghcr.io/tuna-os/bootc-installer:<frontend> and
+ghcr.io/tuna-os/bootc-installer:<frontend>-aarch64. This check reads
 org.flatpak.subject from each public OCI image config and compares its source
 commit with the last successful release.yml run on prod. A subject without a
 sha falls back to org.flatpak.timestamp.
@@ -114,7 +115,7 @@ class Verdict:
     served: list = field(default_factory=list)
 
 
-def parse_ghcr_image(frontend: str, config: dict, digest: str = "") -> Image:
+def parse_ghcr_image(frontend: str, config: dict, digest: str = "", tag: str | None = None) -> Image:
     """Extract the Flatpak source labels from one OCI image config."""
     labels = config.get("config", {}).get("Labels") or {}
     m = _SUBJECT_SHA.search(labels.get("org.flatpak.subject", ""))
@@ -122,7 +123,7 @@ def parse_ghcr_image(frontend: str, config: dict, digest: str = "") -> Image:
     return Image(
         repo=PACKAGE,
         arch=config.get("architecture", ""),
-        tags=[frontend],
+        tags=[tag or frontend],
         digest=digest,
         app_ref=labels.get("org.flatpak.ref", ""),
         timestamp=int(ts) if ts and str(ts).isdigit() else None,
@@ -161,16 +162,28 @@ def evaluate(frontend, images, released, history):
       last_change_time(frontend, sha) -> unix seconds | None
     """
     v = Verdict(frontend=frontend, stale=False)
-    current = [i for i in images if i.repo == PACKAGE and frontend in i.tags]
+    tag_arches = {
+        frontend: "amd64",
+        f"{frontend}-aarch64": "arm64",
+    }
+    current = [
+        i for i in images
+        if i.repo == PACKAGE and any(tag in tag_arches for tag in i.tags)
+    ]
     v.served = current
 
-    if not current:
-        v.reasons.append(f"no `{PACKAGE}:{frontend}` tag in GHCR")
-    else:
-        for img in current:
+    for tag, arch in tag_arches.items():
+        tagged = [img for img in current if tag in img.tags]
+        if not tagged:
+            v.reasons.append(f"no `{PACKAGE}:{tag}` tag in GHCR")
+        for img in tagged:
+            if img.arch != arch:
+                v.reasons.append(
+                    f"`{PACKAGE}:{tag}` carries architecture `{img.arch}`, expected `{arch}`"
+                )
             if img.app_id != APP_IDS[frontend]:
                 v.reasons.append(
-                    f"`{PACKAGE}:{frontend}` ({img.arch}) carries `{img.app_ref}`, "
+                    f"`{PACKAGE}:{tag}` ({img.arch}) carries `{img.app_ref}`, "
                     f"expected app id `{APP_IDS[frontend]}`"
                 )
 
@@ -197,7 +210,8 @@ def evaluate(frontend, images, released, history):
 def _check_image(v, img, rel, head, history):
     """Check one served image; return its commit when it is newer than rel."""
     fe = v.frontend
-    label = f"`ghcr.io/{PACKAGE}:{fe}` ({img.arch})"
+    tag = next((tag for tag in img.tags if tag in (fe, f"{fe}-aarch64")), fe)
+    label = f"`ghcr.io/{PACKAGE}:{tag}` ({img.arch})"
     if img.commit is None:
         # No sha in the subject: fall back to the build time.
         newest = history.last_change_time(fe, rel)
@@ -279,7 +293,11 @@ def render(verdicts, released, registry_url) -> str:
     ]
     for v in verdicts:
         where = ", ".join(
-            sorted({f"`{i.repo}:{v.frontend}` {i.arch} {_short(i.commit)}" for i in v.served})
+            sorted({
+                f"`{i.repo}:{tag}` {i.arch} {_short(i.commit)}"
+                for i in v.served
+                for tag in i.tags
+            })
         ) or "nothing"
         lines.append(f"| {v.frontend} | {'**stale**' if v.stale else 'fresh'} | {where} |")
     lines.append("")
@@ -369,13 +387,14 @@ def load_ghcr_token():
     return token
 
 
-def load_ghcr_image(frontend, token):
+def load_ghcr_image(frontend, token, tag=None):
     endpoint = f"{REGISTRY_URL}/v2/{PACKAGE}"
+    tag = tag or frontend
     accept = ", ".join((
         "application/vnd.oci.image.manifest.v1+json",
         "application/vnd.docker.distribution.manifest.v2+json",
     ))
-    manifest_url = f"{endpoint}/manifests/{frontend}"
+    manifest_url = f"{endpoint}/manifests/{tag}"
     try:
         manifest = _registry_json(manifest_url, token, accept)
     except urllib.error.HTTPError as error:
@@ -384,18 +403,19 @@ def load_ghcr_image(frontend, token):
         raise
     config = manifest.get("config")
     if not config or not config.get("digest"):
-        raise ValueError(f"GHCR tag {frontend!r} has no OCI image config")
+        raise ValueError(f"GHCR tag {tag!r} has no OCI image config")
     image_config = _registry_json(f"{endpoint}/blobs/{config['digest']}", token)
-    return parse_ghcr_image(frontend, image_config, config["digest"])
+    return parse_ghcr_image(frontend, image_config, config["digest"], tag)
 
 
 def load_ghcr_images():
     token = load_ghcr_token()
-    return [
-        image
-        for frontend in FRONTENDS
-        if (image := load_ghcr_image(frontend, token)) is not None
-    ]
+    images = []
+    for frontend in FRONTENDS:
+        for tag in (frontend, f"{frontend}-aarch64"):
+            if image := load_ghcr_image(frontend, token, tag):
+                images.append(image)
+    return images
 
 
 def main(argv=None):
