@@ -6,6 +6,7 @@ import re
 
 MANIFEST = (pathlib.Path(__file__).resolve().parent.parent
             / "flatpak" / "org.tunaos.InstallerPantheon.json")
+GRANITE_MANIFEST = MANIFEST.with_name("granite-7.json")
 
 
 def _module(name):
@@ -28,3 +29,15 @@ def test_qrcode_builds_before_the_app():
     names = [m if isinstance(m, str) else m["name"]
              for m in json.loads(MANIFEST.read_text())["modules"]]
     assert names.index("python3-qrcode") < names.index("tuna-installer-pantheon")
+
+
+def test_granite_typelib_uses_soname_without_library_path_workaround():
+    module = json.loads(GRANITE_MANIFEST.read_text())
+    patches = [source for source in module["sources"]
+               if source.get("type") == "patch"]
+
+    assert len(patches) == 1
+    patch = GRANITE_MANIFEST.with_name(patches[0]["path"]).read_text()
+    assert "-            '@PLAINNAME@'," in patch
+    assert "+            'libgranite-7.so.7'," in patch
+    assert "LD_LIBRARY_PATH" not in MANIFEST.read_text()
