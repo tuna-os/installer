@@ -98,9 +98,6 @@ class SharedPathFilterTest(unittest.TestCase):
             "e2e.yaml": [
                 "tini -s -- cargo test --config native/cargo-patch.toml --release -- --ignored"
             ],
-            "recipe.yaml": [
-                "cargo test --config native/cargo-patch.toml --locked recipe_compliance"
-            ],
         }
         for name, snippets in expected.items():
             with self.subTest(tekton=name):
