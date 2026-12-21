@@ -31,7 +31,7 @@ test:
 # Needs cargo-llvm-cov (`cargo install cargo-llvm-cov`) and the
 # llvm-tools-preview component (`rustup component add llvm-tools-preview`).
 coverage:
-    cargo llvm-cov --locked --lcov --output-path lcov.info
+    cargo llvm-cov --config native/cargo-patch.toml --locked --lcov --output-path lcov.info
 
 # Verify the pixel gate still rejects a blank render. MUST fail (exit 1).
 capture-selftest:
