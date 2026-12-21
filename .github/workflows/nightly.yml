@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   go-tests:
+    timeout-minutes: 30 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +53,7 @@ jobs:
         run: go test -race -count=1 -timeout=60s ./...
 
   python-unit:
+    timeout-minutes: 30 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -76,6 +78,7 @@ jobs:
       - run: pytest tests/unit/ -v --tb=short
 
   python-ui:
+    timeout-minutes: 60 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -125,6 +128,7 @@ jobs:
         run: xvfb-run -a python3 -m pytest tests/ui/ -v --tb=short -p no:cacheprovider
 
   python-integration:
+    timeout-minutes: 60 # provisional
     strategy:
       fail-fast: false
       matrix:
@@ -183,6 +187,7 @@ jobs:
   # updates, ONE issue labelled `nightly-failure` while the sweep is red and
   # closes it once a sweep is green again. Add any new job to `needs`.
   report-schedule-failure:
+    timeout-minutes: 15 # provisional
     name: Report weekly sweep
     if: always() && github.event_name == 'schedule'
     needs: [go-tests, python-unit, python-ui, python-integration]

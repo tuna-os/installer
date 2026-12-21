@@ -72,8 +72,10 @@ CI gate: `--cov-fail-under=51` (the minimum coverage for unit tests).
 
 ### PR checks versus the weekly branch sweep
 
-Most PR checks run on the tuna-os cluster through Pipelines-as-Code
-(`.tekton/`), and report as `Pipelines as Code CI / installer-*`. They check
+Go Tests, Python Tests, Recipe compliance and the niri CI run on GitHub for
+PRs. The cosmic cargo tests, the lint checks and the screenshots run on the
+tuna-os cluster through Pipelines-as-Code (`.tekton/`), and report as
+`Pipelines as Code CI / installer-*`. They check
 the PR head SHA and its pinned fisherman submodule, with the PR's diff
 against `dev` deciding the path-filtered parts. The same workflows still run
 on GitHub for pushes, merge groups and manual runs, and check the event SHA.
