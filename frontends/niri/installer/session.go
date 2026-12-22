@@ -99,7 +99,8 @@ func nonEmptyLines(out string) []string {
 // parseLocalectlStatus reads `localectl status`: the System Locale's LANG
 // value, and the X11 layout. The keyboard is an XKB layout, the name the
 // recipe's keyboard.layout takes; a console keymap ("de-latin1") is not
-// one, so a host with only a console keymap reports no current layout.
+// one here (consoleLayout). "(unset)" and "n/a" are localectl's words for no
+// value, and of several layouts ("us,de") the first is the one in use.
 func parseLocalectlStatus(out string) (locale, keyboard string) {
 	for _, line := range strings.Split(out, "\n") {
 		name, value, ok := strings.Cut(line, ":")
@@ -110,14 +111,37 @@ func parseLocalectlStatus(out string) (locale, keyboard string) {
 		case "System Locale":
 			for _, field := range strings.Fields(value) {
 				if lang, found := strings.CutPrefix(strings.TrimSpace(field), "LANG="); found {
-					locale = lang
+					locale = localectlValue(lang)
 				}
 			}
 		case "X11 Layout":
-			keyboard = strings.TrimSpace(value)
+			first, _, _ := strings.Cut(value, ",")
+			keyboard = localectlValue(first)
 		}
 	}
 	return locale, keyboard
+}
+
+// localectlValue is a value of `localectl status`, "" when it is not set.
+func localectlValue(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "(unset)" || value == "n/a" {
+		return ""
+	}
+	return value
+}
+
+// consoleLayout is the console keymap of `localectl status` when it is also
+// one of the XKB layouts ("us", not "de-latin1"), else "". The live images
+// set a console keymap and no X11 layout (#651).
+func consoleLayout(out string, layouts []string) string {
+	for _, line := range strings.Split(out, "\n") {
+		name, value, _ := strings.Cut(line, ":")
+		if keymap := localectlValue(value); strings.TrimSpace(name) == "VC Keymap" && contains(layouts, keymap) {
+			return keymap
+		}
+	}
+	return ""
 }
 
 // parseTimedatectlTimezone reads `timedatectl show -p Timezone --value`.
@@ -292,11 +316,15 @@ func sessionGet() SessionState {
 	run := func(args ...string) string {
 		return runHostQuery(sessionTimeout, append(append([]string{}, host...), args...)...)
 	}
-	locale, keyboard := parseLocalectlStatus(run("localectl", "status"))
+	status := run("localectl", "status")
+	locale, keyboard := parseLocalectlStatus(status)
 	state.Locale.Current = locale
 	state.Locale.Available = nonEmptyLines(run("localectl", "list-locales"))
 	state.Keyboard.Current = keyboard
 	state.Keyboard.Available = nonEmptyLines(run("localectl", "list-x11-keymap-layouts"))
+	if state.Keyboard.Current == "" {
+		state.Keyboard.Current = consoleLayout(status, state.Keyboard.Available)
+	}
 	state.Timezone.Current = parseTimedatectlTimezone(run("timedatectl", "show", "-p", "Timezone", "--value"))
 	state.Timezone.Available = nonEmptyLines(run("timedatectl", "list-timezones"))
 	// A session in the C locale has no language to show or to send.

@@ -94,6 +94,38 @@ private:
     bool m_ok = false;
 };
 
+// The live session as the frontend sees it: a localectl on PATH with this
+// `status`, and the time zone.
+class LiveSession
+{
+public:
+    LiveSession(const QString &dir, const QByteArray &status, const QByteArray &zone)
+        : m_path(qgetenv("PATH")), m_hadZone(qEnvironmentVariableIsSet("TZ")), m_zone(qgetenv("TZ"))
+    {
+        QFile tool(dir + QStringLiteral("/localectl"));
+        if (tool.open(QIODevice::WriteOnly)) {
+            tool.write("#!/bin/sh\ncat <<'EOF'\n" + status + "EOF\n");
+            tool.close();
+            tool.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        }
+        qputenv("PATH", dir.toLocal8Bit() + ':' + m_path);
+        qputenv("TZ", zone);
+    }
+    ~LiveSession()
+    {
+        qputenv("PATH", m_path);
+        if (m_hadZone)
+            qputenv("TZ", m_zone);
+        else
+            qunsetenv("TZ");
+    }
+
+private:
+    QByteArray m_path;
+    bool m_hadZone;
+    QByteArray m_zone;
+};
+
 const QRegularExpression &keyShape()
 {
     // shared/flow/screens.yaml, test_contract.recovery_key_shape.
@@ -144,6 +176,7 @@ private Q_SLOTS:
     void legacyBackendKeepsTheRecipePath();
 
     // One test per mock scenario.
+    void defaultRegionIsTheLiveSessions();
     void scenarioHappy();
     void slowDaemonDoesNotBlock();
     void scenarioNoTpm();
@@ -520,6 +553,58 @@ void DaemonTest::legacyBackendKeepsTheRecipePath()
     QVERIFY(!c.recoveryEnrolled());
     c.enrollRecoveryKey();
     QVERIFY(c.recoveryEnrolled());
+}
+
+void DaemonTest::defaultRegionIsTheLiveSessions()
+{
+    // #651: Next on each step, nothing picked. What the pickers show as
+    // chosen is what ConfigureTarget gets, and it is the live session's.
+    QTemporaryDir tools;
+    QVERIFY(tools.isValid());
+    LiveSession session(tools.path(), "System Locale: LANG=en_GB.UTF-8\n    VC Keymap: gb\n   X11 Layout: (unset)\n",
+                        "Europe/Berlin");
+    {
+        NEED_MOCK("happy");
+        InstallerController c;
+        QVERIFY(c.isLive());
+        QCOMPARE(c.localeName(), QStringLiteral("en_GB.UTF-8"));
+        const int row = c.languageIds().indexOf(c.language());
+        QVERIFY2(row >= 0, "the session's language has no row to tick");
+        QVERIFY2(c.languageNames().at(row).contains(QStringLiteral("United Kingdom")),
+                 qPrintable(c.languageNames().at(row)));
+        QVERIFY(c.keyboardLayoutIds().contains(c.keyboardLayout()));
+        QVERIFY(c.timezones().contains(c.timezone()));
+        const QJsonObject target = c.daemonTarget();
+        QCOMPARE(target.value(QLatin1String("locale")).toString(), QStringLiteral("en_GB.UTF-8"));
+        QCOMPARE(target.value(QLatin1String("keymap")).toString(), QStringLiteral("gb"));
+        QCOMPARE(target.value(QLatin1String("timeZone")).toString(), QStringLiteral("Europe/Berlin"));
+
+        // The daemon takes them: a refused ConfigureTarget ends the install.
+        c.setDisk(QStringLiteral("/dev/nvme0n1"));
+        c.setUsername(QStringLiteral("tuna"));
+        c.setUserPassword(QStringLiteral("hunter2!"));
+        c.startInstall();
+        QTRY_VERIFY_WITH_TIMEOUT(c.installFinishedFlag(), 30000);
+        QVERIFY2(c.succeeded(), qPrintable(c.failureReason()));
+
+        // A pick wins, a new probe does not undo it, and "Keep the image's
+        // setting" sends nothing.
+        InstallerController picked;
+        picked.setLanguage(QStringLiteral("de"));
+        picked.setKeyboardLayout(QString());
+        picked.refreshDaemonFacts();
+        QCOMPARE(picked.daemonTarget().value(QLatin1String("locale")).toString(), QStringLiteral("de_DE.UTF-8"));
+        QVERIFY(!picked.daemonTarget().contains(QLatin1String("keymap")));
+        QCOMPARE(picked.daemonTarget().value(QLatin1String("timeZone")).toString(), QStringLiteral("Europe/Berlin"));
+    }
+    {
+        // Not live media (the recipe backend, and no probe answer): this
+        // computer's settings are not a default.
+        InstallerController c;
+        QVERIFY(!c.isLive());
+        for (const char *key : {"locale", "keyboard", "timezone"})
+            QVERIFY2(!c.recipe().toJson().contains(QLatin1String(key)), key);
+    }
 }
 
 void DaemonTest::scenarioHappy()

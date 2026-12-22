@@ -721,6 +721,12 @@ func daemonConfigureTarget(stdin map[string]any, stdout io.Writer) int {
 	}
 	for _, k := range []string{"hostname", "locale", "keymap", "timeZone", "timezone", "autologin"} {
 		if v, ok := stdin[k]; ok && v != nil {
+			// An empty region value is no choice. The daemon refuses it, and
+			// with it everything else in the call (#651). An empty hostname
+			// stays: that one is the user's to correct.
+			if v == "" && k != "hostname" {
+				continue
+			}
 			if k == "timezone" {
 				params["timeZone"] = v
 			} else {

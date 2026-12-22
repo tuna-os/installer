@@ -281,6 +281,7 @@ private slots:
     // Region & language preflight data comes from the platform, not from a
     // bundled copy: Qt's locale database, the XKB list, QTimeZone.
     void regionListsComeFromThePlatform();
+    void regionReadsTheLiveSession();
     void regionTimezoneDisplay();
     void regionRejectsUnreachableHosts();
 
@@ -2222,6 +2223,26 @@ void BackendTest::regionListsComeFromThePlatform()
     QVERIFY(region::availableTimezones().contains(QStringLiteral("UTC")));
     QVERIFY(!region::systemTimezone().isEmpty());
     QCOMPARE(region::systemKeyboardLayout(), QStringLiteral("us"));
+}
+
+void BackendTest::regionReadsTheLiveSession()
+{
+    const QStringList layouts{QStringLiteral("us"), QStringLiteral("de")};
+    // The X11 layout, the first of several.
+    region::Session s = region::parseLocalectl(
+        QStringLiteral("System Locale: LANG=de_DE.UTF-8\n               LC_TIME=C\n    VC Keymap: us\n   X11 Layout: de,us\n"), layouts);
+    QCOMPARE(s.locale, QStringLiteral("de_DE.UTF-8"));
+    QCOMPARE(s.keyboardLayout, QStringLiteral("de"));
+    // No X11 layout: the console keymap, when it is also a layout.
+    s = region::parseLocalectl(QStringLiteral("VC Keymap: us\nX11 Layout: (unset)\n"), layouts);
+    QCOMPARE(s.locale, QString());
+    QCOMPARE(s.keyboardLayout, QStringLiteral("us"));
+    s = region::parseLocalectl(QStringLiteral("VC Keymap: de-latin1\nX11 Layout: n/a\n"), layouts);
+    QCOMPARE(s.keyboardLayout, QString());
+    // C is nobody's language.
+    for (const char *none : {"C.UTF-8", "C", "POSIX", "(unset)"})
+        QCOMPARE(region::parseLocalectl(QStringLiteral("System Locale: LANG=%1\n").arg(QLatin1String(none)), layouts).locale,
+                 QString());
 }
 
 void BackendTest::regionTimezoneDisplay()

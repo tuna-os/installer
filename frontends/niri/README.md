@@ -62,7 +62,8 @@ Without `TUNA_BACKEND` the QML runs `tuna-installer-backend` from `PATH`.
    zone, and the network (`session-get`, `session-set`). A field that you
    change goes into the recipe (`keyboard.layout`, `locale`, `timezone`).
    On live media the wizard also applies it to the live session. A failure
-   there is a warning, and the wizard continues. Off live media the wizard
+   there is a warning, and the wizard continues. A field that you do not
+   change installs the value of the live session. Off live media the wizard
    does not change this computer.
 3. **Source**: the live system, or one row for each leaf of the catalog.
    Offline images are first. Each row shows the product and the channel,

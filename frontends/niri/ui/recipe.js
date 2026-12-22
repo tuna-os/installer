@@ -22,8 +22,30 @@ function leafKeys(leaf) {
     return keys
 }
 
-// The recipe keys of the Session step's picks (#292). None without a pick:
-// the installed system keeps the image's values.
+// The region of the installed system: the Session step's picks over the
+// values of the session, which the step shows as chosen (#651).
+function effectiveRegion(picks, session) {
+    picks = picks || {}
+    const region = {}
+    for (const name of ["locale", "keyboard", "timezone"]) {
+        const value = picks[name] || session[name]
+        if (value) region[name] = value
+    }
+    return region
+}
+
+// The ConfigureTarget keys of a region. No empty value: the daemon refuses
+// the whole call for one.
+function targetKeys(region) {
+    const keys = {}
+    if (region.locale) keys.locale = region.locale
+    if (region.keyboard) keys.keymap = region.keyboard
+    if (region.timezone) keys.timeZone = region.timezone
+    return keys
+}
+
+// The recipe keys of a region (#292). A value that is not there stays out:
+// the installed system keeps the image's.
 function regionKeys(picked) {
     const keys = {}
     picked = picked || {}

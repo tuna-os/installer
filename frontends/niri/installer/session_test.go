@@ -35,6 +35,24 @@ func TestParseLocalectlStatus(t *testing.T) {
 	}
 }
 
+// #651: "(unset)" is localectl's word for no value, and the daemon refuses
+// the whole ConfigureTarget for a keymap of that name.
+func TestParseLocalectlStatusUnsetIsNoValue(t *testing.T) {
+	for _, unset := range []string{"(unset)", "n/a", ""} {
+		_, keyboard := parseLocalectlStatus("X11 Layout: " + unset + "\n")
+		if keyboard != "" {
+			t.Errorf("X11 Layout %q gives the layout %q", unset, keyboard)
+		}
+	}
+	if locale, _ := parseLocalectlStatus("System Locale: LANG=(unset)\n"); locale != "" {
+		t.Errorf("locale = %q", locale)
+	}
+	// Several layouts: the first. The daemon takes one keymap.
+	if _, keyboard := parseLocalectlStatus("X11 Layout: us,de\n"); keyboard != "us" {
+		t.Errorf("keyboard = %q, want us", keyboard)
+	}
+}
+
 func TestParseTimedatectlTimezoneTrims(t *testing.T) {
 	if got := parseTimedatectlTimezone("Europe/Berlin\n"); got != "Europe/Berlin" {
 		t.Errorf("got %q", got)

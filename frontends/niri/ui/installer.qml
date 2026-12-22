@@ -676,8 +676,6 @@ ApplicationWindow {
             Object.assign(recipe, BarMath.reuseFragment(BarMath.applyReuse(recipe, root.reuseSource)))
         return recipe
     }
-    // The recipe keys of the Session step's picks (#292). None without a
-    // pick: the installed system keeps the image's values.
     // What Confirm shows is what the install sends: on the daemon path the
     // effective region, also the part that nobody changed.
     function confirmRegion() {
@@ -692,6 +690,7 @@ ApplicationWindow {
         const bits = [disk.path, disk.size_label].filter(s => s).join(", ")
         return disk.title && disk.title !== disk.path ? disk.title + " (" + bits + ")" : bits
     }
+    // The recipe keys of the Session step (#292, installRegion).
     function regionRecipe() { return RecipeJs.regionKeys(root.installRegion) }
     readonly property string regionProblem: problemText("locale") || problemText("keyboard.layout")
         || problemText("keyboard.variant") || problemText("keyboard.model") || problemText("timezone")
@@ -867,8 +866,9 @@ ApplicationWindow {
     //   - a failure is a warning, and Continue still moves on;
     //   - off live media nothing is applied to this computer: the settings
     //     of an installed system are not this wizard's to change.
-    // What the user changed also goes into the recipe (`locale`,
-    // `keyboard.layout`, `timezone`, #292), on live media and off it.
+    // The recipe (`locale`, `keyboard.layout`, `timezone`, #292) gets what
+    // the user changed, and on live media the session's values for the rest:
+    // what the step shows as chosen is what is installed (#651).
     // id -> name for a person, from `session-get`. An id with no name is
     // shown as it is, and an id that is typed is taken as it is.
     property var keyboardNames: ({})
@@ -911,13 +911,12 @@ ApplicationWindow {
     // The installed system gets the effective region: the user's edits over
     // the session's values. The privacy object travels only when the user
     // touched the toggle (supervisor ruling: default false, send on change).
+    function effectiveRegion() {
+        return RecipeJs.effectiveRegion(root.regionPicks(),
+            { locale: root.localeName, keyboard: root.keyboardLayout, timezone: root.timezoneName })
+    }
     function regionTarget() {
-        const picks = root.regionPicks()
-        const target = {
-            locale: picks.locale || root.localeName,
-            keymap: picks.keyboard || root.keyboardLayout,
-            timeZone: picks.timezone || root.timezoneName
-        }
+        const target = RecipeJs.targetKeys(root.effectiveRegion())
         if (root.locationTouched)
             target.privacy = { locationServices: root.locationEnabled }
         return target
@@ -939,8 +938,8 @@ ApplicationWindow {
     function sessionChanges() {
         return root.isLive ? root.regionPicks() : {}
     }
-    // The region values the installed system gets: the user's changes, on
-    // any host. Kept when Continue leaves the step (installRegion).
+    // The region values of the recipe: the effective region on live media,
+    // the user's changes elsewhere. Kept when Continue leaves the step.
     property var installRegion: ({})
     // Location services for the installed system (privacy card). Off until
     // the user asks; ConfigureTarget takes a privacy object with
@@ -1592,7 +1591,7 @@ ApplicationWindow {
     function applySession() {
         if (sessionSetProc.running || configureProc.running)
             return
-        root.installRegion = root.regionPicks()
+        root.installRegion = root.isLive ? root.effectiveRegion() : root.regionPicks()
         root.checkFields()
         const changes = root.sessionChanges()
         if (Object.keys(changes).length === 0) {
