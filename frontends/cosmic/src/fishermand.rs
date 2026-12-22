@@ -6,19 +6,12 @@
 //! dependency so the wasm build (`--no-default-features --features web`)
 //! gains no Unix-only dependency and `Cargo.lock` stays untouched.
 //!
-//! Switch: `TUNA_INSTALLER_BACKEND` is the switch that all four native
-//! frontends share. `daemon` talks to fishermand, and `legacy` keeps the
-//! recipe + `fisherman -` subprocess (`offline::fisherman_argv`). Unset, or
-//! `auto`, uses the daemon when its socket is there and the subprocess
-//! otherwise. The older `TUNA_USE_FISHERMAND=1` still selects the daemon
-//! when `TUNA_INSTALLER_BACKEND` names no backend. The answer is read once
-//! for each process (`use_daemon`).
-//!
-//! Sockets: the daemon serves every interface on every socket. One socket
-//! path per interface keeps gnome-setup compatibility. `FISHERMAN_SOCKET_DIR`
-//! moves all four; `TUNA_FISHERMAN_SOCKET` (the name that KDE and Niri read)
-//! or the older `TUNA_FISHERMAND_SOCKET` points every call at one socket
-//! (tests, mock daemon with `--socket-dir`).
+//! Switch and sockets: `shared/backend/README.md` is the rule of each
+//! frontend, and `shared/backend/cases.json` has the cases. `daemon` in
+//! `TUNA_INSTALLER_BACKEND` talks to fishermand, `legacy` keeps the
+//! recipe + `fisherman -` subprocess (`offline::fisherman_argv`), and unset
+//! or `auto` uses the daemon when its socket is there. The answer is read
+//! once for each process (`use_daemon`).
 //!
 //! Secrets: passphrases and recovery keys pass through `parameters`. This
 //! module never logs a request or a reply, and `Error`'s `Display` shows the
@@ -33,58 +26,67 @@ pub enum Backend {
     Legacy,
 }
 
-/// The backend for the given switch values. `backend` is
-/// `TUNA_INSTALLER_BACKEND`, `legacy_flag` is `TUNA_USE_FISHERMAND`.
-///
-/// - `daemon` or `legacy` in `backend` wins.
-/// - Else `TUNA_USE_FISHERMAND=1` selects the daemon, as before.
-/// - Else (`auto`, unset or unknown) the daemon is used when its socket
-///   is there. The capture harness never selects the daemon this way: it
-///   renders fixtures and must not depend on the machine.
-pub fn backend_from(
-    backend: Option<&str>,
-    legacy_flag: Option<&str>,
-    socket_exists: bool,
-    capturing: bool,
-) -> Backend {
-    match backend.map(|b| b.trim().to_ascii_lowercase()).as_deref() {
-        Some("daemon") => return Backend::Daemon,
-        Some("legacy") => return Backend::Legacy,
-        _ => {}
+/// Reads one environment variable; a test gives its own.
+type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+/// The value of the first variable that is not empty.
+fn first(names: [&str; 2], get: Lookup) -> Option<String> {
+    names.iter().find_map(|name| get(name).filter(|value| !value.is_empty()))
+}
+
+/// The backend by the rule of shared/backend/README.md, and a message for
+/// each variable that holds a value that names no backend.
+pub fn backend_from(get: Lookup, is_socket: &dyn Fn(&str) -> bool) -> (Backend, Vec<String>) {
+    let mut unknown = Vec::new();
+    for name in ["TUNA_INSTALLER_BACKEND", "BOOTC_INSTALLER_BACKEND"] {
+        let value = get(name).unwrap_or_default();
+        match value.trim().to_ascii_lowercase().as_str() {
+            "daemon" => return (Backend::Daemon, unknown),
+            // `recipe` is the old word for legacy.
+            "legacy" | "recipe" => return (Backend::Legacy, unknown),
+            "" | "auto" => {}
+            _ => unknown.push(format!(
+                "{name}: unknown backend {value:?}, using auto (want daemon or legacy)"
+            )),
+        }
     }
-    if legacy_flag == Some("1") {
-        return Backend::Daemon;
+    if get("TUNA_USE_FISHERMAND").as_deref() == Some("1") {
+        return (Backend::Daemon, unknown);
     }
-    if socket_exists && !capturing {
-        Backend::Daemon
+    // A capture renders fixtures and does not follow the machine.
+    let capturing = get("TUNA_CAPTURE_DIR").is_some_and(|dir| !dir.is_empty());
+    if !capturing && is_socket(&socket_path_from("io.tunaos.Fisherman", get)) {
+        (Backend::Daemon, unknown)
     } else {
-        Backend::Legacy
+        (Backend::Legacy, unknown)
     }
 }
 
+/// Whether a UNIX socket is at `path`.
 #[cfg(not(target_arch = "wasm32"))]
-fn fisherman_socket_exists() -> bool {
+fn is_socket(path: &str) -> bool {
     use std::os::unix::fs::FileTypeExt;
-    std::fs::metadata(socket_path("io.tunaos.Fisherman"))
-        .map(|m| m.file_type().is_socket())
-        .unwrap_or(false)
+    std::fs::metadata(path).map(|m| m.file_type().is_socket()).unwrap_or(false)
 }
 
 /// A browser build has no sockets (#105).
 #[cfg(target_arch = "wasm32")]
-fn fisherman_socket_exists() -> bool {
+fn is_socket(_path: &str) -> bool {
     false
 }
 
+fn env(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
 fn backend_from_env() -> Backend {
-    backend_from(
-        std::env::var("TUNA_INSTALLER_BACKEND").ok().as_deref(),
-        std::env::var("TUNA_USE_FISHERMAND").ok().as_deref(),
-        // A unit test never follows the machine: a developer with a
-        // daemon socket gets the same answers as CI.
-        !cfg!(test) && fisherman_socket_exists(),
-        std::env::var_os("TUNA_CAPTURE_DIR").is_some(),
-    )
+    // A unit test never follows the machine: a developer with a daemon
+    // socket gets the same answers as CI.
+    let (backend, unknown) = backend_from(&env, &|path| !cfg!(test) && is_socket(path));
+    for line in unknown {
+        eprintln!("{line}");
+    }
+    backend
 }
 
 /// Whether the wizard talks to fishermand (see the module text for the
@@ -124,21 +126,19 @@ pub fn default_socket_path(interface: &str) -> &'static str {
     }
 }
 
-/// Resolve the socket for `interface`, with the test overrides applied.
-pub fn socket_path_with(
-    interface: &str,
-    socket_dir: Option<&str>,
-    single: Option<&str>,
-) -> String {
-    if let Some(single) = single.filter(|s| !s.is_empty()) {
-        return single.to_string();
+/// The socket for `interface`, by the rule of shared/backend/README.md: the
+/// one named socket (or its sibling with the interface name), the socket
+/// directory, or the default.
+pub fn socket_path_from(interface: &str, get: Lookup) -> String {
+    if let Some(single) = first(["TUNA_FISHERMAN_SOCKET", "TUNA_FISHERMAND_SOCKET"], get) {
+        let sibling = std::path::Path::new(&single).with_file_name(interface);
+        if interface != "io.tunaos.Fisherman" && sibling.exists() {
+            return sibling.to_string_lossy().into_owned();
+        }
+        return single;
     }
-    if let Some(dir) = socket_dir.filter(|s| !s.is_empty()) {
-        let leaf = default_socket_path(interface)
-            .rsplit('/')
-            .next()
-            .unwrap_or(interface);
-        return format!("{dir}/{leaf}");
+    if let Some(dir) = first(["FISHERMAND_SOCKET_DIR", "FISHERMAN_SOCKET_DIR"], get) {
+        return format!("{dir}/{interface}");
     }
     default_socket_path(interface).to_string()
 }
@@ -158,17 +158,9 @@ pub mod test_seam {
 pub fn socket_path(interface: &str) -> String {
     #[cfg(test)]
     if let Some(dir) = test_seam::SOCKET_DIR.lock().unwrap().as_deref() {
-        return socket_path_with(interface, Some(dir), None);
+        return format!("{dir}/{interface}");
     }
-    socket_path_with(
-        interface,
-        std::env::var("FISHERMAN_SOCKET_DIR").ok().as_deref(),
-        std::env::var("TUNA_FISHERMAN_SOCKET")
-            .ok()
-            .filter(|s| !s.is_empty())
-            .or_else(|| std::env::var("TUNA_FISHERMAND_SOCKET").ok())
-            .as_deref(),
-    )
+    socket_path_from(interface, &env)
 }
 
 /// A recovery key is 8 groups of 6 to 10 lowercase letters joined by `-`
@@ -913,64 +905,59 @@ pub fn daemon_config_from_partial(partial: &Value) -> Value {
 mod tests {
     use super::*;
 
+    /// shared/backend/cases.json: the one rule of each frontend.
     #[test]
-    fn daemon_switch_defaults_to_legacy_subprocess() {
-        // The switch is opt-in: an unset or other value keeps the recipe
-        // path, so nothing regresses until the daemon ships.
-        assert!(!socket_path_with("io.tunaos.Fisherman", None, None).is_empty());
-        assert_eq!(
-            socket_path_with("io.tunaos.Fisherman", None, None),
-            "/run/fisherman/io.tunaos.Fisherman"
-        );
-        assert_eq!(
-            socket_path_with(
-                "io.systemd.SysInstall",
-                Some("/tmp/mock"),
-                None
-            ),
-            "/tmp/mock/io.systemd.SysInstall"
-        );
-        assert_eq!(
-            socket_path_with("io.tunaos.Fisherman", Some("/tmp/mock"), Some("/tmp/one.sock")),
-            "/tmp/one.sock"
-        );
-    }
-
-    #[test]
-    fn the_shared_switch_selects_the_backend() {
-        use Backend::{Daemon, Legacy};
-        // An explicit value wins over everything else.
-        assert_eq!(backend_from(Some("daemon"), None, false, false), Daemon);
-        assert_eq!(backend_from(Some("daemon"), None, false, true), Daemon);
-        assert_eq!(backend_from(Some(" Daemon "), None, false, false), Daemon);
-        assert_eq!(backend_from(Some("legacy"), Some("1"), true, false), Legacy);
-        // The old switch still works when the shared one names no backend.
-        assert_eq!(backend_from(None, Some("1"), false, false), Daemon);
-        assert_eq!(backend_from(Some("auto"), Some("1"), false, false), Daemon);
-        assert_eq!(backend_from(None, Some("0"), false, false), Legacy);
-        assert_eq!(backend_from(None, Some("true"), false, false), Legacy);
-        // auto, unset and unknown values follow the socket.
-        for auto in [None, Some("auto"), Some(""), Some("bogus")] {
-            assert_eq!(backend_from(auto, None, true, false), Daemon, "{auto:?}");
-            assert_eq!(backend_from(auto, None, false, false), Legacy, "{auto:?}");
-            // The capture renders fixtures: a socket on the machine does
-            // not move it to the daemon.
-            assert_eq!(backend_from(auto, None, true, true), Legacy, "{auto:?}");
+    fn the_backend_and_the_sockets_meet_the_shared_cases() {
+        let file: Value =
+            serde_json::from_str(include_str!("../../../shared/backend/cases.json")).unwrap();
+        let mut failures = Vec::new();
+        let mut ran = 0;
+        for (i, case) in file["cases"].as_array().unwrap().iter().enumerate() {
+            // This frontend has no --backend= option.
+            if case.get("flag").is_some() {
+                continue;
+            }
+            ran += 1;
+            let name = case["name"].as_str().unwrap();
+            // A short path: a UNIX socket path has at most 108 bytes.
+            let dir = std::env::temp_dir().join(format!("be-{}-{i}", std::process::id()));
+            std::fs::create_dir(&dir).unwrap();
+            let expand = |v: &Value| v.as_str().unwrap().replace("$DIR", dir.to_str().unwrap());
+            let mut peers = Vec::new();
+            for (leaf, kind) in case["paths"].as_object().into_iter().flatten() {
+                let path = dir.join(leaf);
+                match kind.as_str().unwrap() {
+                    "socket" => peers.push(std::os::unix::net::UnixListener::bind(path).unwrap()),
+                    "directory" => std::fs::create_dir(path).unwrap(),
+                    _ => std::fs::write(path, "").unwrap(),
+                }
+            }
+            let get = |variable: &str| case["env"].get(variable).map(expand);
+            let (backend, unknown) = backend_from(&get, &is_socket);
+            let backend = match backend {
+                Backend::Daemon => "daemon",
+                Backend::Legacy => "legacy",
+            };
+            if backend != case["backend"] {
+                failures.push(format!("{name}: {backend}"));
+            }
+            let sources = case["unknown"].as_array().cloned().unwrap_or_default();
+            if unknown.len() != sources.len()
+                || !unknown.iter().zip(&sources).all(|(u, s)| u.starts_with(s.as_str().unwrap()))
+            {
+                failures.push(format!("{name}: logged {unknown:?}"));
+            }
+            for (interface, want) in case["sockets"].as_object().into_iter().flatten() {
+                let path = socket_path_from(interface, &get);
+                if path != expand(want) {
+                    failures.push(format!("{name}: {interface} at {path}"));
+                }
+            }
+            drop(peers);
+            std::fs::remove_dir_all(&dir).unwrap();
         }
-    }
-
-    #[test]
-    fn one_socket_override_wins_over_the_directory() {
-        // TUNA_FISHERMAN_SOCKET (and the older TUNA_FISHERMAND_SOCKET)
-        // reach socket_path_with as `single`.
-        assert_eq!(
-            socket_path_with("io.systemd.Shutdown", Some("/tmp/mock"), Some("/tmp/one.sock")),
-            "/tmp/one.sock"
-        );
-        assert_eq!(
-            socket_path_with("io.systemd.Shutdown", Some("/tmp/mock"), Some("")),
-            "/tmp/mock/io.systemd.Shutdown"
-        );
+        assert!(ran >= 30, "{ran} cases");
+        assert!(failures.is_empty(), "{failures:#?}");
     }
 
     #[test]

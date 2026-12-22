@@ -17,7 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, HERE)
-os.environ.setdefault("BOOTC_INSTALLER_BACKEND", "daemon")
+os.environ.setdefault("TUNA_INSTALLER_BACKEND", "daemon")
 
 import gi  # noqa: E402
 
