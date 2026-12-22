@@ -145,7 +145,7 @@
       "flat": 0.8167666666666666,
       "ink": 0.0222,
       "stddev": 0.09036822597421539,
-      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35",
+      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
@@ -232,8 +232,8 @@
       "colours": 310,
       "flat": 0.9357333333333333,
       "ink": 0.024733333333333333,
-      "stddev": 0.0959898842535181,
-      "sha256": "4922d145b5a87bea586833c6cfc474932ba60d783a8c3456701f49b93ccd0906",
+      "stddev": 0.0959996064923336,
+      "sha256": "28f9fece597abf2b0eeaaaaf41d6a43cf9e40b9f38d62b3cacc8d28ccaf0bcac",
       "text_excerpt": "Step 9 of 9 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close Clo"
     },
     {
