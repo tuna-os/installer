@@ -20,7 +20,9 @@ def build_auto_partition_recipe(disk) -> dict:
     }
 
 
-PAGE_FILESYSTEMS = ["xfs"]
+# Only EL10 stays on XFS, and its leaves name `xfs` themselves (#542): a leaf
+# that names nothing is a non-EL base, whose root is btrfs.
+PAGE_FILESYSTEMS = ["btrfs"]
 
 
 def filesystem_options(image_finals) -> tuple[list, int]:

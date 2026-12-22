@@ -581,7 +581,10 @@ int main(int argc, char *argv[])
     // alone; this only puts the harness on Plasma's default.
     {
         QFont plasmaDefault(u"Noto Sans"_s);
-        plasmaDefault.setPointSizeF(10);
+        // TUNA_CAPTURE_FONT_SCALE=2 renders the pages at 200 % text.
+        bool scaled = false;
+        const double fontScale = qEnvironmentVariable("TUNA_CAPTURE_FONT_SCALE").toDouble(&scaled);
+        plasmaDefault.setPointSizeF(10 * (scaled && fontScale > 0 ? fontScale : 1));
         QApplication::setFont(plasmaDefault);
     }
 
@@ -762,7 +765,15 @@ int main(int argc, char *argv[])
     if (scenario.isEmpty())
         controller->loadDemoState(QString::fromUtf8(kFixtureLogRunning), 0);
 
-    window->resize(1000, 700);
+    // TUNA_CAPTURE_SIZE=1024x556 renders a small screen (1024x600 less a
+    // panel). The documentation pictures keep 1000x700.
+    QSize size(1000, 700);
+    {
+        const QStringList wh = qEnvironmentVariable("TUNA_CAPTURE_SIZE").split(u'x');
+        if (wh.size() == 2 && wh[0].toInt() > 0 && wh[1].toInt() > 0)
+            size = QSize(wh[0].toInt(), wh[1].toInt());
+    }
+    window->resize(size);
     window->show();
     settle(700);
 
@@ -783,7 +794,7 @@ int main(int argc, char *argv[])
         const auto shot = [&](int index, const QString &page) {
             if (!callGoToStep(index))
                 return false;
-            settle(400);
+            settle(index == 13 ? 900 : 400); // confirm holds Install for a moment
             const QImage image = window->grabWindow();
             const QString path = outDir + u"/s-"_s + scenario + u"-"_s + page + u".png"_s;
             out << "  -> " << path << "\n";
@@ -903,7 +914,8 @@ int main(int argc, char *argv[])
             out << "FAIL: could not invoke goToStep(" << step.first << ")\n";
             return 1;
         }
-        settle(400);
+        // The confirm step holds Install for a moment (Wizard.qml).
+        settle(step.first == 13 ? 900 : 400);
 
         // Cancel asks first. The button is clicked the way a user's click
         // reaches it (its clicked() signal); the question must open, and
@@ -1009,6 +1021,31 @@ int main(int argc, char *argv[])
         }
         if (step.second == u"14-install"_s && !progressBarIsDrawn(window, image, out))
             return 1;
+        if (step.second == u"14-install"_s) {
+            QQuickItem *message = findItemByName(window->contentItem(),
+                                                 u"installProgressMessage"_s);
+            if (!message) {
+                out << "FAIL: the install sentence is missing\n";
+                return 1;
+            }
+            QString title = controller->text(u"progress_title"_s);
+            title.replace(QRegularExpression(u"\\s*(…|\\.\\.\\.)\\s*$"_s),
+                          QString());
+            const QString selectedDisk = controller->selectedDiskLabel();
+            const QString disk =
+                selectedDisk.isEmpty() ? controller->disk() : selectedDisk;
+            const QString expected =
+                QStringLiteral("%1 on %2. %3")
+                    .arg(title)
+                    .arg(disk)
+                    .arg(controller->text(u"progress_note"_s));
+            const QString actual = message->property("text").toString();
+            if (actual != expected) {
+                out << "FAIL: install sentence is \"" << actual
+                    << "\", expected \"" << expected << "\"\n";
+                return 1;
+            }
+        }
         // The last page before the disk is written says who will sign in,
         // and never the password.
         if (step.second == u"13-confirm"_s) {

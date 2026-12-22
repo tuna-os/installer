@@ -9,7 +9,11 @@ name: CI (niri backend)
 # The backend job also builds the mock fishermand (the pinned ref COSMIC
 # uses), starts it on the `happy` scenario and runs TestDaemonIntegration
 # against the live socket. It fails if that test skipped, so a green job
-# means the daemon path ran. The GPU-rendered run is not covered here.
+# means the daemon path ran. A second step runs
+# TestHandoffModesFromMockScenarios against the same binary (it starts its
+# own mock per handoff scenario) and fails on a skip, so a wire-spelling
+# drift in the handoff mode cannot pass. The GPU-rendered run is not covered
+# here.
 #
 # Moved here from tuna-os/tuna-installer-niri's ci.yml.
 
@@ -26,7 +30,18 @@ on:
       - "shared/**"
       - "fisherman"
       - ".github/workflows/ci-niri.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/go.yaml and .tekton/lint.yaml (installer-go, installer-lint).
+  # The push filter.
+  pull_request:
+    paths:
+      - "frontends/niri/installer/**"
+      - "frontends/niri/ui/**"
+      - "frontends/niri/tests/recipe-build.mjs"
+      - "frontends/niri/tests/plan-rows.mjs"
+      - "frontends/niri/i18n/**"
+      - "frontends/niri/translations/**"
+      - "shared/**"
+      - "fisherman"
+      - ".github/workflows/ci-niri.yml"
   workflow_dispatch:
 
 permissions:
@@ -110,6 +125,14 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           grep -q -- '--- PASS: TestDaemonIntegration' "$RUNNER_TEMP/daemon-tests.log"
           ! grep -q -- '--- SKIP' "$RUNNER_TEMP/daemon-tests.log"
+
+      - name: handoff modes against the mock
+        run: |
+          FISHERMAND_BIN="$RUNNER_TEMP/fishermand" TUNA_REQUIRE_FISHERMAND=1 \
+            go test -count=1 -v -run TestHandoffModesFromMockScenarios ./... 2>&1 | tee "$RUNNER_TEMP/handoff-tests.log"
+          test "${PIPESTATUS[0]}" -eq 0
+          grep -q -- '--- PASS: TestHandoffModesFromMockScenarios' "$RUNNER_TEMP/handoff-tests.log"
+          ! grep -q -- '--- SKIP' "$RUNNER_TEMP/handoff-tests.log"
 
   # The catalog Quickshell cannot load by itself (#300): the .qm files and
   # the TunaInstaller.Translations QML module of translations/, and the test

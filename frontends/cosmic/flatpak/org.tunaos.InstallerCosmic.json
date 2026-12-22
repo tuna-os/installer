@@ -32,7 +32,7 @@
       "name": "tuna-installer-cosmic",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo --offline build --release",
+        "cargo --offline build --config native/cargo-patch.toml --release",
         "install -Dm755 target/release/tuna-installer-cosmic /app/bin/tuna-installer-cosmic",
         "for catalog in i18n/*.json; do [ \"$catalog\" = i18n/template.json ] || install -Dm644 \"$catalog\" /app/share/tuna-installer-cosmic/locale/$(basename \"$catalog\"); done",
         "install -Dm644 data/org.tunaos.InstallerCosmic.desktop /app/share/applications/org.tunaos.InstallerCosmic.desktop",

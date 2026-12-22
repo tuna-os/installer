@@ -2,7 +2,8 @@
 """Dump the installer's AT-SPI tree and check it against DESIGN.md.
 
 Run as `python3 -I tests/atspi-dump.py OUT.json [--watch] [--app NAME]
-[--timeout SECONDS]`. Needs pyatspi (python3-pyatspi) and a running AT-SPI bus.
+[--timeout SECONDS] [--require-child] [--require-names]`. Needs pyatspi
+(python3-pyatspi) and a running AT-SPI bus.
 
 It finds the application in the AT-SPI registry, writes its whole tree
 (role, name, states, children) as JSON, then checks the names listed in
@@ -16,8 +17,13 @@ writes OUT-01.json, OUT-02.json ... one per distinct tree (the capture mode
 steps through the pages by itself). The check then reads every dump: a name
 counts as found if any page has it.
 
-This is a report. It appends found/missing names to $GITHUB_STEP_SUMMARY and
-always exits 0, except for a usage error.
+It prints the report and appends it to $GITHUB_STEP_SUMMARY: every distinct
+header, the buttons, and what is missing. When a name is missing it also lists
+the `role: name` pairs that are in the trees, so the log alone shows whether a
+name is absent or has another role. By default this is only a report and exits
+0, except for a usage error. Two flags make it a gate: --require-child exits 1
+when no widget node was dumped, and --require-names exits 1 when any of the
+names above is missing from every dump.
 """
 import argparse
 import hashlib
@@ -31,6 +37,9 @@ HEADER = re.compile(r"^Step \d+ of \d+ · \S.*")
 BUTTONS = ("Continue", "Back")
 BUTTON_ROLES = ("push button", "button")
 DEFAULT_APP = "tuna-installer-cosmic"
+# Limits of the `role: name` list in the report.
+MAX_NAMES = 60
+MAX_NAME_LENGTH = 120
 
 
 def walk(node, depth=0):
@@ -61,6 +70,8 @@ def check(trees):
 def dump_node(acc, depth=0, limit=40):
     node = {"role": "", "name": "", "states": [], "children": []}
     try:
+        # Read straight from the accessible, not through the cached list.
+        node["childCount"] = acc.childCount
         node["role"] = acc.getRoleName()
         node["name"] = acc.name or ""
         node["states"] = sorted(
@@ -89,22 +100,79 @@ def find_app(pyatspi, name):
     return None
 
 
-def summary(found, missing, files, error):
+def frames(trees):
+    """Frame/window nodes: the app's direct children."""
+    return [c for t in trees for c in t.get("children", [])]
+
+
+def widget_node_count(trees):
+    """Count all nodes below the app's frame/window nodes."""
+    return sum(
+        sum(1 for _ in walk(frame)) - 1
+        for frame in frames(trees)
+    )
+
+
+def tree_is_empty(trees):
+    """True when there are frames and every one has zero children."""
+    fr = frames(trees)
+    return bool(fr) and all(
+        not f.get("children") and not f.get("childCount") for f in fr
+    )
+
+
+def named_nodes(trees):
+    """Sorted distinct `role: name` pairs of the nodes that have a name.
+
+    Names that resemble a checked one come first, so that the cap on the list
+    cannot hide them behind the other labels.
+    """
+    near = ("Step ", *BUTTONS)
+    pairs = set()
+    for node in (n for t in trees for n in walk(t)):
+        name = " ".join((node.get("name") or "").split())
+        if name:
+            pair = f"{node.get('role', '')}: {name}"[:MAX_NAME_LENGTH]
+            pairs.add((not any(n in name for n in near), pair))
+    return [pair for _, pair in sorted(pairs)]
+
+
+def summary(found, missing, files, error, trees=()):
     lines = ["### AT-SPI names (cosmic)", ""]
     if error:
         lines += [f"No tree was dumped: {error}", ""]
     else:
         lines += [f"Dumped {len(files)} tree(s).", ""]
-        header = found["header"]
+        if tree_is_empty(trees):
+            lines += [
+                "tree is empty: accesskit registered the window but pushed "
+                "no widget nodes",
+                "",
+            ]
+        for f in frames(trees)[-1:]:
+            lines += [
+                f"- last frame: childCount={f.get('childCount')}, "
+                f"cached children={len(f.get('children', []))}",
+                "",
+            ]
+        lines.append(f"- non-window child nodes: {widget_node_count(trees)}")
+        headers = found["header"]
         lines.append(
-            f"- header: {'found, e.g. `' + header[0] + '`' if header else 'MISSING'}"
+            f"- headers: {f'{len(headers)} found' if headers else 'MISSING'}"
         )
+        lines += [f"  - `{h}`" for h in headers]
         for b in BUTTONS:
             lines.append(f"- button {b}: {'found' if found[b] else 'MISSING'}")
         lines.append("")
         lines.append(
             "Missing: " + (", ".join(missing) if missing else "nothing")
         )
+        if missing and trees:
+            names = named_nodes(trees)
+            lines += ["", "Names in the tree (role: name):", ""]
+            lines += [f"- `{n}`" for n in names[:MAX_NAMES]]
+            if len(names) > MAX_NAMES:
+                lines.append(f"- ... and {len(names) - MAX_NAMES} more")
     lines.append("")
     return "\n".join(lines)
 
@@ -115,6 +183,16 @@ def main(argv):
     ap.add_argument("--app", default=DEFAULT_APP)
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--watch", action="store_true")
+    ap.add_argument(
+        "--require-child",
+        action="store_true",
+        help="exit unsuccessfully if the tree has no non-window child nodes",
+    )
+    ap.add_argument(
+        "--require-names",
+        action="store_true",
+        help="exit unsuccessfully if the step header, Continue or Back is missing",
+    )
     args = ap.parse_args(argv)
 
     files, trees, error = [], [], ""
@@ -127,6 +205,8 @@ def main(argv):
         stem, ext = os.path.splitext(args.out)
         deadline = time.monotonic() + args.timeout
         seen, ever_seen = set(), False
+        page_since, last_digest, final_digest = None, None, None
+        final_path = f"{stem}-final{ext}"
         while time.monotonic() < deadline:
             app = find_app(pyatspi, args.app)
             if app is None:
@@ -135,17 +215,27 @@ def main(argv):
                 time.sleep(0.5)
                 continue
             ever_seen = True
+            now = time.monotonic()
             tree = dump_node(app)
             digest = hashlib.sha256(
                 json.dumps(tree, sort_keys=True).encode()
             ).hexdigest()
-            if digest not in seen:
-                seen.add(digest)
-                path = f"{stem}-{len(files) + 1:02d}{ext}" if args.watch else args.out
-                with open(path, "w") as fh:
+            if digest != last_digest:
+                page_since, last_digest = now, digest
+                if digest not in seen:
+                    seen.add(digest)
+                    path = f"{stem}-{len(files) + 1:02d}{ext}" if args.watch else args.out
+                    with open(path, "w") as fh:
+                        json.dump(tree, fh, indent=1)
+                    files.append(path)
+                    trees.append(tree)
+            elif args.watch and now - page_since >= 3.0 and final_digest != digest:
+                # Final sample: the app has held this page for 3 s+, which
+                # rules out a cache artifact or a timing race. The last
+                # stable page wins; it is not one of the numbered trees.
+                final_digest = digest
+                with open(final_path, "w") as fh:
                     json.dump(tree, fh, indent=1)
-                files.append(path)
-                trees.append(tree)
             if not args.watch:
                 break
             time.sleep(0.4)
@@ -153,13 +243,15 @@ def main(argv):
             error = f"application '{args.app}' did not appear in the AT-SPI registry"
 
     found, missing = check(trees)
-    text = summary(found, missing, files, error)
+    text = summary(found, missing, files, error, trees)
     print(text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
         with open(target, "a") as fh:
             fh.write(text + "\n")
-    return 0
+    no_child = args.require_child and widget_node_count(trees) == 0
+    no_names = args.require_names and bool(missing)
+    return int(no_child or no_names)
 
 
 if __name__ == "__main__":

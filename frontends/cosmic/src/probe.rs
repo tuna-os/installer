@@ -48,7 +48,7 @@ pub struct Facts {
     /// holds data and how much free space it has. The wipe-or-free page
     /// reads this. Empty on the legacy path.
     pub disk_data: Vec<DiskData>,
-    /// The daemon's handoff mode (`handoff.mode`: migrate, soft-reboot or
+    /// The daemon's handoff mode (`handoff.mode`: migrate, soft_reboot or
     /// reboot). A missing field means reboot (ruling on #442). The handoff
     /// page reads this; the install calls `Handoff` with no mode.
     pub handoff_mode: String,

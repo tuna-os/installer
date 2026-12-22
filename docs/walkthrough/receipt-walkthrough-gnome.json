@@ -1,0 +1,148 @@
+{
+  "kind": "installer-evidence-receipt",
+  "version": 1,
+  "target": {
+    "frontend": "gnome",
+    "capability": "walkthrough-screens"
+  },
+  "evidence_class": "programmatic-capture",
+  "modifications": [],
+  "identity": {
+    "run_id": "50994462538",
+    "attempt": 1,
+    "session": "screenshots-gnome",
+    "source_revision": "d0bbcdf4851bc4eb5c4af6ceeb0e7f3396af9e1d",
+    "harness_revision": "d0bbcdf4851bc4eb5c4af6ceeb0e7f3396af9e1d",
+    "image": {}
+  },
+  "observation": {
+    "semantic": "widget-tree",
+    "ocr": false,
+    "pixels": "pixel-audit",
+    "input_delivery": "programmatic",
+    "activation_key": null,
+    "backend_outcome": null
+  },
+  "assertions": [
+    {
+      "id": "screen:disk",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:done",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:encryption",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:install",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:summary",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    },
+    {
+      "id": "screen:welcome",
+      "required": true,
+      "outcome": "passed",
+      "inputs": {
+        "contract_digest": "ce5bcf532ef301196a6a740a9d29a1a88c963ad19b8911f538be482092b67dff"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "01-welcome.png",
+      "mandatory": true,
+      "sha256": "0fe91e79fcc260624878776802ee604bacae13197fee5934c085532a4d8f9070"
+    },
+    {
+      "name": "02-language.png",
+      "mandatory": true,
+      "sha256": "9ab95df9e8bd327fd0f6c27c957f2e0e96f7869f82e5d0d4d807ae2c353b5c5e"
+    },
+    {
+      "name": "03-keyboard.png",
+      "mandatory": true,
+      "sha256": "2b55a6731a3f9108550709dfd24b3cb207f5e33a3051dbd24dad3e3f4b2aceb2"
+    },
+    {
+      "name": "04-timezone.png",
+      "mandatory": true,
+      "sha256": "e6801b0f49ee3a3d74be6db22c820b391abb1cdde0d54cdbae49ff8420996c8b"
+    },
+    {
+      "name": "05-image.png",
+      "mandatory": true,
+      "sha256": "93950649bd5b88bcf87b5f830233df37bc2e26e781a0e14e7a9cab6f34191944"
+    },
+    {
+      "name": "06-qr_companion.png",
+      "mandatory": true,
+      "sha256": "df81787fca1e11694b3659b817f06e09ca1d1e6510db5472cbd240ae27963ad4"
+    },
+    {
+      "name": "07-disk.png",
+      "mandatory": true,
+      "sha256": "274d08a04b60e50d5f2bf2a54c937c1b08befa5ed1df5c02eaee08963e76953c"
+    },
+    {
+      "name": "08-encryption.png",
+      "mandatory": true,
+      "sha256": "0e326e699b0b52e37c75f1c1dc543c3e51e362f62132fa8488393e05af56b54c"
+    },
+    {
+      "name": "09-user.png",
+      "mandatory": true,
+      "sha256": "c00274a451ce5559419857801021ab0706eeedbd520aaac8518418e360165343"
+    },
+    {
+      "name": "10-confirm.png",
+      "mandatory": true,
+      "sha256": "7172e49d6ef1155cc52138a63f9d6f870c7c019451b51f22523621fc4f280cf2"
+    },
+    {
+      "name": "11-progress.png",
+      "mandatory": true,
+      "sha256": "689eb2f3c04368ef2cc749942813a4ee7a1e97e43dd9ba65d2c4765596ba1793"
+    },
+    {
+      "name": "12-recovery-key.png",
+      "mandatory": true,
+      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147"
+    },
+    {
+      "name": "13-done.png",
+      "mandatory": true,
+      "sha256": "1d7a9d0fb7f7fecad1da8752bda77560023e16aa532594b80b73667ac8f878f7"
+    }
+  ],
+  "attempts": [],
+  "cleanup": {
+    "outcome": "not-needed"
+  },
+  "outcome": "passed"
+}

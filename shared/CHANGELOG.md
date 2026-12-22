@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-19: handoff wire-spelling conformance cases (#454)
+
+- Changed: new `probe/handoff-cases.json` feeds `migrate`, `soft_reboot` and
+  `reboot` to each frontend's probe parser; `flow/screens.yaml` states the
+  wire spelling `soft_reboot`.
+- No schema, report field or frontend behaviour changes.
+
+Contracts version: `2.5.2`
+Contracts sha256: `a451c02707ee5b08d07da4b98097b5455dc8b194a42de86d3d769e46329cf9a0`
+
 ## 2026-12-19: flow screens: niri status
 
 - Changed: `flow/screens.yaml` marks the screens that the niri frontend now

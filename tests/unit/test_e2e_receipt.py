@@ -116,6 +116,121 @@ class WalkthroughCli(unittest.TestCase):
             self.assertEqual(receipt.main(["validate", out, "--expect-source", "c" * 40]), 1)
 
 
+class BrowserCli(unittest.TestCase):
+    REV = "a" * 40
+
+    def report(self, d, toolkit="gtk4", **page):
+        names = ("welcome", "disk")
+        pages = []
+        for i, n in enumerate(names):
+            with open(os.path.join(d, f"{n}.png"), "wb") as f:
+                f.write(b"x" * (5000 + i))
+            p = {"name": n, "png": f"/abs/{n}.png", "bytes": 5000 + i, "settled": True,
+                 "distinct": True, "surface": {"w": 1, "h": 1}}
+            if n == "disk":
+                p.update(page)
+            pages.append(p)
+        path = os.path.join(d, "report.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"frontend": "gnome", "toolkit": toolkit, "harness": "walk.mjs",
+                       "pages": pages, "ok": True}, f)
+        return path
+
+    def build(self, d, path):
+        out = os.path.join(d, "receipt.json")
+        self.assertEqual(receipt.main(["browser", path, "--out", out, "--dir", d,
+                                       "--run-id", "5", "--session", "browser-gnome",
+                                       "--source-revision", self.REV,
+                                       "--harness-revision", self.REV]), 0)
+        return out, json.load(open(out))
+
+    def test_passing_gtk4_validates(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d, self.report(d))
+            self.assertEqual(r["outcome"], "passed")
+            self.assertEqual(r["observation"]["input_delivery"], "programmatic")
+            self.assertIsNone(r["observation"]["ocr"])
+            self.assertIsNone(r["observation"]["semantic"])
+            self.assertEqual(receipt.main(["validate", out, "--dir", d,
+                                           "--expect-source", self.REV]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--claim", "installed-media"]), 1)
+
+    def test_unsettled_or_not_distinct_page_is_not_passed(self):
+        for bad in ({"settled": False}, {"distinct": False}):
+            with tempfile.TemporaryDirectory() as d:
+                _, r = self.build(d, self.report(d, **bad))
+                self.assertNotEqual(r["outcome"], "passed")
+
+    def test_missing_png_fails_validate(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.report(d)
+            os.remove(os.path.join(d, "disk.png"))
+            out, _ = self.build(d, path)
+            self.assertEqual(receipt.main(["validate", out, "--dir", d]), 1)
+
+    def test_semantic_depends_on_toolkit(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, r = self.build(d, self.report(d, toolkit="qt-wasm"))
+            self.assertEqual(r["observation"]["semantic"], "qt-scene")
+        with tempfile.TemporaryDirectory() as d:
+            _, r = self.build(d, self.report(d, toolkit="gtk3", surface=None))
+            self.assertIsNone(r["observation"]["semantic"])
+            self.assertEqual(r["outcome"], "passed")
+
+
+class CanaryImageCli(unittest.TestCase):
+    DIGEST = "sha256:" + "d" * 64
+
+    def build(self, d, *extra):
+        out = os.path.join(d, "r.json")
+        rev = "a" * 40
+        self.assertEqual(receipt.main(["canary", "--frontend", "gnome", "--cleanup", "ok",
+                                       "--install-ok", "--boot-ok", "--out", out, "--run-id", "9",
+                                       "--source-revision", rev, "--harness-revision", rev,
+                                       *extra]), 0)
+        return out, json.load(open(out))
+
+    def test_image_identity_is_recorded_and_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d, "--image-ref", "ghcr.io/x/y:1", "--image-digest", self.DIGEST)
+            self.assertEqual(r["identity"]["image"], {"ref": "ghcr.io/x/y:1", "digest": self.DIGEST})
+            self.assertEqual(r["evidence_class"], "modified-canary")
+            self.assertEqual(receipt.main(["validate", out, "--expect-image-digest", self.DIGEST]), 0)
+            self.assertEqual(receipt.main(["validate", out, "--expect-image-digest", "sha256:" + "e" * 64]), 1)
+
+    def test_digest_does_not_make_a_canary_installed_media(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, _ = self.build(d, "--image-ref", "r", "--image-digest", self.DIGEST)
+            self.assertEqual(receipt.main(["validate", out, "--claim", "installed-media"]), 1)
+
+    def test_unknown_image_is_null_and_still_validates(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d)
+            self.assertEqual(r["identity"]["image"], {"ref": None, "digest": None})
+            self.assertEqual(receipt.main(["validate", out]), 0)
+
+    def test_empty_image_flags_normalise_to_null(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, r = self.build(d, "--image-ref", "", "--image-digest", "")
+            self.assertEqual(r["identity"]["image"], {"ref": None, "digest": None})
+            self.assertEqual(receipt.main(["validate", out]), 0)
+
+    def test_walkthrough_receipt_gets_no_image_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = os.path.join(tmp, "walkthrough-gnome.json")
+            out = os.path.join(tmp, "receipt-walkthrough-gnome.json")
+            with open(report, "w", encoding="utf-8") as stream:
+                json.dump(REPORT, stream)
+            rev = "b" * 40
+            self.assertEqual(receipt.main([
+                "walkthrough", report, "--out", out, "--run-id", "7",
+                "--session", "screenshots-gnome",
+                "--source-revision", rev, "--harness-revision", rev]), 0)
+            image = json.load(open(out))["identity"].get("image") or {}
+            self.assertNotIn("ref", image)
+            self.assertNotIn("digest", image)
+
+
 class Canary(unittest.TestCase):
     def test_positive_fixture(self):
         r = canary()

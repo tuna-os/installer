@@ -185,7 +185,7 @@ pub enum Page {
     /// enrols when the user presses Done.
     RecoveryKey,
     /// Hand the installed system over (screens.yaml `handoff`): migrate,
-    /// soft-reboot, or reboot, as the daemon's Probe reported.
+    /// soft_reboot, or reboot, as the daemon's Probe reported.
     Handoff,
     Done,
 }
@@ -3694,7 +3694,7 @@ mod tests {
     /// through `Recipe::apply_leaf`, the account through `user_block`.
     /// Ignored by default: it needs TUNA_E2E_DISK and the shim.
     ///
-    ///     TUNA_E2E_DISK=/dev/loopN cargo test --release -- --ignored e2e
+    ///     TUNA_E2E_DISK=/dev/loopN cargo test --config native/cargo-patch.toml --release --locked -- --ignored e2e
     #[test]
     #[ignore]
     fn e2e_install_path_reaches_fisherman() {

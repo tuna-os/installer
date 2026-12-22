@@ -316,12 +316,12 @@ class BootcDefaultEncryption(Adw.Bin):
             length = len(password)
 
             if length < 8 or variety < 2:
-                self.strength_label.set_text(_("Weak \u2014 make it longer or more complex"))
+                self.strength_label.set_text(_("Weak — make it longer or more complex"))
                 self.strength_label.remove_css_class("success")
                 self.strength_label.remove_css_class("warning")
                 self.strength_label.add_css_class("error")
             elif length < 12 or variety < 3:
-                self.strength_label.set_text(_("Fair \u2014 consider making it longer"))
+                self.strength_label.set_text(_("Fair — consider making it longer"))
                 self.strength_label.remove_css_class("error")
                 self.strength_label.remove_css_class("success")
                 self.strength_label.add_css_class("warning")

@@ -203,7 +203,7 @@ class RecipeLoader:
 
         for key in essential_keys:
             if key not in self.__recipe:
-                logger.error(_(f"Recipe is missing the '{key}' key"))
+                logger.error(_("Recipe is missing the '{key}' key").format(key=key))
                 return False
 
         if not isinstance(self.__recipe["steps"], dict):
@@ -212,7 +212,7 @@ class RecipeLoader:
 
         for step_key, step in self.__recipe["steps"].items():
             if not isinstance(step, dict):
-                logger.error(_(f"Step {step_key} is not a dictionary"))
+                logger.error(_("Step {step_key} is not a dictionary").format(step_key=step_key))
                 return False
 
         return True

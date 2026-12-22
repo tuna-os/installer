@@ -8,6 +8,10 @@
 // readiness stamp. A walk fails when the wizard lands on a screen that the
 // scenario does not reach, or skips one that it does.
 //
+// The step id is not what a person sees. So each frame that the window
+// paints is checked too: the header and the footer must be those of the
+// page that takes most of the step area, during a slide as well (#513).
+//
 // It can install only into a mock: the program starts `fishermand --mock`
 // itself, on sockets in a temporary directory, and points the frontend at
 // that directory. It never uses a daemon that it did not start. Without a
@@ -21,8 +25,10 @@
 #include <QApplication>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QFileInfo>
 #include <QIcon>
+#include <QKeyEvent>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -34,7 +40,9 @@
 #include <QTextStream>
 #include <QTimer>
 
+#include <functional>
 #include <memory>
+#include <utility>
 
 #include "installercontroller.h"
 
@@ -91,6 +99,39 @@ bool onScreen(const QQuickItem *item)
     return true;
 }
 
+// The steps in the order of Wizard.qml, each with the name that its header
+// must show. Written out here, so that the check does not read the header's
+// own source.
+struct Step
+{
+    QString id;
+    QString name;
+};
+const QList<Step> &steps()
+{
+    static const QList<Step> all{
+        {u"requirements"_s, u"Requirements"_s},
+        {u"try-or-install"_s, u"Try or Install"_s},
+        {u"language"_s, u"Language"_s},
+        {u"keyboard"_s, u"Keyboard Layout"_s},
+        {u"timezone"_s, u"Time Zone"_s},
+        {u"network"_s, u"Network"_s},
+        {u"prerelease"_s, u"Disclaimer"_s},
+        {u"eula"_s, u"Terms of Use"_s},
+        {u"rst"_s, u"Intel RST"_s},
+        {u"disk"_s, u"Target Disk"_s},
+        {u"wipe-or-free"_s, u"Existing Data"_s},
+        {u"encryption"_s, u"Disk Encryption"_s},
+        {u"account"_s, u"User Account"_s},
+        {u"confirm"_s, u"Confirm Installation"_s},
+        {u"install"_s, u"Installing"_s},
+        {u"recovery-key"_s, u"Recovery Key"_s},
+        {u"handoff"_s, u"Handoff"_s},
+        {u"done"_s, u"Finished"_s},
+    };
+    return all;
+}
+
 // One wizard on one mock daemon.
 class Walk
 {
@@ -129,6 +170,7 @@ public:
         qunsetenv("BOOTC_INSTALLER_FAKE_PROBE");
         qputenv("TUNA_FIRSTBOOT_TOOL", firstBootTool);
         // A stable release with no terms: no disclaimer and no EULA step.
+        // A walk of the disclaimer or the terms names its own fixtures.
         qputenv("TUNA_OS_RELEASE_FILE",
                 osRelease.isEmpty() ? QByteArray(WALK_TESTDATA_DIR "/os-release-stable") : osRelease.toLocal8Bit());
         qputenv("TUNA_EULA_FILE", eulaFile.isEmpty() ? QByteArray("/nonexistent/eula.xml") : eulaFile.toLocal8Bit());
@@ -150,6 +192,11 @@ public:
             fail(u"the wizard does not talk to the mock: "_s + m_controller->daemonError());
             return;
         }
+        // Everything that the frame shows is final here, and the basic render
+        // loop paints on this thread.
+        QObject::connect(m_window, &QQuickWindow::beforeSynchronizing, m_window, [this] {
+            checkPicture(u"in a painted frame"_s);
+        }, Qt::DirectConnection);
         m_window->resize(1000, 700);
         m_window->show();
         settle(700);
@@ -206,7 +253,76 @@ public:
         if (m_seen.isEmpty() || m_seen.last() != want)
             m_seen << want;
         settle(900);
+        checkSettled(want);
         shot(want);
+    }
+
+    // The pages of the step area that are visible: index and left edge.
+    QList<std::pair<int, qreal>> visiblePages() const
+    {
+        QList<std::pair<int, qreal>> pages;
+        const QQuickItem *area = item(u"stepsContainer"_s);
+        if (!area)
+            return pages;
+        const QList<QQuickItem *> children = area->childItems();
+        for (const QQuickItem *page : children) {
+            const QVariant index = page->property("index");
+            if (index.isValid() && page->isVisible())
+                pages << std::pair(index.toInt(), page->mapToItem(area, QPointF(0, 0)).x());
+        }
+        return pages;
+    }
+
+    // The header names the page that takes most of the step area, and the
+    // footer has that page's button. True of each frame, so a picture never
+    // shows one step under the name of another, however long a slide takes.
+    void checkPicture(const QString &when)
+    {
+        if (!m_ok)
+            return;
+        const QQuickItem *area = item(u"stepsContainer"_s);
+        int index = -1;
+        for (const auto &[page, x] : visiblePages()) {
+            if (qAbs(x) < area->width() / 2)
+                index = page;
+        }
+        if (index < 0)
+            return; // before the first layout, or two halves
+        const Step &onPage = steps().at(index);
+        m_checked++;
+        expect(counter().endsWith(u" · "_s + onPage.name),
+               u"%1 the page is %2 and the header is \"%3\""_s.arg(when, onPage.id, counter()));
+        const QQuickItem *button = item(u"nextButton"_s);
+        if (m_ok && button && onScreen(button)) {
+            const QString text = button->property("text").toString();
+            const QString want = onPage.id == u"confirm"_s ? m_controller->text(u"confirm_button"_s)
+                : onPage.id == u"done"_s                   ? u"Close"_s
+                                                           : u"Next"_s;
+            expect(text == want,
+                   u"%1 the page is %2 and the footer button is \"%3\""_s.arg(when, onPage.id, text));
+        }
+        // The heading fades in, but never with the words of another step.
+        const QQuickItem *heading = item(u"stepHeading"_s);
+        if (m_ok && heading && onScreen(heading)) {
+            const QString text = heading->property("text").toString();
+            const QString want = onPage.id == u"confirm"_s ? m_controller->text(u"confirm_title"_s) : onPage.name;
+            expect(text == want, u"%1 the page is %2 and the heading is \"%3\""_s.arg(when, onPage.id, text));
+        }
+    }
+
+    // No slide runs: one page, the wizard's current one, fills the step area.
+    void checkSettled(const QString &want)
+    {
+        if (!m_ok || step() != want)
+            return; // the install step can be over by now
+        const auto pages = visiblePages();
+        expect(pages.size() == 1, u"%1 pages are visible after the slide to %2"_s.arg(pages.size()).arg(want));
+        if (!m_ok)
+            return;
+        const auto [index, x] = pages.constFirst();
+        expect(steps().at(index).id == want, u"the page is %1 and not %2"_s.arg(steps().at(index).id, want));
+        expect(qFuzzyIsNull(x), u"the page of %1 is %2 px off"_s.arg(want).arg(x));
+        checkPicture(u"after the slide"_s);
     }
 
     // A picture of the screen, with TUNA_WALK_SHOTS set to a directory.
@@ -244,6 +360,25 @@ public:
         return {};
     }
 
+    // No node of a password delegate, the delegate included, has the
+    // password as its name or description. The delegate is a button, and
+    // its text is the password.
+    bool namesThePassword(const QString &name, const QString &secret) const
+    {
+        QList<QQuickItem *> todo{item(name)};
+        while (!todo.isEmpty()) {
+            QQuickItem *i = todo.takeFirst();
+            if (!i)
+                continue;
+            if (QAccessibleInterface *a = QAccessible::queryAccessibleInterface(i)) {
+                if (a->text(QAccessible::Name).contains(secret) || a->text(QAccessible::Description).contains(secret))
+                    return true;
+            }
+            todo << i->childItems();
+        }
+        return false;
+    }
+
     // A click the way a person's click reaches a button: only on a button
     // that is on screen and enabled.
     void click(const QString &name)
@@ -259,7 +394,16 @@ public:
             fail(u"%1 is not enabled"_s.arg(name));
             return;
         }
-        QMetaObject::invokeMethod(button, "clicked");
+        // The same press that a screen reader (AT-SPI) and the installer
+        // tests of the images send.
+        QAccessibleInterface *a = QAccessible::queryAccessibleInterface(button);
+        if (!a || !a->actionInterface()) {
+            fail(u"%1 has no accessible press"_s.arg(name));
+            return;
+        }
+        a->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+        // Before the slide has moved: this is what a slow machine shows.
+        checkPicture(u"right after a press on %1"_s.arg(name));
         settle(100);
     }
 
@@ -275,15 +419,87 @@ public:
         return i && onScreen(i);
     }
 
+    // The text that the item draws, or nothing when it is not on screen.
+    QString shownText(const QString &name) const
+    {
+        const QQuickItem *i = item(name);
+        return i && onScreen(i) ? i->property("text").toString() : QString();
+    }
+
+    // Whether any item on the screen draws `text`, for an item that has no
+    // object name.
+    bool showsText(const QString &text) const
+    {
+        QList<QQuickItem *> todo;
+        if (m_window)
+            todo << m_window->contentItem();
+        while (!todo.isEmpty()) {
+            const QQuickItem *i = todo.takeFirst();
+            if (!i->isVisible())
+                continue;
+            if (i->property("text").toString().contains(text))
+                return true;
+            todo << i->childItems();
+        }
+        return false;
+    }
+
+    // Tick a box with the Space key. "toggled" comes only from a person's
+    // input, so this also covers the box's own handler.
+    void tick(const QString &name)
+    {
+        if (!m_ok)
+            return;
+        if (!enabled(name)) {
+            fail(u"no enabled %1 on screen"_s.arg(name));
+            return;
+        }
+        item(name)->forceActiveFocus(Qt::TabFocusReason);
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, u" "_s);
+        QCoreApplication::sendEvent(m_window, &press);
+        QKeyEvent release(QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, u" "_s);
+        QCoreApplication::sendEvent(m_window, &release);
+        settle(200);
+    }
+
     void next(const QString &want)
     {
         click(u"nextButton"_s);
         at(want);
     }
 
+    // Next on the step before confirm, pressed twice as in a double click.
+    // The button is already Install at the second press, and it must not
+    // start anything. Nothing settles between the presses.
+    void doublePressToConfirm()
+    {
+        if (!m_ok)
+            return;
+        if (!enabled(u"nextButton"_s)) {
+            fail(u"Next is not live before confirm"_s);
+            return;
+        }
+        QQuickItem *button = item(u"nextButton"_s);
+        QMetaObject::invokeMethod(button, "clicked");
+        expect(step() == u"confirm"_s, u"Next did not go to confirm at once"_s);
+        expect(!enabled(u"nextButton"_s), u"Install is live at once when the wizard comes to confirm"_s);
+        // The handler has its own guard: this signal does not look at
+        // "enabled".
+        if (m_ok)
+            QMetaObject::invokeMethod(button, "clicked");
+        expect(m_ok && !m_controller->installing() && step() == u"confirm"_s,
+               u"the second press of a double click started the install"_s);
+        at(u"confirm"_s);
+        expect(enabled(u"nextButton"_s), u"Install stays held on the confirm screen"_s);
+    }
+
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
-    void toDisk(bool rst = false, bool network = false, bool terms = false)
+    // `between` takes the screens before the disk list (prerelease, eula).
+    // Next is clicked first, so it starts with at(), and it stops on its last
+    // screen. It returns false when there is no way on to the disk list.
+    void toDisk(bool rst = false, bool network = false,
+                const std::function<bool()> &between = {})
     {
         at(u"try-or-install"_s);
         // The network step shows only off live media (needsNetwork), and
@@ -333,24 +549,28 @@ public:
                 settle(50);
             expect(enabled(u"nextButton"_s), u"Next is held on the network screen with a connection"_s);
         }
-        if (terms) {
-            // The disclaimer of a pre-release, then the terms of use.
-            next(u"prerelease"_s);
-            expect(shown(u"prereleaseHeading"_s), u"the prerelease screen has no disclaimer heading"_s);
-            expect(enabled(u"nextButton"_s), u"Next is held on the prerelease screen"_s);
-            next(u"eula"_s);
-            expect(shown(u"eulaHeading"_s), u"the eula screen has no heading"_s);
-            expect(!enabled(u"nextButton"_s), u"Next is live before the terms are accepted"_s);
-            if (m_ok)
-                m_controller->setEulaAccepted(true);
-            settle(200);
-            expect(enabled(u"nextButton"_s), u"Next is held after the terms are accepted"_s);
+        if (between) {
+            click(u"nextButton"_s);
+            if (!between())
+                return;
         }
         if (rst) {
             next(u"rst"_s);
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
         }
         next(u"disk"_s);
+        // A disk row says which disk it is to a screen reader: its path is
+        // in its accessible text, not only in a label beside it.
+        if (m_ok) {
+            // The rst walk reaches the page before its list fills.
+            if (QQuickItem *row = item(u"diskRow"_s)) {
+                QAccessibleInterface *a = QAccessible::queryAccessibleInterface(row);
+                const QString said = a ? a->text(QAccessible::Name) + u' ' + a->text(QAccessible::Description) : QString();
+                expect(said.contains(u"/dev/"_s), u"a disk row does not name its path: \"%1\""_s.arg(said));
+            } else if (!rst) {
+                fail(u"no disk row on the disk page"_s);
+            }
+        }
     }
 
     void account()
@@ -367,7 +587,30 @@ public:
                u"the password field is named \"%1\""_s.arg(passwordName(u"accountPassword"_s)));
         expect(passwordName(u"accountPasswordConfirm"_s) == u"Confirm password"_s,
                u"the confirmation field has another name"_s);
+        expect(!namesThePassword(u"accountPassword"_s, u"account password 42"_s)
+                   && !namesThePassword(u"accountPasswordConfirm"_s, u"account password 42"_s),
+               u"a node of a password field has the password as its name"_s);
         shot(u"account-typed"_s);
+    }
+
+    // The encryption step of a computer with no TPM.
+    void passphrase()
+    {
+        expect(shown(u"encryptionNoTpm"_s), u"the encryption screen does not say why it asks"_s);
+        expect(!enabled(u"nextButton"_s), u"Next is live with no passphrase"_s);
+        if (m_ok) {
+            if (QQuickItem *field = item(u"encryptionPassphrase"_s))
+                field->setProperty("text", u"correct horse battery staple"_s);
+            if (QQuickItem *field = item(u"encryptionPassphraseConfirm"_s))
+                field->setProperty("text", u"correct horse battery"_s);
+            settle(700);
+        }
+        expect(!enabled(u"nextButton"_s), u"Next is live while the two passphrases differ"_s);
+        if (m_ok) {
+            if (QQuickItem *field = item(u"encryptionPassphraseConfirm"_s))
+                field->setProperty("text", u"correct horse battery staple"_s);
+            settle(900);
+        }
     }
 
     // Install on the confirm screen, then the wizard moves by itself.
@@ -384,6 +627,9 @@ public:
             return;
         }
         m_seen << u"install"_s;
+        // The header follows the page, which slides in.
+        for (int waited = 0; m_ok && !counter().endsWith(u" · Installing"_s) && waited < 5000; waited += 10)
+            settle(10);
         // The key, the handoff and the result come after it, and are counted.
         expect(!counter().section(u' ', 1, 1).isEmpty()
                    && counter().section(u' ', 1, 1).toInt() + 3 == counter().section(u' ', 3, 3).toInt(),
@@ -428,8 +674,10 @@ public:
     {
         if (m_ok && m_seen != want)
             fail(u"the screens were\n      %1\n    and not\n      %2"_s.arg(m_seen.join(u" > "_s), want.join(u" > "_s)));
+        // Not a check that never ran.
+        expect(m_checked > m_seen.size(), u"no painted frame was checked"_s);
         if (m_ok)
-            out << "  ok: " << m_seen.join(u" > "_s) << "\n";
+            out << "  ok: " << m_seen.join(u" > "_s) << " (" << m_checked << " pictures checked)\n";
         out.flush();
         return m_ok;
     }
@@ -444,6 +692,7 @@ private:
     QStringList m_seen;
     bool m_ok = true;
     int m_shots = 0;
+    int m_checked = 0;
 };
 
 // happy: an empty disk and a TPM 2.0. No wipe-or-free and no encryption
@@ -488,7 +737,8 @@ bool walkMigrate()
     if (w.ok())
         w.controller()->setDisk(u"/dev/nvme0n1"_s);
     settle(200);
-    w.next(u"confirm"_s);
+    // No account step: this is a jump over it, with no slide.
+    w.doublePressToConfirm();
     w.expect(w.shown(u"confirmFirstBoot"_s), u"confirm does not say that the first-boot tool makes the user"_s);
     w.install(u"recovery-key"_s);
     w.recoveryKey();
@@ -502,6 +752,37 @@ bool walkMigrate()
     w.expect(!w.shown(u"doneRetryButton"_s), u"done offers Try again after a good install"_s);
     return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
                      u"disk"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s, u"done"_s});
+}
+
+// handoff-soft-reboot: the page says the desktop restarts, not the computer
+// and not a migrate. The text is read from the rendered items.
+bool walkSoftReboot()
+{
+    Walk w(u"soft-reboot"_s, u"handoff-soft-reboot"_s, "none");
+    w.toDisk();
+    if (w.ok())
+        w.controller()->setDisk(u"/dev/nvme0n1"_s);
+    settle(200);
+    w.next(u"account"_s);
+    w.account();
+    w.next(u"confirm"_s);
+    w.install(u"recovery-key"_s);
+    w.recoveryKey();
+    w.at(u"handoff"_s);
+    w.expect(w.ok() && w.controller()->handoffMode() == u"soft_reboot"_s, u"the handoff mode is not soft_reboot"_s);
+    const QQuickItem *heading = w.item(u"handoffHeading"_s);
+    const QQuickItem *body = w.item(u"handoffBody"_s);
+    const QString headingText = heading ? heading->property("text").toString() : QString();
+    const QString bodyText = body ? body->property("text").toString() : QString();
+    w.expect(headingText == u"Restart into the installed system"_s, u"the soft_reboot heading reads: "_s + headingText);
+    w.expect(bodyText.startsWith(u"The desktop restarts into the installed system."_s),
+             u"the soft_reboot body reads: "_s + bodyText);
+    // Not the full-reboot copy a mismatched spelling would show.
+    w.expect(headingText != u"Restart the computer"_s, u"the soft_reboot heading is the reboot copy"_s);
+    w.expect(!bodyText.startsWith(u"The computer restarts into the installed system."_s),
+             u"the soft_reboot body is the reboot copy"_s);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"disk"_s, u"account"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s});
 }
 
 // existing-data and no-tpm: the wipe-or-free choice, the passphrase, and
@@ -518,21 +799,7 @@ bool walkExistingDataNoTpm()
     w.expect(w.shown(u"eraseDiskButton"_s), u"wipe-or-free has no erase choice"_s);
     w.click(u"freeSpaceButton"_s);
     w.at(u"encryption"_s);
-    w.expect(w.shown(u"encryptionNoTpm"_s), u"the encryption screen does not say why it asks"_s);
-    w.expect(!w.enabled(u"nextButton"_s), u"Next is live with no passphrase"_s);
-    if (w.ok()) {
-        if (QQuickItem *field = w.item(u"encryptionPassphrase"_s))
-            field->setProperty("text", u"correct horse battery staple"_s);
-        if (QQuickItem *field = w.item(u"encryptionPassphraseConfirm"_s))
-            field->setProperty("text", u"correct horse battery"_s);
-        settle(700);
-    }
-    w.expect(!w.enabled(u"nextButton"_s), u"Next is live while the two passphrases differ"_s);
-    if (w.ok()) {
-        if (QQuickItem *field = w.item(u"encryptionPassphraseConfirm"_s))
-            field->setProperty("text", u"correct horse battery staple"_s);
-        settle(900);
-    }
+    w.passphrase();
     w.next(u"account"_s);
     w.account();
     w.next(u"confirm"_s);
@@ -550,6 +817,88 @@ bool walkExistingDataNoTpm()
     return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
                      u"disk"_s, u"wipe-or-free"_s, u"encryption"_s, u"account"_s, u"confirm"_s, u"install"_s,
                      u"recovery-key"_s, u"handoff"_s, u"done"_s});
+}
+
+// no-tpm: an empty disk, so the wizard jumps over wipe-or-free to the
+// encryption step and slides from there (#513). The header counts each page
+// once, on the way to confirm, back to encryption and on again.
+bool walkNoTpm()
+{
+    Walk w(u"no-tpm"_s, u"no-tpm"_s, "none");
+    w.toDisk();
+    if (w.ok())
+        w.controller()->setDisk(u"/dev/nvme0n1"_s);
+    settle(200);
+    const auto counts = [&w](int position, const QString &name) {
+        w.expect(w.counter() == u"Step %1 of 12 · %2"_s.arg(position).arg(name),
+                 u"the header of step %1 is \"%2\""_s.arg(position).arg(w.counter()));
+    };
+    counts(5, u"Target Disk"_s);
+    w.next(u"encryption"_s);
+    counts(6, u"Disk Encryption"_s);
+    w.passphrase();
+    w.next(u"account"_s);
+    counts(7, u"User Account"_s);
+    w.account();
+    w.next(u"confirm"_s);
+    counts(8, u"Confirm Installation"_s);
+    w.click(u"backButton"_s);
+    w.at(u"account"_s);
+    counts(7, u"User Account"_s);
+    w.click(u"backButton"_s);
+    w.at(u"encryption"_s);
+    counts(6, u"Disk Encryption"_s);
+    // Back over the skipped step is a jump too.
+    w.click(u"backButton"_s);
+    w.at(u"disk"_s);
+    counts(5, u"Target Disk"_s);
+    w.next(u"encryption"_s);
+    w.next(u"account"_s);
+    w.next(u"confirm"_s);
+    counts(8, u"Confirm Installation"_s);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"disk"_s, u"encryption"_s, u"account"_s, u"confirm"_s, u"account"_s, u"encryption"_s, u"disk"_s,
+                     u"encryption"_s, u"account"_s, u"confirm"_s});
+}
+
+// inhibitor: the daemon refuses the restart with a bare error name. The
+// handoff and the done screen say it in words.
+bool walkInhibitor()
+{
+    Walk w(u"inhibitor"_s, u"inhibitor"_s, "none");
+    w.toDisk();
+    if (w.ok())
+        w.controller()->setDisk(u"/dev/nvme0n1"_s);
+    settle(200);
+    w.next(u"account"_s);
+    w.account();
+    // The next step in the list: this one slides.
+    w.doublePressToConfirm();
+    w.install(u"recovery-key"_s);
+    w.recoveryKey();
+    w.at(u"handoff"_s);
+    const QString plain = u"The computer cannot restart now. Try again, or close other programs first."_s;
+    const auto refused = [&w, &plain](const QString &message) {
+        for (int waited = 0; w.ok() && w.controller()->shutdownBusy() && waited < 15000; waited += 50)
+            settle(50);
+        settle(300);
+        w.expect(w.ok() && w.controller()->shutdownError().startsWith(u"io.systemd."_s),
+                 u"the mock did not refuse the restart with an error name"_s);
+        w.expect(w.shownText(message) == plain, u"%1 reads: %2"_s.arg(message, w.shownText(message)));
+    };
+    if (w.ok())
+        w.controller()->reboot();
+    refused(u"handoffShutdownError"_s);
+    w.click(u"handoffNotNowButton"_s);
+    w.at(u"done"_s);
+    w.click(u"doneRestartButton"_s);
+    refused(u"doneShutdownError"_s);
+    // A path in the sandbox is no use to a person; the copy button is.
+    w.expect(w.ok() && w.shown(u"doneLogPath"_s) != w.controller()->property("inFlatpak").toBool(),
+             u"the log path is shown in a Flatpak, or missing outside one"_s);
+    w.expect(w.shown(u"copyLogButton"_s), u"the done screen has no Copy install log"_s);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"disk"_s, u"account"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s, u"done"_s});
 }
 
 // device-lost and repart-error: from the install straight to the done
@@ -631,6 +980,63 @@ bool walkRst()
                      u"rst"_s, u"disk"_s});
 }
 
+// prerelease and eula: an experiment os-release and an image that ships
+// terms. The disclaimer is informational and shows the EXPERIMENT text. The
+// terms hold Next until the box is ticked. Both come after the time zone and
+// before the disk list (shared/flow/screens.yaml).
+bool walkTerms()
+{
+    Walk w(u"terms"_s, u"happy"_s, "none", u"60ms"_s, QStringLiteral(WALK_TESTDATA_DIR "/os-release-experiment"),
+           QStringLiteral(WALK_TESTDATA_DIR "/eula-agreement.xml"));
+    w.toDisk(false, false, [&w]() {
+        w.at(u"prerelease"_s);
+        w.expect(w.shown(u"prereleaseHeading"_s), u"the disclaimer screen has no heading"_s);
+        // The experiment's own text, not the generic pre-release one.
+        w.expect(w.shownText(u"prereleaseBody"_s).contains(u"is an experiment"_s),
+                 u"the disclaimer does not show the EXPERIMENT text"_s);
+        w.expect(w.enabled(u"nextButton"_s), u"Next is held on the disclaimer"_s);
+        w.next(u"eula"_s);
+        w.expect(w.shown(u"eulaHeading"_s), u"the eula screen has no heading"_s);
+        w.expect(w.showsText(u"Do not use this experiment for anything important."_s),
+                 u"the eula screen does not show the terms"_s);
+        w.expect(!w.shown(u"eulaPowerOffButton"_s), u"readable terms offer Power off"_s);
+        w.expect(w.shown(u"eulaAcceptCheck"_s), u"the terms screen has no accept box"_s);
+        w.expect(!w.enabled(u"nextButton"_s), u"Next is live before the terms are accepted"_s);
+        w.tick(u"eulaAcceptCheck"_s);
+        w.expect(w.enabled(u"nextButton"_s), u"Next is held after the terms were accepted"_s);
+        return w.ok();
+    });
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"prerelease"_s, u"eula"_s, u"disk"_s});
+}
+
+// eula-unreadable: the file exists and cannot be read. There is no way on
+// and the screen offers Power off.
+bool walkTermsUnreadable()
+{
+    QTemporaryDir dir;
+    QFile bad(dir.filePath(u"eula.xml"_s));
+    if (!bad.open(QIODevice::WriteOnly) || bad.write("<component><agreement type=\"eula\"><") < 0) {
+        out << "FAIL: no bad terms file\n";
+        return false;
+    }
+    bad.close();
+    Walk w(u"terms-unreadable"_s, u"happy"_s, "none", u"60ms"_s, QString(), bad.fileName());
+    w.toDisk(false, false, [&w]() {
+        w.at(u"eula"_s);
+        if (!w.ok())
+            return false;
+        const QString error = w.controller()->eulaError();
+        w.expect(!error.isEmpty() && w.showsText(error), u"an unreadable terms file shows no error"_s);
+        w.expect(!w.shown(u"eulaAcceptCheck"_s), u"unreadable terms can be accepted"_s);
+        w.expect(w.shown(u"eulaPowerOffButton"_s), u"the unreadable terms screen has no Power off"_s);
+        w.expect(!w.enabled(u"nextButton"_s), u"Next is live on unreadable terms"_s);
+        return false;
+    });
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"eula"_s});
+}
+
 // low-ram: the wizard starts on the requirements screen and holds Next
 // until the person says to continue anyway.
 bool walkLowRam()
@@ -659,18 +1065,6 @@ bool walkNoUefi()
     settle(200);
     w.expect(!w.enabled(u"nextButton"_s), u"Continue anyway opened a boot without UEFI"_s);
     return w.finish({u"requirements"_s});
-}
-
-// terms: a pre-release os-release and an image that ships terms of use. The
-// disclaimer comes first, then the terms (Next held until accepted), then
-// the disk list.
-bool walkTerms()
-{
-    Walk w(u"terms"_s, u"happy"_s, "none", u"60ms"_s, QString::fromLatin1(WALK_TESTDATA_DIR "/os-release-experiment"),
-           QString::fromLatin1(WALK_TESTDATA_DIR "/eula-agreement.xml"));
-    w.toDisk(false, false, true);
-    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s,
-                     u"timezone"_s, u"prerelease"_s, u"eula"_s, u"disk"_s});
 }
 
 // Whether the resolved mock fishermand knows a scenario by this name.
@@ -737,26 +1131,34 @@ int main(int argc, char *argv[])
     qputenv("XDG_CACHE_HOME", home.filePath(u"cache"_s).toLocal8Bit());
     qputenv("BOOTC_INSTALLER_PRODUCT_NAME", "Marlin");
 
+    int ran = 0;
     int failed = 0;
-    failed += walkLowRam() ? 0 : 1;
-    failed += walkNoUefi() ? 0 : 1;
-    failed += walkRst() ? 0 : 1;
     int skipped = 0;
+    const auto count = [&ran, &failed](bool ok) {
+        ++ran;
+        failed += ok ? 0 : 1;
+    };
+    count(walkLowRam());
+    count(walkNoUefi());
+    count(walkRst());
     if (mockHasScenario(u"online-required"_s)) {
-        failed += walkNetwork() ? 0 : 1;
+        count(walkNetwork());
     } else {
         out << "SKIP: network walk: the mock fishermand has no online-required scenario "
                "(add it in tuna-os/fisherman and move the pin in screenshots-kde.yml)\n";
         ++skipped;
     }
-    failed += walkTerms() ? 0 : 1;
-    failed += walkHappy() ? 0 : 1;
-    failed += walkMigrate() ? 0 : 1;
-    failed += walkExistingDataNoTpm() ? 0 : 1;
-    failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
-    failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
-    failed += walkCancel() ? 0 : 1;
-    const int ran = 11 - skipped; // 11 walks exist; skipped ones are reported apart
+    count(walkTerms());
+    count(walkTermsUnreadable());
+    count(walkHappy());
+    count(walkMigrate());
+    count(walkSoftReboot());
+    count(walkExistingDataNoTpm());
+    count(walkNoTpm());
+    count(walkInhibitor());
+    count(walkFailure(u"device-lost"_s, u"device_lost"_s));
+    count(walkFailure(u"repart-error"_s, u"repart_failed"_s));
+    count(walkCancel());
     out << (failed ? "FAILED: " : "PASSED: ") << (ran - failed) << " of " << ran << " walks";
     if (skipped)
         out << " (" << skipped << " skipped)";
