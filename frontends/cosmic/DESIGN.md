@@ -235,10 +235,13 @@ The hypothesis is confirmed in the exact libcosmic `Cargo.lock` pin,
    it fails if the capture has no non-window nodes. The dump still reports
    missing names rather than gating on full page coverage.
 
-Known gap: the tree always reports the window as the focused node. AT-SPI does
-not learn which widget has keyboard focus, so a screen reader gets no focus
-change when the user presses Tab. This needs a follow-up in
-`patches/iced_winit/src/a11y.rs`.
+The tree reports the widget that has keyboard focus, so a screen reader gets a
+focus change when the user presses Tab. The window is the focused node when no
+widget has focus.
+
+Known gap: the window is also the focused node when the focused widget
+publishes no node. In the pinned libcosmic that includes `text_input`, which
+has no `a11y_nodes`, so the text fields are not in the tree at all.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set
