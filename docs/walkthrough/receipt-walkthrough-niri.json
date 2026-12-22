@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "51025896458",
+    "run_id": "51052208754",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "9503103f45f9963d3c12cfa6591b40acc095e0a2",
-    "harness_revision": "9503103f45f9963d3c12cfa6591b40acc095e0a2",
+    "source_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
+    "harness_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
     "image": {}
   },
   "observation": {
@@ -82,7 +82,7 @@
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf"
+      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df"
     },
     {
       "name": "03-source.png",
@@ -102,12 +102,12 @@
     {
       "name": "06-account.png",
       "mandatory": true,
-      "sha256": "bcf282deb1a04a3fdcf4d731c53fb8abcaa54336c1693a1df266b4d11ba2d0b9"
+      "sha256": "14b64d27b11b5bfc6425dd9cde10d24ee37c118ce0c907c10e4423af4e611d34"
     },
     {
       "name": "07-confirm.png",
       "mandatory": true,
-      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609"
+      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783"
     },
     {
       "name": "08-progress.png",
@@ -152,7 +152,7 @@
     {
       "name": "16-wipe.png",
       "mandatory": true,
-      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b"
+      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c"
     },
     {
       "name": "17-prerelease.png",
