@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50952494039",
+    "run_id": "50978763929",
     "attempt": 1,
     "session": "screenshots-kde",
-    "source_revision": "d1af8bfa11b12cc63caa74706b9ad6911ff03fa3",
-    "harness_revision": "d1af8bfa11b12cc63caa74706b9ad6911ff03fa3",
+    "source_revision": "72a6a6f2a4863ac7d64f0ebc68d7a3bee7ca597c",
+    "harness_revision": "72a6a6f2a4863ac7d64f0ebc68d7a3bee7ca597c",
     "image": {}
   },
   "observation": {
@@ -137,7 +137,7 @@
     {
       "name": "12-account.png",
       "mandatory": true,
-      "sha256": "7acadc9d4d6b8833f973d06ef982ea7404cee4f327aacacf7ee11d5c5daded9b"
+      "sha256": "d2a59e8c5223f1bb490df32e3cb564322fd0df231bbb3965b70a42785aeb5a77"
     },
     {
       "name": "13-confirm.png",
