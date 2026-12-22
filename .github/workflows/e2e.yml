@@ -247,7 +247,9 @@ jobs:
     name: E2E (kde)
     runs-on: ubuntu-24.04
     container:
-      image: quay.io/fedora/fedora:45
+      # quay.io/fedora/fedora expires the old digest at each daily rebuild, so a
+      # digest pin needs the Docker Hub image.
+      image: docker.io/library/fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
       # shared/e2e/setup.sh attaches a loop device as the target disk:
       # fisherman refuses a regular file (disk_not_disk). A container gets
       # the loop devices only when it is privileged.
