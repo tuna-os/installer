@@ -89,6 +89,8 @@ Gio.Resource.load(_res)._register()
 Adw.init()
 
 from bootc_installer.defaults.user import BootcDefaultUsers
+from bootc_installer.utils import fisherman_runner
+from bootc_installer.utils.fisherman_session import RUN_HEADER, read_current_run
 from bootc_installer.windows.main_window import BootcWindow
 
 
@@ -157,10 +159,10 @@ def main():
     done = window._BootcWindow__view_done
     print(f"[e2e] result={result['ok']} done title={done.page_header.title!r}")
 
-    log = os.path.join(os.path.expanduser("~"), ".cache", "bootc-installer", "fisherman-output.log")
-    if os.path.exists(log):
-        with open(log) as fh:
-            tail = fh.read()
+    # The file keeps every run; check the one this process started.
+    log = fisherman_runner.LOG_PATH
+    tail = read_current_run(log)
+    if tail is not None:
         print("[e2e] fisherman log:\n" + tail)
         # fisherman's terminal event in its real wire format. This was
         # `if "[9/9]" not in tail`, a prefix fisherman has never written —
@@ -169,6 +171,9 @@ def main():
         if '"type":"complete"' not in tail:
             print("FAIL: the log never carried a completion event",
                   file=sys.stderr)
+            return 1
+        if not tail.startswith(RUN_HEADER):
+            print("FAIL: the run has no header line in the log", file=sys.stderr)
             return 1
     else:
         print(f"FAIL: no fisherman log at {log}", file=sys.stderr)

@@ -3,7 +3,9 @@ Unit tests for done.py — reboot logic and icon application.
 No display required; GTK widgets are not instantiated.
 """
 
+import os
 import sys
+import tempfile
 import types
 import unittest
 from unittest.mock import MagicMock, patch, sentinel
@@ -319,6 +321,26 @@ class TestErrorEventHint(unittest.TestCase):
         self.assertNotIn("\n", hint)
         self.assertLessEqual(len(hint), len("Error: ") + 300)
         self.assertTrue(hint.endswith("…"))
+
+
+class TestFailureHintFromTheLog(unittest.TestCase):
+    """install.log keeps every run (#457): the hint is about the last one."""
+
+    def _hint(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "install.log")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            progress = types.SimpleNamespace(_FISHERMAN_LOG_PATH=path)
+            with patch.dict(sys.modules, {"bootc_installer.views.progress": progress}):
+                return BootcDone._BootcDone__extract_failure_hint(MagicMock())
+
+    def test_a_fatal_line_of_an_earlier_run_is_ignored(self):
+        old = "=== install started ===\nfatal: no space left on device\n"
+        self.assertIn("Not enough disk space", self._hint(old))
+        self.assertIn("exited unexpectedly", self._hint(old + "=== install started ===\nstep\n"))
+        self.assertIn("Disk partitioning failed", self._hint(
+            old + "=== install started ===\nfatal: sfdisk failed\n"))
 
 
 class TestFailureDiskAndCleanupLines(unittest.TestCase):

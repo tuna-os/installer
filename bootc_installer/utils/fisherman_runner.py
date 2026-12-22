@@ -29,8 +29,7 @@ def default_cache_dir() -> str:
     --filesystem=host does not expose /var/home on every host. Flatpak always
     shares the app-specific XDG_CACHE_HOME with the host; a synthetic
     HOME/.cache can instead live only in the current sandbox's tmpfs.
-    Outside a Flatpak nothing is staged, and the directory only holds the
-    install log.
+    Outside a Flatpak nothing is staged.
     """
     if IN_FLATPAK:
         try:
@@ -40,10 +39,22 @@ def default_cache_dir() -> str:
     return os.path.join(default_stage_base(), ".cache", "bootc-installer")
 
 
+def default_log_path() -> str:
+    """The install log: shared/progress/README.md, "Install log".
+
+    State, not cache: a cache cleaner must not remove the log of a failed
+    attempt. Flatpak sets XDG_STATE_HOME to a directory of the app, so the
+    rule is the same inside and outside the sandbox.
+    """
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state")
+    return os.path.join(base, "tuna-installer", "install.log")
+
+
 STAGE_BASE = default_stage_base()
 CACHE_DIR = default_cache_dir()
 HOST_PATH = os.path.join(CACHE_DIR, "fisherman")
-LOG_PATH = os.path.join(CACHE_DIR, "fisherman-output.log")
+LOG_PATH = default_log_path()
 
 
 def build_argv(
@@ -51,17 +62,17 @@ def build_argv(
     in_flatpak: bool = IN_FLATPAK,
     use_sudo: bool = False,
     host_path: str = HOST_PATH,
-    log_path: str = LOG_PATH,
+    log_path: str | None = None,
 ) -> list[str]:
-    """Build the host-side command that runs fisherman and captures its output.
+    """Build the host-side command that runs fisherman.
 
     fisherman reads the recipe from stdin (`fisherman -`, tuna-os/fisherman#276):
     the caller writes the JSON to the wrapper's stdin and closes it, so no
     recipe file ever holds the passphrase or the user password. With
-    `log_path`, stdout and stderr go to that file; with None the wrapper does
-    no redirection and they come back on the pipes, which is how
-    FishermanSession runs the install (#429). The default stays for callers
-    that still pass none.
+    `log_path`, the shell truncates that file and stdout and stderr go to
+    it; with None the wrapper does no redirection and they come back on the
+    pipes, which is how FishermanSession runs the install (#429). Never pass
+    LOG_PATH here: that file keeps every run, without the recovery key.
 
     `use_sudo` is for live media outside a Flatpak, where the live user has
     passwordless sudo and may have no polkit agent; the command is then
