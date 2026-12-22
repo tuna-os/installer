@@ -13,6 +13,7 @@
     "--device=all",
     "--filesystem=host",
     "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
     "--system-talk-name=org.freedesktop.PolicyKit1"
   ],
   "build-options": {

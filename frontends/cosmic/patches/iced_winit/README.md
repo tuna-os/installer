@@ -19,6 +19,11 @@ causes a draw, so it is always published: `Action::Widget` (Tab) requests one,
 and so does an input event after which the focus differs from
 `Window::a11y_focus`.
 
+AccessKit starts the adapter when `org.a11y.Status.ScreenReaderEnabled` is true
+on the session bus name `org.a11y.Bus`. The Flatpak manifest therefore needs
+`--talk-name=org.a11y.Bus`; without it the adapter cannot see that a screen
+reader is on, and the sandboxed app publishes no tree.
+
 The native patch is passed with `--config native/cargo-patch.toml` rather than
 being always enabled: the wasm build has separate fork pins for the same
 libcosmic source, and an always-on patch would collide with them.
