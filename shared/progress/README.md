@@ -290,6 +290,45 @@ unchanged. GNOME (`tests/unit/test_recovery_key_log_fixture.py`), KDE
 (`frontends/xfce/tests/test_recovery_key_log.py`) do this. GNOME and XFCE
 use one function, `bootc_shared.redact`.
 
+## Install log
+
+Each frontend keeps one persistent log of what fisherman wrote, and the
+user attaches it to a bug report. The rule is the same in every frontend:
+
+- **Path:** `$XDG_STATE_HOME/tuna-installer/install.log`. When the variable
+  is unset or empty, use `~/.local/state`. `tuna-installer` is a technical
+  directory name, not a product string.
+- **In a Flatpak, the path is per app.** Flatpak sets `XDG_STATE_HOME` to a
+  directory of the app, so the host has the file at
+  `~/.var/app/<app id>/.local/state/tuna-installer/install.log`.
+  [`frontends.json`](../ci/frontends.json) has the app IDs.
+- **Mode:** create the file with 0600 and the directory with 0700.
+- **Append only.** Do not truncate or delete the log. A second attempt must
+  keep the log of the first one.
+- **One header line per run,** before the output of the run. It starts with
+  `=== install started` and ends with ` ===`. The text between them is free.
+  It can name the command, but never a secret. Code that shows or changes
+  "the log of this run" starts at the last header.
+- **Write each line as it arrives,** through the redactor of "Recovery key
+  in a log". Do not collect the lines and write them at exit: a crash or a
+  power loss during the install then leaves no log.
+- **Show the path.** The user interface shows the full path that the
+  process uses, next to the log or in the failure message. A user cannot
+  guess the path in a Flatpak.
+- **A log that cannot be opened or written does not stop the install.**
+
+There is no rotation and no size limit.
+
+What each frontend does today, and what remains for #457:
+
+| Frontend | Follows this section | Remaining work |
+|---|---|---|
+| COSMIC | yes, on the recipe path and on the `fishermand` path | none |
+| XFCE, Pantheon | yes, on both paths, when the log can be written | a log that cannot be opened or written breaks the install |
+| Niri | only on the recipe path, when the log can be written | the `fishermand` path (`runDaemonInstall`) writes no header and no lines, but the progress page still shows the path; on the recipe path, a failed write to the log makes the install fail |
+| GNOME | no | writes `$XDG_CACHE_HOME/bootc-installer/fisherman-output.log`, and each run overwrites it |
+| KDE | no | writes one `install-<timestamp>.log` for each run in its application data directory |
+
 ## Fixture
 
 [`dry-run-transcript.ndjson`](dry-run-transcript.ndjson) is a representative

@@ -125,6 +125,8 @@ pub mod copy {
     pub const DONE_FAIL_DETAIL: &str = "The installation did not finish.";
     pub const DONE_CLOSE: &str = "Close";
     pub const DONE_COPY_LOG: &str = "Copy log";
+    // Under the log card: the file that holds the same lines.
+    pub const LOG_PATH: &str = "Full log: {path}";
     pub const EXIT_BUTTON: &str = "Exit";
 
     // The exit confirm (BootcWindow.__on_exit_clicked): leaving loses
@@ -795,6 +797,7 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
             ];
             if app.show_details() {
                 t.push(app.install_log().to_string());
+                t.extend(log_path_line(app));
                 t.push(tr(DONE_COPY_LOG));
                 t.push(tr(DETAILS_HIDE));
             } else {
@@ -864,6 +867,7 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
                 t.push(tr(TRY_AGAIN));
                 if app.show_details() {
                     t.push(app.install_log().to_string());
+                    t.extend(log_path_line(app));
                     t.push(tr(DETAILS_HIDE));
                 } else {
                     t.push(tr(DETAILS_SHOW));
@@ -1038,10 +1042,18 @@ fn fill_class(tint: Tint) -> cosmic::theme::Container<'static> {
     })
 }
 
-/// The install log in its box, for the install and the failure page.
+/// Where the install log is on the disk (shared/progress/README.md,
+/// "Install log"). `None` when this run has no file.
+fn log_path_line(app: &TunaInstaller) -> Option<String> {
+    let path = app.install_log_path()?;
+    Some(tr(LOG_PATH).replace("{path}", &path.display().to_string()))
+}
+
+/// The install log in its box, with the path of its file below, for the
+/// install and the failure page.
 fn log_box(app: &TunaInstaller) -> Element<'_, Message> {
     let spacing = cosmic::theme::active().cosmic().spacing;
-    widget::container(
+    let card = widget::container(
         widget::scrollable(
             widget::text::monotext(app.install_log())
                 .width(Length::Fill),
@@ -1051,8 +1063,14 @@ fn log_box(app: &TunaInstaller) -> Element<'_, Message> {
     .class(cosmic::theme::Container::Card)
     .padding(spacing.space_s)
     .width(Length::Fill)
-    .height(Length::Fill)
-    .into()
+    .height(Length::Fill);
+    let mut column = widget::column::with_children(vec![card.into()])
+        .spacing(spacing.space_xxs)
+        .height(Length::Fill);
+    if let Some(line) = log_path_line(app) {
+        column = column.push(widget::text::caption(line));
+    }
+    column.into()
 }
 
 fn details_button(app: &TunaInstaller) -> Element<'static, Message> {
