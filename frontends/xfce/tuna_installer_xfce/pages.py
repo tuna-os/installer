@@ -2,7 +2,6 @@
 Flow and recipe contract: ../../INSTALLER-FRONTENDS.md."""
 
 import json
-import os
 import sys
 import threading
 
@@ -10,12 +9,8 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk, Pango
-try:
-    gi.require_version("Atspi", "2.0")
-    from gi.repository import Atspi  # noqa: E402
-except (ValueError, ImportError):
-    Atspi = None
+gi.require_version("Atk", "1.0")
+from gi.repository import Atk, Gdk, GLib, Gtk, Pango  # noqa: E402, I001
 
 from bootc_shared import completion  # noqa: E402
 from bootc_shared import plan as install_plan  # noqa: E402
@@ -24,10 +19,10 @@ from bootc_shared import redact  # noqa: E402
 from bootc_shared import source_check  # noqa: E402
 from bootc_shared import validate as fisherman_validate  # noqa: E402
 
-from . import core, daemon as daemon_client, gates, locale as locale_checks
-from . import tour
-from .i18n import _
-from .logo import product_logo
+from . import core, daemon as daemon_client, gates, locale as locale_checks  # noqa: E402
+from . import tour  # noqa: E402
+from .i18n import _  # noqa: E402
+from .logo import product_logo  # noqa: E402
 
 # The recipe's encryption types, in display order: fisherman's
 # encryption-choices.json (core.ENCRYPTION_CHOICES), which
@@ -73,13 +68,24 @@ def show_problem(label, problem):
     label.show()
 
 
+def reveal_icon_name(shown):
+    """The icon of the reveal toggle. view-reveal/view-conceal are GNOME
+    Adwaita names that Xfce icon themes
+    may lack; without them the freedesktop dialog-password stands in, and the
+    tooltip carries the state."""
+    wanted = "view-conceal-symbolic" if shown else "view-reveal-symbolic"
+    theme = Gtk.IconTheme.get_default()
+    if theme is not None and theme.has_icon(wanted):
+        return wanted
+    return "dialog-password"
+
+
 def toggle_reveal(entry, *_args):
     """Show or hide what a password entry holds; its icon follows."""
     shown = not entry.get_visibility()
     entry.set_visibility(shown)
     entry.set_icon_from_icon_name(
-        Gtk.EntryIconPosition.SECONDARY,
-        "view-conceal-symbolic" if shown else "view-reveal-symbolic")
+        Gtk.EntryIconPosition.SECONDARY, reveal_icon_name(shown))
     entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY,
                                 _("Hide") if shown else _("Show"))
 
@@ -90,7 +96,7 @@ def password_entry():
     entry = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD,
                       hexpand=True, width_chars=28, activates_default=True)
     entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY,
-                                  "view-reveal-symbolic")
+                                  reveal_icon_name(False))
     entry.set_icon_activatable(Gtk.EntryIconPosition.SECONDARY, True)
     entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, _("Show"))
     entry.connect("icon-press", toggle_reveal)
@@ -112,7 +118,8 @@ def _page_title(text):
 
 def _warn_row(text):
     box = Gtk.Box(spacing=8)
-    box.pack_start(Gtk.Image.new_from_icon_name("dialog-warning", Gtk.IconSize.MENU), False, False, 0)
+    warning = Gtk.Image.new_from_icon_name("dialog-warning", Gtk.IconSize.MENU)
+    box.pack_start(warning, False, False, 0)
     lbl = Gtk.Label(label=text, xalign=0)
     lbl.set_line_wrap(True)
     box.pack_start(lbl, True, True, 0)
@@ -429,11 +436,11 @@ class NetworkPage(Page):
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
         self.settings_btn = a11y_name(
-            Gtk.Button(label=_("Network settings")), _("Network settings"))
+            Gtk.Button(label=_("Network _settings"), use_underline=True), _("Network settings"))
         self.settings_btn.connect("clicked", self._on_settings)
         bar.pack_start(self.settings_btn, False, False, 0)
         self.recheck_btn = a11y_name(
-            Gtk.Button(label=_("Recheck")), _("Recheck"))
+            Gtk.Button(label=_("_Recheck"), use_underline=True), _("Recheck"))
         self.recheck_btn.connect("clicked", lambda *_a: self.on_enter())
         bar.pack_start(self.recheck_btn, False, False, 0)
         self.pack_start(bar, False, False, 0)
@@ -520,9 +527,11 @@ class EulaPage(Page):
         super().__init__(win)
         a11y_name(self, _("Terms of use"))
         scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
-        self.text = Gtk.TextView(editable=False)
-        self.loaded, text = self._load()
-        self.text.get_buffer().set_text(text)
+        self.text = Gtk.TextView(editable=False, cursor_visible=False,
+                                 wrap_mode=Gtk.WrapMode.WORD,
+                                 left_margin=6, right_margin=6)
+        self.loaded, blocks = self._load()
+        self._render(blocks)
         scroll.add(self.text)
         self.pack_start(scroll, True, True, 0)
         self.accept = Gtk.CheckButton(
@@ -530,11 +539,14 @@ class EulaPage(Page):
         self.accept.connect("toggled", lambda *_a: self.win.refresh_nav())
         # eula-unreadable (spec): nothing to accept, so the only way out
         # is Power off.
+        # no_show_all: the window's show_all() would show both.
+        self.accept.set_no_show_all(True)
         self.accept.set_visible(self.loaded)
         self.pack_start(self.accept, False, False, 0)
-        self.off_btn = Gtk.Button(label=_("Power off"))
+        self.off_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.off_btn.connect(
             "clicked", lambda *_a: core.host_run(["systemctl", "poweroff"]))
+        self.off_btn.set_no_show_all(True)
         self.off_btn.set_visible(not self.loaded)
         self.pack_start(self.off_btn, False, False, 0)
 
@@ -542,12 +554,40 @@ class EulaPage(Page):
         return bool(core.find_eula())
 
     def _load(self):
+        """(loaded, blocks): the agreement as core.eula_blocks() reads it.
+        A file that is gone, unreadable or no AppStream agreement is not
+        loaded: the page then offers Power off, and never shows raw XML."""
         path = core.find_eula()
         try:
             with open(path, encoding="utf-8") as handle:
-                return True, handle.read()
-        except OSError:
-            return False, _("The terms could not be loaded.")
+                blocks = core.eula_blocks(handle.read())
+        except (OSError, UnicodeDecodeError):
+            blocks = None
+        if not blocks:
+            return False, [("para", _("The terms could not be loaded."))]
+        return True, blocks
+
+    def _render(self, blocks):
+        buf = self.text.get_buffer()
+        buf.set_text("")
+        heading = buf.create_tag("heading", weight=700, pixels_above_lines=8)
+        item = buf.create_tag("item", left_margin=24)
+        end = buf.get_end_iter
+        for n, (kind, text) in enumerate(blocks):
+            if n:
+                buf.insert(end(), "\n")
+            if kind == "heading":
+                buf.insert_with_tags(end(), text, heading)
+            elif kind == "item":
+                buf.insert_with_tags(end(), "\u2022 " + text, item)
+            elif kind == "number":
+                buf.insert_with_tags(end(), text, item)
+            else:
+                buf.insert(end(), text)
+
+    def plain_text(self):
+        buf = self.text.get_buffer()
+        return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
 
     def can_continue(self):
         return self.accept.get_active()
@@ -563,12 +603,11 @@ class RstPage(Page):
             "This computer uses Intel RST (RAID mode), which can hide disks. "
             "If the disk that you want is not in the list of the next step, "
             "switch the storage to AHCI in the firmware settings."))
-        if Atspi is not None:
-            alert.get_accessible().set_role(Atspi.Role.ALERT)
+        alert.get_accessible().set_role(Atk.Role.ALERT)
         self.pack_start(alert, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.off_btn = Gtk.Button(label=_("Power off"))
+        self.off_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.off_btn.connect(
             "clicked", lambda *_a: core.host_run(["systemctl", "poweroff"]))
         bar.pack_start(self.off_btn, False, False, 0)
@@ -765,16 +804,27 @@ class DestinationPage(Page):
         self.pack_start(self.listbox, False, False, 0)
         self.warn = _warn_row("")
         self.warn_label = self.warn.get_children()[1]
+        # Shown by _update_warning only, with a disk picked: the window's
+        # show_all() left a bare warning icon on a page with no disk.
+        self.warn.set_no_show_all(True)
+        self.warn.get_children()[0].show()
+        self.warn_label.show()
         self.pack_end(self.warn, False, False, 0)
 
     def on_enter(self):
         for child in self.listbox.get_children():
             self.listbox.remove(child)
         self.radios = []
-        if core.backend() == "daemon":
-            self._enter_daemon()
-        else:
-            self._enter_recipe()
+        try:
+            if core.backend() == "daemon":
+                self._enter_daemon()
+            else:
+                self._enter_recipe()
+        except Exception as exc:  # noqa: BLE001 - never a half-built page
+            for child in self.listbox.get_children():
+                self.listbox.remove(child)
+            self.radios = []
+            self._empty_state(str(exc) or type(exc).__name__)
         self.listbox.show_all()
         self._update_warning()
 
@@ -839,10 +889,10 @@ class DestinationPage(Page):
                 False, False, 4)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        rescan = Gtk.Button(label=_("Rescan"))
+        rescan = Gtk.Button(label=_("_Rescan"), use_underline=True)
         rescan.connect("clicked", lambda *_a: self.on_enter())
         bar.pack_start(rescan, False, False, 0)
-        power = Gtk.Button(label=_("Power off"))
+        power = Gtk.Button(label=_("_Power off"), use_underline=True)
         power.connect("clicked", self._on_power_off)
         bar.pack_start(power, False, False, 0)
         self.listbox.pack_start(bar, False, False, 4)
@@ -981,10 +1031,12 @@ class SetupPage(Page):
         a11y_name(self.pass2, _("Confirm passphrase"))
         for e in (self.pass1, self.pass2):
             e.connect("changed", self._sync)
-        grid.attach(Gtk.Label(label=_("Passphrase"), xalign=0), 0, 0, 1, 1)
-        grid.attach(self.pass1, 1, 0, 1, 1)
-        grid.attach(Gtk.Label(label=_("Confirm"), xalign=0), 0, 1, 1, 1)
-        grid.attach(self.pass2, 1, 1, 1, 1)
+        for row, (text, entry) in enumerate(((_("Passphrase"), self.pass1),
+                                             (_("Confirm"), self.pass2))):
+            label = Gtk.Label(label=text, xalign=0)
+            label.set_mnemonic_widget(entry)  # the ATK labelled-by relation
+            grid.attach(label, 0, row, 1, 1)
+            grid.attach(entry, 1, row, 1, 1)
         self.pass_grid = grid
         self.pack_start(grid, False, False, 0)
         # fisherman's answer for the encryption and filesystem choice: an
@@ -997,7 +1049,7 @@ class SetupPage(Page):
         # image selection to take the filesystem from.
         self._entered = False
 
-        adv = Gtk.Expander(label=_("Advanced"))
+        adv = Gtk.Expander(label=_("_Advanced"), use_underline=True)
         # The daemon takes no filesystem: the image decides it.
         adv.set_no_show_all(core.backend() == "daemon")
         advbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=6)
@@ -1013,7 +1065,9 @@ class SetupPage(Page):
         self._load_filesystems(None)
         self.fs_combo.connect("changed", self._on_fs_changed)
         fsrow = Gtk.Box(spacing=8)
-        fsrow.pack_start(Gtk.Label(label=_("Filesystem"), xalign=0), False, False, 0)
+        fs_label = Gtk.Label(label=_("Filesystem"), xalign=0)
+        fs_label.set_mnemonic_widget(self.fs_combo)
+        fsrow.pack_start(fs_label, False, False, 0)
         fsrow.pack_start(self.fs_combo, False, False, 0)
         advbox.pack_start(fsrow, False, False, 0)
         self.subvol_check = Gtk.CheckButton(
@@ -1027,6 +1081,13 @@ class SetupPage(Page):
                 if radio.value == "tpm2-luks":
                     radio.set_active(True)
         self._sync()
+
+    def should_show(self):
+        # screens.yaml `encryption.skip_when`: with a usable TPM 2.0 the
+        # daemon seals the disk to it with nothing to type, and Confirm
+        # says so. The page stays for no TPM (a passphrase) and for the
+        # recipe path (its filesystem and encryption choices).
+        return not (core.backend() == "daemon" and self.has_tpm)
 
     def _sync(self, *_args):
         self.pass_grid.set_sensitive(core.needs_passphrase(self.enc_type()))
@@ -1134,14 +1195,16 @@ class IdentityPage(Page):
                                   width_chars=28, activates_default=True)
         a11y_name(self.hostname, _("Hostname"))
         self.hostname.connect("changed", self._on_hostname_changed)
-        grid.attach(Gtk.Label(label=_("Hostname"), xalign=0), 0, 0, 1, 1)
+        host_label = Gtk.Label(label=_("Hostname"), xalign=0)
+        host_label.set_mnemonic_widget(self.hostname)
+        grid.attach(host_label, 0, 0, 1, 1)
         grid.attach(self.hostname, 1, 0, 1, 1)
         self.hostname_problem = problem_label()
         grid.attach(self.hostname_problem, 1, 1, 1, 1)
         self.pack_start(grid, False, False, 0)
 
-        self.user_frame = Gtk.Frame(label=_("Your account"), margin_top=8)
-        ug = Gtk.Grid(column_spacing=12, row_spacing=6, margin=10)
+        self.user_frame = Gtk.Frame(label=_("Your account"), margin_top=6)
+        ug = Gtk.Grid(column_spacing=12, row_spacing=6, margin=12)
         self.username = Gtk.Entry(hexpand=True, width_chars=28, activates_default=True)
         self.fullname = Gtk.Entry(hexpand=True, width_chars=28, activates_default=True)
         # Asked twice, each with a reveal icon: one typo in a single hidden
@@ -1156,7 +1219,9 @@ class IdentityPage(Page):
                                           (_("Full name"), self.fullname),
                                           (_("Password"), self.password),
                                           (_("Confirm password"), self.password2))):
-            ug.attach(Gtk.Label(label=lbl, xalign=0), 0, i * 2, 1, 1)
+            field_label = Gtk.Label(label=lbl, xalign=0)
+            field_label.set_mnemonic_widget(entry)
+            ug.attach(field_label, 0, i * 2, 1, 1)
             ug.attach(entry, 1, i * 2, 1, 1)
             entry.connect("changed", self._on_account_changed)
         self.username_problem = problem_label()
@@ -1363,11 +1428,11 @@ class ConfirmPage(Page):
         netbar.set_halign(Gtk.Align.END)
         # Help to get online, not only a verdict (#301): the desktop's own
         # network tool, opened on the host.
-        self.net_settings = Gtk.Button(label=_("Network settings"))
+        self.net_settings = Gtk.Button(label=_("Network _settings"), use_underline=True)
         self.net_settings.connect("clicked", self._on_network_settings)
         self.net_settings.set_no_show_all(True)
         netbar.pack_start(self.net_settings, False, False, 0)
-        self.net_recheck = Gtk.Button(label=_("Recheck"))
+        self.net_recheck = Gtk.Button(label=_("_Recheck"), use_underline=True)
         self.net_recheck.connect("clicked", lambda *_args: self._check_network())
         self.net_recheck.set_no_show_all(True)
         netbar.pack_start(self.net_recheck, False, False, 0)
@@ -1399,11 +1464,22 @@ class ConfirmPage(Page):
         if not daemon:
             # The daemon takes no filesystem: the image decides it.
             rows.append((_("Filesystem"), filesystem_label(r["filesystem"])))
+        enc = r["encryption"]["type"] or "none"
+        enc_text = encryption_text(enc, "_label")
+        if daemon:
+            # The encryption page is skipped with a TPM (screens.yaml), so
+            # Confirm is where a person reads how the disk unlocks.
+            enc_text = ": ".join(t for t in (
+                enc_text, encryption_text(enc, "_description")) if t)
         rows += [
-            (_("Encryption"), encryption_text(r["encryption"]["type"] or "none", "_label")),
+            (_("Encryption"), enc_text),
             (_("Hostname"), r["hostname"]),
-            (_("Image"), image),
         ]
+        if daemon and getattr(self.win.pages.get("source"), "live", False):
+            # The medium installs its own image: its product name, not a
+            # registry reference.
+            image = core.PRODUCT_NAME or image
+        rows.append((_("Image"), image))
         if r.get("targetImgref") and r["targetImgref"] != r.get("image"):
             # The image that updates follow, when it is not the one installed.
             rows.append((_("Updates from"), r["targetImgref"]))
@@ -1815,7 +1891,6 @@ class ProgressPage(Page):
             lambda step_id: core.BRANDING.text("step_" + step_id))
         # Log visible by default — XFCE users want the output (DESIGN.md).
         self.logview = Gtk.TextView(editable=False, monospace=True)
-        self.logview.modify_font(Pango.FontDescription("monospace 9"))
         scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         scroll.add(self.logview)
         self.pack_start(scroll, True, True, 0)
@@ -1824,7 +1899,7 @@ class ProgressPage(Page):
         # (gates.ConfirmCancelDialog, through the window).
         actions = Gtk.Box(spacing=8)
         actions.set_halign(Gtk.Align.END)
-        self.cancel_btn = Gtk.Button(label=_("Cancel"))
+        self.cancel_btn = Gtk.Button(label=_("Cancel"), use_underline=True)
         a11y_name(self.cancel_btn, _("Cancel"))
         self.cancel_btn.connect("clicked", self._on_cancel)
         actions.pack_start(self.cancel_btn, False, False, 0)
@@ -2007,7 +2082,8 @@ class RecoveryPage(Page):
         self.pack_start(self.body, False, False, 0)
         self.key_label = Gtk.Label(xalign=0, selectable=True)
         self.key_label.set_line_wrap(True)
-        self.key_label.modify_font(Pango.FontDescription("monospace 11"))
+        # The "monospace" class: the system monospace face at the user's size.
+        self.key_label.get_style_context().add_class("monospace")
         self.pack_start(self.key_label, False, False, 0)
         row = Gtk.Box(spacing=8)
         self.copy_btn = Gtk.Button(
@@ -2027,6 +2103,11 @@ class RecoveryPage(Page):
         self.pack_start(self.ack, False, False, 0)
         self.error_label = problem_label()
         self.pack_start(self.error_label, False, False, 0)
+        self.retry_btn = Gtk.Button.new_with_mnemonic(_("_Try again"))
+        self.retry_btn.set_halign(Gtk.Align.START)
+        self.retry_btn.set_no_show_all(True)
+        self.retry_btn.connect("clicked", lambda *_a: self.on_enter())
+        self.pack_start(self.retry_btn, False, False, 0)
         self.key = ""
 
     def encrypted(self):
@@ -2048,13 +2129,17 @@ class RecoveryPage(Page):
             try:
                 self.key = core.get_daemon().make_recovery_key()
             except Exception as exc:  # noqa: BLE001 - recovery-key-failed
-                show_problem(self.error_label, {
-                    "code": "", "message": str(exc) or _(
-                        "No recovery key. Do not continue without one.")})
+                # The daemon's error name (io.systemd.System) is for the
+                # log; a person gets a sentence and Try again.
+                print(f"no recovery key: {exc}", file=sys.stderr)
+                show_problem(self.error_label, {"code": "", "message": _(
+                    "The installer could not make a recovery key. The disk "
+                    "is installed. Press Try again.")})
                 self.key = ""
         else:
             progress = self.win.pages.get("progress")
             self.key = progress.recovery_key() if progress else ""
+        self.retry_btn.set_visible(core.backend() == "daemon" and not self.key)
         self.key_label.set_text(self.key)
         self.qr_btn.set_visible(bool(self.key) and qr_available())
         refresh = getattr(self.win, "refresh_nav", None)
@@ -2071,8 +2156,17 @@ class RecoveryPage(Page):
         selected = destination.selected_disk() if destination else None
         if selected:
             disk = selected.get("path", "")
+        # A passphrase install locks the disk with the person's passphrase,
+        # not the empty one the TPM path sets: CryptEnroll needs it to
+        # unlock (mock no-tpm answered PasswordIncorrect, and the page
+        # never let the person go on).
+        unlock = ""
+        setup = self.win.pages.get("setup")
+        entry = getattr(setup, "pass1", None)
+        if entry is not None and core.needs_passphrase(setup.enc_type()):
+            unlock = entry.get_text()
         try:
-            core.get_daemon().enroll_recovery_key(disk, self.key)
+            core.get_daemon().enroll_recovery_key(disk, self.key, unlock)
         except Exception as exc:  # noqa: BLE001 - the key is shown; retry
             # The error name of the daemon (io.systemd.System) is for the
             # log; it tells a person nothing.
@@ -2115,11 +2209,12 @@ class HandoffPage(Page):
         self.pack_start(self.body, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
-        self.not_now_btn = a11y_name(Gtk.Button(label=_("Not now")), _("Not now"))
+        button = Gtk.Button(label=_("N_ot now"), use_underline=True)
+        self.not_now_btn = a11y_name(button, _("Not now"))
         self.not_now_btn.connect("clicked", lambda *_a: self.win.go(+1))
         bar.pack_start(self.not_now_btn, False, False, 0)
         self.continue_btn = a11y_name(
-            Gtk.Button(label=_("Continue")), _("Continue"))
+            Gtk.Button(label=_("_Continue"), use_underline=True), _("Continue"))
         self.continue_btn.get_style_context().add_class("suggested-action")
         self.continue_btn.connect("clicked", self._on_continue)
         bar.pack_start(self.continue_btn, False, False, 0)
@@ -2139,7 +2234,7 @@ class HandoffPage(Page):
             return "reboot", ""
         try:
             info = daemon_client.probe_handoff(core.get_daemon().probe())
-        except daemon_client.DaemonError:
+        except Exception:  # noqa: BLE001 - a Varlink error reply too
             return "reboot", ""
         return info["mode"], info["reason"]
 
@@ -2164,9 +2259,10 @@ class HandoffPage(Page):
             try:
                 result = core.get_daemon().handoff()
             except Exception as exc:  # noqa: BLE001 - handoff-failed
-                show_problem(self.handoff_error, {
-                    "code": "", "message": str(exc) or _(
-                        "The handoff failed.")})
+                print(f"handoff failed: {exc}", file=sys.stderr)
+                show_problem(self.handoff_error, {"code": "", "message": _(
+                    "The installed system could not be started from here. "
+                    "Press Not now, then Restart.")})
                 return
             self.win.handoff_result = result
         self.win.go(+1)
@@ -2191,7 +2287,7 @@ class DonePage(Page):
         self.pack_start(self.body, False, False, 0)
         # The log of a failed install: closed, and with its own scroll bar, so
         # that the buttons stay in the window.
-        self.details = Gtk.Expander(label=_("Details"))
+        self.details = Gtk.Expander(label=_("_Details"), use_underline=True)
         self.details.set_no_show_all(True)
         self.details_view = Gtk.TextView(editable=False, monospace=True,
                                          wrap_mode=Gtk.WrapMode.WORD_CHAR)
@@ -2218,21 +2314,21 @@ class DonePage(Page):
         # with a Copy button (mirroring dialog_output.py) and shows only
         # on failure, when there is something to diagnose.
         actions = Gtk.Box(spacing=8)
-        self.try_btn = Gtk.Button(label=_("Try again"))
+        self.try_btn = Gtk.Button(label=_("_Try again"), use_underline=True)
         self.try_btn.connect("clicked", self._on_try_again)
         self.try_btn.set_no_show_all(True)
         self.reboot_btn = Gtk.Button(label=core.BRANDING.text("done_restart") or _("Restart now"))
         self.reboot_btn.get_style_context().add_class("suggested-action")
         self.reboot_btn.connect("clicked", self._on_reboot)
-        self.poweroff_btn = Gtk.Button(label=_("Power off"))
+        self.poweroff_btn = Gtk.Button(label=_("_Power off"), use_underline=True)
         self.poweroff_btn.connect("clicked", self.__on_poweroff)
-        self.log_btn = Gtk.Button(label=_("View install log"))
+        self.log_btn = Gtk.Button(label=_("_View install log"), use_underline=True)
         self.log_btn.connect("clicked", self.__on_view_log)
         self.log_btn.set_no_show_all(True)
-        self.not_now_btn = Gtk.Button(label=_("Not now"))
+        self.not_now_btn = Gtk.Button(label=_("N_ot now"), use_underline=True)
         self.not_now_btn.connect("clicked", self.__on_close)
         self.not_now_btn.set_no_show_all(True)
-        self.close_btn = Gtk.Button(label=_("Close"))
+        self.close_btn = Gtk.Button(label=_("Close"), use_underline=True)
         self.close_btn.connect("clicked", self.__on_close)
         actions.pack_end(self.reboot_btn, False, False, 0)
         actions.pack_end(self.poweroff_btn, False, False, 0)
@@ -2330,8 +2426,16 @@ class DonePage(Page):
                 core.BRANDING.text("done_failed_title")) + "</b></big>")
             tail = readable_log(log_tail)
             reason = failure_reason(error) or (tail.splitlines() or [""])[-1].strip()
+            disk_lines = progress_parser.failure_text(error, core.BRANDING.text)
+            if (core.backend() == "daemon" and isinstance(error, dict)
+                    and error.get("disk_changed") is None):
+                # The partition step failed, or the daemon went away during
+                # the install: the disk may hold new partitions or not. Say
+                # so; the failure page states what happened to the disk.
+                disk_lines = [_("The installer may have changed the disk."),
+                              *disk_lines]
             self.body.set_text("\n\n".join(line for line in (
-                *progress_parser.failure_text(error, core.BRANDING.text), reason,
+                *disk_lines, reason,
                 _("Full log: {path}").format(path=core.install_log_path())) if line))
             self.details_view.get_buffer().set_text(tail)
             self.details.set_visible(bool(tail))

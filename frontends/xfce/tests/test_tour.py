@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tuna_installer_xfce import tour  # noqa: E402
 
+tour_module = tour
+
 
 def _root(name, desc="", subtitle=""):
     return types.SimpleNamespace(name=name, desc=desc, subtitle=subtitle)
@@ -59,3 +61,12 @@ def test_welcome_page_carries_the_tour(monkeypatch):
         {"images": [{"name": "Workstation", "desc": "Daily driver.", "children": []}]}))
     welcome = pages.WelcomePage(None)
     assert len(welcome.tour) == 1
+
+
+def test_pager_buttons_have_names_and_tooltips():
+    tour = tour_module.TourCarousel()
+    for button, name in ((tour.prev_btn, "Previous slide"),
+                         (tour.next_btn, "Next slide")):
+        assert button.get_tooltip_text() == name
+        assert button.get_accessible().get_name() == name
+        assert button.get_label() in (None, "")

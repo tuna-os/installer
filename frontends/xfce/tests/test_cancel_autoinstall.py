@@ -240,8 +240,8 @@ def test_the_default_question_is_the_dialog(monkeypatch, tmp_path):
 def test_the_cancel_dialog_builds_with_the_safe_answer_first():
     dialog = gates.ConfirmCancelDialog(None)
     try:
-        assert dialog.keep_btn.get_label() == "Continue installing"
-        assert dialog.stop_btn.get_label() == "Cancel installation"
+        assert dialog.keep_btn.get_label() == "_Continue installing"
+        assert dialog.stop_btn.get_label() == "Cancel _installation"
         assert dialog.stop_btn.get_style_context().has_class("destructive-action")
     finally:
         dialog.destroy()
@@ -331,7 +331,10 @@ def test_the_progress_page_shows_the_copy_and_the_question_says_so(monkeypatch, 
             dialog.destroy()
         for event in _reuse_case("cancelled_copy")["events"][2:]:
             progress.append_log(json.dumps(event))
-        assert core.BRANDING.text("progress_reuse_released_removed") in progress.reuselabel.get_text()
+        assert (
+            core.BRANDING.text("progress_reuse_released_removed")
+            in progress.reuselabel.get_text()
+        )
         assert win.cancel_question_body() == ""
     finally:
         win.destroy()

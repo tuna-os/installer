@@ -1,0 +1,100 @@
+name: CI setup tax
+
+# Read-only, manual: collects the job records of the before and after windows
+# around the cutover and reports them with shared/ci/job_minutes.py (#577).
+# See docs/ci-setup-tax.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cutover:
+        description: 'Cutover time (UTC); #584 merged then'
+        type: string
+        default: '2026-12-19T09:19:26Z'
+      days:
+        description: 'Days in each window'
+        type: string
+        default: '7'
+      workflows:
+        description: 'Workflow files, space separated'
+        type: string
+        default: 'e2e.yml flatpak.yml flatpak-frontends.yml'
+      steps:
+        description: 'Regex of setup-tax step names'
+        type: string
+        default: 'free disk|Initialize containers'
+
+permissions: {}
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      CUTOVER: ${{ inputs.cutover }}
+      DAYS: ${{ inputs.days }}
+      WORKFLOWS: ${{ inputs.workflows }}
+      STEPS: ${{ inputs.steps }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: collect job records
+        run: |
+          set -euo pipefail
+          [[ "$DAYS" =~ ^[0-9]+$ ]] || { echo "days must be an integer" >&2; exit 1; }
+          start=$(date -u -d "$CUTOVER - $DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          mid=$(date -u -d "$CUTOVER" +%Y-%m-%dT%H:%M:%SZ)
+          end=$(date -u -d "$CUTOVER + $DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          echo "before: [$start, $mid)  after: [$mid, $end]"
+          collect() {  # window dir wf range
+            local dir="$1/$2" range="$3" id
+            mkdir -p "$dir"
+            while read -r id; do
+              [ -n "$id" ] || continue
+              gh api "repos/$REPO/actions/runs/$id/jobs" --paginate --slurp \
+                | jq '{jobs: [.[].jobs[]]}' > "$dir/$id.json"
+            done < <(gh run list -R "$REPO" --workflow "$2" --created "$range" \
+                       --limit 1000 --json databaseId -q '.[].databaseId')
+          }
+          for wf in $WORKFLOWS; do
+            # gh ranges are inclusive; a run created at the exact cutover second
+            # lands in both windows, which is negligible.
+            collect before "$wf" "$start..$mid"
+            collect after "$wf" "$mid..$end"
+          done
+
+      - name: report
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          for win in before after; do
+            for wf in $WORKFLOWS; do
+              dir="$win/$wf"
+              [ -n "$(ls -A "$dir" 2>/dev/null)" ] || { echo "no runs: $dir"; continue; }
+              python3 shared/ci/job_minutes.py "$dir" --steps "$STEPS" --days "$DAYS" \
+                --json > "report/$win-$wf.json"
+              {
+                echo "## $win: $wf"
+                echo '```'
+                python3 shared/ci/job_minutes.py "$dir" --steps "$STEPS" --days "$DAYS"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            done
+          done
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-setup-tax
+          path: |
+            report
+            before
+            after
+          retention-days: 30
+          if-no-files-found: warn

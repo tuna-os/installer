@@ -3,6 +3,8 @@ name: Go Tests
 on:
   push:
     branches: [prod, dev]
+  # A required check: no path filter. Back from the tuna-os cluster
+  # (.tekton/, 2026-12-19 to 2026-12-21): hybrid CI keeps fast gates on GitHub.
   pull_request:
     branches: [prod, dev]
   merge_group:
@@ -17,6 +19,7 @@ concurrency:
 
 jobs:
   test:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Unit Tests
     runs-on: ubuntu-24.04
 

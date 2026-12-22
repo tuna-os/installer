@@ -15,17 +15,19 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-from gi.repository import Adw, Gtk
+from gettext import gettext as _
+
+from gi.repository import Adw
 
 
-@Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog.ui")
-class BootcDialog(Adw.Window):
+class BootcDialog(Adw.AlertDialog):
+    """A titled message with one Close response. Show it with
+    ``dialog.present(window)``."""
+
     __gtype_name__ = "BootcDialog"
 
-    label_text = Gtk.Template.Child()
-
     def __init__(self, window, title, text, **kwargs):
-        super().__init__(**kwargs)
-        self.set_transient_for(window)
-        self.set_title(title)
-        self.label_text.set_text(text)
+        super().__init__(heading=title, body=text, **kwargs)
+        self.add_response("close", _("Close"))
+        self.set_default_response("close")
+        self.set_close_response("close")

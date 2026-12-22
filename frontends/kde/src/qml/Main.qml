@@ -25,7 +25,7 @@ Kirigami.AbstractApplicationWindow {
 
     Kirigami.Dialog {
         id: exitDialog
-        title: qsTr("Exit installer?")
+        title: qsTr("Exit Installer?")
         showCloseButton: false
         contentItem: Label {
             text: qsTr("The installation will be stopped. Any progress will be lost.")
@@ -36,7 +36,7 @@ Kirigami.AbstractApplicationWindow {
                 Layout.fillWidth: true
             }
             Button {
-                text: qsTr("Keep installing")
+                text: qsTr("Keep Installing")
                 onClicked: exitDialog.close()
             }
             Button {
@@ -52,10 +52,18 @@ Kirigami.AbstractApplicationWindow {
 
     title: qsTr("%1 Installer").arg(InstallerController.productName)
 
-    width: Kirigami.Units.gridUnit * 50
-    height: Kirigami.Units.gridUnit * 36
-    minimumWidth: Kirigami.Units.gridUnit * 34
-    minimumHeight: Kirigami.Units.gridUnit * 26
+    // Never larger than the screen. The initial height is larger than a
+    // 1024x600 screen less its panel, and at 200 % display scale the minimum
+    // is larger too. The pages scroll, so a small window loses no content.
+    // Before the window is on a screen the available size can be 0: then
+    // the grid unit size applies.
+    function fitScreen(size: real, available: real): real {
+        return available > 0 ? Math.min(size, available) : size;
+    }
+    width: fitScreen(Kirigami.Units.gridUnit * 50, Screen.desktopAvailableWidth)
+    height: fitScreen(Kirigami.Units.gridUnit * 36, Screen.desktopAvailableHeight)
+    minimumWidth: fitScreen(Kirigami.Units.gridUnit * 34, Screen.desktopAvailableWidth)
+    minimumHeight: fitScreen(Kirigami.Units.gridUnit * 26, Screen.desktopAvailableHeight)
 
     // Forwarded for the screenshot harness, which drives the wizard from C++.
     // Navigation only — see Wizard.goToStep().

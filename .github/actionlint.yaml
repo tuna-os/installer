@@ -1,3 +1,6 @@
+self-hosted-runner:
+  labels:
+    - tuna-iso-gpu
 paths:
   .github/workflows/**/*.{yml,yaml}:
     ignore:

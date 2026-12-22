@@ -11,6 +11,7 @@ in that toolkit's own format:
   kde     qsTr() in QML, tr() and friends in C++   i18n/tuna-installer-kde.ts
   niri    qsTr() in QML                           i18n/tuna-installer-niri.ts
   xfce    _() and ngettext() of gettext           po/tuna-installer-xfce.pot
+  pantheon _() and ngettext() of gettext          po/tuna-installer-pantheon.pot
   cosmic  the message ids of `ui::copy`           i18n/template.json
 
 GNOME has its own template and check: po/update-pot.py.
@@ -553,6 +554,12 @@ TARGETS = {
                    extract_python, lambda m: render_pot(m, "tuna-installer-xfce"), parse_pot,
                    # It defines _() and ngettext(); it marks nothing.
                    exclude=("tuna_installer_xfce/i18n.py",)),
+    "pantheon": Target("pantheon", "po/tuna-installer-pantheon.pot",
+                       ("tuna_installer_pantheon/*.py",),
+                       extract_python, lambda m: render_pot(m, "tuna-installer-pantheon"),
+                       parse_pot,
+                       # It defines _() and ngettext(); it marks nothing.
+                       exclude=("tuna_installer_pantheon/i18n.py",)),
     "cosmic": Target("cosmic", "i18n/template.json", ("src/ui.rs",),
                      extract_rust_copy, render_json_template, parse_json_template),
 }

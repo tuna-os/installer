@@ -1,7 +1,7 @@
 singleton Theme 1.0 Theme.qml
-DankButton DankButton.qml
-DankCard DankCard.qml
-DankListItem DankListItem.qml
-DankTextField DankTextField.qml
+DButton DButton.qml
+DCard DCard.qml
+DListItem DListItem.qml
+DTextField DTextField.qml
 OfflineNotice OfflineNotice.qml
 StyledText StyledText.qml

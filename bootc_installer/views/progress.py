@@ -195,15 +195,15 @@ def _friendly_substep(msg: str) -> str:
     m = _RE_LAYER_PROGRESS.match(msg)
     if m:
         done, total = m.group(1), m.group(2)
-        return _("Downloading\u2026 (%s of %s parts)") % (done, total)
+        return _("Downloading… (%s of %s parts)") % (done, total)
     if msg.startswith("Pulling container image"):
-        return _("Downloading system image\u2026")
+        return _("Downloading system image…")
     if msg.startswith("Pulling image"):
-        return _("Downloading system image\u2026")
+        return _("Downloading system image…")
     if "squash" in msg.lower() or "compress" in msg.lower():
-        return _("Compressing\u2026")
+        return _("Compressing…")
     if "fstrim" in msg.lower() or "fsfreeze" in msg.lower():
-        return _("Optimizing drive\u2026")
+        return _("Optimizing drive…")
     return msg
 
 
@@ -327,7 +327,7 @@ class BootcProgress(Gtk.Box):
             return False
         self.__cancel_requested = True
         self.btn_cancel.set_sensitive(False)
-        self.progress_substep.set_label(_("Stopping the installation\u2026"))
+        self.progress_substep.set_label(_("Stopping the installation…"))
         if self.__session is None:
             # The demo replay: no process, so report the result here.
             self.__demo_run += 1
@@ -524,7 +524,7 @@ class BootcProgress(Gtk.Box):
         except Exception as e:
             logger.error("Failed to copy log: %s", e)
             return
-        self.copy_log_button.set_icon_name("emblem-ok-symbolic")
+        self.copy_log_button.set_icon_name("object-select-symbolic")
         GLib.timeout_add(1500, lambda: self.copy_log_button.set_icon_name("edit-copy-symbolic"))
 
     def __build_ui(self):

@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -468,6 +469,46 @@ func TestDaemonProbeFactsHandoff(t *testing.T) {
 	}
 }
 
+// The cases every frontend meets: shared/probe/handoff-cases.json.
+func TestDaemonProbeFactsHandoffSharedCases(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "probe", "handoff-cases.json"))
+	if err != nil {
+		t.Fatalf("shared cases not available: %v", err)
+	}
+	var file struct {
+		Cases []struct {
+			Name     string  `json:"name"`
+			WireMode *string `json:"wire_mode"`
+			Mode     string  `json:"mode"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil || len(file.Cases) == 0 {
+		t.Fatalf("handoff-cases.json: %v (%d cases)", err, len(file.Cases))
+	}
+	for _, c := range file.Cases {
+		handoff := ""
+		if c.WireMode != nil {
+			handoff = `,"handoff":{"mode":` + strconv.Quote(*c.WireMode) + `}`
+		}
+		sock := scriptedPeer(t, map[string][]string{
+			"io.tunaos.Fisherman.Requirements": {reply(
+				`{"meetsRequirements":true,"gates":[]}`, false)},
+			"io.tunaos.Fisherman.Probe": {reply(
+				`{"protocolVersion":1,"disks":[],"tpm":{"present":true,"version":"2.0","usable":true},`+
+					`"intelRst":{"detected":false,"affectedDisks":[]},"live":{"isLive":true}`+
+					handoff+`}`, false)},
+		})
+		withDaemonSocket(t, sock)
+		facts, err := daemonProbeFacts()
+		if err != nil {
+			t.Fatalf("%s: %v", c.Name, err)
+		}
+		if facts.HandoffMode != c.Mode {
+			t.Errorf("%s: got %q, want %q", c.Name, facts.HandoffMode, c.Mode)
+		}
+	}
+}
+
 func TestDaemonValidate(t *testing.T) {
 	sock := scriptedPeer(t, map[string][]string{
 		"io.tunaos.Fisherman.Validate": {reply(
@@ -666,5 +707,31 @@ func TestDaemonIntegration(t *testing.T) {
 	out.Reset()
 	if code := daemonConfigureTarget(map[string]any{"hostname": "bad host!"}, &out); code != 1 {
 		t.Errorf("bad configure-target: code %d, want 1: %s", code, out.String())
+	}
+}
+
+// The medium serves each interface on its own socket: the Fisherman socket
+// answered io.systemd.CryptEnroll.MakeRecoveryKey with MethodNotFound (tunaOS
+// pod run on medium 45994567078), so no recovery key was ever made.
+func TestDaemonInterfaceSocket(t *testing.T) {
+	t.Setenv(daemonEnvSocket, "")
+	if got := daemonInterfaceSocket("io.tunaos.Fisherman"); got != defaultDaemonSocket {
+		t.Errorf("Fisherman: %s", got)
+	}
+	if got := daemonInterfaceSocket("io.systemd.CryptEnroll"); got != "/run/systemd/io.systemd.CryptEnroll" {
+		t.Errorf("CryptEnroll on the medium: %s", got)
+	}
+	dir := t.TempDir()
+	lone := filepath.Join(dir, "io.tunaos.Fisherman")
+	t.Setenv(daemonEnvSocket, lone)
+	if got := daemonInterfaceSocket("io.systemd.CryptEnroll"); got != lone {
+		t.Errorf("a lone moved socket (the mock) serves every interface: %s", got)
+	}
+	sibling := filepath.Join(dir, "io.systemd.CryptEnroll")
+	if err := os.WriteFile(sibling, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := daemonInterfaceSocket("io.systemd.CryptEnroll"); got != sibling {
+		t.Errorf("fishermand --socket-dir sibling: %s", got)
 	}
 }

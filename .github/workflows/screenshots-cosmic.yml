@@ -23,6 +23,8 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-cosmic.yml"
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
   pull_request:
     paths:
       - "frontends/cosmic/src/**"
@@ -43,6 +45,7 @@ concurrency:
 
 jobs:
   capture:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Screenshots (cosmic)
     runs-on: ubuntu-24.04
     permissions:
@@ -68,7 +71,8 @@ jobs:
             libinput-dev libudev-dev libgbm-dev libegl1-mesa-dev libssl-dev \
             mesa-vulkan-drivers libvulkan1 \
             adwaita-icon-theme \
-            xvfb imagemagick python3-pil
+            xvfb imagemagick python3-pil \
+            at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -168,6 +172,54 @@ jobs:
           python3 tests/check-branding-capture.py prepare "$TUNA_CAPTURE_DIR"
           xvfb-run -a -s "-screen 0 1400x1000x24" ./target/release/tuna-installer-cosmic
           python3 tests/check-branding-capture.py check "$TUNA_CAPTURE_DIR"
+
+      # A report, not a gate: dump the AT-SPI tree of the capture run and check
+      # the names DESIGN.md promises. continue-on-error keeps it from failing
+      # the job; the summary lists what is missing.
+      - name: dump the AT-SPI tree
+        continue-on-error: true
+        env:
+          RUST_LOG: warn
+        run: |
+          for f in /usr/share/vulkan/icd.d/lvp_icd*.json; do
+            [ -e "$f" ] && export VK_ICD_FILENAMES="$f" && break
+          done
+          export XDG_RUNTIME_DIR="$(mktemp -d)"; chmod 700 "$XDG_RUNTIME_DIR"
+          export TUNA_CAPTURE_DIR="$(mktemp -d)"
+          export BOOTC_INSTALLER_PRODUCT_NAME=TunaOS
+          export BOOTC_INSTALLER_BRANDING="$GITHUB_WORKSPACE/shared/walkthrough/capture-branding.json"
+          export ATSPI_OUT="$PWD/atspi"
+          mkdir -p "$ATSPI_OUT"
+          cat > "$RUNNER_TEMP/atspi-session.sh" <<'INNER'
+          set -u
+          # Start the AT-SPI bus. accesskit_unix (libcosmic) only registers
+          # once org.a11y.Status.ScreenReaderEnabled is true on org.a11y.Bus;
+          # the GTK/Qt toggles do not reach it, so set it over D-Bus.
+          /usr/libexec/at-spi-bus-launcher --launch-immediately &
+          for _ in $(seq 1 20); do
+            if dbus-send --session --dest=org.a11y.Bus --type=method_call --print-reply \
+                /org/a11y/bus org.freedesktop.DBus.Properties.Set \
+                string:org.a11y.Status string:ScreenReaderEnabled variant:boolean:true \
+                >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+          ./target/release/tuna-installer-cosmic &
+          app=$!
+          # The capture mode steps through every page by itself; --watch
+          # writes one dump per distinct tree until the app exits.
+          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120
+          wait "$app" || true
+          INNER
+          xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- bash "$RUNNER_TEMP/atspi-session.sh"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: atspi-cosmic
+          path: frontends/cosmic/atspi/
+          if-no-files-found: warn
 
       - name: build the animated walkthrough
         run: |

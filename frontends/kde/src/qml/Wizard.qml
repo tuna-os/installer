@@ -127,6 +127,7 @@ Kirigami.Page {
     Component.onCompleted: {
         updateShownSteps();
         stepHeading.text = stepTitle(currentIndex);
+        Qt.callLater(root.focusStep);
     }
 
     // Step animation. Manually animating is more performant and less glitchy
@@ -148,6 +149,7 @@ Kirigami.Page {
         id: currentStepAnim
         duration: Kirigami.Units.longDuration * 2
         easing.type: Easing.OutExpo
+        onFinished: root.focusStep()
     }
 
     NumberAnimation on nextStepItemX {
@@ -274,6 +276,46 @@ Kirigami.Page {
         }
         stepHeading.text = stepTitle(index);
         stepHeading.opacity = 1;
+        Qt.callLater(root.focusStep);
+    }
+
+    // Puts the keyboard focus on the first control of the step on screen: the
+    // search field of a picker, the first field of a form. Without it the
+    // focus stays on a control of the step that slid out (or nowhere) and the
+    // keyboard cannot reach the new step. The footer buttons are never taken:
+    // on the confirm step a stray Enter must not start the install, so a step
+    // with no control of its own takes the focus on the step itself. The
+    // reason is "other", not "tab", so no focus ring is drawn until a key
+    // asks for one.
+    function focusStep(): void {
+        const step = currentStepItem;
+        if (!step || !step.visible) {
+            return;
+        }
+        let first = step.nextItemInFocusChain(true);
+        let inside = false;
+        for (let i = first; i; i = i.parent) {
+            if (i === step) {
+                inside = true;
+                break;
+            }
+        }
+        (inside ? first : step).forceActiveFocus(Qt.OtherFocusReason);
+    }
+
+    // Alt+Left and Alt+Right walk the wizard from the keyboard. They are the
+    // same actions as the buttons, with the same guards; Next never fires on
+    // the confirm or done step, where the button installs or quits.
+    Shortcut {
+        sequences: [StandardKey.Back]
+        enabled: backButton.visible && backButton.enabled
+        onActivated: root.requestPreviousPage()
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Forward]
+        enabled: nextButton.visible && nextButton.enabled && !nextButton.isInstall && !nextButton.isClose
+        onActivated: root.requestNextPage()
     }
 
     // The install runs on the install step and the wizard leaves that step
@@ -306,102 +348,204 @@ Kirigami.Page {
         || currentStepId === "network" || currentStepId === "recovery-key" || currentStepId === "handoff"
         || currentStepId === "done"
 
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: 0
+    // The wizard's actions sit in the page footer, each in a DialogButtonBox,
+    // so the style owns the spacing and the buttons carry a role (Back rejects,
+    // Next accepts). One box per button: a hidden button of a shared box still
+    // takes room in its layout, and Back and Next hide on their own steps.
+    // Enter is not bound to anything here: the confirm step must never start
+    // an install from a stray Enter (DESIGN.md), and a focused button
+    // activates on Enter and Space by itself.
+    footer: Item {
+        implicitHeight: footerRow.implicitHeight + Kirigami.Units.gridUnit * 2
 
-        // Step indicator: "Step N of M · Name" and one dot per step, the
-        // way COSMIC's header and Niri's dots show it. The count is of the
-        // steps this install shows, in the order of shared/flow/screens.yaml. Colours come
-        // from Kirigami.Theme, sizes from Kirigami.Units.
         RowLayout {
-            objectName: "stepIndicator"
-            spacing: Kirigami.Units.largeSpacing
+            id: footerRow
 
-            Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.leftMargin: Kirigami.Units.gridUnit
-            Layout.rightMargin: Kirigami.Units.gridUnit
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.gridUnit
+            spacing: Kirigami.Units.smallSpacing
 
-            Label {
-                objectName: "stepCounter"
-                text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
-                    .arg(stepsModel.get(root.currentIndex).name)
-                color: Kirigami.Theme.disabledTextColor
-                elide: Text.ElideRight
+            DialogButtonBox {
+                padding: 0
+                background: null
 
+                // No going back once fisherman has been handed the disk, and
+                // none on the first step either (Back is already hidden
+                // there by currentIndex > 0).
+                visible: root.currentIndex > root.firstStep()
+                    && root.currentStepId !== "install"
+                    && root.currentStepId !== "recovery-key"
+                    && root.currentStepId !== "handoff"
+                    && root.currentStepId !== "done"
+
+                Button {
+                    id: backButton
+                    objectName: "backButton"
+                    text: qsTr("Back")
+                    icon.name: "arrow-left-symbolic"
+
+                    DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+
+                    onClicked: root.requestPreviousPage()
+                }
+            }
+
+            Item {
                 Layout.fillWidth: true
             }
 
-            Row {
-                spacing: Kirigami.Units.smallSpacing
+            DialogButtonBox {
+                padding: 0
+                background: null
 
-                Accessible.role: Accessible.ProgressBar
-                Accessible.name: qsTr("Step %1 of %2").arg(root.shownPosition + 1).arg(root.shownSteps.length)
+                // Hidden while fisherman runs (the install step advances
+                // itself) and on steps whose content navigates: try-or-install
+                // carries its own Try and Install now buttons, wipe-or-free
+                // its own choice buttons.
+                visible: root.currentStepId !== "install"
+                    && root.currentStepId !== "try-or-install"
+                    && root.currentStepId !== "wipe-or-free"
+                    && root.currentStepId !== "recovery-key"
+                    && root.currentStepId !== "handoff"
 
-                Repeater {
-                    model: root.shownSteps.length
+                Button {
+                    id: nextButton
+                    objectName: "nextButton"
 
-                    delegate: Rectangle {
-                        required property int index
+                    readonly property bool isInstall: root.currentStepId === "confirm"
+                    readonly property bool isClose: root.currentStepId === "done"
 
-                        readonly property bool current: index === root.shownPosition
+                    DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
 
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: current ? Kirigami.Units.gridUnit * 1.5 : Kirigami.Units.smallSpacing * 2
-                        height: Kirigami.Units.smallSpacing * 2
-                        radius: height / 2
-                        color: index <= root.shownPosition
-                            ? Kirigami.Theme.highlightColor
-                            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                                      Kirigami.Theme.textColor.b, 0.2)
+                    // Nicer to have the arrow on the side it's pointing to.
+                    LayoutMirroring.enabled: !isInstall && !isClose
+                        && Qt.application.layoutDirection === Qt.LeftToRight
 
-                        Behavior on width {
-                            NumberAnimation { duration: Kirigami.Units.shortDuration }
+                    // Branding copy on the two buttons that carry a product's voice:
+                    // leaving the welcome page and starting the install.
+                    text: isInstall ? InstallerController.text("confirm_button")
+                        : (isClose ? qsTr("Close") : qsTr("Next"))
+                    icon.name: isInstall ? "install-symbolic"
+                        : (isClose ? "window-close-symbolic" : "arrow-right-symbolic")
+
+                    // The button changes to "Install" with the step, while the
+                    // page before still slides out: a second press of a double
+                    // click must not start the install.
+                    enabled: (root.currentModule ? root.currentModule.nextEnabled : false)
+                        && !(isInstall && root.animating)
+                    // Install erases the disk: the one button in the colour of a
+                    // thing that cannot be undone.
+                    readonly property bool destructive: isInstall
+                        && !(InstallerController.daemonBackend && InstallerController.selectedDiskHasData
+                             && !InstallerController.selectedDiskForceErase
+                             && InstallerController.installMode === "free_space")
+                    highlighted: !destructive
+                    Kirigami.Theme.inherit: !destructive
+                    Kirigami.Theme.textColor: destructive ? Kirigami.Theme.negativeTextColor : undefined
+                    icon.color: destructive ? Kirigami.Theme.negativeTextColor : "transparent"
+
+                    // The one and only place an install is started.
+                    onClicked: {
+                        if (isClose) {
+                            Qt.quit();
+                        } else if (isInstall) {
+                            root.installStarted = true;
+                            InstallerController.startInstall();
+                            root.requestNextPage();
+                        } else {
+                            root.requestNextPage();
                         }
                     }
                 }
             }
         }
+    }
 
-        Label {
-            id: stepHeading
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
 
-            opacity: 0
-            visible: !root.heroStep
-            text: qsTr("Welcome")
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
+        // The page header, in the Header colour set: it continues the
+        // title bar KWin draws for the window (Breeze paints both from the
+        // same scheme colours), the way Kirigami pages of KDE apps look.
+        // The step is a small label above the title; there is no dot strip,
+        // which is no KDE convention (owner feedback 2026-11-29; Plasma
+        // Setup shows only a centred title). The counter text stays
+        // "Step N of M · Name": the e2e harness reads it (atspi_match
+        // STEP_RE) and so does tests/walk.cpp.
+        Rectangle {
+            objectName: "stepHeader"
 
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.colorSet: Kirigami.Theme.Header
+            color: Kirigami.Theme.backgroundColor
+
+            implicitHeight: headerColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.leftMargin: Kirigami.Units.gridUnit
-            Layout.rightMargin: Kirigami.Units.gridUnit
 
-            property string toText: ""
+            ColumnLayout {
+                id: headerColumn
 
-            function changeText(text: string): void {
-                toText = text;
-                toHidden.restart();
-            }
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Kirigami.Units.gridUnit
+                anchors.rightMargin: Kirigami.Units.gridUnit
+                spacing: Kirigami.Units.smallSpacing
 
-            NumberAnimation on opacity {
-                id: toHidden
-                duration: Kirigami.Units.shortDuration
-                to: 0
-                onFinished: {
-                    stepHeading.text = stepHeading.toText;
-                    toShown.restart();
+                Label {
+                    objectName: "stepCounter"
+                    text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
+                        .arg(stepsModel.get(root.currentIndex).name)
+                    color: Kirigami.Theme.disabledTextColor
+                    font: Kirigami.Theme.smallFont
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+
+                    Layout.fillWidth: true
+                }
+
+                Kirigami.Heading {
+                    id: stepHeading
+
+                    opacity: 0
+                    visible: !root.heroStep
+                    text: qsTr("Welcome")
+                    level: 1
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+
+                    Layout.fillWidth: true
+
+                    property string toText: ""
+
+                    function changeText(text: string): void {
+                        toText = text;
+                        toHidden.restart();
+                    }
+
+                    NumberAnimation on opacity {
+                        id: toHidden
+                        duration: Kirigami.Units.shortDuration
+                        to: 0
+                        onFinished: {
+                            stepHeading.text = stepHeading.toText;
+                            toShown.restart();
+                        }
+                    }
+
+                    NumberAnimation on opacity {
+                        id: toShown
+                        running: true
+                        duration: Kirigami.Units.shortDuration
+                        to: 1
+                    }
                 }
             }
+        }
 
-            NumberAnimation on opacity {
-                id: toShown
-                running: true
-                duration: Kirigami.Units.shortDuration
-                to: 1
-            }
+        Kirigami.Separator {
+            Layout.fillWidth: true
         }
 
         Item {
@@ -422,102 +566,6 @@ Kirigami.Page {
                 id: stepsRepeater
                 model: stepsModel
                 delegate: PageDelegate {}
-            }
-        }
-
-        RowLayout {
-            spacing: Kirigami.Units.smallSpacing
-
-            Layout.fillWidth: true
-            Layout.margins: Kirigami.Units.gridUnit
-
-            Button {
-                objectName: "backButton"
-                text: qsTr("Back")
-                icon.name: "arrow-left-symbolic"
-
-                topPadding: Kirigami.Units.largeSpacing
-                bottomPadding: Kirigami.Units.largeSpacing
-                leftPadding: Kirigami.Units.gridUnit
-                rightPadding: Kirigami.Units.gridUnit
-
-                // No going back once fisherman has been handed the disk, and
-                // none on the first step either (Back is already hidden
-                // there by currentIndex > 0).
-                visible: root.currentIndex > root.firstStep()
-                    && root.currentStepId !== "install"
-                    && root.currentStepId !== "recovery-key"
-                    && root.currentStepId !== "handoff"
-                    && root.currentStepId !== "done"
-
-                onClicked: root.requestPreviousPage()
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            Button {
-                id: nextButton
-                objectName: "nextButton"
-
-                readonly property bool isInstall: root.currentStepId === "confirm"
-                readonly property bool isClose: root.currentStepId === "done"
-
-                topPadding: Kirigami.Units.largeSpacing
-                bottomPadding: Kirigami.Units.largeSpacing
-                leftPadding: Kirigami.Units.gridUnit
-                rightPadding: Kirigami.Units.gridUnit
-
-                // Nicer to have the arrow on the side it's pointing to.
-                LayoutMirroring.enabled: !isInstall && !isClose
-                    && Qt.application.layoutDirection === Qt.LeftToRight
-
-                // Hidden while fisherman runs (the install step advances
-                // itself) and on steps whose content navigates: try-or-install
-                // carries its own Try and Install now buttons, wipe-or-free
-                // its own choice buttons.
-                visible: root.currentStepId !== "install"
-                    && root.currentStepId !== "try-or-install"
-                    && root.currentStepId !== "wipe-or-free"
-                    && root.currentStepId !== "recovery-key"
-                    && root.currentStepId !== "handoff"
-
-                // Branding copy on the two buttons that carry a product's voice:
-                // leaving the welcome page and starting the install.
-                text: isInstall ? InstallerController.text("confirm_button")
-                    : (isClose ? qsTr("Close") : qsTr("Next"))
-                icon.name: isInstall ? "install-symbolic"
-                    : (isClose ? "window-close-symbolic" : "arrow-right-symbolic")
-
-                // The button changes to "Install" with the step, while the
-                // page before still slides out: a second press of a double
-                // click must not start the install.
-                enabled: (root.currentModule ? root.currentModule.nextEnabled : false)
-                    && !(isInstall && root.animating)
-                // Install erases the disk: the one button in the colour of a
-                // thing that cannot be undone.
-                readonly property bool destructive: isInstall
-                    && !(InstallerController.daemonBackend && InstallerController.selectedDiskHasData
-                         && !InstallerController.selectedDiskForceErase
-                         && InstallerController.installMode === "free_space")
-                highlighted: !destructive
-                Kirigami.Theme.inherit: !destructive
-                Kirigami.Theme.textColor: destructive ? Kirigami.Theme.negativeTextColor : undefined
-                icon.color: destructive ? Kirigami.Theme.negativeTextColor : "transparent"
-
-                // The one and only place an install is started.
-                onClicked: {
-                    if (isClose) {
-                        Qt.quit();
-                    } else if (isInstall) {
-                        root.installStarted = true;
-                        InstallerController.startInstall();
-                        root.requestNextPage();
-                    } else {
-                        root.requestNextPage();
-                    }
-                }
             }
         }
     }

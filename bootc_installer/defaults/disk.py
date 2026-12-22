@@ -36,6 +36,7 @@ from bootc_installer.defaults import disk_host
 from bootc_installer.defaults.disk_plan import (
     build_auto_partition_recipe,
     build_disk_finals,
+    PAGE_FILESYSTEMS,
     disk_page_ready,
     filesystem_options,
     var_disk_offered,
@@ -86,7 +87,7 @@ class BootcDefaultDiskEntry(Adw.ActionRow):
 # ── Install confirmation modal ────────────────────────────────────────────────
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-disk-confirm.ui")
-class BootcDefaultDiskConfirmModal(Adw.Window):
+class BootcDefaultDiskConfirmModal(Adw.Dialog):
     __gtype_name__ = "BootcDefaultDiskConfirmModal"
 
     btn_cancel = Gtk.Template.Child()
@@ -96,8 +97,6 @@ class BootcDefaultDiskConfirmModal(Adw.Window):
     def __init__(self, window, partition_recipe, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
-        self.set_transient_for(self.__window)
-        self.default_width, self.default_height = self.get_default_size()
 
         # signals
         self.btn_cancel.connect("clicked", self.__on_btn_cancel_clicked)
@@ -124,11 +123,11 @@ class BootcDefaultDiskConfirmModal(Adw.Window):
             self.group_partitions.add(entry)
 
     def __on_btn_cancel_clicked(self, widget):
-        self.destroy()
+        self.close()
 
     def __on_btn_apply_clicked(self, widget):
         self.__window.next()
-        self.destroy()
+        self.force_close()
 
 
 # ── Main disk wizard step ──────────────────────────────────────────────────────
@@ -227,7 +226,7 @@ class BootcDefaultDisk(Adw.Bin):
         # Populate filesystem picker and hostname from the selected image's metadata.
         # We do the initial setup now, but also refresh when this page becomes active
         # (image selection happens on the previous step, so __init__ runs too early).
-        self.__filesystem_options = ["xfs"]
+        self.__filesystem_options = list(PAGE_FILESYSTEMS)
         self.__image_finals = None
         self.__window.carousel.connect("page-changed", self.__on_carousel_page_changed)
         self.__refresh_from_image_step()
@@ -337,10 +336,10 @@ class BootcDefaultDisk(Adw.Bin):
 
     def __setup_filesystem_row(self, filesystems):
         """Show a filesystem picker when the selected image supports multiple rootfs types."""
-        self.__filesystem_options = filesystems if filesystems else ["xfs"]
+        self.__filesystem_options = filesystems if filesystems else list(PAGE_FILESYSTEMS)
         if len(self.__filesystem_options) <= 1:
             self.filesystem_row.set_visible(False)
-            self.__check_fs_tool(self.__filesystem_options[0] if self.__filesystem_options else "xfs")
+            self.__check_fs_tool(self.__filesystem_options[0] if self.__filesystem_options else PAGE_FILESYSTEMS[0])
             return
 
         # ZFS is experimental in fisherman (no VM test boots it): the
@@ -401,11 +400,11 @@ class BootcDefaultDisk(Adw.Bin):
 
     def __get_selected_filesystem(self):
         if not self.filesystem_row.get_visible():
-            return self.__filesystem_options[0] if self.__filesystem_options else "xfs"
+            return self.__filesystem_options[0] if self.__filesystem_options else PAGE_FILESYSTEMS[0]
         idx = self.filesystem_row.get_selected()
         if 0 <= idx < len(self.__filesystem_options):
             return self.__filesystem_options[idx]
-        return "xfs"
+        return PAGE_FILESYSTEMS[0]
 
     def __on_btn_exit_clicked(self, button):
         self.__window.quit_application()
@@ -637,4 +636,4 @@ class BootcDefaultDisk(Adw.Bin):
 
     def confirm_partition_changes(self):
         modal = BootcDefaultDiskConfirmModal(self.__window, self.__partition_recipe)
-        modal.present()
+        modal.present(self.__window)

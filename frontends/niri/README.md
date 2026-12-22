@@ -208,6 +208,37 @@ cd installer && go build -o tuna-installer-backend .
 TUNA_BACKEND=$PWD/tuna-installer-backend quickshell -p ../ui/installer.qml
 ```
 
+## GPU screenshots
+
+`screenshots-niri-gpu.yml` (dispatch only) runs the real niri and Quickshell
+on a GPU render node against the mock fishermand and captures every page with
+`grim` (`frontends/niri/tests/gpu/run.sh`). It fails on an all-black or uniform capture. It
+needs the `tuna-iso-gpu` runner set, so an org admin must add tuna-os/installer
+to its runner group (Org settings → Actions → Runner groups). Until then a
+dispatched run stays queued. The seven-stage bonito:niri cell run stays in the
+image-installer track (tuna-os/tunaos#5879).
+
+## niri window rule
+
+The window app-id is not set by the QML. quickshell 0.2.1, which the Flatpak
+ships, rejects `//@ pragma AppId` ("Unrecognized pragma") and the installer
+exits at start, so the line must not come back until the shipped quickshell
+supports it. Check the real app-id on a live niri with `niri msg pick-window`
+and match that in the rule below.
+
+The installer opens as a plain 800x600 window. Put this rule in the niri
+config of the live image. Do not edit a user's `config.kdl`.
+
+```kdl
+window-rule {
+    match app-id=r#"^org\.tunaos\.InstallerNiri$"#
+    open-maximized true
+    min-width 480
+}
+```
+
+The 480 px minimum is not checked on a real compositor yet.
+
 ## Flatpak
 
 ```bash

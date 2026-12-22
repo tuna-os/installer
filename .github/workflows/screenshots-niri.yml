@@ -16,6 +16,8 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-niri.yml"
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
   pull_request:
     paths:
       - "frontends/niri/ui/**"
@@ -34,6 +36,7 @@ concurrency:
 
 jobs:
   capture:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Screenshots (niri)
     runs-on: ubuntu-24.04
     permissions:

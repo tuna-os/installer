@@ -37,10 +37,10 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402, I001
 
-from . import core, locale as locale_checks
-from .i18n import _
+from . import core, locale as locale_checks  # noqa: E402
+from .i18n import _  # noqa: E402
 
 
 def required_gate(unmet=None):
@@ -84,6 +84,15 @@ def _gate_window(title, body):
     return win, actions
 
 
+def _close_by_default(win, close):
+    """Esc and Enter close a gate window: Close is the safe answer, and
+    Continue anyway has to be chosen on purpose."""
+    close.set_can_default(True)
+    win.set_default(close)
+    win.connect("key-press-event", lambda _w, event: (
+        win.close() or True) if event.keyval == Gdk.KEY_Escape else False)
+
+
 def _relaunch_ignoring(var):
     """Re-execute this installer with IGNORE_RAM/IGNORE_CPU set: GNOME's
     Continue buttons relaunch with the matching variable; the gate then
@@ -107,12 +116,13 @@ def make_ram_gate():
     """Below-minimum-memory gate (GNOME's BootcRamWindow)."""
     win, actions = _gate_window(_("Not enough memory"),
                                 _gate_body("requirements_ram"))
-    go = Gtk.Button(label=_("Continue anyway"))
+    go = Gtk.Button(label=_("C_ontinue anyway"), use_underline=True)
     go.connect("clicked", lambda *_args: _relaunch_ignoring("IGNORE_RAM"))
-    close = Gtk.Button(label=_("Close"))
+    close = Gtk.Button(label=_("Close"), use_underline=True)
     close.connect("clicked", lambda *_args: win.close())
     actions.pack_start(close, False, False, 0)
     actions.pack_start(go, False, False, 0)
+    _close_by_default(win, close)
     return win
 
 
@@ -120,12 +130,13 @@ def make_cpu_gate():
     """Below-minimum-CPU gate (GNOME's BootcCpuWindow)."""
     win, actions = _gate_window(_("Not enough processing power"),
                                 _gate_body("requirements_cpu"))
-    go = Gtk.Button(label=_("Continue anyway"))
+    go = Gtk.Button(label=_("C_ontinue anyway"), use_underline=True)
     go.connect("clicked", lambda *_args: _relaunch_ignoring("IGNORE_CPU"))
-    close = Gtk.Button(label=_("Close"))
+    close = Gtk.Button(label=_("Close"), use_underline=True)
     close.connect("clicked", lambda *_args: win.close())
     actions.pack_start(close, False, False, 0)
     actions.pack_start(go, False, False, 0)
+    _close_by_default(win, close)
     return win
 
 
@@ -134,13 +145,14 @@ def make_unsupported_gate():
     to, so the action is Power off."""
     win, actions = _gate_window(_("Unsupported firmware"),
                                 _gate_body("requirements_uefi"))
-    close = Gtk.Button(label=_("Close"))
+    close = Gtk.Button(label=_("Close"), use_underline=True)
     close.connect("clicked", lambda *_args: win.close())
-    off = Gtk.Button(label=_("Power off"))
+    off = Gtk.Button(label=_("_Power off"), use_underline=True)
     off.connect("clicked",
                 lambda *_args: core.host_run(["systemctl", "poweroff"]))
     actions.pack_start(close, False, False, 0)
     actions.pack_start(off, False, False, 0)
+    _close_by_default(win, close)
     return win
 
 
@@ -167,9 +179,9 @@ class PoweroffDialog(Gtk.Dialog):
         box.set_margin_bottom(12)
         box.set_margin_start(12)
         box.set_margin_end(12)
-        self.row_poweroff = Gtk.Button(label=_("Power off"))
-        self.row_reboot = Gtk.Button(label=_("Restart"))
-        self.row_firmware_setup = Gtk.Button(label=_("Firmware setup"))
+        self.row_poweroff = Gtk.Button(label=_("_Power off"), use_underline=True)
+        self.row_reboot = Gtk.Button(label=_("Restart"), use_underline=True)
+        self.row_firmware_setup = Gtk.Button(label=_("_Firmware setup"), use_underline=True)
         self.row_poweroff.connect(
             "clicked", lambda *_args: core.host_run(["systemctl", "poweroff"]))
         self.row_reboot.connect(
@@ -223,9 +235,9 @@ class InstallLogDialog(Gtk.Dialog):
         self.log_view.scroll_mark_onscreen(buf.get_insert())
         row = Gtk.Box(spacing=8)
         row.set_halign(Gtk.Align.END)
-        self.btn_copy = Gtk.Button(label=_("Copy"))
+        self.btn_copy = Gtk.Button(label=_("Co_py"), use_underline=True)
         self.btn_copy.connect("clicked", self._on_copy)
-        close = Gtk.Button(label=_("Close"))
+        close = Gtk.Button(label=_("Close"), use_underline=True)
         close.connect("clicked", lambda *_args: self.destroy())
         row.pack_start(self.btn_copy, False, False, 0)
         row.pack_start(close, False, False, 0)
@@ -260,9 +272,9 @@ class ConfirmExitDialog(Gtk.Dialog):
         box.pack_start(body, True, True, 0)
         row = Gtk.Box(spacing=8)
         row.set_halign(Gtk.Align.END)
-        cancel = Gtk.Button(label=_("Cancel"))
+        cancel = Gtk.Button(label=_("Cancel"), use_underline=True)
         cancel.connect("clicked", lambda *_args: self.response(Gtk.ResponseType.CANCEL))
-        done = Gtk.Button(label=_("Exit"))
+        done = Gtk.Button(label=_("E_xit"), use_underline=True)
         done.get_style_context().add_class("destructive-action")
         done.connect("clicked", lambda *_args: self.response(Gtk.ResponseType.OK))
         row.pack_start(cancel, False, False, 0)
@@ -296,9 +308,9 @@ class ConfirmCancelDialog(Gtk.Dialog):
         box.pack_start(body, True, True, 0)
         row = Gtk.Box(spacing=8)
         row.set_halign(Gtk.Align.END)
-        self.keep_btn = Gtk.Button(label=_("Continue installing"))
+        self.keep_btn = Gtk.Button(label=_("_Continue installing"), use_underline=True)
         self.keep_btn.connect("clicked", lambda *_a: self.response(Gtk.ResponseType.CANCEL))
-        self.stop_btn = Gtk.Button(label=_("Cancel installation"))
+        self.stop_btn = Gtk.Button(label=_("Cancel _installation"), use_underline=True)
         self.stop_btn.get_style_context().add_class("destructive-action")
         self.stop_btn.connect("clicked", lambda *_a: self.response(Gtk.ResponseType.OK))
         row.pack_start(self.keep_btn, False, False, 0)
@@ -334,7 +346,7 @@ class CountdownEraseDialog(Gtk.Dialog):
         box.pack_start(body, True, True, 0)
         row = Gtk.Box(spacing=8)
         row.set_halign(Gtk.Align.END)
-        self.back_btn = Gtk.Button(label=_("Back"))
+        self.back_btn = Gtk.Button(label=_("Back"), use_underline=True)
         self.back_btn.connect(
             "clicked", lambda *_a: self.response(Gtk.ResponseType.CANCEL))
         self.erase_btn = Gtk.Button()

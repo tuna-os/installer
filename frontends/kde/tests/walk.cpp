@@ -248,6 +248,25 @@ public:
         return {};
     }
 
+    // No node of a password delegate, the delegate included, has the
+    // password as its name or description. The delegate is a button, and
+    // its text is the password.
+    bool namesThePassword(const QString &name, const QString &secret) const
+    {
+        QList<QQuickItem *> todo{item(name)};
+        while (!todo.isEmpty()) {
+            QQuickItem *i = todo.takeFirst();
+            if (!i)
+                continue;
+            if (QAccessibleInterface *a = QAccessible::queryAccessibleInterface(i)) {
+                if (a->text(QAccessible::Name).contains(secret) || a->text(QAccessible::Description).contains(secret))
+                    return true;
+            }
+            todo << i->childItems();
+        }
+        return false;
+    }
+
     // A click the way a person's click reaches a button: only on a button
     // that is on screen and enabled.
     void click(const QString &name)
@@ -290,10 +309,14 @@ public:
     // `between` runs once Next has left the time zone screen, for the screens
     // that sit between it and the disk list (prerelease, eula). It returns
     // false when there is no way on to the disk list.
-    void toDisk(bool rst = false, const std::function<bool()> &between = {})
+    void toDisk(bool rst = false, bool network = false,
+                const std::function<bool()> &between = {})
     {
         at(u"try-or-install"_s);
-        expect(shown(u"tryButton"_s), u"live media has no Try button"_s);
+        // The network step shows only off live media (needsNetwork), and
+        // there is no session to try there: the Try button is live-only.
+        expect(shown(u"tryButton"_s) == !network,
+               network ? u"installed-medium start offers Try"_s : u"live media has no Try button"_s);
         expect(!shown(u"nextButton"_s), u"try-or-install shows the shared Next button"_s);
         expect(counter().startsWith(u"Step 1 of "_s), u"the first step is not step 1: "_s + counter());
         click(u"installNowButton"_s);
@@ -327,6 +350,16 @@ public:
         click(u"backButton"_s);
         at(u"keyboard"_s);
         next(u"timezone"_s);
+        if (network) {
+            next(u"network"_s);
+            expect(shown(u"networkHeading"_s), u"the network screen has no heading"_s);
+            expect(shown(u"networkRecheckButton"_s), u"the network screen has no Recheck button"_s);
+            expect(shown(u"networkSettingsButton"_s), u"the network screen has no network settings button"_s);
+            // The check is off, so the host counts as online and Next is live.
+            for (int waited = 0; m_ok && !enabled(u"nextButton"_s) && waited < 5000; waited += 50)
+                settle(50);
+            expect(enabled(u"nextButton"_s), u"Next is held on the network screen with a connection"_s);
+        }
         if (between && !between())
             return;
         if (rst) {
@@ -334,6 +367,18 @@ public:
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
         }
         next(u"disk"_s);
+        // A disk row says which disk it is to a screen reader: its path is
+        // in its accessible text, not only in a label beside it.
+        if (m_ok) {
+            // The rst walk reaches the page before its list fills.
+            if (QQuickItem *row = item(u"diskRow"_s)) {
+                QAccessibleInterface *a = QAccessible::queryAccessibleInterface(row);
+                const QString said = a ? a->text(QAccessible::Name) + u' ' + a->text(QAccessible::Description) : QString();
+                expect(said.contains(u"/dev/"_s), u"a disk row does not name its path: \"%1\""_s.arg(said));
+            } else if (!rst) {
+                fail(u"no disk row on the disk page"_s);
+            }
+        }
     }
 
     void account()
@@ -350,6 +395,9 @@ public:
                u"the password field is named \"%1\""_s.arg(passwordName(u"accountPassword"_s)));
         expect(passwordName(u"accountPasswordConfirm"_s) == u"Confirm password"_s,
                u"the confirmation field has another name"_s);
+        expect(!namesThePassword(u"accountPassword"_s, u"account password 42"_s)
+                   && !namesThePassword(u"accountPasswordConfirm"_s, u"account password 42"_s),
+               u"a node of a password field has the password as its name"_s);
         shot(u"account-typed"_s);
     }
 
@@ -487,6 +535,37 @@ bool walkMigrate()
                      u"disk"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s, u"done"_s});
 }
 
+// handoff-soft-reboot: the page says the desktop restarts, not the computer
+// and not a migrate. The text is read from the rendered items.
+bool walkSoftReboot()
+{
+    Walk w(u"soft-reboot"_s, u"handoff-soft-reboot"_s, "none");
+    w.toDisk();
+    if (w.ok())
+        w.controller()->setDisk(u"/dev/nvme0n1"_s);
+    settle(200);
+    w.next(u"account"_s);
+    w.account();
+    w.next(u"confirm"_s);
+    w.install(u"recovery-key"_s);
+    w.recoveryKey();
+    w.at(u"handoff"_s);
+    w.expect(w.ok() && w.controller()->handoffMode() == u"soft_reboot"_s, u"the handoff mode is not soft_reboot"_s);
+    const QQuickItem *heading = w.item(u"handoffHeading"_s);
+    const QQuickItem *body = w.item(u"handoffBody"_s);
+    const QString headingText = heading ? heading->property("text").toString() : QString();
+    const QString bodyText = body ? body->property("text").toString() : QString();
+    w.expect(headingText == u"Restart into the installed system"_s, u"the soft_reboot heading reads: "_s + headingText);
+    w.expect(bodyText.startsWith(u"The desktop restarts into the installed system."_s),
+             u"the soft_reboot body reads: "_s + bodyText);
+    // Not the full-reboot copy a mismatched spelling would show.
+    w.expect(headingText != u"Restart the computer"_s, u"the soft_reboot heading is the reboot copy"_s);
+    w.expect(!bodyText.startsWith(u"The computer restarts into the installed system."_s),
+             u"the soft_reboot body is the reboot copy"_s);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"disk"_s, u"account"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s});
+}
+
 // existing-data and no-tpm: the wipe-or-free choice, the passphrase, and
 // Not now on the handoff.
 bool walkExistingDataNoTpm()
@@ -622,7 +701,7 @@ bool walkTerms()
 {
     Walk w(u"terms"_s, u"happy"_s, "none", u"60ms"_s, QStringLiteral(WALK_TESTDATA_DIR "/os-release-experiment"),
            QStringLiteral(WALK_TESTDATA_DIR "/eula-agreement.xml"));
-    w.toDisk(false, [&w]() {
+    w.toDisk(false, false, [&w]() {
         // The experiment's own text, not the generic pre-release one.
         w.at(u"prerelease"_s);
         if (!w.ok())
@@ -633,6 +712,7 @@ bool walkTerms()
                  u"the disclaimer does not carry the EXPERIMENT text"_s);
         w.expect(w.enabled(u"nextButton"_s), u"Next is held on the disclaimer"_s);
         w.next(u"eula"_s);
+        w.expect(w.shown(u"eulaHeading"_s), u"the eula screen has no heading"_s);
         w.expect(w.controller()->eulaAvailable() && w.controller()->eulaError().isEmpty(),
                  u"the terms file does not load"_s);
         w.expect(w.shown(u"eulaAcceptCheck"_s), u"the terms screen has no accept box"_s);
@@ -659,7 +739,7 @@ bool walkTermsUnreadable()
     }
     bad.close();
     Walk w(u"terms-unreadable"_s, u"happy"_s, "none", u"60ms"_s, QString(), bad.fileName());
-    w.toDisk(false, [&w]() {
+    w.toDisk(false, false, [&w]() {
         w.at(u"eula"_s);
         if (!w.ok())
             return false;
@@ -702,6 +782,43 @@ bool walkNoUefi()
     return w.finish({u"requirements"_s});
 }
 
+// Whether the resolved mock fishermand knows a scenario by this name.
+bool mockHasScenario(const QString &name)
+{
+    QProcess p;
+    p.start(mockBinary(), {u"--list-scenarios"_s});
+    if (!p.waitForFinished(5000)) {
+        p.kill();
+        p.waitForFinished(1000);
+        return false;
+    }
+    const QString text = QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+    // Whole names only (first token of a line): "x-online-required" must not match "online-required".
+    for (const QString &line : text.split(u'\n'))
+        if (line.trimmed().section(QRegularExpression(u"\\s"_s), 0, 0) == name)
+            return true;
+    return false;
+}
+
+// online-required: expects a mock scenario with is_live=false that needs a
+// download, so the network step shows (and the Try button does not) between
+// the time zone and the disk list. The shared/flow/screens.yaml
+// `online-required` entry is the contract. The connectivity check is turned
+// off (it would touch the real network), which reports an online host.
+bool walkNetwork()
+{
+    qputenv("TUNA_INSTALLER_SKIP_CONN_CHECK", "1");
+    bool ok = false;
+    {
+        Walk w(u"network"_s, u"online-required"_s, "none");
+        w.toDisk(false, true);
+        ok = w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s,
+                       u"timezone"_s, u"network"_s, u"disk"_s});
+    }
+    qunsetenv("TUNA_INSTALLER_SKIP_CONN_CHECK");
+    return ok;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -733,14 +850,27 @@ int main(int argc, char *argv[])
     failed += walkLowRam() ? 0 : 1;
     failed += walkNoUefi() ? 0 : 1;
     failed += walkRst() ? 0 : 1;
+    int skipped = 0;
+    if (mockHasScenario(u"online-required"_s)) {
+        failed += walkNetwork() ? 0 : 1;
+    } else {
+        out << "SKIP: network walk: the mock fishermand has no online-required scenario "
+               "(add it in tuna-os/fisherman and move the pin in screenshots-kde.yml)\n";
+        ++skipped;
+    }
     failed += walkTerms() ? 0 : 1;
     failed += walkTermsUnreadable() ? 0 : 1;
     failed += walkHappy() ? 0 : 1;
     failed += walkMigrate() ? 0 : 1;
+    failed += walkSoftReboot() ? 0 : 1;
     failed += walkExistingDataNoTpm() ? 0 : 1;
     failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
     failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
     failed += walkCancel() ? 0 : 1;
-    out << (failed ? "FAILED: " : "PASSED: ") << (11 - failed) << " of 11 walks\n";
+    const int ran = 13 - skipped; // 13 walks exist; skipped ones are reported apart
+    out << (failed ? "FAILED: " : "PASSED: ") << (ran - failed) << " of " << ran << " walks";
+    if (skipped)
+        out << " (" << skipped << " skipped)";
+    out << "\n";
     return failed ? 1 : 0;
 }
