@@ -2,7 +2,8 @@
 """Dump the installer's AT-SPI tree and check it against DESIGN.md.
 
 Run as `python3 -I tests/atspi-dump.py OUT.json [--watch] [--app NAME]
-[--timeout SECONDS]`. Needs pyatspi (python3-pyatspi) and a running AT-SPI bus.
+[--timeout SECONDS] [--require-child] [--require-names]`. Needs pyatspi
+(python3-pyatspi) and a running AT-SPI bus.
 
 It finds the application in the AT-SPI registry, writes its whole tree
 (role, name, states, children) as JSON, then checks the names listed in
@@ -16,8 +17,10 @@ writes OUT-01.json, OUT-02.json ... one per distinct tree (the capture mode
 steps through the pages by itself). The check then reads every dump: a name
 counts as found if any page has it.
 
-This is a report. It appends found/missing names to $GITHUB_STEP_SUMMARY and
-always exits 0, except for a usage error.
+It appends found/missing names to $GITHUB_STEP_SUMMARY. By default this is
+only a report and exits 0, except for a usage error. Two flags make it a gate:
+--require-child exits 1 when no widget node was dumped, and --require-names
+exits 1 when any of the names above is missing from every dump.
 """
 import argparse
 import hashlib
@@ -156,6 +159,11 @@ def main(argv):
         action="store_true",
         help="exit unsuccessfully if the tree has no non-window child nodes",
     )
+    ap.add_argument(
+        "--require-names",
+        action="store_true",
+        help="exit unsuccessfully if the step header, Continue or Back is missing",
+    )
     args = ap.parse_args(argv)
 
     files, trees, error = [], [], ""
@@ -212,7 +220,9 @@ def main(argv):
     if target:
         with open(target, "a") as fh:
             fh.write(text + "\n")
-    return int(args.require_child and widget_node_count(trees) == 0)
+    no_child = args.require_child and widget_node_count(trees) == 0
+    no_names = args.require_names and bool(missing)
+    return int(no_child or no_names)
 
 
 if __name__ == "__main__":

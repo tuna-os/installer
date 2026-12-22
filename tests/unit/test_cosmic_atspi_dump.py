@@ -5,6 +5,8 @@ import json
 import pathlib
 import sys
 
+import pytest
+
 SCRIPT = pathlib.Path(__file__).parents[2] / "frontends/cosmic/tests/atspi-dump.py"
 EMPTY_LINE = "tree is empty: accesskit registered the window but pushed no widget nodes"
 
@@ -164,3 +166,55 @@ def test_numbering_is_contiguous_with_final(tmp_path, monkeypatch):
     assert "Dumped 3 tree(s)." in text
     final = json.loads((tmp_path / "t-final.json").read_text())
     assert final["children"][0]["name"] == "C"
+
+
+HEADER = {"role": "label", "name": "Step 2 of 9 · Disk"}
+CONTINUE = {"role": "push button", "name": "Continue"}
+BACK = {"role": "button", "name": "Back"}
+
+
+def run_once(m, monkeypatch, tmp_path, widgets, *flags):
+    """Run main() against a registry that holds one window with widgets."""
+    accs = [FakeAcc(w["name"], w["role"]) for w in widgets]
+    window = FakeAcc("", "frame", accs)
+    desktop = FakeAcc(children=[FakeAcc(m.DEFAULT_APP, "application", [window])])
+    fake = type(sys)("pyatspi")
+    fake.Registry = type("R", (), {"getDesktop": staticmethod(lambda n: desktop)})
+    monkeypatch.setitem(sys.modules, "pyatspi", fake)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    return m.main([str(tmp_path / "t.json"), "--timeout", "5", *flags])
+
+
+def test_require_names_passes_when_every_name_is_present(tmp_path, monkeypatch):
+    widgets = [HEADER, CONTINUE, BACK]
+    assert run_once(load(), monkeypatch, tmp_path, widgets, "--require-names") == 0
+
+
+@pytest.mark.parametrize(
+    ("widgets", "missing"),
+    [
+        ([CONTINUE, BACK], "header 'Step {n} of {total} · {title}'"),
+        ([HEADER, BACK], "button Continue"),
+        ([HEADER, CONTINUE], "button Back"),
+        # A label with the right text is not a button.
+        ([HEADER, CONTINUE, {"role": "label", "name": "Back"}], "button Back"),
+    ],
+)
+def test_require_names_fails_on_a_missing_name(
+    tmp_path, monkeypatch, capsys, widgets, missing
+):
+    assert run_once(load(), monkeypatch, tmp_path, widgets, "--require-names") == 1
+    assert f"Missing: {missing}\n" in capsys.readouterr().out
+
+
+def test_missing_names_are_only_reported_without_the_flag(tmp_path, monkeypatch):
+    assert run_once(load(), monkeypatch, tmp_path, [HEADER], "--require-child") == 0
+
+
+def test_require_names_fails_without_a_tree(tmp_path, monkeypatch):
+    m = load()
+    monkeypatch.setitem(sys.modules, "pyatspi", None)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert m.main(
+        [str(tmp_path / "t.json"), "--timeout", "0.1", "--require-names"]
+    ) == 1
