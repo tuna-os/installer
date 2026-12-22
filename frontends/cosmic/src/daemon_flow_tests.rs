@@ -23,7 +23,7 @@ use crate::{Flags, Message, Page, TunaInstaller};
 
 /// One test at a time: the backend and the socket directory are set for
 /// the whole process (`test_seam`).
-static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+pub(crate) static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 struct Wizard {
     app: TunaInstaller,

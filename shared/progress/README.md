@@ -290,6 +290,39 @@ unchanged. GNOME (`tests/unit/test_recovery_key_log_fixture.py`), KDE
 (`frontends/xfce/tests/test_recovery_key_log.py`) do this. GNOME and XFCE
 use one function, `bootc_shared.redact`.
 
+## Install log
+
+Each frontend keeps one persistent log of what fisherman wrote, and the
+user attaches it to a bug report. The rule is the same in every frontend:
+
+- **Path:** `$XDG_STATE_HOME/tuna-installer/install.log`. When the variable
+  is unset or empty, use `~/.local/state`. `tuna-installer` is a technical
+  directory name, not a product string.
+- **In a Flatpak, the path is per app.** Flatpak sets `XDG_STATE_HOME` to a
+  directory of the app, so the host has the file at
+  `~/.var/app/<app id>/.local/state/tuna-installer/install.log`.
+  [`frontends.json`](../ci/frontends.json) has the app IDs.
+- **Mode:** create the file with 0600 and the directory with 0700.
+- **Append only.** Do not truncate or delete the log. A second attempt must
+  keep the log of the first one.
+- **One header line per run,** before the output of the run. It starts with
+  `=== install started` and ends with ` ===`. The text between them is free.
+  It can name the command, but never a secret. Code that shows or changes
+  "the log of this run" starts at the last header.
+- **Write each line as it arrives,** through the redactor of "Recovery key
+  in a log". Do not collect the lines and write them at exit: a crash or a
+  power loss during the install then leaves no log.
+- **Show the path.** A log dialog or a `log-path` command shows the full
+  path that the process uses.
+- A log that cannot be written does not stop the install.
+
+There is no rotation and no size limit.
+
+XFCE, Pantheon, Niri and COSMIC follow this section. GNOME
+(`$XDG_CACHE_HOME/bootc-installer/fisherman-output.log`, overwritten by
+each run) and KDE (one `install-<timestamp>.log` for each run in its
+application data directory) do not yet (#457).
+
 ## Fixture
 
 [`dry-run-transcript.ndjson`](dry-run-transcript.ndjson) is a representative

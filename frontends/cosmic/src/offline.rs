@@ -12,9 +12,10 @@
 //! [`fisherman_argv`] is the one resolver for the fisherman command:
 //! probe, validate and install, natively, on live media and in a Flatpak.
 
+use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub fn in_flatpak() -> bool {
     Path::new("/.flatpak-info").exists()
@@ -245,53 +246,75 @@ pub fn host_command(argv: &[&str]) -> Vec<String> {
     cmd
 }
 
-/// Best-effort persistence of the fisherman install log, 0600, so a failed
-/// install can be diagnosed after the wizard closes. The file gets the log
-/// without the recovery key (`recovery_key` is the one the done page
-/// shows; redact.rs, #337). Never fails the install: logging the log is not
-/// worth failing the install over.
-pub fn persist_install_log(log: &str, recovery_key: &str) {
-    let home = std::env::var("HOME").unwrap_or_default();
-    let base = std::env::var("XDG_STATE_HOME").unwrap_or_else(|_| format!("{home}/.local/state"));
-    write_install_log(&Path::new(&base).join("tuna-installer"), log, recovery_key);
+/// The directory of the persistent install log
+/// (shared/progress/README.md, "Install log"). An empty variable counts as
+/// unset, as the XDG specification says. In a Flatpak, XDG_STATE_HOME is
+/// the app's own.
+pub fn log_dir() -> PathBuf {
+    let var = |name| std::env::var_os(name).filter(|v| !v.is_empty());
+    let base = match var("XDG_STATE_HOME") {
+        Some(state) => PathBuf::from(state),
+        None => PathBuf::from(var("HOME").unwrap_or_default()).join(".local/state"),
+    };
+    base.join("tuna-installer")
 }
 
-/// persist_install_log, into `dir`.
-#[cfg(unix)]
-pub fn write_install_log(dir: &Path, log: &str, recovery_key: &str) {
-    use std::io::Write;
+/// The persistent install log, so that a failed install can be diagnosed
+/// after the wizard closes. The rules are in shared/progress/README.md,
+/// "Install log": 0600, append-only, one header per run, and each line
+/// written as it arrives without the recovery key (redact.rs, #337).
+/// A log that cannot be written never fails the install.
+pub struct InstallLog(std::fs::File);
 
-    if let Err(e) = std::fs::create_dir_all(dir) {
-        tracing::warn!("could not create {}: {e}", dir.display());
-        return;
+impl InstallLog {
+    /// Opens `install.log` in `dir` and appends the header of this run.
+    pub fn start(dir: &Path, header: &str) -> Option<Self> {
+        match open_install_log(dir) {
+            Ok(file) => {
+                let mut log = Self(file);
+                log.append(&format!("{header}\n"), "");
+                Some(log)
+            }
+            Err(e) => {
+                tracing::warn!("no install log in {}: {e}", dir.display());
+                None
+            }
+        }
     }
-    let log = crate::redact::recovery_key(log, recovery_key);
-    let path = dir.join("install.log");
-    let write = || -> std::io::Result<()> {
-        let mut f = std::fs::OpenOptions::new()
-            .create(true)
-            .write(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(&path)?;
-        f.write_all(log.as_bytes())
-    };
-    if let Err(e) = write() {
-        tracing::warn!("could not persist install log to {}: {e}", path.display());
+
+    /// Appends `text`, whole lines, without a recovery key. `recovery_key`
+    /// is the one that the installer knows, or "". The file has no buffer,
+    /// so the lines leave this process here.
+    pub fn append(&mut self, text: &str, recovery_key: &str) {
+        let text = crate::redact::recovery_key(text, recovery_key);
+        if let Err(e) = self.0.write_all(text.as_bytes()) {
+            tracing::warn!("could not write to the install log: {e}");
+        }
     }
+}
+
+#[cfg(unix)]
+fn open_install_log(dir: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::DirBuilderExt;
+
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .open(dir.join("install.log"))
 }
 
 /// The log is private (0600) or it is not written. Without unix modes
 /// nothing is written (the wasm build, #105).
 #[cfg(not(unix))]
-pub fn write_install_log(dir: &Path, _log: &str, _recovery_key: &str) {
-    tracing::warn!("no install log in {}: this target has no unix permissions", dir.display());
+fn open_install_log(_dir: &Path) -> std::io::Result<std::fs::File> {
+    Err(std::io::Error::other("this target has no unix permissions"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     fn temp_workdir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
@@ -302,6 +325,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_install_log_is_private_and_append_only() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = temp_workdir("install-log").join("state/tuna-installer");
+        InstallLog::start(&dir, "=== one ===").unwrap().append("a\n", "");
+        InstallLog::start(&dir, "=== two ===").unwrap().append("b\n", "");
+        let path = dir.join("install.log");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "=== one ===\na\n=== two ===\nb\n");
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&path), 0o600);
+        assert_eq!(mode(&dir), 0o700);
+        // No directory, no log, and no panic.
+        assert!(InstallLog::start(&path, "=== three ===").is_none());
     }
 
     // ── sandbox detection / command construction ──────────────────────────────

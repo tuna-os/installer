@@ -18,6 +18,15 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-22: progress, the install log
+
+- Added: `progress/README.md`, "Install log": one path rule, append-only,
+  one `=== install started … ===` header per run, and each redacted line
+  written as it arrives (#457). Prose only: no contract file changes.
+- Changed, COSMIC: `install.log` follows it. Before, COSMIC replaced the
+  file at the end of each install. XFCE, Pantheon and Niri followed the
+  rule already. GNOME and KDE do not yet.
+
 ## 2026-12-19: handoff wire-spelling conformance cases (#454)
 
 - Changed: new `probe/handoff-cases.json` feeds `migrate`, `soft_reboot` and
