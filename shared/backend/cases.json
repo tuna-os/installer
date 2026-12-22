@@ -1,0 +1,337 @@
+{
+  "$comment": "Which backend a frontend uses, and on which sockets (README.md). For each case: unset each name in `environment`, make a short temporary directory and put its path in place of $DIR, make each entry of `paths` in it (a listening UNIX `socket`, a regular `file` or a `directory`), set `env`, and compare. `flag` is the value of --backend=; a frontend with no such option skips the case. `unknown` names the sources that hold a value that is not a backend: the frontend logs each one (once for each value in a process, so no two cases have the same unknown value). `sockets` is the path for each interface; when it is absent, the case does not examine the paths.",
+  "environment": [
+    "TUNA_INSTALLER_BACKEND",
+    "BOOTC_INSTALLER_BACKEND",
+    "TUNA_USE_FISHERMAND",
+    "TUNA_CAPTURE_DIR",
+    "TUNA_FISHERMAN_SOCKET",
+    "TUNA_FISHERMAND_SOCKET",
+    "FISHERMAND_SOCKET_DIR",
+    "FISHERMAN_SOCKET_DIR"
+  ],
+  "cases": [
+    {
+      "name": "daemon is forced with no socket",
+      "env": {"TUNA_INSTALLER_BACKEND": "daemon", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "daemon"
+    },
+    {
+      "name": "legacy is forced with a socket",
+      "env": {"TUNA_INSTALLER_BACKEND": "legacy", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "recipe is an alias of legacy",
+      "env": {"TUNA_INSTALLER_BACKEND": "recipe", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "case and outer spaces do not matter",
+      "env": {"TUNA_INSTALLER_BACKEND": " Daemon ", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "daemon"
+    },
+    {
+      "name": "unset is auto: a socket selects the daemon",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "daemon"
+    },
+    {
+      "name": "unset is auto: no socket selects legacy",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "legacy"
+    },
+    {
+      "name": "auto: a regular file is not a socket",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "file"},
+      "backend": "legacy"
+    },
+    {
+      "name": "auto: a directory is not a socket",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "directory"},
+      "backend": "legacy"
+    },
+    {
+      "name": "auto looks at the io.tunaos.Fisherman socket only",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.systemd.SysInstall": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "auto follows TUNA_FISHERMAN_SOCKET",
+      "env": {"TUNA_FISHERMAN_SOCKET": "$DIR/one.sock"},
+      "paths": {"one.sock": "socket"},
+      "backend": "daemon"
+    },
+    {
+      "name": "the word auto is auto",
+      "env": {"TUNA_INSTALLER_BACKEND": "auto", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "daemon"
+    },
+    {
+      "name": "empty is auto",
+      "env": {"TUNA_INSTALLER_BACKEND": "", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "daemon"
+    },
+    {
+      "name": "an unknown value is auto: a socket selects the daemon",
+      "env": {"TUNA_INSTALLER_BACKEND": "varlink", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "daemon",
+      "unknown": ["TUNA_INSTALLER_BACKEND"]
+    },
+    {
+      "name": "an unknown value is auto: no socket selects legacy",
+      "env": {"TUNA_INSTALLER_BACKEND": "systemd", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "legacy",
+      "unknown": ["TUNA_INSTALLER_BACKEND"]
+    },
+    {
+      "name": "BOOTC_INSTALLER_BACKEND is an alias",
+      "env": {"BOOTC_INSTALLER_BACKEND": "daemon", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "daemon"
+    },
+    {
+      "name": "BOOTC_INSTALLER_BACKEND keeps its old word",
+      "env": {"BOOTC_INSTALLER_BACKEND": "recipe", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "an unknown value of the alias is auto",
+      "env": {"BOOTC_INSTALLER_BACKEND": "soap", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "legacy",
+      "unknown": ["BOOTC_INSTALLER_BACKEND"]
+    },
+    {
+      "name": "TUNA_INSTALLER_BACKEND wins over the aliases",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "legacy",
+        "BOOTC_INSTALLER_BACKEND": "daemon",
+        "TUNA_USE_FISHERMAND": "1",
+        "FISHERMAND_SOCKET_DIR": "$DIR"
+      },
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "an alias answers when TUNA_INSTALLER_BACKEND names no backend",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "auto",
+        "BOOTC_INSTALLER_BACKEND": "daemon",
+        "FISHERMAND_SOCKET_DIR": "$DIR"
+      },
+      "backend": "daemon"
+    },
+    {
+      "name": "TUNA_USE_FISHERMAND=1 is an alias of daemon",
+      "env": {"TUNA_USE_FISHERMAND": "1", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "daemon"
+    },
+    {
+      "name": "TUNA_USE_FISHERMAND=0 is auto",
+      "env": {"TUNA_USE_FISHERMAND": "0", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "daemon"
+    },
+    {
+      "name": "BOOTC_INSTALLER_BACKEND wins over TUNA_USE_FISHERMAND",
+      "env": {
+        "BOOTC_INSTALLER_BACKEND": "legacy",
+        "TUNA_USE_FISHERMAND": "1",
+        "FISHERMAND_SOCKET_DIR": "$DIR"
+      },
+      "backend": "legacy"
+    },
+    {
+      "name": "--backend=daemon selects the daemon",
+      "flag": "daemon",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "daemon"
+    },
+    {
+      "name": "--backend=recipe selects legacy",
+      "flag": "recipe",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "an unknown --backend= is auto",
+      "flag": "dbus",
+      "env": {"FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "legacy",
+      "unknown": ["--backend"]
+    },
+    {
+      "name": "the variables win over --backend=",
+      "flag": "daemon",
+      "env": {"BOOTC_INSTALLER_BACKEND": "legacy", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "legacy"
+    },
+    {
+      "name": "--backend= wins over TUNA_USE_FISHERMAND",
+      "flag": "legacy",
+      "env": {"TUNA_USE_FISHERMAND": "1", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "legacy"
+    },
+    {
+      "name": "a capture does not follow the socket",
+      "env": {"TUNA_CAPTURE_DIR": "$DIR", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "legacy"
+    },
+    {
+      "name": "a capture can force the daemon",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon",
+        "TUNA_CAPTURE_DIR": "$DIR",
+        "FISHERMAND_SOCKET_DIR": "$DIR"
+      },
+      "backend": "daemon"
+    },
+    {
+      "name": "the default sockets",
+      "env": {"TUNA_INSTALLER_BACKEND": "legacy"},
+      "backend": "legacy",
+      "sockets": {
+        "io.tunaos.Fisherman": "/run/fisherman/io.tunaos.Fisherman",
+        "io.systemd.SysInstall": "/run/systemd/io.systemd.SysInstall",
+        "io.systemd.CryptEnroll": "/run/systemd/io.systemd.CryptEnroll",
+        "io.systemd.Shutdown": "/run/systemd/io.systemd.Shutdown"
+      }
+    },
+    {
+      "name": "FISHERMAND_SOCKET_DIR moves all four sockets",
+      "env": {"TUNA_INSTALLER_BACKEND": "daemon", "FISHERMAND_SOCKET_DIR": "$DIR"},
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/io.tunaos.Fisherman",
+        "io.systemd.SysInstall": "$DIR/io.systemd.SysInstall",
+        "io.systemd.CryptEnroll": "$DIR/io.systemd.CryptEnroll",
+        "io.systemd.Shutdown": "$DIR/io.systemd.Shutdown"
+      }
+    },
+    {
+      "name": "FISHERMAN_SOCKET_DIR is an alias, also for auto",
+      "env": {"FISHERMAN_SOCKET_DIR": "$DIR"},
+      "paths": {"io.tunaos.Fisherman": "socket"},
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/io.tunaos.Fisherman",
+        "io.systemd.SysInstall": "$DIR/io.systemd.SysInstall",
+        "io.systemd.CryptEnroll": "$DIR/io.systemd.CryptEnroll",
+        "io.systemd.Shutdown": "$DIR/io.systemd.Shutdown"
+      }
+    },
+    {
+      "name": "FISHERMAND_SOCKET_DIR wins over its alias",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon",
+        "FISHERMAND_SOCKET_DIR": "$DIR",
+        "FISHERMAN_SOCKET_DIR": "$DIR/old"
+      },
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/io.tunaos.Fisherman",
+        "io.systemd.SysInstall": "$DIR/io.systemd.SysInstall",
+        "io.systemd.CryptEnroll": "$DIR/io.systemd.CryptEnroll",
+        "io.systemd.Shutdown": "$DIR/io.systemd.Shutdown"
+      }
+    },
+    {
+      "name": "a lone TUNA_FISHERMAN_SOCKET serves each interface",
+      "env": {"TUNA_INSTALLER_BACKEND": "daemon", "TUNA_FISHERMAN_SOCKET": "$DIR/one.sock"},
+      "paths": {"one.sock": "socket"},
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/one.sock",
+        "io.systemd.SysInstall": "$DIR/one.sock",
+        "io.systemd.CryptEnroll": "$DIR/one.sock",
+        "io.systemd.Shutdown": "$DIR/one.sock"
+      }
+    },
+    {
+      "name": "a sibling with the name of the interface is used",
+      "env": {"TUNA_INSTALLER_BACKEND": "daemon", "TUNA_FISHERMAN_SOCKET": "$DIR/one.sock"},
+      "paths": {
+        "one.sock": "socket",
+        "io.tunaos.Fisherman": "socket",
+        "io.systemd.CryptEnroll": "socket"
+      },
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/one.sock",
+        "io.systemd.SysInstall": "$DIR/one.sock",
+        "io.systemd.CryptEnroll": "$DIR/io.systemd.CryptEnroll",
+        "io.systemd.Shutdown": "$DIR/one.sock"
+      }
+    },
+    {
+      "name": "TUNA_FISHERMAND_SOCKET is an alias, also for auto",
+      "env": {"TUNA_FISHERMAND_SOCKET": "$DIR/one.sock"},
+      "paths": {"one.sock": "socket"},
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/one.sock",
+        "io.systemd.SysInstall": "$DIR/one.sock",
+        "io.systemd.CryptEnroll": "$DIR/one.sock",
+        "io.systemd.Shutdown": "$DIR/one.sock"
+      }
+    },
+    {
+      "name": "TUNA_FISHERMAN_SOCKET wins over its alias",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon",
+        "TUNA_FISHERMAN_SOCKET": "$DIR/one.sock",
+        "TUNA_FISHERMAND_SOCKET": "$DIR/two.sock"
+      },
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/one.sock",
+        "io.systemd.SysInstall": "$DIR/one.sock",
+        "io.systemd.CryptEnroll": "$DIR/one.sock",
+        "io.systemd.Shutdown": "$DIR/one.sock"
+      }
+    },
+    {
+      "name": "one socket wins over a socket directory",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon",
+        "TUNA_FISHERMAN_SOCKET": "$DIR/one.sock",
+        "FISHERMAND_SOCKET_DIR": "/nonexistent"
+      },
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/one.sock",
+        "io.systemd.SysInstall": "$DIR/one.sock",
+        "io.systemd.CryptEnroll": "$DIR/one.sock",
+        "io.systemd.Shutdown": "$DIR/one.sock"
+      }
+    },
+    {
+      "name": "empty socket variables are not set",
+      "env": {
+        "TUNA_INSTALLER_BACKEND": "daemon",
+        "TUNA_FISHERMAN_SOCKET": "",
+        "TUNA_FISHERMAND_SOCKET": "",
+        "FISHERMAND_SOCKET_DIR": "",
+        "FISHERMAN_SOCKET_DIR": "$DIR"
+      },
+      "backend": "daemon",
+      "sockets": {
+        "io.tunaos.Fisherman": "$DIR/io.tunaos.Fisherman",
+        "io.systemd.SysInstall": "$DIR/io.systemd.SysInstall",
+        "io.systemd.CryptEnroll": "$DIR/io.systemd.CryptEnroll",
+        "io.systemd.Shutdown": "$DIR/io.systemd.Shutdown"
+      }
+    }
+  ]
+}
