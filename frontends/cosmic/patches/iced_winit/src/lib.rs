@@ -558,13 +558,14 @@ where
                                 );
                             }
                             #[cfg(feature = "a11y")]
-                            Control::AccessibilityTree(id, tree) => {
+                            Control::AccessibilityTree(id, tree, focused) => {
                                 if let Some((node_id, title, adapter)) = self.adapters.get_mut(&id) {
                                     let update =
                                         crate::a11y::build_tree_update(
                                             *node_id,
                                             title.clone(),
                                             tree,
+                                            focused,
                                         );
                                     adapter.update_if_active(|| update);
                                 }
@@ -759,7 +760,11 @@ enum Control {
     #[cfg(feature = "a11y")]
     Accessibility(window::Id, iced_accessibility::accesskit::ActionRequest),
     #[cfg(feature = "a11y")]
-    AccessibilityTree(window::Id, iced_accessibility::A11yTree),
+    AccessibilityTree(
+        window::Id,
+        iced_accessibility::A11yTree,
+        Option<iced_accessibility::accesskit::NodeId>,
+    ),
     #[cfg(feature = "a11y")]
     AccessibilityEnabled(bool),
     #[cfg(feature = "a11y")]
@@ -1247,10 +1252,14 @@ async fn run_instance<P>(
                 );
                 #[cfg(feature = "a11y")]
                 if a11y_enabled {
+                    window.a11y_focus = a11y::focused_node_id(|operation| {
+                        interface.operate(&window.renderer, operation);
+                    });
                     control_sender
                         .start_send(Control::AccessibilityTree(
                             id,
                             interface.a11y_nodes(window.state.cursor()),
+                            window.a11y_focus,
                         ))
                         .expect("Send accessibility tree");
                 }
@@ -1510,6 +1519,28 @@ async fn run_instance<P>(
 
                             #[cfg(not(feature = "unconditional-rendering"))]
                             window.request_redraw(_redraw_request);
+
+                            // The tree is published after a draw, and a widget
+                            // can move the focus without asking for one.
+                            #[cfg(feature = "a11y")]
+                            if a11y_enabled {
+                                let interface = user_interfaces
+                                    .get_mut(&id)
+                                    .expect("Get user interface");
+                                let focused =
+                                    a11y::focused_node_id(|operation| {
+                                        interface.operate(
+                                            &window.renderer,
+                                            operation,
+                                        );
+                                    });
+
+                                if focused != window.a11y_focus {
+                                    window.request_redraw(
+                                        core::window::RedrawRequest::NextFrame,
+                                    );
+                                }
+                            }
                         }
                         user_interface::State::Outdated => {
                             uis_stale = true;
@@ -2557,6 +2588,9 @@ where
                 for (id, ui) in interfaces.iter_mut() {
                     if let Some(window) = window_manager.get_mut(*id) {
                         ui.operate(&window.renderer, operation.as_mut());
+                        // Tab moves the focus here. Nothing else asks for the
+                        // draw that shows and publishes the new focus.
+                        window.raw.request_redraw();
                     }
                 }
 

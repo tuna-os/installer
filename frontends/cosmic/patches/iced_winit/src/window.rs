@@ -98,6 +98,8 @@ where
                 viewport_version: 0,
                 redraw_requested: false,
                 resize_enabled: false,
+                #[cfg(feature = "a11y")]
+                a11y_focus: None,
             },
         );
 
@@ -205,6 +207,9 @@ where
     ime_state: Option<(Rectangle, input_method::Purpose)>,
     pub(crate) redraw_requested: bool,
     pub resize_enabled: bool,
+    /// The focused widget in the last published accessibility tree.
+    #[cfg(feature = "a11y")]
+    pub(crate) a11y_focus: Option<iced_accessibility::accesskit::NodeId>,
 }
 
 impl<P, C> Window<P, C>
