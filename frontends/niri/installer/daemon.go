@@ -5,7 +5,8 @@ package main
 //
 // The QML keeps calling this backend's subcommands (`discover-disks`,
 // `detect`, `validate`, `install`, `cancel`) with the same shapes, so the
-// UI parses the same answers either way. Which path runs is backendMode:
+// UI parses the same answers either way. Which path runs is backendMode,
+// by the rule that all frontends share (shared/backend/README.md):
 // `TUNA_INSTALLER_BACKEND=daemon` forces the daemon, `=legacy` forces the
 // recipe CLI, and the default `auto` uses the daemon when its socket exists
 // and the CLI otherwise. The legacy path stays until the daemon ships.
@@ -38,33 +39,76 @@ const defaultDaemonSocket = "/run/fisherman/io.tunaos.Fisherman"
 // daemonSystemdSocketDir holds the io.systemd.* sockets on the medium.
 const daemonSystemdSocketDir = "/run/systemd"
 
-// daemonEnvBackend selects the path: "daemon", "legacy", or unset ("auto").
-const daemonEnvBackend = "TUNA_INSTALLER_BACKEND"
+// The variables of shared/backend/README.md. In each group the first name
+// wins, and the names after it are aliases.
+const (
+	daemonEnvBackend      = "TUNA_INSTALLER_BACKEND"
+	daemonEnvBackendAlias = "BOOTC_INSTALLER_BACKEND"
+	daemonEnvFlag         = "TUNA_USE_FISHERMAND"
+	daemonEnvCapture      = "TUNA_CAPTURE_DIR"
 
-// daemonEnvSocket overrides the socket path (tests, live media layout).
-const daemonEnvSocket = "TUNA_FISHERMAN_SOCKET"
+	daemonEnvSocket         = "TUNA_FISHERMAN_SOCKET"
+	daemonEnvSocketAlias    = "TUNA_FISHERMAND_SOCKET"
+	daemonEnvSocketDir      = "FISHERMAND_SOCKET_DIR"
+	daemonEnvSocketDirAlias = "FISHERMAN_SOCKET_DIR"
+)
 
 const daemonDialTimeout = 10 * time.Second
 
-func daemonSocketPath() string {
-	if p := os.Getenv(daemonEnvSocket); p != "" {
-		return p
+// firstEnv is the value of the first variable that is not empty, or "".
+func firstEnv(names ...string) string {
+	for _, name := range names {
+		if v := os.Getenv(name); v != "" {
+			return v
+		}
 	}
-	return defaultDaemonSocket
+	return ""
 }
 
-// backendMode reports "daemon" or "legacy".
-func backendMode() string {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv(daemonEnvBackend))) {
-	case "daemon":
-		return "daemon"
-	case "legacy":
-		return "legacy"
-	default:
-		if st, err := os.Stat(daemonSocketPath()); err == nil && !st.IsDir() {
-			return "daemon"
+func daemonSocketPath() string {
+	return daemonInterfaceSocket("io.tunaos.Fisherman")
+}
+
+// backendChoice is "daemon" or "legacy", and a message for each variable
+// that holds a value that names no backend.
+func backendChoice() (mode string, unknown []string) {
+	for _, name := range []string{daemonEnvBackend, daemonEnvBackendAlias} {
+		value := os.Getenv(name)
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "daemon":
+			return "daemon", unknown
+		case "legacy", "recipe": // recipe is the old word
+			return "legacy", unknown
+		case "", "auto":
+		default:
+			unknown = append(unknown, fmt.Sprintf(
+				"%s: unknown backend %q, using auto (want daemon or legacy)", name, value))
 		}
-		return "legacy"
+	}
+	if os.Getenv(daemonEnvFlag) == "1" {
+		return "daemon", unknown
+	}
+	// A capture renders fixtures and does not follow the machine.
+	if os.Getenv(daemonEnvCapture) == "" {
+		if st, err := os.Stat(daemonSocketPath()); err == nil && st.Mode()&os.ModeSocket != 0 {
+			return "daemon", unknown
+		}
+	}
+	return "legacy", unknown
+}
+
+// backendMode reports "daemon" or "legacy". It logs nothing: the disk page
+// shows the stderr of discover-disks as an error. `detect` calls
+// logUnknownBackend.
+func backendMode() string {
+	mode, _ := backendChoice()
+	return mode
+}
+
+func logUnknownBackend(w io.Writer) {
+	_, unknown := backendChoice()
+	for _, line := range unknown {
+		fmt.Fprintln(w, line)
 	}
 }
 
@@ -74,21 +118,25 @@ func daemonDial() (*varlink.Conn, error) {
 	return varlink.Dial(daemonSocketPath(), daemonDialTimeout)
 }
 
-// daemonInterfaceSocket is the socket that serves iface. io.tunaos.Fisherman
-// is daemonSocketPath. Another interface: with TUNA_FISHERMAN_SOCKET set, a
-// sibling socket named after the interface when one exists (fishermand
-// --socket-dir), else that one socket (the mock); without it,
-// /run/systemd/<iface>. The same rule as the KDE frontend (daemonclient.cpp).
+// daemonInterfaceSocket is the socket that serves iface
+// (shared/backend/README.md). With TUNA_FISHERMAN_SOCKET set: a sibling
+// socket named after the interface when one exists (fishermand
+// --socket-dir), else that one socket (the mock). Then the socket directory,
+// then the default.
 func daemonInterfaceSocket(iface string) string {
-	if iface == "io.tunaos.Fisherman" {
-		return daemonSocketPath()
-	}
-	if p := os.Getenv(daemonEnvSocket); p != "" {
+	fisherman := iface == "io.tunaos.Fisherman"
+	if p := firstEnv(daemonEnvSocket, daemonEnvSocketAlias); p != "" {
 		sibling := filepath.Join(filepath.Dir(p), iface)
-		if st, err := os.Stat(sibling); err == nil && !st.IsDir() {
+		if _, err := os.Stat(sibling); err == nil && !fisherman {
 			return sibling
 		}
 		return p
+	}
+	if dir := firstEnv(daemonEnvSocketDir, daemonEnvSocketDirAlias); dir != "" {
+		return filepath.Join(dir, iface)
+	}
+	if fisherman {
+		return defaultDaemonSocket
 	}
 	return filepath.Join(daemonSystemdSocketDir, iface)
 }

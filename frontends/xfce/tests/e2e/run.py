@@ -55,6 +55,9 @@ os.environ["FISHERMAN_IMAGES_PATH"] = CATALOG_FILE
 os.environ.setdefault("XDG_RUNTIME_DIR", _tmp)
 os.environ.setdefault("XDG_STATE_HOME", os.path.join(_tmp, "state"))
 os.environ.setdefault("GTK_A11Y", "none")
+# This harness examines the recipe: a fishermand socket of the machine must not
+# move it to the daemon (shared/backend/README.md).
+os.environ["TUNA_INSTALLER_BACKEND"] = "legacy"
 
 import gi  # noqa: E402
 

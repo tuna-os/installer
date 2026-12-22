@@ -128,6 +128,14 @@ binary.
 The backend ends `install` with the exit code of fisherman. Code 130 is a
 cancelled install.
 
+## Backends
+
+`TUNA_INSTALLER_BACKEND` selects the backend: `daemon` (`fishermand` over
+Varlink), `legacy` (the `fisherman` CLI) or `auto`. `auto` is the default: it
+uses the daemon when its socket is there. The rule, the aliases and the
+socket variables are the same in each frontend:
+[shared/backend](../../shared/backend/README.md).
+
 ## The account groups
 
 The QML sends no groups. The backend writes the default list of

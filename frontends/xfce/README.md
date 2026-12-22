@@ -72,6 +72,14 @@ The recipe goes to fisherman on stdin. The bash wrapper makes the parent of
 fisherman a process that this frontend owns, because fisherman cancels when
 its parent dies.
 
+## Backends
+
+`TUNA_INSTALLER_BACKEND` selects the backend: `daemon` (`fishermand` over
+Varlink), `legacy` (the `fisherman` CLI) or `auto`. `auto` is the default: it
+uses the daemon when its socket is there. The rule, the aliases and the
+socket variables are the same in each frontend:
+[shared/backend](../../shared/backend/README.md).
+
 ## Testing
 
 Run unit tests via `pytest`:

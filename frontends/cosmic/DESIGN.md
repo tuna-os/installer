@@ -64,11 +64,9 @@ reversible through Confirm. After the install starts, no page offers Back.
 | `legacy` | The recipe on the stdin of `fisherman -`. |
 | `auto`, or not set | The daemon when its socket is there. If not, the legacy backend. |
 
-The older `TUNA_USE_FISHERMAND=1` still selects the daemon when
-`TUNA_INSTALLER_BACKEND` names no backend. The capture mode and the unit
-tests do not follow the socket. `TUNA_FISHERMAN_SOCKET` names one socket
-for all calls, and `FISHERMAN_SOCKET_DIR` names a directory with the four
-sockets.
+`../../shared/backend/README.md` is the full rule: the aliases, and the
+variables that move the sockets. The capture mode and the unit tests do not
+follow the socket.
 
 On the daemon backend:
 

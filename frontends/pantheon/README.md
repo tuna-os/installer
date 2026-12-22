@@ -57,6 +57,14 @@ sudo dnf install python3-gobject gtk4 granite-7
 On a computer without elementary OS the installer still runs; it shows the
 Pantheon widgets in the system theme.
 
+## Backends
+
+`TUNA_INSTALLER_BACKEND` selects the backend: `daemon` (`fishermand` over
+Varlink), `legacy` (the `fisherman` CLI) or `auto`. `auto` is the default: it
+uses the daemon when its socket is there. The rule, the aliases and the
+socket variables are the same in each frontend:
+[shared/backend](../../shared/backend/README.md).
+
 ## Testing
 
 ```bash
