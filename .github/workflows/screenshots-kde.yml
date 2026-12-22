@@ -52,6 +52,8 @@ jobs:
     timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Screenshots (kde)
     runs-on: ubuntu-24.04
+    # quay.io deletes a nightly's digest when the tag moves;
+    # registry.fedoraproject.org keeps it.
     container: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
     permissions:
       contents: read

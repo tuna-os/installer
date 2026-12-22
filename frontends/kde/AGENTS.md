@@ -152,8 +152,11 @@ from one pinned commit of tuna-os/fisherman and sets
 `frontends/kde/tests/walk.cpp` (`tuna-installer-walk`, built with
 `BUILD_CAPTURE` and `BUILD_TESTING`) loads the real QML and clicks the
 wizard through its scripted walks. It starts its own mock and uses no other
-daemon. It reads the step id after each click. With no binary it exits 77,
-and ctest reports a skip.
+daemon. It reads the step id after each click. In each painted frame, the
+header and the footer must be those of the page that takes most of the step
+area (`headerIndex` in `Wizard.qml`, not `currentIndex`, which changes
+before the slide moves). With no binary it exits 77, and ctest reports a
+skip.
 
 `frontends/kde/tests/layout.cpp` (`tuna-installer-layout`, built with the
 same two options) opens the real QML on a small offscreen screen, once with

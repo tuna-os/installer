@@ -288,10 +288,6 @@
         <source>Step %1 of %2 · %3</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Welcome</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>daemon</name>
