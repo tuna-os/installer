@@ -1,46 +1,36 @@
 <div align="center">
     <img src="data/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg" height="64">
-    <h1>bootc-installer</h1>
-    <p>Graphical installers that put a <a href="https://bootc-dev.github.io/bootc/">bootc</a> container image on a disk.<br>One backend, five desktop frontends, your brand.</p>
+    <h1>installer</h1>
+    <p>Native installers for <a href="https://bootc-dev.github.io/bootc/">bootc</a> operating systems, one per desktop.<br>Six frontends, one screen flow, your brand.</p>
     <hr />
 </div>
 
-bootc-installer installs an operating system that ships as a bootc container image.
-A wizard asks for a disk, an encryption mode and a user account.
-Then the [fisherman](https://github.com/tuna-os/fisherman) backend partitions the disk, installs the image and prepares the first boot.
+bootc-instalThis repository holds the graphical installers for tunaOS and other bootc images:
+GNOME, KDE Plasma, COSMIC, Niri, XFCE and Pantheon.
+Each one is a native app in its desktop's own toolkit, and all of them follow one screen flow.
+
+The installers have two backends:
+
+- **The image-based backend (new).** The live medium is a disk image that you write to a USB stick with `dd`.
+  The installer copies that medium onto the target disk, so the installed system is the system you booted.
+  The frontend talks to [`fishermand`](https://github.com/tuna-os/fisherman/blob/dev/docs/FISHERMAND.md) over Varlink, through systemd's installer interfaces:
+  `io.systemd.SysInstall` for the disk, `io.systemd.CryptEnroll` for encryption, and `io.systemd.Shutdown` for the reboot.
+  This is the design of [tunaOS ADR 0018](https://github.com/tuna-os/tunaOS/blob/main/docs/adr/0018-image-installer-suite-and-fisherman-retirement.md), shared with Project Bluefin's Utah and Dakota.
+- **The recipe backend (legacy).** The frontend writes a JSON recipe to the [`fisherman`](https://github.com/tuna-os/fisherman) CLI, which runs `bootc install to-filesystem` from an OCI image.
+  It stays for existing ISOs and for unattended installs until the image-based backend replaces it.
 
 <p align="center">
   <img src="docs/screenshots/walkthrough.gif" alt="The GNOME installer, screen by screen" width="720">
 </p>
 
-## Why you need it
-
-A bootc image is a container image that boots.
-You build it with a `Containerfile`, and you update a computer with `bootc upgrade`.
-But a container image is not on a disk until something puts it there.
-
-bootc has commands for that step: `bootc install to-disk` and `bootc install to-filesystem`.
-They are command-line tools for an administrator.
-A person who downloads your live ISO needs more than a command:
-
-- A wizard in the style of the desktop that the ISO starts.
-- A check that the computer has enough RAM, a usable disk and UEFI.
-- Disk encryption with a passphrase or the TPM, and a recovery key.
-- A user account and a hostname.
-- A progress bar, a log when the install fails, and a restart button.
-- An install with no network, from the image on the ISO.
-
-bootc-installer supplies these parts.
-You supply the image.
-
 ## Who it is for
 
 | You are | You get |
 |---|---|
-| The builder of a bootc image | An installer for your live ISO. You set the name, the artwork, the text and the image catalog in `/etc/bootc-installer/`. You do not fork the code. Refer to [Customise the installer for your image](docs/guide/customising.md). |
-| The maintainer of a desktop spin | A frontend in the toolkit of your desktop: GNOME, KDE Plasma, COSMIC, Niri, XFCE or Pantheon. All six drive the same backend with the same recipe. |
-| A person with a computer | The installer on the live ISO of your distribution. You can also run it as a Flatpak on a Linux system that you have now. |
-| An administrator | An unattended install from a JSON recipe. Refer to [Recipes and autoinstall](docs/guide/recipes.md). |
+| The builder of a bootc image | An installer for your live medium. You set the name, the artwork, the text and the image catalog in `/etc/bootc-installer/`. You do not fork the code. Refer to [Customise the installer for your image](docs/guide/customising.md). |
+| The maintainer of a desktop spin | A frontend in the toolkit of your desktop: GNOME, KDE Plasma, COSMIC, Niri, XFCE or Pantheon. All six follow the same screens and drive the same backends. |
+| A person with a computer | The installer on the live medium of your distribution. You can also run it as a Flatpak on a Linux system that you have now. |
+| An administrator | An unattended install from a JSON recipe (recipe backend). Refer to [Recipes and autoinstall](docs/guide/recipes.md). |
 
 > [!WARNING]
 > An install erases the disk that you select.
@@ -51,31 +41,56 @@ You supply the image.
 
 ```bash
 curl -Lo installer.flatpak \
-  https://github.com/tuna-os/bootc-installer/releases/latest/download/org.bootcinstaller.Installer.flatpak \
+  https://github.com/tuna-os/installer/releases/latest/download/org.bootcinstaller.Installer.flatpak \
   && sudo flatpak uninstall -y org.bootcinstaller.Installer org.bootcos.Installer 2>/dev/null; sudo flatpak install --bundle -y installer.flatpak
 flatpak run org.bootcinstaller.Installer
 ```
 
-For the devel build and a tour of each screen, refer to [Install and use the installer](docs/guide/installing.md).
+This is the GNOME frontend. For the devel build and a tour of each screen, refer to [Install and use the installer](docs/guide/installing.md).
+The other frontends build from `frontends/*/flatpak/` and ship on the tunaOS live media.
 
 ## Features
 
+- **Two install paths.** Copy the live medium onto the disk (image-based backend), or install an OCI image with `bootc install` (recipe backend).
 - **Two boot stacks.** systemd-boot with composefs for sealed images such as [Dakota](https://github.com/projectbluefin/dakota). GRUB2 for images such as Bluefin and Bazzite. The partition layout follows the boot stack.
-- **Disk encryption.** LUKS2 with a passphrase, with the TPM2, or with the two together. For a TPM-only install, the installer shows a recovery key and holds the restart until you confirm it.
-- **An image catalog.** Each frontend lists the images in fisherman's catalog, or in the catalog that your ISO ships.
-- **A user account**, when the image needs one. The account is an administrator.
-- **A hardware check.** The installer reads RAM, CPU, UEFI, TPM and disks from `fisherman probe`, and tells you what does not qualify.
-- **Offline install.** On a live ISO, the installer uses the image on the media and does not use the network.
-- **Fast first boot.** The backend copies the Wi-Fi and Bluetooth setup from the live session, and fills the caches.
+- **Disk encryption.** LUKS2 with a passphrase, with the TPM2, or with the two together. For a TPM-only install, the installer shows a recovery key, as text and as a QR code, and holds the restart until you confirm it. The image-based backend always encrypts; it offers no unencrypted install.
+- **Language, keyboard and time zone.** The image-based backend sets them on the new system (`ConfigureTarget`) and copies the live session's choices, accessibility settings included.
+- **A user account**, when no first-boot tool on the image owns it. The account is an administrator.
+- **A hardware check.** RAM, CPU, UEFI, TPM, Intel RST and the disks, with a clear reason for anything that does not qualify.
+- **Offline install.** On live media, the installer uses what is on the medium and does not use the network.
 - **Your brand.** A `branding.json` file sets the product name, the text and the artwork. The code has no product name.
-- **Unattended install** (GNOME and XFCE). `--autoinstall` reads a JSON recipe and does not show the wizard.
+- **Unattended install** (GNOME and XFCE, recipe backend). `--autoinstall` reads a JSON recipe and does not show the wizard.
 - **A phone companion** (GNOME, COSMIC and XFCE). Scan a QR code and type your account data on a phone.
 
 The frontends do not have all features yet, and some features have open defects.
 [`docs/PARITY.md`](docs/PARITY.md) shows what each frontend does and links the issues.
-The installer does not set the language, the keyboard layout or the time zone of the new system yet.
+On the image-based backend, the install still ends with a reboot: moving the live session onto the disk without one (btrfs migrate, soft-reboot) is not done yet.
 
 ## How it works
+
+### The image-based backend
+
+```
+ frontend (wizard) ──Varlink──▶ fishermand (root) ──▶ disk
+                    io.tunaos.Fisherman            systemd-repart, systemd-cryptenroll
+                    io.systemd.SysInstall          copies the live medium,
+                    io.systemd.CryptEnroll         configures the target
+                    io.systemd.Shutdown
+```
+
+1. The frontend calls `Requirements` and `Probe` for the hardware gates and the disks, and `SysInstall.ListCandidateDevices` for the disks that can take the install.
+2. It checks each field with `Validate` while you type, and sends the language, keyboard, time zone and account with `ConfigureTarget`.
+3. `Install` streams progress events. The daemon partitions the disk, copies the medium onto it and configures the new system.
+4. On an encrypted disk, `CryptEnroll` makes and enrolls the recovery key.
+5. `Handoff` and `Shutdown` end the session: today a reboot.
+
+The screens and the calls they make are in [`shared/flow/`](shared/flow/README.md) (`screens.yaml` is the spec).
+Thin Varlink clients in Python, Go, Qt C++ and Rust are in [`shared/client/`](shared/client/README.md).
+`fishermand --mock --scenario NAME` serves scripted answers and touches no disk; the frontends' tests and walkthroughs run against it.
+
+On the tunaOS image-based media, GNOME, Tuna Desktop and Pantheon use [gnome-setup](https://gitlab.gnome.org/Teams/STF/setup) with tunaOS's patch series; KDE, COSMIC, Niri and XFCE use the frontends here.
+
+### The recipe backend
 
 ```
  frontend (wizard)  ──recipe JSON on stdin──▶  fisherman (root)  ──▶  disk
@@ -92,7 +107,14 @@ The installer does not set the language, the keyboard layout or the time zone of
 In a Flatpak, the frontend starts fisherman on the host with `flatpak-spawn --host pkexec`.
 [How an install works](docs/guide/how-it-works.md) gives each step.
 
-## Guidebook
+### Which backend a frontend uses
+
+`BOOTC_INSTALLER_BACKEND` (or `--backend`) forces one: `daemon` or the legacy recipe path.
+Without it, KDE, COSMIC and Niri use the daemon when its socket (`/run/fisherman/io.tunaos.Fisherman`) exists, and the recipe backend otherwise.
+XFCE and Pantheon use the recipe backend unless you pass `--backend=daemon`.
+The GNOME frontend in `bootc_installer/` uses the recipe backend only.
+
+
 
 The [guidebook](docs/guide/README.md) has the full documentation:
 
@@ -107,10 +129,10 @@ The [guidebook](docs/guide/README.md) has the full documentation:
 ## Frontends
 
 This repository holds all six frontends.
-They share the fisherman backend, the recipe schema and the screen contract in [`shared/`](shared/).
+They share the screen flow, the Varlink clients, the recipe schema and the branding in [`shared/`](shared/).
 CI renders all six frontends in [`docs/walkthrough/`](docs/walkthrough/README.md).
 
-On a live ISO, each frontend starts fisherman on the host.
+On a recipe-backend live ISO, each frontend starts fisherman on the host.
 The file `/etc/bootc-installer/live-iso-mode` tells fisherman that the image is on the media.
 fisherman then checks the image on the media before it reads a disk or uses the network.
 [`docs/live-iso.md`](docs/live-iso.md) tells you how to build such an ISO.
@@ -121,17 +143,17 @@ The four frontend manifests use the shared module `shared/flatpak/fisherman.json
 Renovate keeps the gitlink current.
 To move it by hand, run `shared/ci/fisherman_pins.py`.
 
-| Frontend | Path | Toolkit | Walkthrough |
-|---|---|---|---|
-| GNOME | `bootc_installer/` | GTK4 / libadwaita (Python) | [docs/gui-walkthrough.md](docs/gui-walkthrough.md) |
-| KDE Plasma | `frontends/kde/` | Qt 6 / Kirigami | [frontends/kde/docs/gui-walkthrough.md](frontends/kde/docs/gui-walkthrough.md) |
-| COSMIC | `frontends/cosmic/` | libcosmic (Rust) | [frontends/cosmic/docs/gui-walkthrough.md](frontends/cosmic/docs/gui-walkthrough.md) |
-| Niri | `frontends/niri/` | Quickshell QML + Go | [frontends/niri/docs/gui-walkthrough.md](frontends/niri/docs/gui-walkthrough.md) |
-| XFCE | `frontends/xfce/` | GTK3 / PyGObject | [frontends/xfce/docs/gui-walkthrough.md](frontends/xfce/docs/gui-walkthrough.md) |
-| Pantheon | `frontends/pantheon/` | GTK4 / Granite 7 / PyGObject | [frontends/pantheon/README.md](frontends/pantheon/README.md) |
+| Frontend | Path | Toolkit | Backends | Walkthrough |
+|---|---|---|---|---|
+| GNOME | `bootc_installer/` | GTK4 / libadwaita (Python) | recipe | [docs/gui-walkthrough.md](docs/gui-walkthrough.md) |
+| KDE Plasma | `frontends/kde/` | Qt 6 / Kirigami | daemon (auto), recipe | [frontends/kde/docs/gui-walkthrough.md](frontends/kde/docs/gui-walkthrough.md) |
+| COSMIC | `frontends/cosmic/` | libcosmic (Rust) | daemon (auto), recipe | [frontends/cosmic/docs/gui-walkthrough.md](frontends/cosmic/docs/gui-walkthrough.md) |
+| Niri | `frontends/niri/` | Quickshell QML + Go | daemon (auto), recipe | [frontends/niri/docs/gui-walkthrough.md](frontends/niri/docs/gui-walkthrough.md) |
+| XFCE | `frontends/xfce/` | GTK3 / PyGObject | recipe, daemon (`--backend=daemon`) | [frontends/xfce/docs/gui-walkthrough.md](frontends/xfce/docs/gui-walkthrough.md) |
+| Pantheon | `frontends/pantheon/` | GTK4 / Granite 7 / PyGObject | recipe, daemon (`--backend=daemon`) | [frontends/pantheon/README.md](frontends/pantheon/README.md) |
 
 CI moves a release from `dev` to `prod` when all checks pass: [`docs/RELEASE.md`](docs/RELEASE.md).
-For the merge of the old repositories, refer to [`docs/MIGRATION.md`](docs/MIGRATION.md).
+For the merge of the old repositories (this repository was `tuna-os/bootc-installer`), refer to [`docs/MIGRATION.md`](docs/MIGRATION.md).
 
 ## Contribute
 
