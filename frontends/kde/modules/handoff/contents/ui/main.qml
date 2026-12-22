@@ -109,7 +109,10 @@ TunaComponents.SetupModule {
             objectName: "handoffError"
             type: Kirigami.MessageType.Error
             visible: root.failed
-            text: qsTr("The handoff did not start: %1").arg(InstallerController.handoffError)
+            readonly property string reason: InstallerController.readableReason(InstallerController.handoffError)
+            text: reason.length > 0
+                ? qsTr("The handoff did not start: %1").arg(reason)
+                : qsTr("The handoff did not start. Restart the computer to use the installed system.")
             actions: [
                 Kirigami.Action {
                     objectName: "handoffRestartAction"
@@ -129,9 +132,13 @@ TunaComponents.SetupModule {
         }
 
         Kirigami.InlineMessage {
+            objectName: "handoffShutdownError"
             type: Kirigami.MessageType.Error
             visible: InstallerController.shutdownError.length > 0
-            text: qsTr("The computer cannot restart now: %1").arg(InstallerController.shutdownError)
+            readonly property string reason: InstallerController.readableReason(InstallerController.shutdownError)
+            text: reason.length > 0
+                ? qsTr("The computer cannot restart now: %1").arg(reason)
+                : qsTr("The computer cannot restart now. Try again, or close other programs first.")
 
             Layout.fillWidth: true
         }

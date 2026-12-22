@@ -86,10 +86,7 @@ TunaComponents.SetupModule {
             objectName: "recoveryError"
             type: Kirigami.MessageType.Error
             visible: InstallerController.recoveryError.length > 0
-            // A bare error name of the daemon (io.systemd.System) is
-            // for the log; it tells a person nothing.
-            readonly property string reason: /^[a-z]+(\.[A-Za-z0-9]+)+\.?$/.test(InstallerController.recoveryError)
-                ? "" : InstallerController.recoveryError
+            readonly property string reason: InstallerController.readableReason(InstallerController.recoveryError)
             text: root.hasKey
                 ? (reason.length > 0
                    ? qsTr("The recovery key could not be saved to the disk: %1").arg(reason)

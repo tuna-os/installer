@@ -347,6 +347,31 @@ public:
         at(want);
     }
 
+    // Next on the step before confirm, pressed twice as in a double click.
+    // The button is already Install at the second press, and it must not
+    // start anything. Nothing settles between the presses.
+    void doublePressToConfirm()
+    {
+        if (!m_ok)
+            return;
+        if (!enabled(u"nextButton"_s)) {
+            fail(u"Next is not live before confirm"_s);
+            return;
+        }
+        QQuickItem *button = item(u"nextButton"_s);
+        QMetaObject::invokeMethod(button, "clicked");
+        expect(step() == u"confirm"_s, u"Next did not go to confirm at once"_s);
+        expect(!enabled(u"nextButton"_s), u"Install is live at once when the wizard comes to confirm"_s);
+        // The handler has its own guard: this signal does not look at
+        // "enabled".
+        if (m_ok)
+            QMetaObject::invokeMethod(button, "clicked");
+        expect(m_ok && !m_controller->installing() && step() == u"confirm"_s,
+               u"the second press of a double click started the install"_s);
+        at(u"confirm"_s);
+        expect(enabled(u"nextButton"_s), u"Install stays held on the confirm screen"_s);
+    }
+
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
     // `between` takes the screens before the disk list (prerelease, eula).
@@ -565,7 +590,8 @@ bool walkMigrate()
     if (w.ok())
         w.controller()->setDisk(u"/dev/nvme0n1"_s);
     settle(200);
-    w.next(u"confirm"_s);
+    // No account step: this is a jump over it, with no slide.
+    w.doublePressToConfirm();
     w.expect(w.shown(u"confirmFirstBoot"_s), u"confirm does not say that the first-boot tool makes the user"_s);
     w.install(u"recovery-key"_s);
     w.recoveryKey();
@@ -658,6 +684,46 @@ bool walkExistingDataNoTpm()
     return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
                      u"disk"_s, u"wipe-or-free"_s, u"encryption"_s, u"account"_s, u"confirm"_s, u"install"_s,
                      u"recovery-key"_s, u"handoff"_s, u"done"_s});
+}
+
+// inhibitor: the daemon refuses the restart with a bare error name. The
+// handoff and the done screen say it in words.
+bool walkInhibitor()
+{
+    Walk w(u"inhibitor"_s, u"inhibitor"_s, "none");
+    w.toDisk();
+    if (w.ok())
+        w.controller()->setDisk(u"/dev/nvme0n1"_s);
+    settle(200);
+    w.next(u"account"_s);
+    w.account();
+    // The next step in the list: this one slides.
+    w.doublePressToConfirm();
+    w.install(u"recovery-key"_s);
+    w.recoveryKey();
+    w.at(u"handoff"_s);
+    const QString plain = u"The computer cannot restart now. Try again, or close other programs first."_s;
+    const auto refused = [&w, &plain](const QString &message) {
+        for (int waited = 0; w.ok() && w.controller()->shutdownBusy() && waited < 15000; waited += 50)
+            settle(50);
+        settle(300);
+        w.expect(w.ok() && w.controller()->shutdownError().startsWith(u"io.systemd."_s),
+                 u"the mock did not refuse the restart with an error name"_s);
+        w.expect(w.shownText(message) == plain, u"%1 reads: %2"_s.arg(message, w.shownText(message)));
+    };
+    if (w.ok())
+        w.controller()->reboot();
+    refused(u"handoffShutdownError"_s);
+    w.click(u"handoffNotNowButton"_s);
+    w.at(u"done"_s);
+    w.click(u"doneRestartButton"_s);
+    refused(u"doneShutdownError"_s);
+    // A path in the sandbox is no use to a person; the copy button is.
+    w.expect(w.ok() && w.shown(u"doneLogPath"_s) != w.controller()->property("inFlatpak").toBool(),
+             u"the log path is shown in a Flatpak, or missing outside one"_s);
+    w.expect(w.shown(u"copyLogButton"_s), u"the done screen has no Copy install log"_s);
+    return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
+                     u"disk"_s, u"account"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s, u"done"_s});
 }
 
 // device-lost and repart-error: from the install straight to the done
@@ -913,6 +979,7 @@ int main(int argc, char *argv[])
     count(walkMigrate());
     count(walkSoftReboot());
     count(walkExistingDataNoTpm());
+    count(walkInhibitor());
     count(walkFailure(u"device-lost"_s, u"device_lost"_s));
     count(walkFailure(u"repart-error"_s, u"repart_failed"_s));
     count(walkCancel());

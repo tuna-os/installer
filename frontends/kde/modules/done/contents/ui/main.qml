@@ -260,7 +260,10 @@ TunaComponents.SetupModule {
             objectName: "doneShutdownError"
             type: Kirigami.MessageType.Error
             visible: InstallerController.shutdownError.length > 0
-            text: qsTr("The computer cannot restart now: %1").arg(InstallerController.shutdownError)
+            readonly property string reason: InstallerController.readableReason(InstallerController.shutdownError)
+            text: reason.length > 0
+                ? qsTr("The computer cannot restart now: %1").arg(reason)
+                : qsTr("The computer cannot restart now. Try again, or close other programs first.")
 
             Layout.fillWidth: true
         }
@@ -285,10 +288,12 @@ TunaComponents.SetupModule {
         // opened, rather than pointing at a path that does not exist.
         // The button copies the in-window log for a bug report (the GNOME
         // BootcDialogOutput copy action); the label says where the file
-        // is for later.
+        // is for later. Not in a Flatpak: the path is in the sandbox's own
+        // directory, where a person does not find it.
         Label {
+            objectName: "doneLogPath"
             text: qsTr("Log saved to %1").arg(InstallerController.logPath)
-            visible: InstallerController.logPath.length > 0
+            visible: InstallerController.logPath.length > 0 && !InstallerController.inFlatpak
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             textFormat: Text.PlainText

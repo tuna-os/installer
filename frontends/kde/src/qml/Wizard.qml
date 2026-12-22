@@ -57,6 +57,26 @@ Kirigami.Page {
     readonly property string currentStepId: (currentIndex >= 0 && currentIndex < stepsModel.count)
         ? stepsModel.get(currentIndex).stepId : ""
 
+    // Install is held for the length of a double click each time the wizard
+    // comes to the confirm step, by a slide or by a jump over a skipped step
+    // (a jump has no animation to wait for). It stays true on every other
+    // step, so the button is held from the moment it turns into Install.
+    property bool installHeld: true
+    onCurrentStepIdChanged: {
+        installHeld = true;
+        if (currentStepId === "confirm") {
+            installHoldTimer.restart();
+        } else {
+            installHoldTimer.stop();
+        }
+    }
+
+    Timer {
+        id: installHoldTimer
+        interval: Math.min(700, Math.max(500, Application.styleHints.mouseDoubleClickInterval))
+        onTriggered: root.installHeld = false
+    }
+
     // Filled in by the delegates.
     property Control currentStepItem: null
     property Control nextStepItem: null
@@ -429,10 +449,11 @@ Kirigami.Page {
                         : (isClose ? "window-close-symbolic" : "arrow-right-symbolic")
 
                     // The button changes to "Install" with the step, while the
-                    // page before still slides out: a second press of a double
-                    // click must not start the install.
+                    // page before still slides out or at once after a jump: a
+                    // second press of a double click must not start the install.
+                    readonly property bool held: isInstall && (root.animating || root.installHeld)
                     enabled: (root.currentModule ? root.currentModule.nextEnabled : false)
-                        && !(isInstall && root.animating)
+                        && !held
                     // Install erases the disk: the one button in the colour of a
                     // thing that cannot be undone.
                     readonly property bool destructive: isInstall
@@ -449,6 +470,9 @@ Kirigami.Page {
                         if (isClose) {
                             Qt.quit();
                         } else if (isInstall) {
+                            if (held) {
+                                return;
+                            }
                             root.installStarted = true;
                             InstallerController.startInstall();
                             root.requestNextPage();

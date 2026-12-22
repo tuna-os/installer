@@ -144,6 +144,8 @@ private slots:
     void brandingNothingReadableIsNeutral();
     void encryptionChoicesReadTheCopyLayer();
     void offlineCommandHelpers();
+    void bareErrorNamesAreNotReasons_data();
+    void bareErrorNamesAreNotReasons();
     // #290: one resolver, and the staged, host-verified copy in a Flatpak.
     void fishermanResolverArgv();
     void fishermanCacheDirIsTheAppCache();
@@ -757,6 +759,27 @@ void BackendTest::brandingNothingReadableIsNeutral()
     QCOMPARE(b.id, QStringLiteral("linux"));
     QCOMPARE(b.defaultHostname, QStringLiteral("linux"));
     QVERIFY(b.defaultImage.isEmpty());
+}
+
+void BackendTest::bareErrorNamesAreNotReasons_data()
+{
+    QTest::addColumn<QString>("error");
+    QTest::addColumn<QString>("reason");
+    QTest::newRow("none") << QString() << QString();
+    QTest::newRow("bare") << QStringLiteral("io.systemd.System") << QString();
+    QTest::newRow("bare with a full stop") << QStringLiteral("io.systemd.System.") << QString();
+    QTest::newRow("inhibitor") << QStringLiteral("io.systemd.Shutdown.BlockedByInhibitor") << QString();
+    const QString sentence = QStringLiteral("The installer daemon does not answer.");
+    QTest::newRow("sentence") << sentence << sentence;
+    const QString both = QStringLiteral("io.systemd.System: no such device");
+    QTest::newRow("name and words") << both << both;
+}
+
+void BackendTest::bareErrorNamesAreNotReasons()
+{
+    QFETCH(QString, error);
+    QFETCH(QString, reason);
+    QCOMPARE(InstallerController::readableReason(error), reason);
 }
 
 void BackendTest::offlineCommandHelpers()
