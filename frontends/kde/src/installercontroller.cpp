@@ -2185,8 +2185,14 @@ void InstallerController::handoff()
         const bool started = reply.ok() && reply.parameters.value(QLatin1String("started")).toBool();
         m_sessionKeepsRunning = started && reply.parameters.value(QLatin1String("sessionKeepsRunning")).toBool();
         m_handoffState = started ? QStringLiteral("started") : QStringLiteral("failed");
+        // A person cannot act on an error name such as io.systemd.System: the
+        // page says what to do next, and the reason goes to the log.
+        if (!started)
+            qCWarning(logInstaller) << "the handoff failed:"
+                                    << (reply.ok() ? QStringLiteral("the daemon replied started: false")
+                                                   : daemonReplyError(reply));
         m_handoffError = started ? QString()
-            : reply.ok() ? tr("The daemon did not start the handoff.") : daemonReplyError(reply);
+            : tr("The installation is complete, but the handoff failed. Restart the computer to start the installed system, or close the installer.");
         Q_EMIT handoffChanged();
     });
 }

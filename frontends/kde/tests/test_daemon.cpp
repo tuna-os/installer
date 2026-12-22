@@ -21,6 +21,7 @@
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QLocalServer>
+#include <QLocalSocket>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -102,6 +103,32 @@ const QRegularExpression &keyShape()
     return re;
 }
 
+// The warnings of the installer's own log category while the object lives.
+class InstallerWarnings
+{
+public:
+    InstallerWarnings()
+    {
+        s_messages.clear();
+        s_previous = qInstallMessageHandler(record);
+    }
+    ~InstallerWarnings() { qInstallMessageHandler(s_previous); }
+    InstallerWarnings(const InstallerWarnings &) = delete;
+    InstallerWarnings &operator=(const InstallerWarnings &) = delete;
+    QString text() const { return s_messages.join(QLatin1Char('\n')); }
+
+private:
+    static void record(QtMsgType type, const QMessageLogContext &context, const QString &message)
+    {
+        if (type == QtWarningMsg && qstrcmp(context.category, "tunaos.installer") == 0)
+            s_messages.append(message);
+        if (s_previous)
+            s_previous(type, context, message);
+    }
+    static inline QStringList s_messages;
+    static inline QtMessageHandler s_previous = nullptr;
+};
+
 } // namespace
 
 // The calls below do not block: each test waits for the answer.
@@ -157,6 +184,8 @@ private Q_SLOTS:
     void scenarioCancel();
     void scenarioHandoffMigrate();
     void scenarioHandoffSoftReboot();
+    void handoffFailureSaysWhatToDo_data();
+    void handoffFailureSaysWhatToDo();
     void scenarioInhibitor();
     void shutdownVerbs();
     void scenarioLowRam();
@@ -935,6 +964,65 @@ void DaemonTest::scenarioHandoffSoftReboot()
     HANDOFF(c);
     QCOMPARE(c.handoffState(), QStringLiteral("started"));
     QVERIFY(!c.sessionKeepsRunning());
+}
+
+void DaemonTest::handoffFailureSaysWhatToDo_data()
+{
+    // An empty reply: the peer closes the connection without an answer.
+    QTest::addColumn<QByteArray>("reply");
+    QTest::addColumn<QString>("logged");
+    QTest::newRow("refused") << QByteArray(R"({"error":"io.systemd.System","parameters":{"errno":5}})")
+                             << QStringLiteral("io.systemd.System");
+    QTest::newRow("not started") << QByteArray(R"({"parameters":{"started":false}})")
+                                 << QStringLiteral("started: false");
+    QTest::newRow("connection lost") << QByteArray() << QStringLiteral("does not answer");
+}
+
+// handoff-failed (shared/flow/screens.yaml): the page gives the next step, and
+// the log gives the reason. The mock does the install and a scripted peer
+// answers Handoff, so each kind of failure has a row.
+void DaemonTest::handoffFailureSaysWhatToDo()
+{
+    QFETCH(const QByteArray, reply);
+    QFETCH(const QString, logged);
+    NEED_MOCK("happy");
+    InstallerController c;
+    c.setDisk(QStringLiteral("/dev/nvme0n1"));
+    c.setUsername(QStringLiteral("tuna"));
+    c.setUserPassword(QStringLiteral("hunter2!"));
+    c.startInstall();
+    QTRY_VERIFY_WITH_TIMEOUT(c.installFinishedFlag(), 30000);
+    QVERIFY(c.succeeded());
+    RECOVERY_KEY(c);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QByteArray request;
+    QLocalServer peer;
+    connect(&peer, &QLocalServer::newConnection, &peer, [&peer, &request, reply] {
+        QLocalSocket *socket = peer.nextPendingConnection();
+        connect(socket, &QLocalSocket::readyRead, socket, [socket, &request, reply] {
+            request += socket->readAll();
+            if (!request.endsWith('\0'))
+                return;
+            if (!reply.isEmpty())
+                socket->write(reply + '\0');
+            socket->disconnectFromServer();
+        });
+    });
+    QVERIFY(peer.listen(dir.filePath(QStringLiteral("io.tunaos.Fisherman"))));
+    qputenv("FISHERMAND_SOCKET_DIR", dir.path().toLocal8Bit());
+
+    const InstallerWarnings warnings;
+    HANDOFF(c);
+    QVERIFY(request.contains("io.tunaos.Fisherman.Handoff"));
+    QCOMPARE(c.handoffState(), QStringLiteral("failed"));
+    QVERIFY(!c.sessionKeepsRunning());
+    const QString shown = c.handoffError();
+    QVERIFY2(!shown.contains(QStringLiteral("io.systemd")), qPrintable(shown));
+    QVERIFY2(shown.contains(QStringLiteral("installation is complete")), qPrintable(shown));
+    QVERIFY2(shown.contains(QStringLiteral("Restart the computer")), qPrintable(shown));
+    QVERIFY2(warnings.text().contains(logged), qPrintable(warnings.text()));
 }
 
 void DaemonTest::scenarioInhibitor()

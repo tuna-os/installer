@@ -62,7 +62,9 @@ class SharedPathFilterTest(unittest.TestCase):
                     self.assertIn("--config native/cargo-patch.toml", stream.read())
 
         with open(paths[1], encoding="utf-8") as stream:
-            self.assertIn("--require-child", stream.read())
+            text = stream.read()
+        self.assertIn("--require-child", text)
+        self.assertIn("--require-names", text)
 
     def test_cosmic_accessibility_test_uses_the_main_lockfile(self):
         # The patch crate has no Cargo.lock of its own. Built by its manifest
