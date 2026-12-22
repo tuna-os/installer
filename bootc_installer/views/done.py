@@ -9,6 +9,7 @@ from bootc_shared import completion, progress
 from gi.repository import Adw, Gio, GLib, Gtk
 
 
+from bootc_installer.utils.fisherman_session import read_current_run
 from bootc_installer.utils.host import HostExecutor, Scope, default_executor
 from bootc_installer.widgets.page_header import BootcPageHeader  # noqa: F401
 from bootc_installer.windows.dialog_output import BootcDialogOutput
@@ -301,17 +302,16 @@ class BootcDone(Adw.Bin):
         warmup_registry(image_ref)
 
     def __extract_failure_hint(self) -> str:
-        """Read the fisherman log to determine what failed and suggest a fix."""
+        """Read this run's part of the fisherman log to determine what
+        failed and suggest a fix."""
         from bootc_installer.views.progress import _FISHERMAN_LOG_PATH
-        try:
-            with open(_FISHERMAN_LOG_PATH) as f:
-                lines = f.readlines()
-        except OSError:
+        text = read_current_run(_FISHERMAN_LOG_PATH)
+        if text is None:
             return _("Check the log for details. Click 'Show Log' below.")
 
         # Find the last "fatal:" line from fisherman
         fatal_msg = ""
-        for line in lines:
+        for line in text.splitlines():
             if "fatal:" in line.lower():
                 fatal_msg = line.strip()
 

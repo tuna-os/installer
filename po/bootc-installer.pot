@@ -988,6 +988,11 @@ msgstr ""
 msgid "Log not available."
 msgstr ""
 
+#: bootc_installer/windows/dialog_output.py:32
+#, python-brace-format
+msgid "Full log: {path}"
+msgstr ""
+
 #: bootc_installer/windows/main_window.py:556
 #, python-brace-format
 msgid "The recipe file {path} cannot be read: {error}"

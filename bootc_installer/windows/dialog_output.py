@@ -1,10 +1,9 @@
-import os
 from gettext import gettext as _
 
 from gi.repository import Adw, Gtk
 
 from bootc_installer.utils.fisherman_runner import LOG_PATH as _LOG_PATH
-from bootc_installer.utils.fisherman_session import read_log_redacted
+from bootc_installer.utils.fisherman_session import read_current_run
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-output.ui")
@@ -13,15 +12,19 @@ class BootcDialogOutput(Adw.Dialog):
 
     log_view = Gtk.Template.Child()
     btn_copy = Gtk.Template.Child()
+    lbl_path = Gtk.Template.Child()
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
 
-        # Without the TPM recovery key: this text is what a user copies
-        # into a bug report (#316).
-        content = read_log_redacted(_LOG_PATH) if os.path.exists(_LOG_PATH) else None
+        # This run only, without the TPM recovery key: this text is what a
+        # user copies into a bug report (#316). The file has the earlier runs.
+        content = read_current_run(_LOG_PATH)
         if content is None:
             content = _("Log not available.")
+
+        # A user cannot guess the path in a Flatpak.
+        self.lbl_path.set_label(_("Full log: {path}").format(path=_LOG_PATH))
 
         buf = self.log_view.get_buffer()
         buf.set_text(content)

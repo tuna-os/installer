@@ -31,6 +31,7 @@ import queue
 import signal
 import subprocess
 import threading
+import time
 
 from bootc_installer.utils import fisherman_runner
 
@@ -47,6 +48,68 @@ from bootc_shared.redact import (  # noqa: E402,F401
     redact_recovery_key,
     scrub_log_file,
 )
+
+# shared/progress/README.md, "Install log": the log keeps every run, and
+# each run starts with one line that starts with this.
+RUN_HEADER = "=== install started"
+
+# The logs in which the last run of this process has no header, because the
+# log could not be opened or the install did not start. The last section of
+# such a file is an earlier run's.
+_WITHOUT_CURRENT_RUN = set()
+
+
+def _current_run_start(data) -> int:
+    """Where the last run starts in `data` (str or bytes); 0 with no header."""
+    marker = "\n" + RUN_HEADER
+    if isinstance(data, bytes):
+        marker = marker.encode()
+    return data.rfind(marker) + 1
+
+
+def current_run(text: str) -> str:
+    """The part of an install log that the last run wrote: from its header
+    line, or all of `text` when there is no header."""
+    return text[_current_run_start(text):]
+
+
+def read_current_run(path: str, known_key: str = ""):
+    """The current run's part of the log at `path`, without the recovery
+    key. None when the log cannot be read or the run has none."""
+    if path in _WITHOUT_CURRENT_RUN:
+        return None
+    text = read_log_redacted(path, known_key)
+    return None if text is None else current_run(text)
+
+
+def scrub_current_run(path: str, known_key: str = "") -> bool:
+    """Remove the recovery key from the current run's part of the log. True
+    when that part holds none (also when there is no file).
+
+    The bytes of earlier runs do not change, and the log is never removed:
+    when the rewrite fails, that is logged and the result is False.
+    """
+    if path in _WITHOUT_CURRENT_RUN:
+        return True
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
+        with os.fdopen(fd, "r+b") as log:
+            data = log.read()
+            start = _current_run_start(data)
+            # surrogateescape: a byte that is not UTF-8 stays as it is.
+            text = data[start:].decode("utf-8", "surrogateescape")
+            clean = redact_recovery_key(text, known_key)
+            if clean != text:
+                log.seek(start)
+                log.write(clean.encode("utf-8", "surrogateescape"))
+                log.truncate()
+                logger.info("Removed the recovery key from %s", path)
+        return True
+    except FileNotFoundError:
+        return True
+    except OSError as e:
+        logger.error("Could not remove the recovery key from %s: %s", path, e)
+        return False
 
 
 class FishermanSession:
@@ -96,50 +159,56 @@ class FishermanSession:
             host_path=self._host_path,
         )
 
-    def _reset_log_file(self):
-        """Remove the log of an earlier run before this one writes its own.
-
-        A log left by an older version can still hold a recovery key; it is
-        removed, not kept beside the new one.
-        """
+    def _remove_legacy_log(self):
+        """Remove the log of an older version, which could write a recovery
+        key to it. install.log is never removed."""
+        path = os.path.join(self._cache_dir, "fisherman-output.log")
         try:
-            os.unlink(self.log_path)
-            logger.info("Deleted stale log file: %s", self.log_path)
+            os.unlink(path)
+            logger.info("Deleted the log of an older version: %s", path)
         except FileNotFoundError:
-            logger.info("No stale log file to delete")
+            pass
         except OSError as e:
-            logger.error("Failed to delete stale log: %s", e)
+            logger.error("Could not delete the log of an older version: %s", e)
 
-    def _create_private_log(self):
-        """Open the log for writing, created 0600 and empty; None when it
-        cannot be opened (the install still runs, with no log).
+    def _open_log(self):
+        """Open the log for appending and write this run's header line; None
+        when that fails (the install still runs, with no log).
 
         The log carries fisherman's output with the recovery key redacted,
         and the user attaches it to bug reports: it is still nobody else's
         to read. O_NOFOLLOW refuses a symlink planted at the path; fchmod
-        covers a stale file that _reset_log_file() could not remove.
+        covers a file that something else created. O_RDWR is for the look at
+        the last byte: a run that was cut off can end without a newline.
         """
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+        flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
         try:
+            os.makedirs(os.path.dirname(self.log_path), mode=0o700, exist_ok=True)
             fd = os.open(self.log_path, flags, 0o600)
         except OSError as e:
-            logger.error("Could not create private log %s: %s", self.log_path, e)
+            logger.error("Could not open the install log %s: %s", self.log_path, e)
             return None
         try:
             os.fchmod(fd, 0o600)
-            return os.fdopen(fd, "w", encoding="utf-8")
+            size = os.fstat(fd).st_size
+            torn = size > 0 and os.pread(fd, 1, size - 1) != b"\n"
+            header = time.strftime(f"{RUN_HEADER}: fisherman, %Y-%m-%dT%H:%M:%S%z ===\n")
+            os.write(fd, (("\n" if torn else "") + header).encode("utf-8"))
+            log = os.fdopen(fd, "a", encoding="utf-8")
         except OSError as e:
-            logger.error("Could not open private log %s: %s", self.log_path, e)
+            logger.error("Could not write to the install log %s: %s", self.log_path, e)
             os.close(fd)
             return None
+        _WITHOUT_CURRENT_RUN.discard(self.log_path)
+        return log
 
     def launch(self):
         """Stage fisherman if needed, then start it. Returns argv used, or None on staging failure."""
+        _WITHOUT_CURRENT_RUN.add(self.log_path)  # until _open_log() has the header
         if not self.stage():
             return None
-        os.makedirs(self._cache_dir, exist_ok=True)
-        self._reset_log_file()
-        log = self._create_private_log()
+        self._remove_legacy_log()
+        log = self._open_log()
         # No log_path: the wrapper does no redirection, and fisherman's
         # stdout and stderr come back on the pipe below.
         argv = fisherman_runner.build_argv(
@@ -274,9 +343,10 @@ class FishermanSession:
         return [line for line in self._take_lines() if line.strip()]
 
     def scrub_log(self, known_key: str = "") -> bool:
-        """Remove the recovery key from this session's log file. The session
-        writes the log redacted; this is for a log an older version left."""
-        return scrub_log_file(self.log_path, known_key)
+        """Remove the recovery key from this run's part of the log. The
+        session writes the log redacted; this is for a line that had the key
+        before the `recovery_key` event named it."""
+        return scrub_current_run(self.log_path, known_key)
 
     # How long terminate() waits for the wrapper to exit after SIGTERM.
     TERMINATE_TIMEOUT = 5.0

@@ -12,6 +12,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from bootc_shared.branding import COPY_DEFAULTS  # noqa: E402
 from bootc_installer.views.done import BootcDone  # noqa: E402
+from bootc_installer.windows import dialog_output  # noqa: E402
 from bootc_installer.windows.dialog_credits import BootcCreditsWindow  # noqa: E402
 
 # The installer bundles no credits of its own; a product supplies them
@@ -170,6 +171,27 @@ class TestDoneScreen:
         controller.close.assert_called_once_with()
         dialog_cls.assert_called_once_with(controller)
         dialog.present.assert_called_once_with(controller)
+
+
+class TestLogDialog:
+    """The real dialog: shared/progress/README.md, "Install log" (#457)."""
+
+    def _open(self, host_window, path):
+        with patch.object(dialog_output, "_LOG_PATH", str(path)):
+            dialog = dialog_output.BootcDialogOutput(host_window)
+        buf = dialog.log_view.get_buffer()
+        assert str(path) in dialog.lbl_path.get_label()
+        assert dialog.lbl_path.get_selectable()
+        return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+
+    def test_it_shows_the_path_and_only_the_current_run(self, host_window, tmp_path):
+        log = tmp_path / "install.log"
+        last = "=== install started: b ===\nnew\n"
+        log.write_text("=== install started: a ===\nold\n" + last)
+        assert self._open(host_window, log) == last
+
+    def test_it_shows_the_path_when_there_is_no_log(self, host_window, tmp_path):
+        assert self._open(host_window, tmp_path / "install.log") == "Log not available."
 
 
 class TestCreditsWindow:

@@ -4,12 +4,14 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import signal
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+from bootc_installer.utils import fisherman_session
 from bootc_installer.utils.fisherman_session import FishermanSession
 
 
@@ -43,7 +45,7 @@ class FishermanSessionLaunchTests(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.cache_dir = os.path.join(self.tmp, "cache")
-        self.log_path = os.path.join(self.cache_dir, "fisherman-output.log")
+        self.log_path = os.path.join(self.cache_dir, "install.log")
 
     def _session(self, popen=None, in_flatpak=False):
         return FishermanSession(
@@ -56,25 +58,27 @@ class FishermanSessionLaunchTests(unittest.TestCase):
             popen=popen or (lambda argv, **kw: _fake_popen()),
         )
 
-    def test_launch_creates_cache_dir_and_starts_process(self):
+    def test_launch_creates_the_log_dir_and_starts_process(self):
         popen = MagicMock(side_effect=lambda argv, **kw: _fake_popen())
         session = self._session(popen=popen)
         argv = session.launch()
         self.assertIsNotNone(argv)
-        self.assertTrue(os.path.isdir(self.cache_dir))
+        self.assertTrue(os.path.isdir(os.path.dirname(self.log_path)))
         popen.assert_called_once()
         self.assertIsNotNone(session.proc)
 
-    def test_launch_removes_stale_log_before_starting(self):
-        os.makedirs(self.cache_dir, exist_ok=True)
-        with open(self.log_path, "w") as f:
-            f.write("stale content from a previous run\n")
-        session = self._session()
-        session.launch()
-        # The stale content is gone; launch() recreates the file empty (and
-        # 0600, see FishermanSessionLogModeTests) and writes it itself.
+    def test_launch_removes_only_the_log_of_an_old_version(self):
+        """An old version wrote fisherman-output.log in the cache, and it
+        can hold a recovery key. install.log stays."""
+        os.makedirs(self.cache_dir)
+        legacy = os.path.join(self.cache_dir, "fisherman-output.log")
+        for path in (legacy, self.log_path):
+            with open(path, "w") as f:
+                f.write("from a previous run\n")
+        self._session().launch()
+        self.assertFalse(os.path.exists(legacy))
         with open(self.log_path) as f:
-            self.assertEqual(f.read(), "")
+            self.assertTrue(f.read().startswith("from a previous run\n"))
 
     def test_launch_returns_none_when_staging_fails(self):
         # in_flatpak=True + a stage_base that fails the private-path check
@@ -95,7 +99,7 @@ class FishermanSessionLogModeTests(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.cache_dir = os.path.join(self.tmp, "cache")
-        self.log_path = os.path.join(self.cache_dir, "fisherman-output.log")
+        self.log_path = os.path.join(self.cache_dir, "install.log")
         old = os.umask(0o022)
         self.addCleanup(os.umask, old)
 
@@ -125,18 +129,19 @@ class FishermanSessionLogModeTests(unittest.TestCase):
         self.assertNotIn(">", argv[-1])
         self.assertNotIn(self.log_path, " ".join(argv))
 
-    def test_stale_world_readable_log_is_tightened(self):
-        # _reset_log_file() cannot remove it (simulated): the mode is still
-        # forced to 0600 and the old content dropped.
+    def test_the_log_directory_is_created_0700(self):
+        self._launch()
+        self.assertEqual(os.stat(os.path.dirname(self.log_path)).st_mode & 0o777, 0o700)
+
+    def test_a_world_readable_log_is_tightened_and_kept(self):
         os.makedirs(self.cache_dir, exist_ok=True)
         with open(self.log_path, "w") as f:
-            f.write("old key\n")
+            f.write("earlier run\n")
         os.chmod(self.log_path, 0o644)
-        with patch.object(FishermanSession, "_reset_log_file"):
-            self._launch()
+        self._launch()
         self.assertEqual(self._mode(), 0o600)
         with open(self.log_path) as f:
-            self.assertEqual(f.read(), "")
+            self.assertTrue(f.read().startswith("earlier run\n"))
 
     def test_symlink_at_log_path_is_not_followed(self):
         os.makedirs(self.cache_dir, exist_ok=True)
@@ -144,8 +149,7 @@ class FishermanSessionLogModeTests(unittest.TestCase):
         with open(target, "w") as f:
             f.write("keep\n")
         os.symlink(target, self.log_path)
-        with patch.object(FishermanSession, "_reset_log_file"):
-            self._launch()
+        self._launch()
         with open(target) as f:
             self.assertEqual(f.read(), "keep\n")
 
@@ -165,7 +169,7 @@ class FishermanSessionPollTests(unittest.TestCase):
             stage_base=self.tmp,
             cache_dir=self.tmp,
             host_path=os.path.join(self.tmp, "fisherman"),
-            log_path=os.path.join(self.tmp, "fisherman-output.log"),
+            log_path=os.path.join(self.tmp, "install.log"),
             popen=popen,
         )
         session.launch()
@@ -200,7 +204,7 @@ class FishermanSessionOutputTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
-        self.log_path = os.path.join(self.tmp, "fisherman-output.log")
+        self.log_path = os.path.join(self.tmp, "install.log")
 
     def _session(self, popen):
         return FishermanSession(
@@ -246,18 +250,173 @@ class FishermanSessionOutputTests(unittest.TestCase):
         session.launch()
         session.drain_remaining()
         with open(self.log_path) as f:
-            self.assertEqual(f.read(), "a\nb\n")
-
-    def test_the_install_runs_when_the_log_cannot_be_opened(self):
-        with patch.object(FishermanSession, "_create_private_log", return_value=None):
-            session = self._session(_piped_popen(b"step\n"))
-            self.assertIsNotNone(session.launch())
-        self.assertEqual(session.drain_remaining(), ["step"])
+            header, _, output = f.read().partition("\n")
+        self.assertRegex(header, r"^=== install started.* ===$")
+        self.assertEqual(output, "a\nb\n")
 
 
 _PROGRESS = pathlib.Path(__file__).resolve().parents[2] / "shared" / "progress"
 _KEY_SPEC = json.loads((_PROGRESS / "recovery-key-cases.json").read_text(encoding="utf-8"))
 _TRANSCRIPT = _PROGRESS / _KEY_SPEC["transcript"]
+
+
+class InstallLogRunsTests(unittest.TestCase):
+    """shared/progress/README.md, "Install log" (#457): one file that keeps
+    every run, and code that reads or changes only the last one."""
+
+    HEADER = r"^=== install started.* ===$"
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.log_path = os.path.join(self.tmp, "state", "install.log")
+
+    def _run(self, output, log_path=None, **kw):
+        session = FishermanSession(
+            _RECIPE, in_flatpak=False, stage_base=self.tmp, cache_dir=self.tmp,
+            host_path=os.path.join(self.tmp, "fisherman"),
+            log_path=log_path or self.log_path, popen=_piped_popen(output), **kw)
+        self.assertIsNotNone(session.launch())
+        self.lines = session.drain_remaining()
+        return session
+
+    def _bytes(self):
+        with open(self.log_path, "rb") as f:
+            return f.read()
+
+    def _write(self, data):
+        os.makedirs(os.path.dirname(self.log_path), exist_ok=True)
+        with open(self.log_path, "wb") as f:
+            f.write(data)
+
+    def _headers(self):
+        return [line for line in self._bytes().decode().splitlines()
+                if line.startswith("=== install started")]
+
+    def test_two_runs_keep_the_first_and_have_two_headers(self):
+        self._run(b"first\n")
+        first = self._bytes()
+        self._run(b"second\n")
+        self.assertTrue(self._bytes().startswith(first))
+        self.assertEqual(len(self._headers()), 2)
+        for header in self._headers():
+            self.assertRegex(header, self.HEADER)
+        self.assertTrue(self._bytes().endswith(b" ===\nsecond\n"))
+
+    def test_the_header_is_on_disk_before_fisherman_starts(self):
+        seen = []
+
+        def popen(argv, **kw):
+            seen.append(self._headers())
+            return _fake_popen()
+        FishermanSession(_RECIPE, in_flatpak=False, stage_base=self.tmp, cache_dir=self.tmp,
+                         log_path=self.log_path, popen=popen).launch()
+        self.assertEqual(len(seen[0]), 1)
+
+    def test_the_header_starts_on_a_new_line_after_a_torn_run(self):
+        self._write(b"=== install started ===\ncut off by a power lo")
+        self._run(b"second\n")
+        self.assertEqual(len(self._headers()), 2)
+        self.assertIn(b"power lo\n=== install started", self._bytes())
+
+    def test_the_header_holds_no_recipe_content(self):
+        self._run(b"")
+        for value in ("/dev/vda", "s3cret"):
+            self.assertNotIn(value, self._headers()[0])
+
+    def test_a_log_that_cannot_be_opened_does_not_stop_the_install(self):
+        blocker = os.path.join(self.tmp, "file")
+        open(blocker, "w").close()
+        for path in (os.path.join(blocker, "install.log"),  # no directory
+                     self.tmp):                             # not a file
+            with self.subTest(path=path), self.assertLogs("Installer::FishermanSession", "ERROR"):
+                self._run(b"step\n", log_path=path)
+                self.assertEqual(self.lines, ["step"])
+
+    @unittest.skipUnless(os.path.exists("/dev/full"), "needs /dev/full")
+    def test_a_log_that_cannot_be_written_does_not_stop_the_install(self):
+        """A full disk: the header is the first write that fails."""
+        real_open = os.open
+
+        def full(path, flags, *a, **kw):
+            return real_open("/dev/full" if path == self.log_path else path, flags, *a, **kw)
+        with patch.object(fisherman_session.os, "open", side_effect=full), \
+             patch.object(fisherman_session.os, "fchmod"), \
+             self.assertLogs("Installer::FishermanSession", "ERROR"):
+            self._run(b"step\n")
+        self.assertEqual(self.lines, ["step"])
+
+    def test_current_run_starts_at_the_last_header(self):
+        current_run = fisherman_session.current_run
+        old, new = "=== install started: a ===\nfatal: old\n", "=== install started: b ===\nnew\n"
+        self.assertEqual(current_run(old + new), new)
+        self.assertEqual(current_run("before\n" + new), new)
+        self.assertEqual(current_run("no header\n"), "no header\n")
+        self.assertEqual(current_run(""), "")
+        # The words inside a line are not a header.
+        self.assertEqual(current_run(new + "saw === install started\n"),
+                         new + "saw === install started\n")
+
+    def test_read_current_run_leaves_out_earlier_runs(self):
+        self._run(b"fatal: old\n")
+        self._run(b"new\n")
+        text = fisherman_session.read_current_run(self.log_path)
+        self.assertNotIn("fatal: old", text)
+        self.assertTrue(text.endswith("new\n"))
+        self.assertIsNone(fisherman_session.read_current_run(self.log_path + ".absent"))
+
+    def test_a_run_with_no_log_does_not_show_or_scrub_the_run_before(self):
+        """The last section of the file is then an earlier run's."""
+        key = _KEY_SPEC["key"]
+        self._run(b"fatal: old " + key.encode() + b"\n")
+        before = self._bytes()
+        with patch.object(fisherman_session.os, "makedirs", side_effect=PermissionError("no")):
+            session = self._run(b"new\n")
+        self.assertIsNone(fisherman_session.read_current_run(self.log_path))
+        self.assertTrue(session.scrub_log(key))
+        self.assertEqual(self._bytes(), before)
+        # The next run has a log again.
+        self._run(b"third\n")
+        self.assertTrue(fisherman_session.read_current_run(self.log_path).endswith("third\n"))
+
+    def test_a_run_that_cannot_be_staged_does_not_show_the_run_before(self):
+        self._run(b"fatal: old\n")
+        session = FishermanSession(_RECIPE, cache_dir=self.tmp, log_path=self.log_path)
+        with patch.object(session, "stage", return_value=False):
+            self.assertIsNone(session.launch())
+        self.assertIsNone(fisherman_session.read_current_run(self.log_path))
+
+    # A run of an old version: the key, and a byte that is not UTF-8.
+    EARLIER = b"=== install started ===\nRecovery key: " + b"old-key \xff\r\n"
+
+    def _two_runs(self):
+        key = _KEY_SPEC["key"]
+        self._write(self.EARLIER + b"=== install started ===\nkey is " + key.encode()
+                    + b" \xfe\nlast\n")
+        return key
+
+    def test_the_scrub_changes_only_the_current_run(self):
+        key = self._two_runs()
+        self.assertTrue(fisherman_session.scrub_current_run(self.log_path, key))
+        self.assertEqual(self._bytes(), self.EARLIER
+                         + b"=== install started ===\nkey is [redacted] \xfe\nlast\n")
+
+    def test_a_scrub_that_fails_keeps_the_log(self):
+        key = self._two_runs()
+        before = self._bytes()
+        real_open = os.open
+
+        def refuse(path, flags, *a, **kw):
+            if path == self.log_path and flags & (os.O_RDWR | os.O_WRONLY):
+                raise PermissionError("read-only")
+            return real_open(path, flags, *a, **kw)
+        with patch.object(fisherman_session.os, "open", side_effect=refuse), \
+             self.assertLogs("Installer::FishermanSession", "ERROR"):
+            self.assertFalse(fisherman_session.scrub_current_run(self.log_path, key))
+        self.assertEqual(self._bytes(), before)
+
+    def test_the_scrub_of_a_missing_log_is_not_an_error(self):
+        self.assertTrue(fisherman_session.scrub_current_run(self.log_path, "key"))
 
 
 class RecoveryKeyNeverReachesTheLogTests(unittest.TestCase):
@@ -270,7 +429,7 @@ class RecoveryKeyNeverReachesTheLogTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
-        self.log_path = os.path.join(self.tmp, "fisherman-output.log")
+        self.log_path = os.path.join(self.tmp, "install.log")
 
     def _session(self, popen=None):
         return FishermanSession(
@@ -321,6 +480,9 @@ class FishermanSessionTerminateAndCleanupTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        # Never the real log or cache of the person who runs the tests.
+        self.paths = {"cache_dir": self.tmp,
+                      "log_path": os.path.join(self.tmp, "install.log")}
 
     def test_terminate_without_launch_is_a_noop(self):
         session = FishermanSession(_RECIPE)
@@ -329,6 +491,7 @@ class FishermanSessionTerminateAndCleanupTests(unittest.TestCase):
     def test_terminate_skips_already_exited_process(self):
         session = FishermanSession(
             _RECIPE,
+            **self.paths,
             popen=lambda argv, **kw: _fake_popen(poll_sequence=(0,)),
         )
         session.launch()
@@ -338,13 +501,14 @@ class FishermanSessionTerminateAndCleanupTests(unittest.TestCase):
 
     def test_launch_starts_the_wrapper_in_its_own_session(self):
         popen = MagicMock(side_effect=lambda argv, **kw: _fake_popen())
-        session = FishermanSession(_RECIPE, popen=popen)
+        session = FishermanSession(_RECIPE, popen=popen, **self.paths)
         session.launch()
         self.assertIs(popen.call_args.kwargs.get("start_new_session"), True)
 
     def test_terminate_signals_the_wrappers_group_not_ours(self):
         session = FishermanSession(
             _RECIPE,
+            **self.paths,
             popen=lambda argv, **kw: _fake_popen(pid=4242, poll_sequence=(None,)),
         )
         session.launch()
@@ -357,6 +521,7 @@ class FishermanSessionTerminateAndCleanupTests(unittest.TestCase):
     def test_terminate_falls_back_to_proc_terminate_if_killpg_fails(self):
         session = FishermanSession(
             _RECIPE,
+            **self.paths,
             popen=lambda argv, **kw: _fake_popen(poll_sequence=(None,)),
         )
         session.launch()
@@ -368,6 +533,7 @@ class FishermanSessionTerminateAndCleanupTests(unittest.TestCase):
     def test_terminate_tolerates_a_wrapper_that_outlives_the_wait(self):
         session = FishermanSession(
             _RECIPE,
+            **self.paths,
             popen=lambda argv, **kw: _fake_popen(poll_sequence=(None,)),
         )
         session.launch()
@@ -390,7 +556,7 @@ class FishermanSessionTerminateAndCleanupTests(unittest.TestCase):
                 _RECIPE,
                 in_flatpak=False,
                 cache_dir=os.path.join(self.tmp, "cache"),
-                log_path=os.path.join(self.tmp, "cache", "fisherman-output.log"),
+                log_path=os.path.join(self.tmp, "cache", "install.log"),
             )
             session.launch()
         self.addCleanup(lambda: session.proc.poll() is None and session.proc.kill())
@@ -419,7 +585,7 @@ class FishermanSessionStdinTests(unittest.TestCase):
         return FishermanSession(
             _RECIPE, in_flatpak=False, stage_base=self.tmp, cache_dir=self.cache_dir,
             host_path=os.path.join(self.cache_dir, "fisherman"),
-            log_path=os.path.join(self.cache_dir, "fisherman-output.log"),
+            log_path=os.path.join(self.cache_dir, "install.log"),
             popen=popen, **kw)
 
     def test_the_recipe_is_written_to_stdin_and_closed(self):
@@ -483,7 +649,7 @@ class RecipeIsDroppedTests(unittest.TestCase):
         return FishermanSession(
             _RECIPE, in_flatpak=False, stage_base=self.tmp, cache_dir=self.cache_dir,
             host_path=os.path.join(self.cache_dir, "fisherman"),
-            log_path=os.path.join(self.cache_dir, "fisherman-output.log"),
+            log_path=os.path.join(self.cache_dir, "install.log"),
             popen=popen)
 
     def test_the_recipe_is_dropped_after_the_write_to_stdin(self):
@@ -571,7 +737,7 @@ class RecoveryKeyRedactionTests(unittest.TestCase):
 
     def test_scrub_of_a_missing_log_is_not_an_error(self):
         from bootc_installer.utils.fisherman_session import scrub_log_file
-        self.assertTrue(scrub_log_file("/nonexistent/dir/fisherman-output.log", self.KEY))
+        self.assertTrue(scrub_log_file("/nonexistent/dir/install.log", self.KEY))
 
     def test_scrub_removes_a_log_it_cannot_rewrite(self):
         """A missing log is better than a key on disk."""

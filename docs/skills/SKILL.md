@@ -47,7 +47,7 @@ Full dev, test, and release workflow for `tuna-os/bootc-installer`.
 | Build Flatpak (ship) | `flatpak run org.flatpak.Builder --force-clean --user --install _build flatpak/org.bootcinstaller.Installer.json` |
 | Build fisherman | `cd fisherman/fisherman && go build -o /var/tmp/fisherman-test ./cmd/fisherman/` |
 | Lint fisherman | `cd fisherman/fisherman && go vet ./...` |
-| Watch install log | `tail -f "${XDG_STATE_HOME:-$HOME/.local/state}/tuna-installer/install.log"` — one file per Flatpak app id (below) |
+| Watch install log | `tail -F ~/.var/app/<app id>/.local/state/tuna-installer/install.log` (Flatpak; "Install log" below has the other cases) |
 
 ---
 
@@ -95,16 +95,18 @@ The recipe sets which stages run: encryption, a data disk and TPM2 enrolment eac
 - fisherman is staged to `~/.cache/bootc-installer/fisherman` by `_stage_fisherman_on_host()` in `progress.py`
 - fisherman runs on the **host** via `flatpak-spawn --host pkexec <path>`
 - Reboot uses `flatpak-spawn --host systemctl reboot` (see `done.py`)
-- Install log: `$XDG_STATE_HOME/tuna-installer/install.log`, fallback
-  `~/.local/state`, mode 0600 in a 0700 directory. The file uses append mode
-  with one `=== install started … ===` header per run; the frontend writes
-  each redacted line as it arrives. Under Flatpak, `XDG_STATE_HOME` is per app, so the
-  file lives at `~/.var/app/<app-id>/.local/state/tuna-installer/install.log`
-  for each app id in `shared/ci/frontends.json`: `org.bootcinstaller.Installer`,
-  `org.tunaos.InstallerKde`, `org.tunaos.InstallerCosmic`,
-  `org.tunaos.InstallerNiri`, `org.tunaos.InstallerXfce`,
-  `org.tunaos.InstallerPantheon`. The "Install log" section of
-  `shared/progress/README.md` is the contract.
+- Install log: see the next section
+
+### Install log
+
+`$XDG_STATE_HOME/tuna-installer/install.log`. Flatpak sets that variable to a directory of the app, so the file is at:
+
+- **In a Flatpak:** `~/.var/app/<app id>/.local/state/tuna-installer/install.log`. `shared/ci/frontends.json` has the app IDs; GNOME is `org.bootcinstaller.Installer`.
+- **Native:** `~/.local/state/tuna-installer/install.log`.
+
+The file keeps every run. Each run starts with a line that starts with `=== install started`; the recovery key is redacted. In GNOME, `fisherman_runner.LOG_PATH` is the path, `FishermanSession` writes the file, and code that reads or scrubs it uses `read_current_run()` or `scrub_current_run()`, so that it does not act on earlier runs.
+
+**KDE does not follow this rule yet.** It writes one `install-<timestamp>.log` for each run in its application data directory: `~/.var/app/org.tunaos.InstallerKde/data/tuna-os/tuna-installer-kde/` in a Flatpak, `~/.local/share/tuna-os/tuna-installer-kde/` natively. Niri writes no log when it installs through `fishermand`. The "Install log" section of `shared/progress/README.md` is the contract, with the status of each frontend.
 
 ---
 

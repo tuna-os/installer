@@ -20,7 +20,7 @@ support goes.
 each event in a set of event sequences. `generate-fraction-cases.py`
 writes it from the canonical parser. Every frontend's tests read it: the
 Python tests, COSMIC's `cargo test`, KDE's backend tests and Niri's
-`tests/progress-fraction-test.mjs`. A change to the bar in one parser
+`frontends/niri/tests/progress-fraction-test.mjs`. A change to the bar in one parser
 therefore fails the other four until they follow. Regenerate the file after
 you change the parser.
 
@@ -334,7 +334,7 @@ What each frontend does today, and what remains for #457:
 | COSMIC | yes, on the recipe path and on the `fishermand` path | none |
 | XFCE, Pantheon | yes, on both paths, when the log can be written | a log that cannot be opened or written breaks the install |
 | Niri | only on the recipe path, when the log can be written | the `fishermand` path (`runDaemonInstall`) writes no header and no lines, but the progress page still shows the path; on the recipe path, a failed write to the log makes the install fail |
-| GNOME | no | writes `$XDG_CACHE_HOME/bootc-installer/fisherman-output.log`, and each run overwrites it |
+| GNOME | yes | none |
 | KDE | no | writes one `install-<timestamp>.log` for each run in its application data directory |
 
 ## Fixture

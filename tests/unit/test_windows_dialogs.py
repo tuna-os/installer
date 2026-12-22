@@ -6,9 +6,10 @@ __new__ plus manual attribute injection.
 
 import os
 import sys
+import tempfile
 import types
 import unittest
-from unittest.mock import MagicMock, patch, mock_open
+from unittest.mock import MagicMock, patch
 
 from bootc_shared.branding import COPY_DEFAULTS
 
@@ -166,14 +167,8 @@ class TestLogPath(unittest.TestCase):
     def test_is_absolute_path(self):
         self.assertTrue(os.path.isabs(_LOG_PATH))
 
-    def test_ends_with_fisherman_log(self):
-        self.assertTrue(_LOG_PATH.endswith("fisherman-output.log"))
-
-    def test_contains_cache_dir(self):
-        self.assertIn(".cache", _LOG_PATH)
-
-    def test_contains_bootc_installer_subdir(self):
-        self.assertIn("bootc-installer", _LOG_PATH)
+    def test_is_the_shared_install_log(self):
+        self.assertTrue(_LOG_PATH.endswith("/tuna-installer/install.log"))
 
 
 class TestBootcDialog(unittest.TestCase):
@@ -199,23 +194,34 @@ class TestDialogOutputInit(unittest.TestCase):
         obj = BootcDialogOutput.__new__(BootcDialogOutput)
         obj.log_view = MagicMock()
         obj.btn_copy = MagicMock()
+        obj.lbl_path = MagicMock()
         buf = MagicMock()
         obj.log_view.get_buffer.return_value = buf
         return obj, buf
 
-    def test_init_reads_log_when_file_exists(self):
+    def _init(self, content):
+        """Open the dialog on a temporary log; None for no log."""
         obj, buf = self._make_base()
-        with patch("os.path.exists", return_value=True), \
-             patch("builtins.open", mock_open(read_data="log content here")):
-            BootcDialogOutput.__init__(obj, MagicMock())
-        buf.set_text.assert_called_once_with("log content here")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "install.log")
+            if content is not None:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(content)
+            with patch.dict(BootcDialogOutput.__init__.__globals__, {"_LOG_PATH": path}):
+                BootcDialogOutput.__init__(obj, MagicMock())
+        # Shown with and without a log (shared/progress/README.md, "Show the path").
+        self.assertIn(path, obj.lbl_path.set_label.call_args[0][0])
+        return buf.set_text.call_args[0][0]
+
+    def test_init_shows_the_log_and_its_path(self):
+        self.assertEqual(self._init("log content here"), "log content here")
+
+    def test_init_shows_only_the_current_run(self):
+        last = "=== install started: b ===\nnew\n"
+        self.assertEqual(self._init("=== install started: a ===\nold\n" + last), last)
 
     def test_init_uses_fallback_when_no_log(self):
-        obj, buf = self._make_base()
-        with patch("os.path.exists", return_value=False):
-            BootcDialogOutput.__init__(obj, MagicMock())
-        call_arg = buf.set_text.call_args[0][0]
-        self.assertIn("not available", call_arg.lower())
+        self.assertIn("not available", self._init(None).lower())
 
 
 class TestDialogOutputCopy(unittest.TestCase):

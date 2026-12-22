@@ -48,19 +48,21 @@ ssh <target> "sudo wipefs -a /dev/nvme0n1"  # DESTRUCTIVE
 ### Phase 4: Run Install
 ```bash
 ssh <target> "flatpak run org.bootcinstaller.Installer"
-ssh <target> 'tail -f "${XDG_STATE_HOME:-$HOME/.local/state}/tuna-installer/install.log"'
+# In a second terminal:
+ssh <target> "tail -F ~/.var/app/org.bootcinstaller.Installer/.local/state/tuna-installer/install.log"
 ```
 
-The log path is one rule for every frontend, not one literal file:
-`$XDG_STATE_HOME/tuna-installer/install.log` (fallback `~/.local/state`). Use
-mode 0600 in a 0700 directory, append mode and a `=== install started … ===`
-header per run. Under Flatpak each app id has its own
-`~/.var/app/<app-id>/.local/state/tuna-installer/install.log`; the app ids are
-the `app-id` values in `shared/ci/frontends.json` (`org.bootcinstaller.Installer`,
-`org.tunaos.InstallerKde`, `org.tunaos.InstallerCosmic`,
-`org.tunaos.InstallerNiri`, `org.tunaos.InstallerXfce`,
-`org.tunaos.InstallerPantheon`). See the "Install log" section of
-`shared/progress/README.md`.
+For another frontend, use its app ID from `shared/ci/frontends.json` in this
+path. A native install has the file at
+`~/.local/state/tuna-installer/install.log`. There are two exceptions:
+
+- KDE does not follow the rule yet. It writes `install-<timestamp>.log` in its
+  application data directory,
+  `~/.var/app/org.tunaos.InstallerKde/data/tuna-os/tuna-installer-kde/`.
+- Niri writes no log when it installs through `fishermand`.
+
+The "Install log" section of `shared/progress/README.md` has the rule and the
+status of each frontend.
 
 ### Phase 5: Post-Install Verification (after reboot)
 ```bash
@@ -76,7 +78,7 @@ ssh <target> "journalctl -b -p err --no-pager | head -10"
 For each test run:
 - [ ] Screenshot of confirm screen (summary of choices)
 - [ ] Screenshot of done screen (success or failure)
-- [ ] `install.log` (current run's section, after the last `=== install started` header)
+- [ ] The install log of this run: `install.log` from the last `=== install started` line to the end (KDE: the newest `install-<timestamp>.log`)
 - [ ] Recipe JSON used
 - [ ] `lsblk` output before and after install
 - [ ] `journalctl -b` first 100 lines after reboot

@@ -225,7 +225,7 @@ def flow(tmp_path):
         patch("bootc_installer.defaults.conn_check.BootcDefaultConnCheck._run_check",
               lambda self: None),
         patch.object(progress_mod, "FishermanSession", _FakeSession),
-        patch.object(progress_mod, "_FISHERMAN_LOG_PATH", str(tmp_path / "fisherman-output.log")),
+        patch.object(progress_mod, "_FISHERMAN_LOG_PATH", str(tmp_path / "install.log")),
         patch.object(progress_mod, "check_codecs_present",
                      return_value={"vp9": False, "av1": False}),
         patch.object(BootcInstaller, "quit"),
@@ -798,6 +798,17 @@ class TestRecoveryKeyInTheLog:
         _pump()
 
         assert _wait(lambda: _current_page(flow.window) is flow.done)
+
+    def test_copy_log_copies_only_the_current_run(self, flow):
+        """install.log keeps the earlier runs (#457)."""
+        flow.visit_confirm()
+        flow.click_install()
+        last = "=== install started: b ===\nnew\n"
+        with open(flow.sessions[0].log_path, "w") as fh:
+            fh.write("=== install started: a ===\nold\n" + last)
+        with patch.object(progress_mod.Gdk.Display, "get_default") as display:
+            flow.progress.copy_log_button.emit("clicked")
+        display.return_value.get_clipboard.return_value.set.assert_called_once_with(last)
 
     def test_a_failed_install_scrubs_the_log(self, flow):
         flow.visit_confirm()

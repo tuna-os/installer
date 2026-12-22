@@ -39,6 +39,24 @@ def test_the_unprivileged_command_is_the_install_binary():
     assert fisherman_runner.probe_argv(in_flatpak=False)[-2:] == ["probe", "--json"]
 
 
+def test_the_log_is_in_the_state_directory():
+    """shared/progress/README.md, "Install log" (#457)."""
+    cases = (("/state", "/state/tuna-installer/install.log"),
+             ("", "/home/u/.local/state/tuna-installer/install.log"),
+             (None, "/home/u/.local/state/tuna-installer/install.log"))
+    for in_flatpak in (False, True):
+        for state, want in cases:
+            env = {"HOME": "/home/u"} | ({} if state is None else {"XDG_STATE_HOME": state})
+            with patch.dict(os.environ, env, clear=True), \
+                 patch.object(fisherman_runner, "IN_FLATPAK", in_flatpak):
+                assert fisherman_runner.default_log_path() == want
+
+
+def test_the_default_argv_does_not_redirect_to_the_log():
+    """A shell `>` truncates the log and puts the recovery key in it."""
+    assert ">" not in fisherman_runner.build_argv(in_flatpak=False)[-1]
+
+
 def test_flatpak_argv_runs_redirect_on_host():
     with patch.dict(os.environ, {}, clear=True):
         argv = fisherman_runner.build_argv(
