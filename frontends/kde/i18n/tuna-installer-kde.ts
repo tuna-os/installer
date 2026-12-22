@@ -589,6 +589,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The computer cannot restart now. Try again, or close other programs first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation type="unfinished"></translation>
     </message>

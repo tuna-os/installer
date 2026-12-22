@@ -97,7 +97,7 @@ class SharedPathFilterTest(unittest.TestCase):
         self.assertLess(draw_end, tree_send)
         self.assertIn("if a11y_enabled", shell[draw_end:tree_send])
 
-        tree_control = shell.index("Control::AccessibilityTree(id, tree) =>")
+        tree_control = shell.index("Control::AccessibilityTree(id, tree, focused) =>")
         enabled_control = shell.index(
             "Control::AccessibilityEnabled(event) =>", tree_control
         )
@@ -112,6 +112,30 @@ class SharedPathFilterTest(unittest.TestCase):
         self.assertIn("a11y_enabled = enabled", shell[enabled_event:next_event])
         self.assertIn(
             "window.raw.request_redraw()", shell[enabled_event:next_event]
+        )
+
+    def test_cosmic_shell_publishes_focus_changes(self):
+        shell_path = os.path.join(
+            ROOT, "frontends", "cosmic", "patches", "iced_winit", "src", "lib.rs"
+        )
+        with open(shell_path, encoding="utf-8") as stream:
+            shell = stream.read()
+
+        # The focus of the drawn frame goes out with its tree.
+        draw = shell.index("interface.draw(")
+        draw_end = shell.index("draw_span.finish()", draw)
+        self.assertIn("a11y::focused_node_id(", shell[draw:draw_end])
+
+        # An input event that moves only the focus still causes a draw.
+        idle = shell.index("Event::AboutToWait => {", draw_end)
+        idle_end = shell.index("interact_span.finish()", idle)
+        self.assertIn("focused != window.a11y_focus", shell[idle:idle_end])
+
+        # Tab moves the focus with a widget operation, not with an event.
+        operation = shell.index("Action::Widget(operation) => {")
+        operation_end = shell.index("Action::Image(action)", operation)
+        self.assertIn(
+            "window.raw.request_redraw()", shell[operation:operation_end]
         )
 
     def test_each_frontend_test_workflow_runs_on_a_change_in_shared(self):

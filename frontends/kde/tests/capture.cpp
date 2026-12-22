@@ -794,7 +794,7 @@ int main(int argc, char *argv[])
         const auto shot = [&](int index, const QString &page) {
             if (!callGoToStep(index))
                 return false;
-            settle(400);
+            settle(index == 13 ? 900 : 400); // confirm holds Install for a moment
             const QImage image = window->grabWindow();
             const QString path = outDir + u"/s-"_s + scenario + u"-"_s + page + u".png"_s;
             out << "  -> " << path << "\n";
@@ -914,7 +914,8 @@ int main(int argc, char *argv[])
             out << "FAIL: could not invoke goToStep(" << step.first << ")\n";
             return 1;
         }
-        settle(400);
+        // The confirm step holds Install for a moment (Wizard.qml).
+        settle(step.first == 13 ? 900 : 400);
 
         // Cancel asks first. The button is clicked the way a user's click
         // reaches it (its clicked() signal); the question must open, and
