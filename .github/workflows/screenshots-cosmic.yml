@@ -177,9 +177,11 @@ jobs:
           xvfb-run -a -s "-screen 0 1400x1000x24" ./target/release/tuna-installer-cosmic
           python3 tests/check-branding-capture.py check "$TUNA_CAPTURE_DIR"
 
-      # Dump the AT-SPI tree of the capture run, check the names DESIGN.md
-      # promises, and require at least one widget node below the window and
-      # the step header of every page.
+      # Dump the AT-SPI tree of the capture run. The step fails without a
+      # widget node below the window, when Continue or Back (see DESIGN.md) is
+      # on none of the captured pages, or when any page has no step header.
+      # The log names the pages without a header. When a name is on no page,
+      # it also lists the roles and names that did reach the tree.
       - name: dump the AT-SPI tree
         env:
           RUST_LOG: warn
@@ -213,7 +215,7 @@ jobs:
           # The capture mode steps through every page by itself; --watch
           # writes one dump per distinct tree until the app exits.
           dump_status=0
-          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-page-titles || dump_status=$?
+          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-names --require-page-titles || dump_status=$?
           wait "$app" || true
           exit "$dump_status"
           INNER

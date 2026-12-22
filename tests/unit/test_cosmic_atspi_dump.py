@@ -235,6 +235,63 @@ def test_require_names_fails_without_a_tree(tmp_path, monkeypatch):
     ) == 1
 
 
+def report(m, *pages):
+    """The summary for one dumped tree per page, each a list of widgets."""
+    trees = [app(frame(widgets, len(widgets))) for widgets in pages]
+    found, missing = m.check(trees)
+    return m.summary(found, missing, ["t.json"] * len(trees), "", trees)
+
+
+def test_summary_lists_every_distinct_header():
+    other = {"role": "label", "name": "Step 3 of 9 · Encryption"}
+    text = report(load(), [HEADER, CONTINUE], [other, BACK], [HEADER])
+    assert "- headers: 2 found\n" in text
+    assert text.count("  - `Step 2 of 9 · Disk`\n") == 1
+    assert text.count("  - `Step 3 of 9 · Encryption`\n") == 1
+
+
+def test_summary_lists_roles_and_names_when_a_name_is_missing():
+    back = {"role": "label", "name": "Back"}
+    unnamed = {"role": "panel", "name": ""}
+    text = report(load(), [HEADER, CONTINUE, back, unnamed], [back, CONTINUE])
+    listing = text.split("Names in the tree (role: name):\n", 1)[1]
+    assert listing.split("\n\n")[0].strip().splitlines() == [
+        "- `label: Back`",
+        "- `label: Step 2 of 9 · Disk`",
+        "- `push button: Continue`",
+        "- `application: tuna-installer-cosmic`",
+    ]
+
+
+def test_summary_has_no_role_listing_when_nothing_is_missing():
+    assert "Names in the tree" not in report(load(), [HEADER, CONTINUE, BACK])
+
+
+def test_summary_has_no_role_listing_without_a_tree():
+    m = load()
+    found, missing = m.check([])
+    assert "Names in the tree" not in m.summary(found, missing, [], "boom", [])
+
+
+def test_role_listing_is_capped():
+    m = load()
+    widgets = [{"role": "label", "name": f"Row {i:03d}"} for i in range(100)]
+    widgets.append({"role": "label", "name": "Zone\n" + "x" * 500})
+    widgets.append({"role": "toggle button", "name": "Continue"})
+    text = report(m, widgets)
+    listing = text.split("Names in the tree (role: name):\n", 1)[1]
+    rows = [r for r in listing.splitlines() if r.startswith("- `")]
+    assert len(rows) == m.MAX_NAMES
+    # The cap does not hide a name that has an unexpected role.
+    assert rows[0] == "- `toggle button: Continue`"
+    # 101 labels, the button and the application node, less the rows shown.
+    assert f"- ... and {103 - m.MAX_NAMES} more" in listing
+
+    row = m.named_nodes([app(frame(widgets[100:101], 1))])[-1]
+    assert row.startswith("label: Zone xxx")
+    assert len(row) <= m.MAX_NAME_LENGTH
+
+
 SRC = SCRIPT.parents[1] / "src"
 
 PAGE_RS = """
