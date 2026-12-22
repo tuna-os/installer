@@ -47,6 +47,73 @@ def triggers(name):
 
 
 class SharedPathFilterTest(unittest.TestCase):
+    def test_cosmic_jobs_build_with_accessibility_patch(self):
+        tekton = os.path.join(ROOT, ".tekton")
+        paths = [
+            os.path.join(WORKFLOWS, "cargo-test-cosmic.yml"),
+            os.path.join(WORKFLOWS, "screenshots-cosmic.yml"),
+            os.path.join(WORKFLOWS, "e2e.yml"),
+            os.path.join(WORKFLOWS, "recipe-compliance.yml"),
+            os.path.join(tekton, "e2e.yaml"),
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                with open(path, encoding="utf-8") as stream:
+                    self.assertIn("--config native/cargo-patch.toml", stream.read())
+
+        with open(paths[1], encoding="utf-8") as stream:
+            self.assertIn("--require-child", stream.read())
+
+    def test_cosmic_accessibility_test_uses_the_main_lockfile(self):
+        # The patch crate has no Cargo.lock of its own. Built by its manifest
+        # path it would resolve (and run) whatever libcosmic HEAD is that day.
+        workflow = os.path.join(WORKFLOWS, "cargo-test-cosmic.yml")
+        with open(workflow, encoding="utf-8") as stream:
+            text = stream.read()
+        self.assertIn(
+            "cargo test --config native/cargo-patch.toml --locked "
+            "-p iced_winit --lib a11y",
+            text,
+        )
+        self.assertNotIn("--manifest-path patches/", text)
+
+    def test_cosmic_coverage_uses_accessibility_patch(self):
+        justfile = os.path.join(ROOT, "frontends", "cosmic", "justfile")
+        with open(justfile, encoding="utf-8") as stream:
+            self.assertIn(
+                "cargo llvm-cov --config native/cargo-patch.toml --locked",
+                stream.read(),
+            )
+
+    def test_cosmic_shell_wires_accessibility_tree_updates(self):
+        shell_path = os.path.join(
+            ROOT, "frontends", "cosmic", "patches", "iced_winit", "src", "lib.rs"
+        )
+        with open(shell_path, encoding="utf-8") as stream:
+            shell = stream.read()
+
+        draw_end = shell.index("interface.draw(")
+        tree_send = shell.index(".start_send(Control::AccessibilityTree(", draw_end)
+        self.assertLess(draw_end, tree_send)
+        self.assertIn("if a11y_enabled", shell[draw_end:tree_send])
+
+        tree_control = shell.index("Control::AccessibilityTree(id, tree) =>")
+        enabled_control = shell.index(
+            "Control::AccessibilityEnabled(event) =>", tree_control
+        )
+        self.assertIn("build_tree_update", shell[tree_control:enabled_control])
+        self.assertIn(
+            "adapter.update_if_active(|| update)",
+            shell[tree_control:enabled_control],
+        )
+
+        enabled_event = shell.index("Event::AccessibilityEnabled(enabled) =>")
+        next_event = shell.index("Event::PlatformSpecific(e) =>", enabled_event)
+        self.assertIn("a11y_enabled = enabled", shell[enabled_event:next_event])
+        self.assertIn(
+            "window.raw.request_redraw()", shell[enabled_event:next_event]
+        )
+
     def test_each_frontend_test_workflow_runs_on_a_change_in_shared(self):
         for name in PER_FRONTEND:
             with self.subTest(workflow=name):

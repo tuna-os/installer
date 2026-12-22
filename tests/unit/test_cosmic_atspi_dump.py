@@ -33,12 +33,23 @@ def test_tree_is_empty():
     assert not m.tree_is_empty([])
 
 
+def test_widget_node_count_excludes_window_frames():
+    m = load()
+    button = {"role": "push button", "name": "Continue", "children": []}
+    label = {"role": "text", "name": "Welcome", "children": []}
+    group = {"role": "panel", "name": "", "children": [label]}
+    trees = [app(frame([button, group], 2))]
+    assert m.widget_node_count(trees) == 3
+    assert m.widget_node_count([app(frame())]) == 0
+
+
 def test_summary_reports_empty_tree():
     m = load()
     trees = [app(frame())]
     found, missing = m.check(trees)
     text = m.summary(found, missing, ["a.json"], None, trees)
     assert EMPTY_LINE in text
+    assert "non-window child nodes: 0" in text
     assert "childCount=0" in text
 
 
@@ -48,6 +59,7 @@ def test_summary_nonempty_tree():
     found, missing = m.check(trees)
     text = m.summary(found, missing, ["a.json"], None, trees)
     assert EMPTY_LINE not in text
+    assert "non-window child nodes: 1" in text
     assert "button Continue: found" in text
 
 
@@ -64,6 +76,14 @@ def test_main_without_pyatspi(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(step))
     assert not m.main([str(tmp_path / "t.json"), "--timeout", "0.1"])
     assert "No tree was dumped" in step.read_text()
+
+
+def test_require_child_fails_without_a_tree(tmp_path, monkeypatch):
+    m = load()
+    monkeypatch.setitem(sys.modules, "pyatspi", None)
+    assert m.main(
+        [str(tmp_path / "t.json"), "--timeout", "0.1", "--require-child"]
+    ) == 1
 
 
 class FakeAcc:

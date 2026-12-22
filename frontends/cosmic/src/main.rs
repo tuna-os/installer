@@ -3694,7 +3694,7 @@ mod tests {
     /// through `Recipe::apply_leaf`, the account through `user_block`.
     /// Ignored by default: it needs TUNA_E2E_DISK and the shim.
     ///
-    ///     TUNA_E2E_DISK=/dev/loopN cargo test --release -- --ignored e2e
+    ///     TUNA_E2E_DISK=/dev/loopN cargo test --config native/cargo-patch.toml --release --locked -- --ignored e2e
     #[test]
     #[ignore]
     fn e2e_install_path_reaches_fisherman() {

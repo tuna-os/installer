@@ -42,10 +42,12 @@ Varlink daemon), `legacy` (the recipe on the stdin of `fisherman -`) or
 ```bash
 # The mock daemon of tuna-os/fisherman, then the installer on it.
 fishermand --mock --scenario no-tpm --socket-dir /tmp/fd &
-TUNA_INSTALLER_BACKEND=daemon FISHERMAN_SOCKET_DIR=/tmp/fd cargo run
+TUNA_INSTALLER_BACKEND=daemon FISHERMAN_SOCKET_DIR=/tmp/fd \
+  cargo run --config native/cargo-patch.toml
 
 # The tests that drive the mock.
-FISHERMAND_BIN=/path/to/fishermand cargo test --locked mock_
+FISHERMAND_BIN=/path/to/fishermand \
+  cargo test --config native/cargo-patch.toml --locked mock_
 ```
 
 ## Build
@@ -56,9 +58,13 @@ sudo apt-get install -y pkg-config cmake clang \
   libwayland-dev libxkbcommon-dev libfontconfig-dev libfreetype-dev \
   libinput-dev libudev-dev libgbm-dev libegl1-mesa-dev libssl-dev
 
-cargo build --release
-cargo run --release
+cargo build --config native/cargo-patch.toml --release
+cargo run --config native/cargo-patch.toml --release
 ```
+
+The native build uses the local `iced_winit` accessibility patch in
+`patches/iced_winit/`; use `native/cargo-patch.toml` for direct Cargo commands.
+The browser-only wasm build intentionally uses only `web/cargo-patch.toml`.
 
 ## Recipe
 
@@ -86,7 +92,9 @@ https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo and runs it
 against `Cargo.lock`. It must be the generator and not `cargo vendor`, because
 the lockfile pulls ~50 packages from git (libcosmic, winit, accesskit,
 cryoglyph, …) and only the generator emits the `[source."<git url>"]
-replace-with` stanzas that let `cargo --offline build` resolve them.
+replace-with` stanzas that let `cargo --offline build` resolve them. The
+native build command also passes `native/cargo-patch.toml`; its local path is
+included in the source directory.
 
 If `./flatpak/cargo-sources.json` falls behind `Cargo.lock`, the Flatpak build
 fails inside flatpak-builder with either `perhaps a crate was updated and

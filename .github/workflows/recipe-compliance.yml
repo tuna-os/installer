@@ -161,7 +161,7 @@ jobs:
         with:
           workspaces: frontends/cosmic
       - name: the page setters' recipe
-        run: cargo test --locked recipe_compliance -- --nocapture
+        run: cargo test --config native/cargo-patch.toml --locked recipe_compliance -- --nocapture
 
   niri:
     name: Recipe compliance (niri)

@@ -848,7 +848,7 @@ spec:
                 e2e_env
                 echo "--- the Install button's code path, into fisherman"
                 # tini as subreaper, as systemd is on a runner.
-                tini -s -- cargo test --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
+                tini -s -- cargo test --config native/cargo-patch.toml --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
                 echo "--- judge the recipe the frontend handed to fisherman"
                 python3 ../../shared/e2e/check-recipe.py cosmic
                 "$RUSTC_WRAPPER" --show-stats

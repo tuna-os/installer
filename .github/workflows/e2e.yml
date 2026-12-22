@@ -261,7 +261,7 @@ jobs:
       - name: prepare the backend, shim and loop disk
         run: bash ../../shared/e2e/setup.sh
       - name: the Install button's code path, into fisherman
-        run: cargo test --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
+        run: cargo test --config native/cargo-patch.toml --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
       - name: judge the recipe the frontend handed to fisherman
         run: python3 ../../shared/e2e/check-recipe.py cosmic
       - uses: actions/upload-artifact@v7.0.2
