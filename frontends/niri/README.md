@@ -225,11 +225,18 @@ TUNA_BACKEND=$PWD/tuna-installer-backend quickshell -p ../ui/installer.qml
 
 `screenshots-niri-gpu.yml` (dispatch only) runs the real niri and Quickshell
 on a GPU render node against the mock fishermand and captures every page with
-`grim` (`frontends/niri/tests/gpu/run.sh`). It fails on an all-black or uniform capture. It
-needs the `tuna-iso-gpu` runner set, so an org admin must add tuna-os/installer
-to its runner group (Org settings → Actions → Runner groups). Until then a
-dispatched run stays queued. The seven-stage bonito:niri cell run stays in the
-image-installer track (tuna-os/tunaos#5879).
+`grim`. The job starts a Fedora container with `podman run`.
+`frontends/niri/tests/gpu/ci.sh` does the work in it: it installs the tools,
+builds the binaries, calls `frontends/niri/tests/gpu/run.sh` and fails on an
+all-black or uniform capture. The artifact `gui-screenshots-niri-gpu` has the
+captures and the logs of weston, niri, Quickshell and fishermand.
+
+The job needs the `tuna-iso-gpu` runner set. Its runner group admits
+tuna-os/installer, but the job-started hook of the runner has its own
+repository allowlist, which is maintained in tuna-os/cluster. A run that the
+hook refuses fails at once, before any step. The capture has not yet run on the
+GPU. The seven-stage bonito:niri cell run stays in the image-installer track
+(tuna-os/tunaos#5879).
 
 ## niri window rule
 
