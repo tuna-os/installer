@@ -20,7 +20,7 @@ Human docs: [`README.md`](README.md), [`DESIGN.md`](DESIGN.md),
 This is the thing to internalise before changing anything: **`screenshots.yml`
 is the only CI job that compiles this crate** (the E2E job compiles it too,
 for one ignored test). There is no `ci.yml`. The screenshot job also runs
-the whole unit suite (`cargo test --release --locked`): the shared catalog
+the whole unit suite (`cargo test --config native/cargo-patch.toml --release --locked`): the shared catalog
 fixture, the account groups, the fisherman resolver and the strings lint.
 
 That is not an accident of history, it is the reason the job exists. Before it,
@@ -236,7 +236,7 @@ thread (prefixed with `flatpak-spawn --host` in a Flatpak). It runs at startup
 and again when the disk page opens. Show the eligible disks in fisherman's
 order, with `size_label` exactly as given. Do not add a disk filter or a size
 formatter. If the probe fails, the disk page shows the reason. `cargo test
-probe` renders the shared fixtures, and `../../shared/probe/README.md` is the
+--config native/cargo-patch.toml probe` renders the shared fixtures, and `../../shared/probe/README.md` is the
 contract. Capture mode reads `shared/probe/fixtures/laptop.json`.
 
 The confirm page also asks fisherman about the selected image (#266):
@@ -254,7 +254,7 @@ recipe with the plan's `diskIdentity`, only when the plan is for the
 recipe's disk, and `planBinding` (the plan's `binding`, `plan::bind`)
 unless the plan is for another disk. Without a plan the page and the
 recipe are as before.
-`cargo test plan` reads fisherman's golden plans.
+`cargo test --config native/cargo-patch.toml plan` reads fisherman's golden plans.
 
 The confirm page offers the system that this computer runs as a second
 install source (#267). `refresh_reuse` reads the plain probe through
@@ -264,7 +264,7 @@ source check get. fisherman checks the pick (`reuse_problem`). The wizard
 skips the network page when this computer can copy its own system. The done page says
 "installed, restart required" and never "verified": `receipt_lines()` is
 `done_verification` and the line for fisherman's `receipt` event (#269).
-`cargo test source_check` reads the shared case files. The capture does not run the
+`cargo test --config native/cargo-patch.toml source_check` reads the shared case files. The capture does not run the
 check, so the section is not in the screenshots.
 The progress page shows fisherman's `source_reuse` events for a copy of
 this computer's system (`ui::source_reuse_text`,

@@ -205,6 +205,24 @@ it against the staged PNGs (`--dir`) before the publication audit; a
 missing report stays pending. `walkthrough.yml` runs only on `dev`, so a
 pull request's own CI does not exercise that step.
 
+The canary receipt records `identity.image` as `{ref, digest}`: the image
+the recipe installs, and its digest from a bounded `skopeo inspect` (or
+`podman image inspect`) lookup. A value that cannot be resolved is `null`,
+never guessed, and the class stays `modified-canary`, so the digest does
+not make it shipped-media proof. The
+browser receipt (`receipt.py browser`, class `programmatic-capture`,
+capability `browser-walkthrough`) is built from `browser-walkthrough-<frontend>.json`
+by the `walk` job of `browser-walkthrough.yml`, validated there with `--dir`,
+`--expect-source` and `--expect-attempt`, and checked to be rejected for
+`--claim installed-media`. Pages are requested programmatically, OCR is
+unmeasured, pixels are PNG size and distinctness, and `semantic` is
+`qt-scene` only for `qt-wasm` (Broadway ships text as textures). Every
+scope item of #270 now has an implementation. The owned-resource cleanup of
+`vm-install.sh` on a forced failure is tested by `tests/unit/test_e2e_vm_cleanup.py`,
+which runs the real script with stub `sudo`, `just` and `losetup` and the
+`E2E_VM_OUT`, `E2E_VM_DISK`, `E2E_VM_FISH`, `E2E_VM_LOOPDEV` and
+`E2E_VM_FISHERMAN` path overrides (each defaults to its CI path).
+
 `tests/unit/test_e2e_receipt.py` holds positive fixtures and one negative
 control for each rule. Not here: OCR and live-frame capture adapters, and
 installed-media qualification, which stay in their own lanes.

@@ -3104,6 +3104,34 @@ fn page_frame<'a>(
 mod tests {
     use super::encryption_text;
 
+    /// shared/probe/handoff-cases.json: the parsed mode picks the page copy.
+    #[test]
+    fn the_handoff_page_copy_follows_the_shared_cases() {
+        use super::copy::*;
+        use super::handoff_mode_text;
+        use crate::i18n::tr;
+        let file: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../shared/probe/handoff-cases.json"
+        ))
+        .unwrap();
+        let expect = |mode: &str| match mode {
+            "migrate" => tr(HANDOFF_MIGRATE),
+            "soft_reboot" => tr(HANDOFF_SOFT_REBOOT),
+            _ => tr(HANDOFF_REBOOT),
+        };
+        assert_ne!(expect("soft_reboot"), expect("reboot"));
+        assert_ne!(expect("migrate"), expect("reboot"));
+        for case in file["cases"].as_array().unwrap() {
+            let mode = crate::fishermand::handoff_mode_of(case["wire_mode"].as_str());
+            assert_eq!(
+                handoff_mode_text(mode),
+                expect(case["mode"].as_str().unwrap()),
+                "{}",
+                case["name"]
+            );
+        }
+    }
+
     #[test]
     fn a_daemon_failure_reason_has_words() {
         use super::copy::*;

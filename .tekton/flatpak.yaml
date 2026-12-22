@@ -1,0 +1,399 @@
+# Pipelines-as-Code: flatpak.yml ("Flatpak") on the tuna-os k3s cluster
+# (namespace pac-tuna-os), reported as the check "Pipelines as Code CI /
+# installer-flatpak": Build (production), Build (devel) and Packaged GNOME
+# host branding in one check.
+#
+# A MEASURED PILOT, not a move: flatpak.yml keeps running every pull request on
+# GitHub (those are the required checks). This PipelineRun is non-required
+# and runs only on demand: comment `/pilot-flatpak` (or `/pilot-all`) on a
+# pull request. It ran on every pull request from 2026-12-20 to 2026-12-21;
+# on the contended cluster it queued 15-45 min and ran slower than GitHub,
+# so it no longer fires automatically. Heavy privileged lanes like
+# this one are expected to stay on GitHub.
+#
+#   production  Build (production): flatpak/org.bootcinstaller.Installer.json
+#               to the bundle, then Packaged GNOME host branding: the bundle,
+#               installed, decodes the host's logo and stages the host helper
+#               in its sandbox (tests/packaged/).
+#   devel       Build (devel): flatpak/org.bootcinstaller.Installer.Devel.json.
+# The bundles are not kept (GitHub kept them as artifacts for 30 days).
+# Build (production, aarch64) has no task: the cluster has no arm64 node.
+#
+# Privileges: the build and branding steps are privileged (bubblewrap mounts
+# /proc, which an unprivileged container's masked /proc refuses, and Tekton
+# cannot ask for a user namespace with an unmasked /proc). The clone is not.
+#
+# No path filter, as flatpak.yml.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: installer-flatpak
+  annotations:
+    # On demand only: a pull-request comment `/pilot-flatpak` (or `/pilot-all`).
+    pipelinesascode.tekton.dev/on-comment: "^/pilot-(flatpak|all)$"
+    pipelinesascode.tekton.dev/on-target-branch: "[dev, prod]"
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
+    pipelinesascode.tekton.dev/max-keep-runs: "5"
+spec:
+  params:
+    - {name: repo_url, value: "{{ repo_url }}"}
+    - {name: revision, value: "{{ revision }}"}
+    - {name: target_branch, value: "{{ target_branch }}"}
+    - {name: event, value: "{{ event_type }}"}
+  taskRunTemplate:
+    serviceAccountName: pac-runner
+  timeouts:
+    pipeline: 60m
+  workspaces:
+    # Download caches and git mirrors (installer-ci-cache, on bihar).
+    - name: cache
+      persistentVolumeClaim: {claimName: installer-ci-cache}
+    # Flatpak runtimes and flatpak-builder's downloads (installer-flatpak-cache,
+    # on bihar).
+    - name: flatpak
+      persistentVolumeClaim: {claimName: installer-flatpak-cache}
+  pipelineSpec:
+    params:
+      - {name: repo_url}
+      - {name: revision}
+      - {name: target_branch}
+      - {name: event}
+      # "true" runs every step whatever the diff (manual runs).
+      - {name: force, default: "false"}
+      # The clone step of every task (the same in each .tekton file): the
+      # pull request's head from a mirror on the cache volume to /workspace/src,
+      # the merge base with the target branch to /workspace/base, and the path
+      # filters' results to /workspace/run*.
+      - name: clone-script
+        default: |
+          #!/bin/bash
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          retry() { for a in 1 2 3 4; do "$@" && return 0; [ "$a" = 4 ] && return 1; sleep $((a * 10)); done; }
+          # mirror DIR URL REFSPEC...: a bare mirror on the cache volume, so a run
+          # fetches only the objects it lacks (bihar's link to GitHub is slow: a
+          # shallow clone of this repository is 50 MB). One fetch at a time.
+          mirror() {
+            local dir=$1 url=$2
+            shift 2
+            mkdir -p "$(dirname "$dir")"
+            exec 9>"$dir.lock"
+            flock 9
+            if [ ! -d "$dir" ]; then
+              git init -q --bare "$dir.tmp"
+              git -C "$dir.tmp" config gc.auto 0
+              mv "$dir.tmp" "$dir"
+            fi
+            retry git -C "$dir" fetch -q --no-tags "$url" "$@"
+            flock -u 9
+          }
+          mirror "$CACHE/git/installer.git" "$REPO" "$REV" "+refs/heads/$BASE:refs/heads/$BASE"
+          # Later steps' working directories already exist under /workspace/src.
+          mkdir -p /workspace/src
+          cd /workspace/src
+          git init -q
+          echo "$CACHE/git/installer.git/objects" > .git/objects/info/alternates
+          git fetch -q --no-tags "$CACHE/git/installer.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git checkout -q --detach "$REV"
+          base=$(git merge-base "origin/$BASE" HEAD)
+          echo "$base" > /workspace/base
+          git log -1 --oneline
+          echo "base ($BASE): $base"
+          if [ "$SUBMODULES" = true ]; then
+            git submodule init -q
+            git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read -r key path; do
+              name=${key#submodule.}
+              name=${name%.path}
+              url=$(git config -f .gitmodules "submodule.$name.url")
+              sha=$(git rev-parse "HEAD:$path")
+              mirror "$CACHE/git/${url##*/}" "$url" "$sha"
+              git config "submodule.$name.url" "$CACHE/git/${url##*/}"
+            done
+            git -c protocol.file.allow=always submodule update -q --init --recursive
+            git submodule status --recursive
+          fi
+          # Path filters, as the workflows' `paths:`. FILTERS holds one "NAME GLOB..."
+          # line per filter and writes /workspace/run-NAME: "false" when no changed
+          # file matches (the steps that read it then report success unrun). A glob's
+          # `*` also matches `/`. When every changed file matches the ERE
+          # SKIP_IF_ONLY, /workspace/run is "false". A push or a forced run runs all.
+          filtering=false
+          changed=
+          if [ "$EVENT" = pull_request ] && [ "$FORCE" != true ]; then
+            filtering=true
+            changed=$(git diff --name-only "$base" HEAD)
+          fi
+          run=true
+          if $filtering && [ -n "${SKIP_IF_ONLY:-}" ] && [ -n "$changed" ] && ! grep -qvE "$SKIP_IF_ONLY" <<< "$changed"; then
+            echo "Every changed file matches $SKIP_IF_ONLY."
+            run=false
+          fi
+          echo "$run" > /workspace/run
+          set -f
+          while read -r name globs; do
+            [ -n "$name" ] || continue
+            hit=true
+            if $filtering; then
+              hit=false
+              while IFS= read -r f; do
+                for p in $globs; do
+                  if [[ $f == $p ]]; then hit=true; break 2; fi
+                done
+              done <<< "$changed"
+            fi
+            echo "$hit" > "/workspace/run-$name"
+            echo "path filter $name: $hit"
+          done <<< "${FILTERS:-}"
+          set +f
+      # apt_install, with the .debs on the cache volume.
+      - name: apt-script
+        default: |
+          # apt with the .debs on the cache volume. Only the download holds the lock
+          # (apt locks the archive directory); the install reads the finished files
+          # without it, and dpkg unpacks without fsync (a throwaway root).
+          # Source it, then `apt_install PACKAGE...`.
+          export DEBIAN_FRONTEND=noninteractive
+          . /etc/os-release
+          APT_CACHE="$CACHE/apt-$ID-$VERSION_ID"
+          rm -f /etc/apt/apt.conf.d/docker-clean
+          mkdir -p "$APT_CACHE/archives/partial"
+          echo "Dir::Cache::Archives \"$APT_CACHE/archives\";" > /etc/apt/apt.conf.d/90cache
+          echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/90unsafe-io
+          apt_updated=false
+          apt_install() {
+            $apt_updated || { apt-get -qq update; apt_updated=true; }
+            flock "$APT_CACHE/lock" apt-get -qq install -y --download-only "$@" >/dev/null
+            apt-get -qq -o Debug::NoLocking=true install -y "$@" >/dev/null
+          }
+      # flatpak_build: flatpak-github-actions' flatpak-builder action, with the
+      # runtimes on the installer-flatpak-cache volume.
+      - name: flatpak-script
+        default: |
+          # Source it as root in a flatpak-github-actions image (a privileged step:
+          # flatpak-builder's bubblewrap mounts /proc, which an unprivileged
+          # container's masked /proc refuses).
+          #
+          # One system installation on the flatpak cache volume holds every runtime,
+          # SDK and SDK extension the manifests name. It is seeded once from the
+          # image's own (GNOME 51), so an update renames inside one filesystem, not
+          # across the image's overlay ("Invalid cross-device link", flatpak.yml).
+          # One pod at a time seeds it or installs into it (system.lock); builds do
+          # not wait for that: flatpak deploys an update next to the commit a
+          # running build uses, and a set of dependencies is refreshed at most
+          # once a day.
+          export FLATPAK_SYSTEM_DIR="$FLATPAK_CACHE/system"
+          exec 8>"$FLATPAK_CACHE/system.lock"
+          flock -x 8
+          if [ ! -e "$FLATPAK_SYSTEM_DIR/.seeded" ]; then
+            echo "seeding $FLATPAK_SYSTEM_DIR from the image's /var/lib/flatpak"
+            rm -rf "$FLATPAK_SYSTEM_DIR" "$FLATPAK_SYSTEM_DIR.tmp"
+            cp -a /var/lib/flatpak "$FLATPAK_SYSTEM_DIR.tmp"
+            touch "$FLATPAK_SYSTEM_DIR.tmp/.seeded"
+            mv "$FLATPAK_SYSTEM_DIR.tmp" "$FLATPAK_SYSTEM_DIR"
+          fi
+          flock -u 8
+          # flatpak_deps MANIFEST: install or update the manifest's runtime, SDK and
+          # extensions from flathub (the action's --install-deps-from=flathub), at
+          # most once a day for the same set.
+          flatpak_deps() {
+            local manifest=$1 key stamp
+            key=$(flatpak-builder --show-manifest "$manifest" |
+              jq -c '{runtime, "runtime-version", sdk, "sdk-extensions", base, "base-version"}' | sha256sum | cut -c1-16)
+            stamp="$FLATPAK_SYSTEM_DIR/.deps-$key"
+            fresh() { [ -n "$(find "$stamp" -mmin -1440 2>/dev/null)" ]; }
+            if ! fresh; then
+              flock -x 8
+              if ! fresh; then
+                mkdir -p /scratch/deps
+                flatpak-builder --install-deps-from=flathub --install-deps-only --arch=x86_64 \
+                  --state-dir /scratch/deps/state /scratch/deps/build "$manifest"
+                touch "$stamp"
+              fi
+              flock -u 8
+            fi
+            echo "dependencies of $manifest: installed $(date -r "$stamp" -u +%FT%TZ)"
+          }
+          # flatpak_build MANIFEST BUNDLE [OCI_DIR]: the action's build and bundle
+          # (branch master, as its default), and publish-oci.yml's OCI export when
+          # OCI_DIR is given. flatpak-builder's source downloads and ccache are on
+          # the cache volume; its build is in /scratch, and so are its git mirrors
+          # (it hard-links their files into the build).
+          flatpak_build() {
+            local manifest=$1 bundle=$2 oci=${3:-} app
+            flatpak_deps "$manifest"
+            app=$(flatpak-builder --show-manifest "$manifest" | jq -r '.id // ."app-id"')
+            rm -rf /scratch/state /scratch/build /scratch/repo
+            mkdir -p /scratch/state "$FLATPAK_CACHE/builder/downloads" "$FLATPAK_CACHE/builder/ccache"
+            for d in downloads ccache; do ln -sfn "$FLATPAK_CACHE/builder/$d" "/scratch/state/$d"; done
+            dbus-run-session -- xvfb-run --auto-servernum flatpak-builder \
+              --repo=/scratch/repo --disable-rofiles-fuse --subject="Built from $REV" \
+              --force-clean --default-branch=master --arch=x86_64 --ccache \
+              --state-dir /scratch/state /scratch/build "$manifest" || return 1
+            flatpak build-bundle /scratch/repo "$bundle" \
+              --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo --arch=x86_64 "$app" master || return 1
+            ls -l "$bundle"
+            if [ -n "$oci" ]; then
+              flatpak build-bundle --oci --arch=x86_64 /scratch/repo "$oci" "$app" || return 1
+              ls -l "$oci"
+            fi
+          }
+          # flatpak_build_retry: a second attempt when the first fails, as the
+          # workflows do (a flathub or source download that failed now and then).
+          flatpak_build_retry() {
+            flatpak_build "$@" && return 0
+            echo "--- the build failed; second attempt"
+            flatpak_build "$@"
+          }
+    workspaces:
+      - {name: cache}
+      - {name: flatpak}
+    tasks:
+      - name: production
+        workspaces: [{name: cache, workspace: cache}, {name: flatpak, workspace: flatpak}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: flatpak-script, value: $(params.flatpak-script)}
+          - {name: apt-script, value: $(params.apt-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: flatpak-script}, {name: apt-script}]
+          workspaces: [{name: cache}, {name: flatpak}]
+          volumes:
+            # flatpak-builder's state and build directories, and the local repo.
+            - {name: scratch, emptyDir: {}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: FLATPAK_CACHE, value: $(workspaces.flatpak.path)}
+              - {name: FLATPAK_SCRIPT, value: $(params.flatpak-script)}
+              - {name: REV, value: $(params.revision)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+              - {name: APT_SCRIPT, value: $(params.apt-script)}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: build
+              image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+              securityContext: {privileged: true}
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 500m, memory: 1Gi}
+                limits: {cpu: "8", memory: 12Gi}
+              volumeMounts: [{name: scratch, mountPath: /scratch}]
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$FLATPAK_SCRIPT"
+                flatpak_build_retry flatpak/org.bootcinstaller.Installer.json org.bootcinstaller.Installer.flatpak
+            - name: branding
+              # flatpak.yml's branding-sandbox job, on the bundle just built, on
+              # Ubuntu as there: the app's image loader (glycin) sandboxes itself
+              # through the flatpak portal on the session bus, which the
+              # builder image cannot start.
+              image: mirror.gcr.io/library/ubuntu:24.04
+              securityContext: {privileged: true}
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 100m, memory: 512Mi}
+                limits: {cpu: "2", memory: 2Gi}
+              volumeMounts: [{name: scratch, mountPath: /scratch}]
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$APT_SCRIPT"
+                # Without the recommends: half the packages, on a busy disk.
+                apt_install --no-install-recommends ca-certificates flatpak xvfb xauth dbus dbus-x11
+                # The app in a user installation of its own. org.gnome.Platform//51
+                # comes from the system installation on the cache volume.
+                export FLATPAK_SYSTEM_DIR="$FLATPAK_CACHE/system"
+                export HOME=/scratch/home
+                mkdir -p "$HOME"
+                # flatpak run talks to the system bus, which a runner has.
+                mkdir -p /run/dbus
+                dbus-daemon --system --fork
+                flatpak install --user --noninteractive org.bootcinstaller.Installer.flatpak
+                echo "--- stage canonical host identity"
+                mkdir -p /etc/bootc-installer /usr/share/pixmaps
+                printf '%s\n' '{"name":"Example Packaged Remix","logo":"/usr/share/pixmaps/example fork #1.svg"}' > /etc/bootc-installer/branding.json
+                printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#13b97d"/></svg>' > '/usr/share/pixmaps/example fork #1.svg'
+                printf '%s\n' '{"default_image":"localhost/qualification/example:latest","fallback_flatpaks":[],"images":[{"name":"Example Packaged Remix","imgref":"localhost/qualification/example:latest","composefs":true,"bootloader":"systemd","filesystem":"ext4"}]}' > /etc/bootc-installer/images.json
+                echo "--- decode host logo with installed sandbox widgets"
+                dbus-run-session -- xvfb-run -a flatpak run --user \
+                  --env=GTK_A11Y=none --env=NO_AT_BRIDGE=1 \
+                  --command=python3 org.bootcinstaller.Installer - \
+                  < tests/packaged/branding-gnome.py | tee /scratch/packaged-branding.json
+                echo "--- verify host helper with private sandbox home"
+                for phase in stage verify; do
+                  dbus-run-session -- flatpak run --user --nofilesystem=host \
+                    --command=python3 org.bootcinstaller.Installer - "$phase" \
+                    < tests/packaged/host-staging-gnome.py | tee -a /scratch/packaged-staging.json
+                done
+      - name: devel
+        workspaces: [{name: cache, workspace: cache}, {name: flatpak, workspace: flatpak}]
+        params:
+          - {name: repo_url, value: $(params.repo_url)}
+          - {name: revision, value: $(params.revision)}
+          - {name: target_branch, value: $(params.target_branch)}
+          - {name: event, value: $(params.event)}
+          - {name: force, value: $(params.force)}
+          - {name: clone-script, value: $(params.clone-script)}
+          - {name: flatpak-script, value: $(params.flatpak-script)}
+        taskSpec:
+          params: [{name: repo_url}, {name: revision}, {name: target_branch}, {name: event}, {name: force}, {name: clone-script}, {name: flatpak-script}]
+          workspaces: [{name: cache}, {name: flatpak}]
+          volumes:
+            # flatpak-builder's state and build directories, and the local repo.
+            - {name: scratch, emptyDir: {}}
+          stepTemplate:
+            env:
+              - {name: CACHE, value: $(workspaces.cache.path)}
+              - {name: FLATPAK_CACHE, value: $(workspaces.flatpak.path)}
+              - {name: FLATPAK_SCRIPT, value: $(params.flatpak-script)}
+              - {name: REV, value: $(params.revision)}
+              # update-mime-database and friends skip their fsyncs (a throwaway root
+              # on a busy disk).
+              - {name: PKGSYSTEM_ENABLE_FSYNC, value: "0"}
+          steps:
+            - name: clone
+              image: mirror.gcr.io/library/buildpack-deps:trixie-scm
+              computeResources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - {name: REPO, value: $(params.repo_url)}
+                - {name: REV, value: $(params.revision)}
+                - {name: BASE, value: $(params.target_branch)}
+                - {name: EVENT, value: $(params.event)}
+                - {name: FORCE, value: $(params.force)}
+                - {name: SUBMODULES, value: "true"}
+              script: $(params.clone-script)
+            - name: build
+              image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+              securityContext: {privileged: true}
+              workingDir: /workspace/src
+              computeResources:
+                requests: {cpu: 500m, memory: 1Gi}
+                limits: {cpu: "8", memory: 12Gi}
+              volumeMounts: [{name: scratch, mountPath: /scratch}]
+              script: |
+                #!/bin/bash
+                set -euo pipefail
+                eval "$FLATPAK_SCRIPT"
+                flatpak_build_retry flatpak/org.bootcinstaller.Installer.Devel.json org.bootcinstaller.Installer.Devel.flatpak
