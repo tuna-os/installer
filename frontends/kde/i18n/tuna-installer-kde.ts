@@ -589,6 +589,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The computer cannot restart now. Try again, or close other programs first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -670,6 +674,10 @@
     </message>
     <message>
         <source>The handoff did not start: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The handoff did not start. Restart the computer to use the installed system.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

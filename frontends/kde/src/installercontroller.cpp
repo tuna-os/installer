@@ -2055,6 +2055,17 @@ void InstallerController::finishDaemonInstall(const QString &terminal, const QSt
     Q_EMIT installCompleted(m_exitCode);
 }
 
+QString InstallerController::readableReason(const QString &error)
+{
+    static const QRegularExpression bareName(QStringLiteral("^[a-z]+(\\.[A-Za-z0-9]+)+\\.?$"));
+    return bareName.match(error).hasMatch() ? QString() : error;
+}
+
+bool InstallerController::inFlatpak() const
+{
+    return offline::inFlatpak();
+}
+
 QStringList InstallerController::recoveryQrRows() const
 {
     if (m_recoveryKey.isEmpty())
