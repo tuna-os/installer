@@ -48,6 +48,8 @@ PAGES_WITHOUT_HEADER = {}
 # Seconds between two samples. The capture mode holds a page for 0.7 s
 # (SETTLE_MS in src/capture.rs) and reading one tree took up to 0.54 s, so
 # the two together must stay below 0.7 s or a page is skipped.
+# The wait for the application to appear uses the same pause, and the unit test
+# checks it against SETTLE_MS.
 SAMPLE_PAUSE = 0.05
 # Limits of the `role: name` list in the report.
 MAX_NAMES = 60

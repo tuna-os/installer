@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 
 import pytest
@@ -406,6 +407,15 @@ def test_require_page_titles_fails_without_a_tree(tmp_path, monkeypatch):
     assert m.main(
         [str(tmp_path / "t.json"), "--timeout", "0.1", "--require-page-titles"]
     ) == 1
+
+
+def test_the_sample_pause_fits_the_page_hold_of_the_capture_mode():
+    """A pause and the slowest tree read must fit in the time a page is shown."""
+    slowest_read = 0.54  # seconds, measured in the screenshot job
+    source_text = (SRC / "capture.rs").read_text()
+    hold = re.search(r"^const SETTLE_MS: u64 = (\d+);", source_text, re.MULTILINE)
+    assert hold, "capture.rs has no SETTLE_MS: point this test at the new page hold"
+    assert load().SAMPLE_PAUSE + slowest_read < int(hold[1]) / 1000
 
 
 def test_the_screenshot_job_requires_the_page_titles():
