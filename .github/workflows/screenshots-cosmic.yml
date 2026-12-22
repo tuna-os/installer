@@ -178,7 +178,8 @@ jobs:
           python3 tests/check-branding-capture.py check "$TUNA_CAPTURE_DIR"
 
       # Dump the AT-SPI tree of the capture run, check the names DESIGN.md
-      # promises, and require at least one widget node below the window.
+      # promises, and require at least one widget node below the window and
+      # the step header of every page.
       - name: dump the AT-SPI tree
         env:
           RUST_LOG: warn
@@ -212,7 +213,7 @@ jobs:
           # The capture mode steps through every page by itself; --watch
           # writes one dump per distinct tree until the app exits.
           dump_status=0
-          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child || dump_status=$?
+          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-page-titles || dump_status=$?
           wait "$app" || true
           exit "$dump_status"
           INNER
