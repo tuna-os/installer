@@ -72,7 +72,7 @@
       "automerge": false
     },
     {
-      "description": "Container images pinned by digest: GHCR and the Fedora registry give a digest no release time, so the 7-day cooldown above would hold each update for ever. Let them through, and have a person merge them instead.",
+      "description": "Flatpak builder and Fedora images: GHCR and the Fedora registry give a digest no release time, so the 7-day cooldown above would hold each update for ever. Let them through, and have a person merge them instead.",
       "matchDatasources": [
         "docker"
       ],
