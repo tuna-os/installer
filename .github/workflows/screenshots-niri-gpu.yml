@@ -7,9 +7,13 @@ name: Screenshots (niri, GPU)
 # real frames.
 #
 # Dispatch only, so it cannot block PR CI. It needs the `tuna-iso-gpu` runner
-# set, which sits in the runner group tuna-desktop-karnataka. An org admin must
-# add tuna-os/installer to that group (Org settings -> Actions -> Runner
-# groups). Until then a dispatched run stays queued. The seven-stage
+# set, whose runner group admits this repository. The runner's job-started hook
+# has its own repository allowlist, kept in tuna-os/cluster. While that list
+# leaves out tuna-os/installer, a dispatched run fails at once, before any step.
+#
+# The runner is a pod with nested podman and no Docker daemon, so there is no
+# job-level `container:`: a step runs frontends/niri/tests/gpu/ci.sh through
+# `podman run`. `--privileged` fails inside that pod. The seven-stage
 # bonito:niri cell run stays in the image-installer track (tuna-os/tunaos#5879).
 
 on:
@@ -27,22 +31,9 @@ jobs:
     name: Screenshots (niri, GPU)
     runs-on: tuna-iso-gpu
     timeout-minutes: 45
-    container:
-      image: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
-      options: --device /dev/dri
     permissions:
       contents: read
     steps:
-      - name: install niri, Quickshell, grim and wtype
-        run: | # zizmor: ignore[adhoc-packages] dispatch-only job on a throwaway Fedora container; niri, Quickshell and grim have no lockfile form
-          dnf -y install --setopt=install_weak_deps=False \
-            niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
-            dnf-plugins-core
-          if ! dnf -y install quickshell; then
-            dnf -y copr enable errornointernet/quickshell
-            dnf -y install quickshell
-          fi
-
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -55,30 +46,17 @@ jobs:
           path: fishermand-src
           persist-credentials: false
 
-      - name: build the mock daemon and the backend
+      - name: capture and audit every page
         run: |
-          (cd fishermand-src/fisherman && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/fishermand" ./cmd/fishermand)
-          (cd frontends/niri/installer && go build -o tuna-installer-niri .)
+          ls -l /dev/dri
+          podman run --rm --cap-add=all --network host \
+            --device /dev/dri/renderD128 \
+            --security-opt label=disable --security-opt seccomp=unconfined \
+            -v "$PWD:/src" -w /src \
+            registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa \
+            bash frontends/niri/tests/gpu/ci.sh
 
-      - name: capture every page
-        run: frontends/niri/tests/gpu/run.sh "$RUNNER_TEMP/fishermand" frontends/niri/docs/screenshots-gpu
-
-      # Black frames are the known failure, so uniform captures fail the job.
-      - name: pixel audit
-        run: |
-          shopt -s nullglob
-          files=(frontends/niri/docs/screenshots-gpu/*.png)
-          test "${#files[@]}" -gt 0
-          bad=0
-          for f in "${files[@]}"; do
-            sd=$(magick "$f" -format '%[fx:standard_deviation]' info: 2>/dev/null || convert "$f" -format '%[fx:standard_deviation]' info:)
-            if awk -v s="$sd" 'BEGIN{exit !(s < 0.005)}'; then
-              echo "::error::$f is uniform (stddev $sd)"
-              bad=1
-            fi
-          done
-          exit $bad
-
+      # The PNGs and the log of each process, also when the capture failed.
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

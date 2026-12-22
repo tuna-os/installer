@@ -2,8 +2,9 @@
 """Dump the installer's AT-SPI tree and check it against DESIGN.md.
 
 Run as `python3 -I tests/atspi-dump.py OUT.json [--watch] [--app NAME]
-[--timeout SECONDS] [--require-child] [--require-names]`. Needs pyatspi
-(python3-pyatspi) and a running AT-SPI bus.
+[--timeout SECONDS] [--require-child] [--require-names]
+[--require-page-titles]`. Needs pyatspi (python3-pyatspi) and a running
+AT-SPI bus.
 
 It finds the application in the AT-SPI registry, writes its whole tree
 (role, name, states, children) as JSON, then checks the names listed in
@@ -21,22 +22,35 @@ It prints the report and appends it to $GITHUB_STEP_SUMMARY: every distinct
 header, the buttons, and what is missing. When a name is missing it also lists
 the `role: name` pairs that are in the trees, so the log alone shows whether a
 name is absent or has another role. By default this is only a report and exits
-0, except for a usage error. Two flags make it a gate: --require-child exits 1
-when no widget node was dumped, and --require-names exits 1 when any of the
-names above is missing from every dump.
+0, except for a usage error. Three flags make it a gate: --require-child exits
+1 when no widget node was dumped, --require-names exits 1 when any of the
+names above is missing from every dump, and --require-page-titles exits 1 when
+a page of the capture has no step header in any dump, and lists those pages.
+The pages and their titles are read from src/main.rs and src/ui.rs.
 """
 import argparse
 import hashlib
 import json
 import os
+import pathlib
 import re
 import sys
 import time
 
-HEADER = re.compile(r"^Step \d+ of \d+ · \S.*")
+HEADER = re.compile(r"^Step \d+ of \d+ · (\S.*)")
 BUTTONS = ("Continue", "Back")
 BUTTON_ROLES = ("push button", "button")
 DEFAULT_APP = "tuna-installer-cosmic"
+SRC = pathlib.Path(__file__).resolve().parents[1] / "src"
+# Pages that show no step header by design: `Page` variant -> the reason.
+# header_start (src/main.rs) draws the header on every page, so none today.
+PAGES_WITHOUT_HEADER = {}
+# Seconds between two samples. The capture mode holds a page for 0.7 s
+# (SETTLE_MS in src/capture.rs) and reading one tree took up to 0.54 s, so
+# the two together must stay below 0.7 s or a page is skipped.
+# The wait for the application to appear uses the same pause, and the unit test
+# checks it against SETTLE_MS.
+SAMPLE_PAUSE = 0.05
 # Limits of the `role: name` list in the report.
 MAX_NAMES = 60
 MAX_NAME_LENGTH = 120
@@ -65,6 +79,61 @@ def check(trees):
         missing.append("header 'Step {n} of {total} · {title}'")
     missing += [f"button {b}" for b in BUTTONS if not found[b]]
     return found, missing
+
+
+def expected_titles(src=SRC, without_header=PAGES_WITHOUT_HEADER):
+    """{page: title} of the pages the capture mode steps through.
+
+    The pages are `Page::ORDER`, which src/capture.rs walks; the titles are
+    the `ui::copy` constants that `Page::title` returns. A source that does
+    not parse is an error: a page lost here would never be checked.
+    """
+    main_rs = re.sub(r"//.*", "", (src / "main.rs").read_text(encoding="utf-8"))
+    ui_rs = (src / "ui.rs").read_text(encoding="utf-8")
+    order = re.search(r"const ORDER: \[Page; (\d+)\] = \[(.*?)\];", main_rs, re.S)
+    page_impl = re.search(r"^impl Page \{(.*?)^\}", main_rs, re.S | re.M)
+    title_fn = page_impl and re.search(r"fn title\(.*?^    \}", page_impl[1], re.S | re.M)
+    if not order or not title_fn:
+        raise ValueError("src/main.rs: Page::ORDER or Page::title not found")
+    pages = re.findall(r"Page::(\w+)", order[2])
+    if len(pages) != int(order[1]):
+        raise ValueError(f"Page::ORDER: read {len(pages)} of {order[1]} pages")
+    unknown = sorted(set(without_header) - set(pages))
+    if unknown:
+        raise ValueError(f"PAGES_WITHOUT_HEADER: no such page: {', '.join(unknown)}")
+    constants = dict(re.findall(r"Page::(\w+)\s*=>\s*copy::(\w+)", title_fn[0]))
+    titles = {}
+    for page in pages:
+        if page in without_header:
+            continue
+        name = constants.get(page)
+        literal = name and re.search(
+            rf'const {name}: &str\s*=\s*"((?:[^"\\]|\\.)*)";', ui_rs
+        )
+        if not literal:
+            raise ValueError(f"no title found for Page::{page}")
+        # Rust's \u{b7}, then the escapes that JSON shares with Rust.
+        text = re.sub(
+            r"\\u\{(\w+)\}", lambda m: chr(int(m[1], 16)), literal[1]
+        )
+        titles[page] = json.loads(f'"{text}"')
+    return titles
+
+
+def missing_titles(expected, headers):
+    """The expected {page: title} that no step header shows."""
+    shown = {HEADER.match(h)[1] for h in headers}
+    return {page: title for page, title in expected.items() if title not in shown}
+
+
+def titles_summary(expected, missing):
+    lost = ", ".join(f"{page} (`{title}`)" for page, title in missing.items())
+    return "\n".join([
+        f"- page titles: {len(expected) - len(missing)} of {len(expected)} in a step header",
+        "",
+        f"Pages without a step header: {lost or 'none'}",
+        "",
+    ])
 
 
 def dump_node(acc, depth=0, limit=40):
@@ -193,7 +262,13 @@ def main(argv):
         action="store_true",
         help="exit unsuccessfully if the step header, Continue or Back is missing",
     )
+    ap.add_argument(
+        "--require-page-titles",
+        action="store_true",
+        help="exit unsuccessfully if a page of the capture has no step header",
+    )
     args = ap.parse_args(argv)
+    expected = expected_titles() if args.require_page_titles else {}
 
     files, trees, error = [], [], ""
     try:
@@ -212,7 +287,7 @@ def main(argv):
             if app is None:
                 if ever_seen:
                     break
-                time.sleep(0.5)
+                time.sleep(SAMPLE_PAUSE)
                 continue
             ever_seen = True
             now = time.monotonic()
@@ -238,12 +313,15 @@ def main(argv):
                     json.dump(tree, fh, indent=1)
             if not args.watch:
                 break
-            time.sleep(0.4)
+            time.sleep(SAMPLE_PAUSE)
         if not trees:
             error = f"application '{args.app}' did not appear in the AT-SPI registry"
 
     found, missing = check(trees)
     text = summary(found, missing, files, error, trees)
+    no_title = missing_titles(expected, found["header"])
+    if args.require_page_titles:
+        text += "\n" + titles_summary(expected, no_title)
     print(text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
@@ -251,7 +329,7 @@ def main(argv):
             fh.write(text + "\n")
     no_child = args.require_child and widget_node_count(trees) == 0
     no_names = args.require_names and bool(missing)
-    return int(no_child or no_names)
+    return int(no_child or no_names or bool(no_title))
 
 
 if __name__ == "__main__":

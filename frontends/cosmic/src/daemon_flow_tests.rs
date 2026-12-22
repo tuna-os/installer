@@ -23,11 +23,13 @@ use crate::{Flags, Message, Page, TunaInstaller};
 
 /// One test at a time: the backend and the socket directory are set for
 /// the whole process (`test_seam`).
-static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+pub(crate) static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 struct Wizard {
     app: TunaInstaller,
     runtime: tokio::runtime::Runtime,
+    /// Holds install.log, so that no test writes to the real one.
+    state: tempfile::TempDir,
     _mock: Mock,
     _lock: MutexGuard<'static, ()>,
 }
@@ -57,7 +59,9 @@ impl Wizard {
         };
         // The tests say who makes the user; the environment does not.
         app.firstboot_owns_user = false;
-        let mut wizard = Self { app, runtime, _mock: mock, _lock: lock };
+        let state = tempfile::tempdir().unwrap();
+        app.log_dir = state.path().join("tuna-installer");
+        let mut wizard = Self { app, runtime, state, _mock: mock, _lock: lock };
         wizard.run(task);
         Some(wizard)
     }
@@ -116,6 +120,11 @@ impl Wizard {
             assert!(seen.len() < 30, "never reached {page:?}: {seen:?}");
         }
         seen
+    }
+
+    /// install.log as it is now.
+    fn install_log(&self) -> String {
+        std::fs::read_to_string(self.state.path().join("tuna-installer/install.log")).unwrap()
     }
 
     fn fill_account(&mut self) {
@@ -206,6 +215,7 @@ fn flow_no_tpm_walks_every_page_to_done() {
         "the recovery-key page has no key: {:?}",
         w.app.recovery_error()
     );
+    assert!(!w.install_log().contains(&w.app.progress.recovery_key));
     // Done is off until the box is ticked; then it enrols and leaves.
     w.send(Message::RecoveryAckToggled(true));
     w.send(Message::RecoveryDone);
@@ -318,9 +328,19 @@ fn flow_an_install_that_fails_in_its_first_steps_leaves_the_install_page() {
     assert!(!w.app.install_ok());
     assert!(!w.app.install_cancelled());
     assert_eq!(w.app.daemon_failure(), Some("repart_failed"));
+    // install.log has the header of the run and what the log card has.
+    let header = "=== install started: fishermand Install ===\n";
+    let first = w.install_log();
+    assert!(!w.app.install_log().is_empty());
+    assert_eq!(first, format!("{header}{}", w.app.install_log()));
     // Try again goes back to Confirm.
     w.send(Message::TryAgain);
     assert_eq!(w.app.page(), Page::Confirm);
+    // The second attempt keeps the log of the first one.
+    w.send(Message::StartInstall);
+    let both = w.install_log();
+    assert!(both.starts_with(&format!("{first}{header}")), "{both}");
+    assert_eq!(both.matches("=== install started").count(), 2);
 }
 
 #[test]

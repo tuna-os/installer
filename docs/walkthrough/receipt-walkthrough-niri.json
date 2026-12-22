@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "51052208754",
+    "run_id": "51117791107",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
-    "harness_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
+    "source_revision": "f3336fb441d3a1354293e600f2827e466c6399a2",
+    "harness_revision": "f3336fb441d3a1354293e600f2827e466c6399a2",
     "image": {}
   },
   "observation": {
@@ -77,12 +77,12 @@
     {
       "name": "01-welcome.png",
       "mandatory": true,
-      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35"
+      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62"
     },
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df"
+      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf"
     },
     {
       "name": "03-source.png",
@@ -92,12 +92,12 @@
     {
       "name": "04-disk.png",
       "mandatory": true,
-      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0"
+      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58"
     },
     {
       "name": "05-encryption.png",
       "mandatory": true,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251"
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a"
     },
     {
       "name": "06-account.png",
@@ -117,7 +117,7 @@
     {
       "name": "09-done.png",
       "mandatory": true,
-      "sha256": "4922d145b5a87bea586833c6cfc474932ba60d783a8c3456701f49b93ccd0906"
+      "sha256": "28f9fece597abf2b0eeaaaaf41d6a43cf9e40b9f38d62b3cacc8d28ccaf0bcac"
     },
     {
       "name": "10-recovery.png",
@@ -157,12 +157,12 @@
     {
       "name": "17-prerelease.png",
       "mandatory": true,
-      "sha256": "dd48c7b08b9ef4a64b255e961de395e0f05c22f786d9b6c7286e126b5731b1b6"
+      "sha256": "4a4a3c13a7413ddd09a871e405d18c4bcf8b414328050b4c8c407dae90ef9981"
     },
     {
       "name": "18-eula.png",
       "mandatory": true,
-      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0"
+      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d"
     },
     {
       "name": "19-recovery.png",

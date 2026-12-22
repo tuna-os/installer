@@ -27,6 +27,19 @@ schema only.
 Contracts version: `2.6.1`
 Contracts sha256: `a1348bdd3c39745dbb55207f1e73089bf0c4e6b2cbca225455e6dec9bea33fcc`
 
+## 2026-12-22: progress, the install log
+
+- Added: `progress/README.md`, "Install log": one path rule, append-only,
+  one `=== install started … ===` header per run, and each redacted line
+  written as it arrives (#457). Prose only: no contract file changes.
+- Changed, COSMIC: `install.log` follows it, and the log card shows the
+  path. Before, COSMIC replaced the file at the end of each install and
+  showed no path.
+- Not changed: the other five frontends. Niri writes no log on its
+  `fishermand` path, XFCE and Pantheon cannot install without a log,
+  and GNOME and KDE use other files. The table in the section lists
+  what remains.
+
 ## 2026-12-22: one rule for the backend and its sockets (#538)
 
 - Added: `backend/` has the rule that selects `fishermand` or the recipe
