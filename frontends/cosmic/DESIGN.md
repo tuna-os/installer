@@ -253,9 +253,20 @@ The tree reports the widget that has keyboard focus, so a screen reader gets a
 focus change when the user presses Tab. The window is the focused node when no
 widget has focus.
 
-Known gap: the window is also the focused node when the focused widget
-publishes no node. In the pinned libcosmic that includes `text_input`, which
-has no `a11y_nodes`, so the text fields are not in the tree at all.
+Known gap, the open part of #472: some widgets of the pinned libcosmic have no
+`a11y_nodes`, so they are not in the tree at all. When one of them has the
+focus, the tree reports the window. This holds in the Flatpak and in a native
+build:
+
+- `text_input` and `secure_input`: the account fields, the disk passphrase and
+  its confirmation, the custom image reference and the search boxes. Continue
+  on the account page waits for the user name and both passwords, so a screen
+  reader user cannot complete that page from the tree.
+- `dropdown`: the file system and the encryption choice.
+- `radio`: the choice between a download and the system that is already
+  installed on this computer.
+- `toggler`: location services.
+- The linear progress bar.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set

@@ -32,8 +32,11 @@ Known gaps:
 
 - `InitAdapter` still supplies an empty window title. That path is the Wayland
   SCTK path, which Xvfb/X11 CI does not exercise.
-- A focused widget that publishes no node is reported as the window. In the
-  pinned libcosmic that includes `text_input`, which has no `a11y_nodes`.
+- A widget without `a11y_nodes` is not in the tree, and is reported as the
+  window when it has the focus. In the pinned libcosmic these are `text_input`
+  (also as `secure_input`), `dropdown`, `radio`, `toggler` and the linear
+  progress bar. `DESIGN.md` lists the pages this affects. The Flatpak
+  permission does not close this gap.
 
 To rebase, compare this directory with `iced/winit` at the new libcosmic pin,
 then retain the `AccessibilityTree` control message and `a11y_nodes` update
