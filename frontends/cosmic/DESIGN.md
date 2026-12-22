@@ -196,16 +196,16 @@ capture artifacts.
 ### Names for the screen-reader and the shared harness
 
 CI gates these names. The "dump the AT-SPI tree" step of
-`screenshots-cosmic.yml` runs `tests/atspi-dump.py` with `--require-child` and
-`--require-names`. It fails unless a step header, **Continue** and **Back** are
-each found on at least one captured page. The job summary lists every header
-seen. When a name is missing, it also lists the roles and names that are in
-the tree.
+`screenshots-cosmic.yml` runs `tests/atspi-dump.py` with `--require-child`,
+`--require-names` and `--require-fields`. It fails unless a step header,
+**Continue** and **Back** are each found on at least one captured page, and
+unless each text field of the account page is in the tree with a text field
+role. The job summary lists every header seen. When a name is missing, it also
+lists the roles and names that are in the tree.
 
 Decision for the shared harness: it may identify a COSMIC page from the AT-SPI
 header `Step {n} of {total} · {title}`, and find buttons by role and name. OCR
-stays as the fallback when no header is found, and for text fields, because
-the pinned libcosmic `text_input` publishes no node.
+stays as the fallback when no header is found.
 
 State before the `iced_winit` patch, measured on 2026-12-19, run 50530263207
 of `screenshots-cosmic.yml` (`tests/atspi-dump.py --watch`, artifact
@@ -255,20 +255,37 @@ The tree reports the widget that has keyboard focus, so a screen reader gets a
 focus change when the user presses Tab. The window is the focused node when no
 widget has focus.
 
-Known gap, the open part of #472: some widgets of the pinned libcosmic have no
-`a11y_nodes`, so they are not in the tree at all. When one of them has the
-focus, the tree reports the window. This holds in the Flatpak and in a native
-build:
+The pinned libcosmic `text_input` and `secure_input` have no `a11y_nodes`.
+This frontend supplies them: `Field` in `src/a11y.rs` wraps each text field in
+`src/ui.rs` and publishes one node with the id of the field. The node has the
+role, the visible label, the placeholder, the bounds and the Focus action. A
+plain field also has its text as the value. A password field never has a value,
+also when the user made the text visible: `Field::password` does not take the
+secret. Wrap each new text field the same way.
 
-- `text_input` and `secure_input`: the account fields, the disk passphrase and
-  its confirmation, the custom image reference and the search boxes. Continue
-  on the account page waits for the user name and both passwords, so a screen
-  reader user cannot complete that page from the tree.
+A Focus request of the screen reader moves the focus in two steps. The pinned
+widgets do nothing with the request, and `text_input` clears an old focus only
+when the interface is rebuilt. Two widgets would then have the focus, and the
+next key would go to the wrong one.
+
+1. Each `Field` handles the request at once: the field that it names takes the
+   focus, and every other field gives it up.
+2. `subscription()` in `src/main.rs` turns the request into
+   `Message::FocusRequested`, which runs the focus operation over the whole
+   window. This also moves the focus from and to a button, for example
+   **Exit** in the header.
+
+Known gap, the open part of #472: these controls of the pinned libcosmic are
+not in the tree at all. When one of them has the focus, the tree reports the
+window. This holds in the Flatpak and in a native build:
+
 - `dropdown`: the file system and the encryption choice.
 - `radio`: the choice between a download and the system that is already
   installed on this computer.
 - `toggler`: location services.
 - The linear progress bar.
+- The show/hide button in a password field. It is a part of `secure_input`,
+  and `Field` publishes only the field. Tab does not reach this button either.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set

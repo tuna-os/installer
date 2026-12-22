@@ -3,7 +3,7 @@
 
 Run as `python3 -I tests/atspi-dump.py OUT.json [--watch] [--app NAME]
 [--timeout SECONDS] [--require-child] [--require-names]
-[--require-page-titles]`. Needs pyatspi (python3-pyatspi) and a running
+[--require-page-titles] [--require-fields]`. Needs pyatspi (python3-pyatspi) and a running
 AT-SPI bus.
 
 It finds the application in the AT-SPI registry, writes its whole tree
@@ -22,10 +22,13 @@ It prints the report and appends it to $GITHUB_STEP_SUMMARY: every distinct
 header, the buttons, and what is missing. When a name is missing it also lists
 the `role: name` pairs that are in the trees, so the log alone shows whether a
 name is absent or has another role. By default this is only a report and exits
-0, except for a usage error. Three flags make it a gate: --require-child exits
+0, except for a usage error. Four flags make it a gate: --require-child exits
 1 when no widget node was dumped, --require-names exits 1 when any of the
-names above is missing from every dump, and --require-page-titles exits 1 when
-a page of the capture has no step header in any dump, and lists those pages.
+names above is missing from every dump, --require-page-titles exits 1 when
+a page of the capture has no step header in any dump, and lists those pages,
+and --require-fields exits 1 when a text field of the account page is missing
+from every dump, and lists those fields. A label with the text of the field
+does not count: the node needs a text field role.
 The pages and their titles are read from src/main.rs and src/ui.rs.
 """
 import argparse
@@ -40,6 +43,9 @@ import time
 HEADER = re.compile(r"^Step \d+ of \d+ · (\S.*)")
 BUTTONS = ("Continue", "Back")
 BUTTON_ROLES = ("push button", "button")
+# The text fields of the account page (src/ui.rs), and the roles they can have.
+FIELDS = ("Username", "Full name", "Password", "Confirm password", "Computer name")
+FIELD_ROLES = ("entry", "text", "password text")
 DEFAULT_APP = "tuna-installer-cosmic"
 SRC = pathlib.Path(__file__).resolve().parents[1] / "src"
 # Pages that show no step header by design: `Page` variant -> the reason.
@@ -79,6 +85,14 @@ def check(trees):
         missing.append("header 'Step {n} of {total} · {title}'")
     missing += [f"button {b}" for b in BUTTONS if not found[b]]
     return found, missing
+
+
+def missing_fields(trees):
+    """The FIELDS that no dumped tree has as a text field node."""
+    shown = {
+        n.get("name") for t in trees for n in walk(t) if n.get("role") in FIELD_ROLES
+    }
+    return [f for f in FIELDS if f not in shown]
 
 
 def expected_titles(src=SRC, without_header=PAGES_WITHOUT_HEADER):
@@ -196,7 +210,7 @@ def named_nodes(trees):
     Names that resemble a checked one come first, so that the cap on the list
     cannot hide them behind the other labels.
     """
-    near = ("Step ", *BUTTONS)
+    near = ("Step ", *BUTTONS, *FIELDS)
     pairs = set()
     for node in (n for t in trees for n in walk(t)):
         name = " ".join((node.get("name") or "").split())
@@ -204,6 +218,28 @@ def named_nodes(trees):
             pair = f"{node.get('role', '')}: {name}"[:MAX_NAME_LENGTH]
             pairs.add((not any(n in name for n in near), pair))
     return [pair for _, pair in sorted(pairs)]
+
+
+def names_listing(trees):
+    """The lines of the capped `role: name` list."""
+    names = named_nodes(trees)
+    lines = ["", "Names in the tree (role: name):", ""]
+    lines += [f"- `{n}`" for n in names[:MAX_NAMES]]
+    if len(names) > MAX_NAMES:
+        lines.append(f"- ... and {len(names) - MAX_NAMES} more")
+    return lines
+
+
+def fields_summary(lost, trees, listed):
+    """The text field report. `listed`: summary() already has the names."""
+    lines = [
+        f"- text fields: {len(FIELDS) - len(lost)} of {len(FIELDS)} found",
+        "",
+        f"Missing text fields: {', '.join(lost) or 'none'}",
+    ]
+    if lost and trees and not listed:
+        lines += names_listing(trees)
+    return "\n".join([*lines, ""])
 
 
 def summary(found, missing, files, error, trees=()):
@@ -237,11 +273,7 @@ def summary(found, missing, files, error, trees=()):
             "Missing: " + (", ".join(missing) if missing else "nothing")
         )
         if missing and trees:
-            names = named_nodes(trees)
-            lines += ["", "Names in the tree (role: name):", ""]
-            lines += [f"- `{n}`" for n in names[:MAX_NAMES]]
-            if len(names) > MAX_NAMES:
-                lines.append(f"- ... and {len(names) - MAX_NAMES} more")
+            lines += names_listing(trees)
     lines.append("")
     return "\n".join(lines)
 
@@ -266,6 +298,11 @@ def main(argv):
         "--require-page-titles",
         action="store_true",
         help="exit unsuccessfully if a page of the capture has no step header",
+    )
+    ap.add_argument(
+        "--require-fields",
+        action="store_true",
+        help="exit unsuccessfully if a text field of the account page is missing",
     )
     args = ap.parse_args(argv)
     expected = expected_titles() if args.require_page_titles else {}
@@ -322,6 +359,9 @@ def main(argv):
     no_title = missing_titles(expected, found["header"])
     if args.require_page_titles:
         text += "\n" + titles_summary(expected, no_title)
+    no_field = missing_fields(trees) if args.require_fields else []
+    if args.require_fields:
+        text += "\n" + fields_summary(no_field, trees, listed=bool(missing))
     print(text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
@@ -329,7 +369,7 @@ def main(argv):
             fh.write(text + "\n")
     no_child = args.require_child and widget_node_count(trees) == 0
     no_names = args.require_names and bool(missing)
-    return int(no_child or no_names or bool(no_title))
+    return int(no_child or no_names or bool(no_title) or bool(no_field))
 
 
 if __name__ == "__main__":

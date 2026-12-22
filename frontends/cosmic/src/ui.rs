@@ -8,6 +8,7 @@ use cosmic::iced::{Alignment, Length};
 use cosmic::prelude::*;
 use cosmic::widget;
 
+use crate::a11y::Field;
 use crate::i18n::{tr, tr_with};
 use crate::{branding, encryption_choices_for, Message, Page, TunaInstaller};
 
@@ -1606,10 +1607,15 @@ fn image_page(app: &TunaInstaller) -> Element<'_, Message> {
                 .into()
         };
         widget::column::with_children(vec![
-            widget::text_input(tr(IMAGE_SEARCH_HINT), app.image_query())
-                .on_input(Message::ImageQueryChanged)
-                .width(Length::Fill)
-                .into(),
+            Field::text(
+                tr(IMAGE_SEARCH_HINT),
+                tr(IMAGE_SEARCH_HINT),
+                app.image_query(),
+                widget::text_input(tr(IMAGE_SEARCH_HINT), app.image_query())
+                    .on_input(Message::ImageQueryChanged)
+                    .width(Length::Fill),
+            )
+            .into(),
             results,
         ])
         .spacing(spacing.space_s)
@@ -1621,9 +1627,14 @@ fn image_page(app: &TunaInstaller) -> Element<'_, Message> {
         .title(tr(IMAGE_CUSTOM_LABEL))
         .add(widget::settings::item(
             tr(IMAGE_CUSTOM_LABEL),
-            widget::text_input(tr(IMAGE_CUSTOM_HINT), app.custom_image())
-                .on_input(Message::CustomImageChanged)
-                .width(Length::Fixed(320.0)),
+            Field::text(
+                tr(IMAGE_CUSTOM_LABEL),
+                tr(IMAGE_CUSTOM_HINT),
+                app.custom_image(),
+                widget::text_input(tr(IMAGE_CUSTOM_HINT), app.custom_image())
+                    .on_input(Message::CustomImageChanged)
+                    .width(Length::Fixed(320.0)),
+            ),
         ));
 
     let chosen = image_chosen(app);
@@ -1735,10 +1746,15 @@ fn keyboard(app: &TunaInstaller) -> Element<'_, Message> {
     } else {
         // A picked layout stays picked while the query hides it.
         widget::column::with_children(vec![
-            widget::text_input(tr(KEYBOARD_SEARCH_HINT), app.keymap_query())
-                .on_input(Message::KeymapQueryChanged)
-                .width(Length::Fill)
-                .into(),
+            Field::text(
+                tr(KEYBOARD_SEARCH_HINT),
+                tr(KEYBOARD_SEARCH_HINT),
+                app.keymap_query(),
+                widget::text_input(tr(KEYBOARD_SEARCH_HINT), app.keymap_query())
+                    .on_input(Message::KeymapQueryChanged)
+                    .width(Length::Fill),
+            )
+            .into(),
             choice_list(
                 keymap_rows(app),
                 app.selected_keymap(),
@@ -1784,10 +1800,15 @@ fn timezone(app: &TunaInstaller) -> Element<'_, Message> {
     // A picked zone stays picked while the query changes; typing a query
     // that excludes it does not unpick it.
     let body = widget::column::with_children(vec![
-        widget::text_input(tr(TIMEZONE_SEARCH_HINT), app.tz_query())
-            .on_input(Message::TimezoneQueryChanged)
-            .width(Length::Fill)
-            .into(),
+        Field::text(
+            tr(TIMEZONE_SEARCH_HINT),
+            tr(TIMEZONE_SEARCH_HINT),
+            app.tz_query(),
+            widget::text_input(tr(TIMEZONE_SEARCH_HINT), app.tz_query())
+                .on_input(Message::TimezoneQueryChanged)
+                .width(Length::Fill),
+        )
+        .into(),
         list,
     ])
     .spacing(spacing.space_s)
@@ -2411,14 +2432,18 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
     if needs_passphrase {
         security = security.add(widget::settings::item(
             tr(OPTIONS_PASSPHRASE),
-            widget::secure_input(
+            Field::password(
+                tr(OPTIONS_PASSPHRASE),
                 tr(OPTIONS_PASSPHRASE_HINT),
-                &recipe.encryption.passphrase,
-                Some(Message::TogglePassphraseVisible),
-                app.passphrase_hidden(),
-            )
-            .on_input(Message::PassphraseChanged)
-            .width(Length::Fixed(260.0)),
+                widget::secure_input(
+                    tr(OPTIONS_PASSPHRASE_HINT),
+                    &recipe.encryption.passphrase,
+                    Some(Message::TogglePassphraseVisible),
+                    app.passphrase_hidden(),
+                )
+                .on_input(Message::PassphraseChanged)
+                .width(Length::Fixed(260.0)),
+            ),
         ));
         let mut confirm_item = widget::settings::item::builder(tr(OPTIONS_PASSPHRASE_CONFIRM));
         if confirm_mismatch(app) {
@@ -2426,14 +2451,18 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
         }
         security = security.add(
             confirm_item.control(
-                widget::secure_input(
+                Field::password(
+                    tr(OPTIONS_PASSPHRASE_CONFIRM),
                     tr(OPTIONS_PASSPHRASE_CONFIRM_HINT),
-                    app.passphrase_confirm(),
-                    Some(Message::TogglePassphraseVisible),
-                    app.passphrase_hidden(),
-                )
-                .on_input(Message::PassphraseConfirmChanged)
-                .width(Length::Fixed(260.0)),
+                    widget::secure_input(
+                        tr(OPTIONS_PASSPHRASE_CONFIRM_HINT),
+                        app.passphrase_confirm(),
+                        Some(Message::TogglePassphraseVisible),
+                        app.passphrase_hidden(),
+                    )
+                    .on_input(Message::PassphraseConfirmChanged)
+                    .width(Length::Fixed(260.0)),
+                ),
             ),
         );
     }
@@ -2675,45 +2704,68 @@ fn account(app: &TunaInstaller) -> Element<'_, Message> {
     let section = widget::settings::section()
         .add(
             username_item.control(
-                widget::text_input(tr(ACCOUNT_USERNAME_HINT), app.username())
-                    .on_input(Message::UsernameChanged)
-                    .width(Length::Fixed(260.0)),
+                Field::text(
+                    tr(ACCOUNT_USERNAME),
+                    tr(ACCOUNT_USERNAME_HINT),
+                    app.username(),
+                    widget::text_input(tr(ACCOUNT_USERNAME_HINT), app.username())
+                        .on_input(Message::UsernameChanged)
+                        .width(Length::Fixed(260.0)),
+                ),
             ),
         )
         .add(widget::settings::item(
             tr(ACCOUNT_FULLNAME),
-            widget::text_input(tr(ACCOUNT_FULLNAME_HINT), app.fullname())
-                .on_input(Message::FullnameChanged)
-                .width(Length::Fixed(260.0)),
+            Field::text(
+                tr(ACCOUNT_FULLNAME),
+                tr(ACCOUNT_FULLNAME_HINT),
+                app.fullname(),
+                widget::text_input(tr(ACCOUNT_FULLNAME_HINT), app.fullname())
+                    .on_input(Message::FullnameChanged)
+                    .width(Length::Fixed(260.0)),
+            ),
         ))
         .add(widget::settings::item(
             tr(ACCOUNT_PASSWORD),
-            widget::secure_input(
+            Field::password(
+                tr(ACCOUNT_PASSWORD),
                 tr(ACCOUNT_PASSWORD_HINT),
-                app.password(),
-                Some(Message::TogglePasswordVisible),
-                app.password_hidden(),
-            )
-            .on_input(Message::PasswordChanged)
-            .width(Length::Fixed(260.0)),
-        ))
-        .add(
-            confirm_item.control(
                 widget::secure_input(
-                    tr(ACCOUNT_PASSWORD_CONFIRM_HINT),
-                    app.password_confirm(),
+                    tr(ACCOUNT_PASSWORD_HINT),
+                    app.password(),
                     Some(Message::TogglePasswordVisible),
                     app.password_hidden(),
                 )
-                .on_input(Message::PasswordConfirmChanged)
+                .on_input(Message::PasswordChanged)
                 .width(Length::Fixed(260.0)),
+            ),
+        ))
+        .add(
+            confirm_item.control(
+                Field::password(
+                    tr(ACCOUNT_PASSWORD_CONFIRM),
+                    tr(ACCOUNT_PASSWORD_CONFIRM_HINT),
+                    widget::secure_input(
+                        tr(ACCOUNT_PASSWORD_CONFIRM_HINT),
+                        app.password_confirm(),
+                        Some(Message::TogglePasswordVisible),
+                        app.password_hidden(),
+                    )
+                    .on_input(Message::PasswordConfirmChanged)
+                    .width(Length::Fixed(260.0)),
+                ),
             ),
         )
         .add(
             hostname_item.control(
-                widget::text_input(branding::get().default_hostname.as_str(), &recipe.hostname)
-                    .on_input(Message::HostnameChanged)
-                    .width(Length::Fixed(260.0)),
+                Field::text(
+                    tr(OPTIONS_HOSTNAME),
+                    branding::get().default_hostname.as_str(),
+                    recipe.hostname.as_str(),
+                    widget::text_input(branding::get().default_hostname.as_str(), &recipe.hostname)
+                        .on_input(Message::HostnameChanged)
+                        .width(Length::Fixed(260.0)),
+                ),
             ),
         );
 
@@ -3194,6 +3246,79 @@ mod tests {
         }
     }
 
+    /// #472: a screen reader finds each text field by role and name, on the
+    /// page as the user gets it. The software renderer needs no GPU.
+    #[test]
+    fn the_text_fields_are_in_the_accessibility_tree() {
+        use crate::{Flags, Page, TunaInstaller};
+        use cosmic::iced::advanced::{mouse, renderer::Headless};
+        use cosmic::iced::runtime::{user_interface::Cache, UserInterface};
+        use cosmic::iced::{Font, Pixels, Size};
+        use cosmic::Application;
+        use iced_accessibility::accesskit::Role::{PasswordInput, TextInput};
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let mut renderer = rt
+            .block_on(cosmic::Renderer::new(Font::DEFAULT, Pixels(14.0), Some("tiny-skia")))
+            .unwrap();
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        // What each page needs to show its fields.
+        app.recipe.encryption.enc_type = "luks-passphrase".into();
+        app.keymaps = vec!["us".into()];
+        app.timezones = vec!["Europe/Berlin".into()];
+        app.catalog = crate::image_catalog::parse_manifest(include_str!(
+            "../../../shared/walkthrough/capture-catalog.json"
+        ))
+        .unwrap();
+
+        let pages = [
+            (
+                Page::Image,
+                vec![(TextInput, "Search systems"), (TextInput, "Custom image")],
+            ),
+            (Page::Keyboard, vec![(TextInput, "Search keyboard layouts")]),
+            (Page::Timezone, vec![(TextInput, "Search time zones")]),
+            (
+                Page::Encryption,
+                vec![(PasswordInput, "Passphrase"), (PasswordInput, "Confirm passphrase")],
+            ),
+            (
+                Page::Account,
+                vec![
+                    (TextInput, "Username"),
+                    (TextInput, "Full name"),
+                    (PasswordInput, "Password"),
+                    (PasswordInput, "Confirm password"),
+                    (TextInput, "Computer name"),
+                ],
+            ),
+        ];
+        for (page, want) in pages {
+            app.page = page;
+            let ui = UserInterface::build(
+                super::view(&app),
+                Size::new(1000.0, 700.0),
+                Cache::new(),
+                &mut renderer,
+            );
+            let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
+            let fields: Vec<_> = tree
+                .root()
+                .iter()
+                .chain(tree.children())
+                .map(|n| (n.node().role(), n.node().label().unwrap_or_default().to_string()))
+                .filter(|(role, _)| [TextInput, PasswordInput].contains(role))
+                .collect();
+            let want: Vec<_> = want.into_iter().map(|(r, n)| (r, n.to_string())).collect();
+            assert_eq!(fields, want, "{page:?}");
+        }
+    }
+
     #[test]
     fn a_daemon_failure_reason_has_words() {
         use super::copy::*;
@@ -3343,11 +3468,12 @@ mod tests {
     /// id used without `tr(`. Line comments are skipped.
     fn bare_strings(file: &str, code: &str, names: &[String]) -> Vec<String> {
         // Calls whose first argument is text the user reads.
-        const TEXT_CALLS: [&str; 22] = [
+        const TEXT_CALLS: [&str; 24] = [
             "text::body(", "text::caption(", "text::title1(", "text::title2(",
             "text::title3(", "text::title4(", "text::heading(", "text::monotext(",
             "button::standard(", "button::suggested(", "button::destructive(",
             "button::link(", "button::text(", "text_input(", "secure_input(",
+            "Field::text(", "Field::password(",
             "settings::item(", "item::builder(", ".title(", ".label(",
             ".description(", "set_window_title(", "set_header_title(",
         ];

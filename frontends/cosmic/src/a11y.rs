@@ -1,0 +1,513 @@
+//! AccessKit nodes for widgets that publish none in the pinned libcosmic.
+//!
+//! `text_input` and `secure_input` do not implement `Widget::a11y_nodes`, so
+//! a screen reader does not see them (#472). [`Field`] wraps one of them and
+//! adds only that. It has no state and no layout node of its own: each call
+//! goes to the content with the same tree and the same layout.
+
+use cosmic::iced::advanced::widget::{operation, tree, Operation, Tree};
+use cosmic::iced::advanced::{
+    clipboard, layout, mouse, overlay, renderer, Clipboard, Layout, Shell, Widget,
+};
+use cosmic::iced::{id::Id, Event, Length, Rectangle, Size, Vector};
+use cosmic::{Element, Renderer, Theme};
+use iced_accessibility::accesskit::{Action, Node, Rect, Role};
+use iced_accessibility::{A11yTree, IdEq};
+
+/// A text field with its accessibility node.
+pub struct Field<'a, Message> {
+    content: Element<'a, Message>,
+    label: String,
+    placeholder: String,
+    /// The text of a plain field. `None` is a secret: a password field has
+    /// no value to put in the node, whether its text is visible or not.
+    value: Option<String>,
+}
+
+impl<'a, Message> Field<'a, Message> {
+    /// A `text_input` that shows `value`.
+    pub fn text(
+        label: impl Into<String>,
+        placeholder: impl Into<String>,
+        value: impl Into<String>,
+        content: impl Into<Element<'a, Message>>,
+    ) -> Self {
+        Self {
+            content: content.into(),
+            label: label.into(),
+            placeholder: placeholder.into(),
+            value: Some(value.into()),
+        }
+    }
+
+    /// A `secure_input`. It does not take the secret, so it cannot leak it.
+    pub fn password(
+        label: impl Into<String>,
+        placeholder: impl Into<String>,
+        content: impl Into<Element<'a, Message>>,
+    ) -> Self {
+        Self {
+            content: content.into(),
+            label: label.into(),
+            placeholder: placeholder.into(),
+            value: None,
+        }
+    }
+
+    fn node(&self, bounds: Rectangle) -> Node {
+        let mut node = Node::new(match self.value {
+            Some(_) => Role::TextInput,
+            None => Role::PasswordInput,
+        });
+        node.set_label(self.label.clone());
+        node.set_placeholder(self.placeholder.clone());
+        if let Some(value) = &self.value {
+            node.set_value(value.clone());
+        }
+        node.set_bounds(Rect::new(
+            f64::from(bounds.x),
+            f64::from(bounds.y),
+            f64::from(bounds.x + bounds.width),
+            f64::from(bounds.y + bounds.height),
+        ));
+        node.add_action(Action::Focus);
+        node
+    }
+}
+
+/// The widget that a screen reader wants to focus, when `event` is such a
+/// request.
+///
+/// A [`Field`] moves the focus from and to itself. The application must also
+/// run the focus operation over the window: no other widget handles the
+/// request, and a button keeps an old focus.
+pub fn focus_target(event: &Event) -> Option<&Id> {
+    match event {
+        Event::A11y(target, request) if request.action == Action::Focus => Some(target),
+        _ => None,
+    }
+}
+
+impl<Message> Widget<Message, Theme, Renderer> for Field<'_, Message> {
+    fn tag(&self) -> tree::Tag {
+        self.content.as_widget().tag()
+    }
+
+    fn state(&self) -> tree::State {
+        self.content.as_widget().state()
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        self.content.as_widget().children()
+    }
+
+    fn diff(&mut self, tree: &mut Tree) {
+        self.content.as_widget_mut().diff(tree);
+    }
+
+    fn size(&self) -> Size<Length> {
+        self.content.as_widget().size()
+    }
+
+    fn size_hint(&self) -> Size<Length> {
+        self.content.as_widget().size_hint()
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        self.content.as_widget_mut().layout(tree, renderer, limits)
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.content
+            .as_widget()
+            .draw(tree, renderer, theme, style, layout, cursor, viewport);
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        self.content
+            .as_widget_mut()
+            .operate(tree, layout, renderer, operation);
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        if let (Some(target), Some(id)) = (focus_target(event), self.id()) {
+            if IdEq::eq(target, &id) {
+                self.operate(tree, layout, renderer, &mut operation::focusable::focus(id));
+                shell.request_redraw();
+                shell.capture_event();
+                return;
+            }
+            // The focus goes to another widget. `text_input` clears an old
+            // focus only in a rebuild; until then it would take the keys.
+            self.operate(tree, layout, renderer, &mut operation::focusable::unfocus());
+        }
+        self.content.as_widget_mut().update(
+            tree, event, layout, cursor, renderer, clipboard, shell, viewport,
+        );
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &Renderer,
+    ) -> mouse::Interaction {
+        self.content
+            .as_widget()
+            .mouse_interaction(tree, layout, cursor, viewport, renderer)
+    }
+
+    fn overlay<'b>(
+        &'b mut self,
+        tree: &'b mut Tree,
+        layout: Layout<'b>,
+        renderer: &Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+    ) -> Option<overlay::Element<'b, Message, Theme, Renderer>> {
+        self.content
+            .as_widget_mut()
+            .overlay(tree, layout, renderer, viewport, translation)
+    }
+
+    /// The id is the content's own: the shell looks up the keyboard focus by
+    /// it, and reports the focus only for a node with the same id.
+    fn a11y_nodes(&self, layout: Layout<'_>, _tree: &Tree, _cursor: mouse::Cursor) -> A11yTree {
+        self.id().map_or_else(A11yTree::default, |id| {
+            A11yTree::leaf(self.node(layout.bounds()), id)
+        })
+    }
+
+    fn id(&self) -> Option<Id> {
+        self.content.as_widget().id()
+    }
+
+    fn set_id(&mut self, id: Id) {
+        self.content.as_widget_mut().set_id(id);
+    }
+
+    fn drag_destinations(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        renderer: &Renderer,
+        dnd_rectangles: &mut clipboard::DndDestinationRectangles,
+    ) {
+        self.content
+            .as_widget()
+            .drag_destinations(tree, layout, renderer, dnd_rectangles);
+    }
+}
+
+impl<'a, Message: 'a> From<Field<'a, Message>> for Element<'a, Message> {
+    fn from(field: Field<'a, Message>) -> Self {
+        Element::new(field)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cosmic::iced::runtime::user_interface::{Cache, UserInterface};
+    use cosmic::iced::{keyboard, Font, Pixels};
+    use cosmic::widget;
+    use iced_accessibility::accesskit::{ActionRequest, NodeId, TreeId};
+    use iced_accessibility::A11yNode;
+
+    const SECRET: &str = "hunter2-correct-horse";
+
+    fn plain(id: Id) -> Element<'static, String> {
+        let input = widget::text_input("For example alex", "alex")
+            .id(id)
+            .on_input(|text| format!("username={text}"));
+        Field::text("Username", "For example alex", "alex", input).into()
+    }
+
+    fn secret(id: Id, hidden: bool) -> Element<'static, String> {
+        let input = widget::secure_input("Required", SECRET, Some(String::new()), hidden)
+            .id(id)
+            .on_input(|text| format!("password={text}"));
+        Field::password("Password", "Required", input).into()
+    }
+
+    /// The software renderer: no GPU and no window.
+    fn renderer() -> Renderer {
+        use cosmic::iced::advanced::renderer::Headless;
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(Renderer::new(
+                Font::DEFAULT,
+                Pixels(14.0),
+                Some("tiny-skia"),
+            ))
+            .unwrap()
+    }
+
+    fn node_of(field: &Element<'_, String>) -> A11yNode {
+        let layout = layout::Node::new(Size::new(260.0, 32.0));
+        let tree = field.as_widget().a11y_nodes(
+            Layout::new(&layout),
+            &Tree::empty(),
+            mouse::Cursor::Unavailable,
+        );
+        assert!(tree.children().is_empty());
+        assert_eq!(tree.root().len(), 1);
+        tree.root()[0].clone()
+    }
+
+    #[test]
+    fn a_text_field_is_a_named_text_input_with_its_value() {
+        let node = node_of(&plain(Id::unique()));
+        let node = node.node();
+        assert_eq!(node.role(), Role::TextInput);
+        assert_eq!(node.label(), Some("Username"));
+        assert_eq!(node.placeholder(), Some("For example alex"));
+        assert_eq!(node.value(), Some("alex"));
+        assert_eq!(node.bounds(), Some(Rect::new(0.0, 0.0, 260.0, 32.0)));
+        assert!(node.supports_action(Action::Focus));
+    }
+
+    #[test]
+    fn a_password_field_never_has_the_secret() {
+        for hidden in [true, false] {
+            let node = node_of(&secret(Id::unique(), hidden));
+            assert_eq!(node.node().role(), Role::PasswordInput);
+            assert_eq!(node.node().label(), Some("Password"));
+            assert_eq!(node.node().value(), None);
+            let debug = format!("{node:?}");
+            assert!(!debug.contains(SECRET), "{debug}");
+        }
+    }
+
+    #[test]
+    fn the_node_has_the_id_of_the_wrapped_widget() {
+        for id in [Id::unique(), Id::new("username")] {
+            assert_eq!(node_of(&plain(id.clone())).id(), &id.into());
+        }
+        // The runtime gives the id of the last frame to the new widget.
+        let mut field = plain(Id::unique());
+        let kept = Id::unique();
+        field.as_widget_mut().set_id(kept.clone());
+        assert_eq!(node_of(&field).id(), &kept.into());
+    }
+
+    /// The event of the shell for a focus request to the node of `target`.
+    fn focus_request(target: &Id) -> Event {
+        let target_node = NodeId::from(iced_accessibility::A11yId::from(target.clone()));
+        let request = ActionRequest {
+            action: Action::Focus,
+            target_tree: TreeId::ROOT,
+            target_node,
+            data: None,
+        };
+        // The id as the shell makes it from the node of the request.
+        Event::A11y(Id::from(target_node.0), request)
+    }
+
+    /// The user types `x`.
+    fn type_x() -> Event {
+        let key = keyboard::Key::Character("x".into());
+        Event::Keyboard(keyboard::Event::KeyPressed {
+            key: key.clone(),
+            modified_key: key,
+            physical_key: keyboard::key::Physical::Unidentified(
+                keyboard::key::NativeCode::Unidentified,
+            ),
+            location: keyboard::Location::Standard,
+            modifiers: keyboard::Modifiers::default(),
+            text: Some("x".into()),
+            repeat: false,
+        })
+    }
+
+    /// A page as the shell holds it: no rebuild between two events.
+    struct Page {
+        ui: UserInterface<'static, String, Theme, Renderer>,
+        renderer: Renderer,
+    }
+
+    impl Page {
+        fn new(children: Vec<Element<'static, String>>) -> Self {
+            let mut renderer = renderer();
+            let ui = UserInterface::build(
+                widget::column::with_children(children),
+                Size::new(400.0, 200.0),
+                Cache::new(),
+                &mut renderer,
+            );
+            Self { ui, renderer }
+        }
+
+        /// Sends one event and returns the messages of the widgets.
+        fn send(&mut self, event: Event) -> Vec<String> {
+            let mut messages = Vec::new();
+            let _ = self.ui.update(
+                &[event],
+                mouse::Cursor::Unavailable,
+                &mut self.renderer,
+                &mut clipboard::Null,
+                &mut messages,
+            );
+            messages
+        }
+
+        fn is_focused(&mut self, id: &Id) -> bool {
+            let mut find = operation::focusable::is_focused(id.clone());
+            self.ui
+                .operate(&self.renderer, &mut operation::black_box(&mut find));
+            matches!(find.finish(), operation::Outcome::Some(true))
+        }
+    }
+
+    /// The focus moves with each request, in both directions, and the old
+    /// field does not get the next key. There is no rebuild in between, so
+    /// `text_input` does not clear an old focus itself.
+    #[test]
+    fn a_focus_request_moves_the_focus_to_its_field() {
+        let (first, second) = (Id::unique(), Id::unique());
+        let mut page = Page::new(vec![plain(first.clone()), secret(second.clone(), true)]);
+
+        for (target, focused, typed) in [
+            (&Id::unique(), [false, false], None),
+            (&second, [false, true], Some(format!("password={SECRET}x"))),
+            (&first, [true, false], Some("username=alexx".to_string())),
+            (&second, [false, true], Some(format!("password={SECRET}xx"))),
+            (
+                &second,
+                [false, true],
+                Some(format!("password={SECRET}xxx")),
+            ),
+        ] {
+            let messages = page.send(focus_request(target));
+            assert!(messages.is_empty(), "{messages:?}");
+            assert_eq!([page.is_focused(&first), page.is_focused(&second)], focused);
+            assert_eq!(page.send(type_x()), Vec::from_iter(typed));
+        }
+    }
+
+    /// A button keeps an old focus too, and Enter would press it. A `Field`
+    /// cannot reach it, so the application moves the focus in the window:
+    /// this goes through its own `subscription` and `update`.
+    #[test]
+    fn a_focus_request_moves_the_focus_between_a_field_and_a_button() {
+        use crate::{Flags, Message, Page as WizardPage, TunaInstaller};
+        use cosmic::iced::futures::{executor::block_on, stream, StreamExt};
+        use cosmic::iced::runtime::futures::subscription;
+        use cosmic::iced::runtime::{task, Action as RuntimeAction};
+        use cosmic::iced::window;
+        use cosmic::Application;
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let _guard = runtime.enter();
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        app.page = WizardPage::Account;
+
+        let mut renderer = renderer();
+        let mut cache = Cache::new();
+        let mut ids = None;
+        for target in ["Back", "Username", "Password", "Back"] {
+            let size = Size::new(1000.0, 700.0);
+            let mut ui = UserInterface::build(crate::ui::view(&app), size, cache, &mut renderer);
+            let ids = ids.get_or_insert_with(|| {
+                let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
+                ["Back", "Username", "Password"].map(|name| {
+                    let node = tree
+                        .root()
+                        .iter()
+                        .chain(tree.children())
+                        .find(|n| {
+                            n.node().supports_action(Action::Focus)
+                                && n.node().label() == Some(name)
+                        })
+                        .unwrap_or_else(|| panic!("no {name}"));
+                    (name, Id::from(NodeId::from(node.id().clone()).0 as u64))
+                })
+            });
+            let (_, id) = ids.iter().find(|(name, _)| *name == target).unwrap();
+            let request = focus_request(id);
+
+            // The shell gives the event to the widgets, then to the
+            // subscriptions, then runs the tasks of the messages.
+            let mut messages: Vec<Message> = Vec::new();
+            let (_, status) = ui.update(
+                std::slice::from_ref(&request),
+                mouse::Cursor::Unavailable,
+                &mut renderer,
+                &mut clipboard::Null,
+                &mut messages,
+            );
+            assert!(messages.is_empty(), "{messages:?}");
+            cache = ui.into_cache();
+            for recipe in subscription::into_recipes(app.subscription()) {
+                let event = subscription::Event::Interaction {
+                    window: window::Id::unique(),
+                    event: request.clone(),
+                    status: status[0],
+                };
+                messages.extend(block_on(
+                    recipe
+                        .stream(stream::iter([event]).boxed())
+                        .collect::<Vec<_>>(),
+                ));
+            }
+            let tasks: Vec<_> = messages.into_iter().map(|m| app.update(m)).collect();
+
+            let mut ui = UserInterface::build(crate::ui::view(&app), size, cache, &mut renderer);
+            for mut actions in tasks.into_iter().filter_map(task::into_stream) {
+                while let Some(action) = block_on(actions.next()) {
+                    if let RuntimeAction::Widget(mut operation) = action {
+                        ui.operate(&renderer, operation.as_mut());
+                    }
+                }
+            }
+            let focused = ids
+                .iter()
+                .filter(|(_, id)| {
+                    let mut find = operation::focusable::is_focused(id.clone());
+                    ui.operate(&renderer, &mut operation::black_box(&mut find));
+                    matches!(find.finish(), operation::Outcome::Some(true))
+                })
+                .map(|(name, _)| *name)
+                .collect::<Vec<_>>();
+            assert_eq!(focused, [target]);
+            cache = ui.into_cache();
+        }
+    }
+}

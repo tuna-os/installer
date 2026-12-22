@@ -5151,6 +5151,7 @@ name = "tuna-installer-cosmic"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "iced_accessibility",
  "libcosmic",
  "png 0.18.1",
  "qrcode",
