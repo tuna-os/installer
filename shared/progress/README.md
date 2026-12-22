@@ -312,16 +312,22 @@ user attaches it to a bug report. The rule is the same in every frontend:
 - **Write each line as it arrives,** through the redactor of "Recovery key
   in a log". Do not collect the lines and write them at exit: a crash or a
   power loss during the install then leaves no log.
-- **Show the path.** A log dialog or a `log-path` command shows the full
-  path that the process uses.
-- A log that cannot be written does not stop the install.
+- **Show the path.** The user interface shows the full path that the
+  process uses, next to the log or in the failure message. A user cannot
+  guess the path in a Flatpak.
+- **A log that cannot be opened or written does not stop the install.**
 
 There is no rotation and no size limit.
 
-XFCE, Pantheon, Niri and COSMIC follow this section. GNOME
-(`$XDG_CACHE_HOME/bootc-installer/fisherman-output.log`, overwritten by
-each run) and KDE (one `install-<timestamp>.log` for each run in its
-application data directory) do not yet (#457).
+What each frontend does today, and what remains for #457:
+
+| Frontend | Follows this section | Remaining work |
+|---|---|---|
+| COSMIC | yes, on the recipe path and on the `fishermand` path | none |
+| XFCE, Pantheon | yes, on both paths, when the log can be written | a log that cannot be opened or written breaks the install |
+| Niri | only on the recipe path, when the log can be written | the `fishermand` path (`runDaemonInstall`) writes no header and no lines, but the progress page still shows the path; on the recipe path, a failed write to the log makes the install fail |
+| GNOME | no | writes `$XDG_CACHE_HOME/bootc-installer/fisherman-output.log`, and each run overwrites it |
+| KDE | no | writes one `install-<timestamp>.log` for each run in its application data directory |
 
 ## Fixture
 

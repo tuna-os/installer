@@ -264,14 +264,18 @@ pub fn log_dir() -> PathBuf {
 /// "Install log": 0600, append-only, one header per run, and each line
 /// written as it arrives without the recovery key (redact.rs, #337).
 /// A log that cannot be written never fails the install.
-pub struct InstallLog(std::fs::File);
+pub struct InstallLog {
+    file: std::fs::File,
+    path: PathBuf,
+}
 
 impl InstallLog {
     /// Opens `install.log` in `dir` and appends the header of this run.
     pub fn start(dir: &Path, header: &str) -> Option<Self> {
-        match open_install_log(dir) {
+        let path = dir.join("install.log");
+        match open_install_log(dir, &path) {
             Ok(file) => {
-                let mut log = Self(file);
+                let mut log = Self { file, path };
                 log.append(&format!("{header}\n"), "");
                 Some(log)
             }
@@ -287,14 +291,19 @@ impl InstallLog {
     /// so the lines leave this process here.
     pub fn append(&mut self, text: &str, recovery_key: &str) {
         let text = crate::redact::recovery_key(text, recovery_key);
-        if let Err(e) = self.0.write_all(text.as_bytes()) {
+        if let Err(e) = self.file.write_all(text.as_bytes()) {
             tracing::warn!("could not write to the install log: {e}");
         }
+    }
+
+    /// The full path of the file that this log writes to.
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 }
 
 #[cfg(unix)]
-fn open_install_log(dir: &Path) -> std::io::Result<std::fs::File> {
+fn open_install_log(dir: &Path, path: &Path) -> std::io::Result<std::fs::File> {
     use std::os::unix::fs::DirBuilderExt;
 
     std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
@@ -302,13 +311,13 @@ fn open_install_log(dir: &Path) -> std::io::Result<std::fs::File> {
         .create(true)
         .append(true)
         .mode(0o600)
-        .open(dir.join("install.log"))
+        .open(path)
 }
 
 /// The log is private (0600) or it is not written. Without unix modes
 /// nothing is written (the wasm build, #105).
 #[cfg(not(unix))]
-fn open_install_log(_dir: &Path) -> std::io::Result<std::fs::File> {
+fn open_install_log(_dir: &Path, _path: &Path) -> std::io::Result<std::fs::File> {
     Err(std::io::Error::other("this target has no unix permissions"))
 }
 

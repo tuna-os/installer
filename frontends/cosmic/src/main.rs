@@ -959,6 +959,11 @@ impl TunaInstaller {
     pub fn install_log(&self) -> &str {
         &self.install_log
     }
+    /// The file that holds the log of this run. `None` before an install,
+    /// and when the file could not be opened.
+    pub fn install_log_path(&self) -> Option<&std::path::Path> {
+        self.log_file.as_ref().map(offline::InstallLog::path)
+    }
 
     pub fn progress(&self) -> &progress::Progress {
         &self.progress
@@ -4089,6 +4094,35 @@ mod tests {
         let _ = app.update(Message::StartInstall);
         let _ = app.update(Message::InstallLine("second attempt".into()));
         assert_eq!(read(), format!("{first}{header}second attempt\n"));
+    }
+
+    /// "Show the path" of the same contract: the install page and the
+    /// failure page name the file next to the log. A log that could not be
+    /// opened has no path to show, and the install still runs.
+    #[test]
+    fn the_log_card_names_install_log() {
+        use cosmic::Application;
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, _task) = TunaInstaller::init(Core::default(), Flags { capture: None });
+        app.log_dir = dir.path().join("tuna-installer");
+        let path = app.log_dir.join("install.log").display().to_string();
+        let shown = |app: &TunaInstaller| ui::page_text(app).iter().any(|t| t.contains(&path));
+
+        let _ = app.update(Message::StartInstall);
+        app.show_details = true;
+        assert_eq!(app.page, Page::Installing);
+        assert!(shown(&app), "{:?}", ui::page_text(&app));
+        let _ = app.update(Message::InstallFinished(Ok(Some(1))));
+        assert_eq!(app.page, Page::Done);
+        assert!(shown(&app), "{:?}", ui::page_text(&app));
+
+        // A file where the directory must be.
+        app.log_dir = dir.path().join("tuna-installer/install.log");
+        let _ = app.update(Message::StartInstall);
+        assert!(app.installing);
+        app.show_details = true;
+        assert!(!shown(&app), "{:?}", ui::page_text(&app));
     }
 
     /// Esc answers a question that is open with "keep going", and the

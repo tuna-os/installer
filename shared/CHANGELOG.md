@@ -23,9 +23,13 @@ schema only.
 - Added: `progress/README.md`, "Install log": one path rule, append-only,
   one `=== install started … ===` header per run, and each redacted line
   written as it arrives (#457). Prose only: no contract file changes.
-- Changed, COSMIC: `install.log` follows it. Before, COSMIC replaced the
-  file at the end of each install. XFCE, Pantheon and Niri followed the
-  rule already. GNOME and KDE do not yet.
+- Changed, COSMIC: `install.log` follows it, and the log card shows the
+  path. Before, COSMIC replaced the file at the end of each install and
+  showed no path.
+- Not changed: the other five frontends. Niri writes no log on its
+  `fishermand` path, XFCE and Pantheon cannot install without a log,
+  and GNOME and KDE use other files. The table in the section lists
+  what remains.
 
 ## 2026-12-19: handoff wire-spelling conformance cases (#454)
 
