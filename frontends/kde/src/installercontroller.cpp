@@ -140,9 +140,9 @@ InstallerController::InstallerController(QObject *parent)
         applyLeaf(imagecatalog::liveLeaf(m_catalog.find(m_liveImage), operatorRecipe));
     }
 
-    // Region & language: nothing is picked at the start, and the pages say
-    // so ("Keep the image's setting"). They had the session's values with a
-    // check mark, and the install sent none of them (#292).
+    // Region & language: what has the check mark is what the install sends
+    // (#292). On live media that is the session's own value (seedRegion());
+    // elsewhere it is "Keep the image's setting".
     for (const region::Language &l : region::availableLanguages()) {
         m_languageIds << l.id;
         m_languageNames << l.display;
@@ -152,10 +152,41 @@ InstallerController::InstallerController(QObject *parent)
         m_keyboardNames << k.description;
     }
     m_timezones = region::availableTimezones();
-    // The recipe gets a region value only when the user picks one (#292):
-    // a value nobody looked at must not replace the image's own.
+    seedRegion();
 
     checkFields();
+}
+
+void InstallerController::seedRegion()
+{
+    // Off live media the settings are those of somebody's installed system.
+    if (!m_recipe.liveMode || m_regionSeeded)
+        return;
+    m_regionSeeded = true;
+    const region::Session session = region::liveSession(m_keyboardIds);
+    const region::Language language = region::languageOf(session.locale);
+    if (!m_languagePicked && !language.id.isEmpty()) {
+        // A locale that no row installs (en_GB) gets a row of its own.
+        if (!m_languageIds.contains(language.id)) {
+            m_languageIds.prepend(language.id);
+            m_languageNames.prepend(language.display);
+            Q_EMIT languagesChanged();
+        }
+        m_language = language.id;
+        m_recipe.locale = region::localeName(language.id);
+    }
+    // Only a value with a row: the person must see what is installed.
+    if (!m_keyboardPicked && m_keyboardIds.contains(session.keyboardLayout)) {
+        m_keyboardLayout = session.keyboardLayout;
+        m_recipe.keyboardLayout = session.keyboardLayout;
+    }
+    const QString zone = region::systemTimezone();
+    if (!m_timezonePicked && m_timezones.contains(zone)) {
+        m_timezone = zone;
+        m_recipe.timezone = zone;
+    }
+    Q_EMIT regionChanged();
+    Q_EMIT recipeChanged();
 }
 
 QByteArray InstallerController::partialRecipe() const
@@ -585,6 +616,7 @@ void InstallerController::refreshDaemonFacts()
     m_daemonUnreachable = !m_daemonReqs.ok || !m_daemonProbe.ok;
     m_daemonError = !m_daemonProbe.ok ? m_daemonProbe.error : m_daemonReqs.error;
     readDiskFit();
+    seedRegion();
     Q_EMIT factsChanged();
     Q_EMIT daemonFactsChanged();
 }
@@ -908,6 +940,7 @@ void InstallerController::setContinueAnyway(bool v)
 void InstallerController::setLanguage(const QString &v)
 {
     // A pick, the current value included, goes into the recipe.
+    m_languagePicked = true;
     m_recipe.locale = region::localeName(v);
     m_language = v;
     Q_EMIT regionChanged();
@@ -918,6 +951,7 @@ void InstallerController::setLanguage(const QString &v)
 void InstallerController::setKeyboardLayout(const QString &v)
 {
     // A pick, the current value included, goes into the recipe.
+    m_keyboardPicked = true;
     m_recipe.keyboardLayout = v;
     m_keyboardLayout = v;
     Q_EMIT regionChanged();
@@ -928,6 +962,7 @@ void InstallerController::setKeyboardLayout(const QString &v)
 void InstallerController::setTimezone(const QString &v)
 {
     // A pick, the current value included, goes into the recipe.
+    m_timezonePicked = true;
     m_recipe.timezone = v;
     m_timezone = v;
     Q_EMIT regionChanged();

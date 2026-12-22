@@ -83,7 +83,9 @@ requirements step has the hardware gates. The language, keyboard and
 timezone steps have the pickers, and the network step has the connectivity
 check. The pickers go into the recipe as `locale`, `keyboard.layout` and
 `timezone` (#292), the live check sends them to `fisherman validate`, and the
-confirm step lists them.
+confirm step lists them. On live media they start at the settings of the live
+session (`seedRegion()`, #651). `ConfigureTarget` has no `copyLocale`, so the
+values themselves are sent.
 
 ## How fisherman runs
 

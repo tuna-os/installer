@@ -45,6 +45,7 @@
 #include <utility>
 
 #include "installercontroller.h"
+#include "livesession.h"
 
 using namespace Qt::StringLiterals;
 
@@ -493,6 +494,18 @@ public:
         expect(enabled(u"nextButton"_s), u"Install stays held on the confirm screen"_s);
     }
 
+    // The row that applies is in view, with its check mark.
+    void checkedRowInView()
+    {
+        if (!m_ok)
+            return;
+        const QQuickItem *list = findItemByName(item(u"keyboardPicker"_s), u"pickerList"_s);
+        const QQuickItem *row = list ? list->property("currentItem").value<QQuickItem *>() : nullptr;
+        const qreal y = row ? row->mapToItem(list, QPointF(0, 0)).y() : -1;
+        expect(row && row->property("current").toBool() && y >= 0 && y + row->height() <= list->height() + 1,
+               u"the current keyboard layout is not in view: its row is at %1 of %2"_s.arg(y).arg(list ? list->height() : -1));
+    }
+
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
     // `between` takes the screens before the disk list (prerelease, eula).
@@ -512,32 +525,34 @@ public:
         at(u"language"_s);
         next(u"keyboard"_s);
         expect(counter().startsWith(u"Step 3 of "_s), u"the third step is not step 3: "_s + counter());
-        // What has the check mark is what the install sends: nothing is
-        // picked, and the row says so.
+        // What has the check mark is what the install sends. On live media
+        // that is the layout of the session (main()), and elsewhere "Keep the
+        // image's setting" (#651).
         if (m_ok) {
             const QQuickItem *picker = item(u"keyboardPicker"_s);
-            expect(picker && picker->property("currentId").toString().isEmpty() && !m_controller->keyboardChosen(),
-                   u"a layout looks chosen that is not sent"_s);
+            const QString seeded = network ? QString() : u"gb"_s;
+            const QString sent = m_controller->daemonTarget().value(u"keymap"_s).toString();
+            expect(picker && picker->property("currentId").toString() == seeded && sent == seeded
+                       && m_controller->keyboardChosen() == !seeded.isEmpty(),
+                   u"the checked layout is not the session's: %1 is checked and %2 is sent"_s.arg(
+                       picker ? picker->property("currentId").toString() : QString(), sent));
+            checkedRowInView();
             m_controller->setKeyboardLayout(u"de"_s);
             settle(50);
             expect(picker && picker->property("currentId").toString() == u"de"_s && m_controller->keyboardChosen(),
                    u"a picked layout is not the checked one"_s);
             m_controller->setKeyboardLayout(QString());
             settle(50);
-        }
-        // The row that applies is in view, with its check mark.
-        if (m_ok) {
-            const QQuickItem *list = findItemByName(findItemByName(m_window->contentItem(), u"keyboardPicker"_s),
-                                                    u"pickerList"_s);
-            const QQuickItem *row = list ? list->property("currentItem").value<QQuickItem *>() : nullptr;
-            const qreal y = row ? row->mapToItem(list, QPointF(0, 0)).y() : -1;
-            expect(row && y >= 0 && y + row->height() <= list->height() + 1,
-                   u"the current keyboard layout is not in view"_s);
+            expect(picker && picker->property("currentId").toString().isEmpty() && !m_controller->keyboardChosen()
+                       && !m_controller->daemonTarget().contains(u"keymap"_s),
+                   u"\"Keep the image's setting\" still sends a layout"_s);
         }
         next(u"timezone"_s);
-        // Back goes to the screen before, and Next comes here again.
+        // Back goes to the screen before, and Next comes here again. The
+        // step opens at the row that applies now.
         click(u"backButton"_s);
         at(u"keyboard"_s);
+        checkedRowInView();
         next(u"timezone"_s);
         if (network) {
             next(u"network"_s);
@@ -1130,6 +1145,13 @@ int main(int argc, char *argv[])
     qputenv("XDG_DATA_HOME", home.filePath(u"data"_s).toLocal8Bit());
     qputenv("XDG_CACHE_HOME", home.filePath(u"cache"_s).toLocal8Bit());
     qputenv("BOOTC_INSTALLER_PRODUCT_NAME", "Marlin");
+    // toDisk() names the layout.
+    const LiveSession session("System Locale: LANG=en_GB.UTF-8\n    VC Keymap: gb\n   X11 Layout: gb\n",
+                              "Europe/Berlin");
+    if (!session.ok()) {
+        out << "FAIL: no localectl for the walks\n";
+        return 1;
+    }
 
     int ran = 0;
     int failed = 0;

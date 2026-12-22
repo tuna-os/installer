@@ -233,6 +233,72 @@ fn flow_first_boot_tool_skips_the_account_and_install_is_still_live() {
     assert!(w.app.install_ok());
 }
 
+/// The live session of the region tests.
+fn live_session() -> crate::preflight::SessionRegion {
+    crate::preflight::SessionRegion {
+        locale: "en_US.UTF-8".into(),
+        keyboard: "us".into(),
+        timezone: "Europe/Berlin".into(),
+    }
+}
+
+#[test]
+fn flow_an_untouched_region_installs_the_live_sessions() {
+    // #651: Continue on each page, nothing picked.
+    let mut w = wizard_or_skip!("happy");
+    w.app.firstboot_owns_user = true;
+    w.send(Message::LocalesLoaded(vec!["C.UTF-8".into(), "de_DE.UTF-8".into(), "en_US.UTF-8".into()]));
+    w.send(Message::KeymapsLoaded(vec!["de".into(), "us".into()]));
+    w.send(Message::SessionRegionLoaded(live_session()));
+    // The lists and the session arrive in any order.
+    w.send(Message::TimezonesLoaded(vec!["Africa/Cairo".into(), "Europe/Berlin".into()]));
+    w.continue_to(Page::Confirm);
+
+    // The row with the check mark is the value that is sent.
+    assert_eq!(w.app.locales()[w.app.selected_locale().unwrap()], "en_US.UTF-8");
+    assert_eq!(w.app.keymaps()[w.app.selected_keymap().unwrap()], "us");
+    assert_eq!(w.app.timezones()[w.app.selected_timezone().unwrap()], "Europe/Berlin");
+    let sent = crate::fishermand::configure_params(w.app.recipe(), w.app.location_choice());
+    assert_eq!(sent["locale"], "en_US.UTF-8");
+    assert_eq!(sent["keymap"], "us");
+    assert_eq!(sent["timeZone"], "Europe/Berlin");
+
+    // The daemon takes them: a refused ConfigureTarget ends the install.
+    w.send(Message::StartInstall);
+    assert!(w.app.install_ok(), "{:?}", w.app.daemon_failure());
+}
+
+#[test]
+fn flow_a_region_pick_wins_over_the_live_session() {
+    let mut w = wizard_or_skip!("happy");
+    // No test may change the settings of the machine it runs on: these
+    // picks are the "keep the image's setting" rows, which apply nothing.
+    w.send(Message::SessionRegionLoaded(live_session()));
+    assert_eq!(w.app.recipe().locale, "en_US.UTF-8");
+    w.send(Message::SelectLocale(usize::MAX));
+    w.send(Message::SelectKeymap(usize::MAX));
+    w.send(Message::SelectTimezone(usize::MAX));
+    // A new probe and a late answer do not undo them.
+    w.send(Message::SessionRegionLoaded(live_session()));
+    let sent = crate::fishermand::configure_params(w.app.recipe(), None);
+    for key in ["locale", "keymap", "timeZone"] {
+        assert!(sent.get(key).is_none(), "{sent}");
+    }
+}
+
+#[test]
+fn flow_off_live_media_this_computers_region_is_not_sent() {
+    let mut w = wizard_or_skip!("happy");
+    // The mock is live media; from here on this wizard is not.
+    w.app.live_image = None;
+    w.app.recipe = crate::Recipe::default();
+    w.send(Message::SessionRegionLoaded(live_session()));
+    let sent = crate::fishermand::configure_params(w.app.recipe(), None);
+    for key in ["locale", "keymap", "timeZone"] {
+        assert!(sent.get(key).is_none(), "{sent}");
+    }
+}
+
 #[test]
 fn flow_without_the_first_boot_tool_the_account_page_shows() {
     let mut w = wizard_or_skip!("happy");

@@ -24,6 +24,7 @@ on:
       - "frontends/niri/installer/**"
       - "frontends/niri/ui/**"
       - "frontends/niri/tests/recipe-build.mjs"
+      - "frontends/niri/tests/region-target.mjs"
       - "frontends/niri/tests/plan-rows.mjs"
       - "frontends/niri/i18n/**"
       - "frontends/niri/translations/**"
@@ -36,6 +37,7 @@ on:
       - "frontends/niri/installer/**"
       - "frontends/niri/ui/**"
       - "frontends/niri/tests/recipe-build.mjs"
+      - "frontends/niri/tests/region-target.mjs"
       - "frontends/niri/tests/plan-rows.mjs"
       - "frontends/niri/i18n/**"
       - "frontends/niri/translations/**"
@@ -126,12 +128,13 @@ jobs:
           grep -q -- '--- PASS: TestDaemonIntegration' "$RUNNER_TEMP/daemon-tests.log"
           ! grep -q -- '--- SKIP' "$RUNNER_TEMP/daemon-tests.log"
 
-      - name: handoff modes against the mock
+      - name: handoff modes and the default region against the mock
         run: |
           FISHERMAND_BIN="$RUNNER_TEMP/fishermand" TUNA_REQUIRE_FISHERMAND=1 \
-            go test -count=1 -v -run TestHandoffModesFromMockScenarios ./... 2>&1 | tee "$RUNNER_TEMP/handoff-tests.log"
+            go test -count=1 -v -run 'TestHandoffModesFromMockScenarios|TestDefaultRegion' ./... 2>&1 | tee "$RUNNER_TEMP/handoff-tests.log"
           test "${PIPESTATUS[0]}" -eq 0
           grep -q -- '--- PASS: TestHandoffModesFromMockScenarios' "$RUNNER_TEMP/handoff-tests.log"
+          grep -q -- '--- PASS: TestDefaultRegionReachesTheMockDaemon' "$RUNNER_TEMP/handoff-tests.log"
           ! grep -q -- '--- SKIP' "$RUNNER_TEMP/handoff-tests.log"
 
   # The catalog Quickshell cannot load by itself (#300): the .qm files and

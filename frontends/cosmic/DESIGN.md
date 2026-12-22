@@ -40,7 +40,9 @@ page's id as `page=` on the first frame.
 
 A pick on the language, keyboard and time zone pages changes the live
 session through `localectl` and `timedatectl` (best effort, never a gate)
-and goes to the installed system.
+and goes to the installed system. On live media the settings of the live
+session are the choice until the person picks a row (#651): their rows have
+the check mark, and the installed system gets them.
 
 The **Exit** button in the header asks first. During a legacy install it
 signals the process group of the wrapper and then quits, so no root install
