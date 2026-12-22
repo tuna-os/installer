@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50907149887",
+    "run_id": "50930755643",
     "attempt": 1,
     "session": "screenshots-kde",
-    "source_revision": "32d2a06fe5f21be1602537a58963c56e31b50fca",
-    "harness_revision": "32d2a06fe5f21be1602537a58963c56e31b50fca",
+    "source_revision": "7f8a89b40c0ac00f0c315885dfca989314e1e67b",
+    "harness_revision": "7f8a89b40c0ac00f0c315885dfca989314e1e67b",
     "image": {}
   },
   "observation": {
@@ -77,112 +77,112 @@
     {
       "name": "00-requirements.png",
       "mandatory": true,
-      "sha256": "bd411a5280d43b1a1655bb8c0152aea8ad482f01f035ddc25053167c05274ff8"
+      "sha256": "fb82df6a466687ac3671a4fbdc6b67d7fe8d770872d6c3aff1e994dde865cd09"
     },
     {
       "name": "01-tryorinstall.png",
       "mandatory": true,
-      "sha256": "92b1db159ec9c873612e332bf1089ec5f19965553848d53409f4a09405397680"
+      "sha256": "d8ba62b5b2fcae33097fd6ae478ebec3fdf04b2ece405b25ca90d8782ba11a56"
     },
     {
       "name": "02-language.png",
       "mandatory": true,
-      "sha256": "e9996648aedc4f7267dfecfa7d91ab75dcafbefb18c9f3ce6610e0a587e290a0"
+      "sha256": "ec529b7ab17fcca4a5a36a7f728d5b72ef73d0605e6ca956ba87826f336768bc"
     },
     {
       "name": "03-keyboard.png",
       "mandatory": true,
-      "sha256": "8ab7b1444750ff2d31a7e12dacbf48bb3d7734ef64dff25adc61367e08a9538b"
+      "sha256": "a8e41c16c2646e7283a7c2f1fe14cc8104b4deaeaa5965f5e1e208968df848f7"
     },
     {
       "name": "04-timezone.png",
       "mandatory": true,
-      "sha256": "32f493ff5836fd4aef98881a10d8ad4bcab0e4d15d881eddf873fb980acf618d"
+      "sha256": "43979f3222de063967e456b067d76ff69fe273d6248bc9aea9b919dd9fcfead9"
     },
     {
       "name": "05-network.png",
       "mandatory": true,
-      "sha256": "8d9fcf1f4f836d600092d7aaa6b2b90c1ee4cc06f10374f125517ded3948c01b"
+      "sha256": "a6133e780ab1a8e3766612303995e96d3950a7a49bbb1ef14de7b810fd2de258"
     },
     {
       "name": "06-prerelease.png",
       "mandatory": true,
-      "sha256": "841405f30d438d30ae3744b30c91d79fc4fe137139458965355485fa2f4b378c"
+      "sha256": "1553322afbae6834861b547829df41c0774265b0feeeea1de02c35b7da791bc1"
     },
     {
       "name": "07-eula.png",
       "mandatory": true,
-      "sha256": "b665ecb028c2d2ac07f2ec18e75d3fff94411ceadb849730dd4f16e3c94e020a"
+      "sha256": "919398ab29968d310720a4122ad11b835627fc422a8d3500b3a6cc5116368f84"
     },
     {
       "name": "08-rst.png",
       "mandatory": true,
-      "sha256": "9f8935965671b67845ecee47b1e49d4e6ba4d63299932ce9ccc7f73f94f173fb"
+      "sha256": "fc3f0e964585332a7d4f117d1149ad62e65cb3dd2d44ca1ec521072e41ad7479"
     },
     {
       "name": "09-disk.png",
       "mandatory": true,
-      "sha256": "d765bf712f4085ca5460cb063692a1ecba300f0fac5a3983dda99d0736e89a10"
+      "sha256": "2ec25e60d81fce6516e025347cada85ad38f8b38a179c728de711ceada7f7bd6"
     },
     {
       "name": "10-wipefree.png",
       "mandatory": true,
-      "sha256": "435e298f24645ebb4c05931d53f2e242f0058c2497115f8656b537a3db71f97c"
+      "sha256": "99efd3eb8f4e171057d4c36d87066c0035a4d733bdbecbcf23f534df6184a895"
     },
     {
       "name": "11-encryption.png",
       "mandatory": true,
-      "sha256": "c597e5f5736bd17e2efd178ae699bd01f9270710245fe535c756d6bfd0896db5"
+      "sha256": "a28d5963f92c7d9e84a84df768da56671a1635a36fdffb41443cf081d61335a1"
     },
     {
       "name": "12-account.png",
       "mandatory": true,
-      "sha256": "56470bd229f83331a6d585d9a536d9652cf6f6f638a3dca80ce5efe7befc5ed9"
+      "sha256": "d2a59e8c5223f1bb490df32e3cb564322fd0df231bbb3965b70a42785aeb5a77"
     },
     {
       "name": "13-confirm.png",
       "mandatory": true,
-      "sha256": "cdd33e0d218b4179b9db235ceb12fab41195a035ab2dbee18befb70e27b3103c"
+      "sha256": "414b7caae4bbb375d5769cebcae149ff547a985c32951e2f55a791d612e09e55"
     },
     {
       "name": "14-install.png",
       "mandatory": true,
-      "sha256": "3b322a6597449915974f444bc8943fb69a72c97d0ad93d82739fa6c9ce5da156"
+      "sha256": "69bfae584e597f35064494e8c2469b08b0da070ee221e94133250a7b54b02f2e"
     },
     {
       "name": "15-recovery.png",
       "mandatory": true,
-      "sha256": "bcc0ad35dbf4f472773503ad5d80b262ea1ed261d7dd9bc2ec9ef8f807929174"
+      "sha256": "53ee51cc85f14a5c09235c20905588784ea68b3742a140ce075ac721da771627"
     },
     {
       "name": "16-handoff.png",
       "mandatory": true,
-      "sha256": "615da2cc4a6469b73e6fb024d7a62e2290845ccbca660963244ee444f3bff57c"
+      "sha256": "4207b4213adae8e32c08a3ad353c69c4194ba8d5936d940394cd44cff984d05f"
     },
     {
       "name": "17-done.png",
       "mandatory": true,
-      "sha256": "0b5e9e3d2e5665bc918356308435a1a229b3b89892ca8a04bd56fc57b20eda2f"
+      "sha256": "ab98fbe953a66160c3dd823dfaa22103c09e9f13e8def13100105281eb8bd9bb"
     },
     {
       "name": "18-cancel-confirm.png",
       "mandatory": true,
-      "sha256": "ae041971bacc1a3f91fdbd85ea8b558073802324d79d49e9024f9f79399af541"
+      "sha256": "42627205f914ff6780974e4ea4fad4561ab10c5693a9790aa6e2dc99196f209b"
     },
     {
       "name": "19-cancelled.png",
       "mandatory": true,
-      "sha256": "093634090bd97898d965f7cc99fab925786fe22c5438b73157ff1fd286f3cde3"
+      "sha256": "bc878bc060c7bf78df1870d6a0c69ba0702cbe97ca0eaad46d4528e1eca436b4"
     },
     {
       "name": "20-failed.png",
       "mandatory": true,
-      "sha256": "f615f481fe45cdaea790bc3017d1f8bfad4f504e1be6cfe3d715785dcf0e76b7"
+      "sha256": "c18eff8924d3453d67e3c4bc390769749f99123c3ba6bb27ae8c848cba182476"
     },
     {
       "name": "21-recovery-qr.png",
       "mandatory": true,
-      "sha256": "7a5111c63cef190e39f81b2dd9260cba4725ee179c6456d07e2bf4ae77b881d4"
+      "sha256": "0c2e3489da6a4d1228c6edb834147507fd9047913583c41b18b2b2d14d9ab650"
     }
   ],
   "attempts": [],
