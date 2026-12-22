@@ -18,17 +18,6 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
-## 2026-12-22: progress, the install log in GNOME
-
-- Changed, GNOME: `install.log` follows `progress/README.md`, "Install
-  log" (#457). Before, GNOME wrote `fisherman-output.log` in its cache
-  directory, and each run removed the log of the run before. GNOME still
-  removes that old file, which can hold a recovery key. The log dialog
-  shows the path. "Copy log", the log dialog, the failure hint and the
-  recovery-key scrub use only the current run.
-- Added: `progress/README.md` lists the app IDs, and says that the log is
-  state, not cache. Prose only: no contract file changes.
-
 ## 2026-12-22: progress, the install log
 
 - Added: `progress/README.md`, "Install log": one path rule, append-only,
@@ -41,6 +30,17 @@ schema only.
   `fishermand` path, XFCE and Pantheon cannot install without a log,
   and GNOME and KDE use other files. The table in the section lists
   what remains.
+
+## 2026-12-22: progress, the install log in GNOME
+
+- Changed, GNOME: `install.log` follows `progress/README.md`, "Install
+  log" (#457). Before, GNOME wrote `fisherman-output.log` in its cache
+  directory, and each run removed the log of the run before. GNOME still
+  removes that old file, which can hold a recovery key. The log dialog
+  shows the path. "Copy log", the log dialog, the failure hint and the
+  recovery-key scrub use only the current run.
+- Added: `progress/README.md` lists the app IDs, and says that the log is
+  state, not cache. Prose only: no contract file changes.
 
 ## 2026-12-22: one rule for the backend and its sockets (#538)
 
