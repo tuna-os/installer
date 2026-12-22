@@ -26,10 +26,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# This repository's own pull requests run these checks on the cluster, in
+# seconds, without waiting for a hosted runner: .tekton/actions-security.yaml,
+# check "Pipelines as Code CI / installer-actions-security".
+# The jobs here are skipped for them. A fork's code never runs on the cluster,
+# so forks stay here. Keep tool versions and commands the same in both files.
 jobs:
   # Fails when .github/workflows/actions.lock is out of sync with the
   # workflows or a locked pin no longer verifies upstream.
   lockfile:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-slim
     permissions:
@@ -45,6 +51,7 @@ jobs:
 
   # Security lint for workflows. Fails on any finding.
   zizmor:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     runs-on: ubuntu-latest
     permissions:
