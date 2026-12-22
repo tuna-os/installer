@@ -268,6 +268,8 @@ func discoverDisks() {
 
 // detectEnvironment reports the environment facts for the QML frontend.
 func detectEnvironment() {
+	// One time, at the start: no page shows the stderr of detect.
+	logUnknownBackend(os.Stderr)
 	// Every fact is fisherman's. A failed probe offers no TPM choices,
 	// warns about nothing and is not live media; discover-disks reports the
 	// failure.

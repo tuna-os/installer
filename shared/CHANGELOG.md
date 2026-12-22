@@ -31,6 +31,28 @@ schema only.
   and GNOME and KDE use other files. The table in the section lists
   what remains.
 
+## 2026-12-22: one rule for the backend and its sockets (#538)
+
+- Added: `backend/` has the rule that selects `fishermand` or the recipe
+  CLI, and the socket paths, with `cases.json`. `bootc_shared.backend` is
+  the Python resolver. KDE, COSMIC, Niri, XFCE and Pantheon use the rule.
+  GNOME has no daemon path yet.
+- Changed: XFCE and Pantheon use the daemon when its socket is there. They
+  used the recipe CLI unless a person asked for the daemon. An unknown
+  value is now auto and a log line there, not an error.
+- Changed: `TUNA_INSTALLER_BACKEND=recipe` is `legacy` on Niri and COSMIC
+  too. KDE and Niri do not take a regular file for a socket.
+- Changed: `FISHERMAND_SOCKET_DIR` moves the sockets of Niri and COSMIC
+  too. On KDE, `TUNA_FISHERMAN_SOCKET` now wins over it for each interface.
+- Deprecated: `BOOTC_INSTALLER_BACKEND` and `TUNA_USE_FISHERMAND` (use
+  `TUNA_INSTALLER_BACKEND`), `TUNA_FISHERMAND_SOCKET` (use
+  `TUNA_FISHERMAN_SOCKET`) and `FISHERMAN_SOCKET_DIR` (use
+  `FISHERMAND_SOCKET_DIR`). Each one still works, in each frontend. #538
+  tracks the removal.
+
+Contracts version: `2.6.0`
+Contracts sha256: `894a60e98cc836c22221ba113488c18c222e49a8be7304b7173ccd48a2e55f01`
+
 ## 2026-12-19: handoff wire-spelling conformance cases (#454)
 
 - Changed: new `probe/handoff-cases.json` feeds `migrate`, `soft_reboot` and

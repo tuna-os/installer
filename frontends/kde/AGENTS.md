@@ -106,6 +106,8 @@ after a cancel is a failure.
 
 `TUNA_INSTALLER_BACKEND` is `daemon`, `legacy` or `auto` (`fishermand::backend()`
 in `src/daemonclient.cpp`). `auto` uses the daemon when its socket is there.
+`../../shared/backend/README.md` is the rule, and `backendSharedCases` runs
+its cases.
 `src/daemonclient.{h,cpp}` is the Varlink client and the mapping between
 the recipe and the daemon (`installConfig`, `targetChoices`, `eventToLine`).
 The controller does the calls:

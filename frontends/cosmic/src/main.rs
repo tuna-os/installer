@@ -608,6 +608,7 @@ pub enum Message {
     SessionRegionLoaded(preflight::SessionRegion),
     SelectLocale(usize),
     SelectKeymap(usize),
+    KeymapQueryChanged(String),
     TimezoneQueryChanged(String),
     SelectTimezone(usize),
     /// The location switch on the timezone page (daemon path).
@@ -853,6 +854,7 @@ pub struct TunaInstaller {
     locales: Vec<String>,
     selected_locale: Option<usize>,
     keymaps: Vec<String>,
+    keymap_query: String,
     selected_keymap: Option<usize>,
     timezones: Vec<String>,
     tz_query: String,
@@ -1174,6 +1176,9 @@ impl TunaInstaller {
     }
     pub fn keymaps(&self) -> &[String] {
         &self.keymaps
+    }
+    pub fn keymap_query(&self) -> &str {
+        &self.keymap_query
     }
     pub fn selected_keymap(&self) -> Option<usize> {
         self.selected_keymap
@@ -2113,6 +2118,7 @@ impl cosmic::Application for TunaInstaller {
             locales: Vec::new(),
             selected_locale: None,
             keymaps: Vec::new(),
+            keymap_query: String::new(),
             selected_keymap: None,
             timezones: Vec::new(),
             tz_query: String::new(),
@@ -2437,6 +2443,10 @@ impl cosmic::Application for TunaInstaller {
                 }
                 // fisherman checks the pick now, not at Install.
                 self.check_fields()
+            }
+            Message::KeymapQueryChanged(q) => {
+                self.keymap_query = q;
+                Task::none()
             }
             Message::TimezoneQueryChanged(q) => {
                 self.tz_query = q;

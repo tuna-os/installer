@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "50994462638",
+    "run_id": "51052208812",
     "attempt": 1,
     "session": "screenshots-cosmic",
-    "source_revision": "d0bbcdf4851bc4eb5c4af6ceeb0e7f3396af9e1d",
-    "harness_revision": "d0bbcdf4851bc4eb5c4af6ceeb0e7f3396af9e1d",
+    "source_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
+    "harness_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
     "image": {}
   },
   "observation": {
@@ -102,7 +102,7 @@
     {
       "name": "05-keyboard.png",
       "mandatory": true,
-      "sha256": "4fd2332df072d11346ff57ca106bfb4ea2077a3a4b902e53cfb16a1ef70be6da"
+      "sha256": "2340519395bab09d81f9ae1082d1c2af6e2bd539991296f5aa0cfe8418e93e82"
     },
     {
       "name": "06-timezone.png",

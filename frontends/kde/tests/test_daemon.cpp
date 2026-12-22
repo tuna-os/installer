@@ -24,11 +24,13 @@
 #include <QLocalSocket>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest>
 
 #include <memory>
+#include <vector>
 
 #include "daemonclient.h"
 #include "diskmodel.h"
@@ -162,6 +164,7 @@ private Q_SLOTS:
 
     // The switch and the mapping: no daemon needed.
     void backendSwitch();
+    void backendSharedCases();
     void socketPaths();
     void handoffModeSpellings();
     void handoffModeSharedCases();
@@ -246,9 +249,8 @@ void DaemonTest::backendSwitch()
     }
     qunsetenv("TUNA_INSTALLER_BACKEND");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
-    QFile file(socket);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.close();
+    QLocalServer server;
+    QVERIFY(server.listen(socket));
     QCOMPARE(fishermand::backend(), fishermand::Backend::Daemon);
     qputenv("TUNA_INSTALLER_BACKEND", "auto");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Daemon);
@@ -258,6 +260,72 @@ void DaemonTest::backendSwitch()
     qputenv("TUNA_INSTALLER_BACKEND", "legacy");
     qputenv("TUNA_FISHERMAN_SOCKET", socket.toLocal8Bit());
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
+}
+
+void DaemonTest::backendSharedCases()
+{
+    // shared/backend/cases.json: the one rule of each frontend.
+    const QString path = QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(
+        QStringLiteral("../../../shared/backend/cases.json"));
+    QFile f(path);
+    QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(path));
+    const QJsonObject file = QJsonDocument::fromJson(f.readAll()).object();
+    const QJsonArray environment = file.value(QStringLiteral("environment")).toArray();
+    const auto unsetAll = [&environment] {
+        for (const QJsonValue &name : environment)
+            qunsetenv(qPrintable(name.toString()));
+    };
+    const auto restore = qScopeGuard(unsetAll);
+    int ran = 0;
+    const QJsonArray cases = file.value(QStringLiteral("cases")).toArray();
+    for (const QJsonValue &v : cases) {
+        const QJsonObject c = v.toObject();
+        // This frontend has no --backend= option.
+        if (c.contains(QStringLiteral("flag")))
+            continue;
+        ++ran;
+        const QByteArray name = c.value(QStringLiteral("name")).toString().toUtf8();
+        // A short path: a UNIX socket path has at most 108 bytes.
+        QTemporaryDir dir(QStringLiteral("/tmp/be-XXXXXX"));
+        QVERIFY(dir.isValid());
+        const auto expand = [&dir](const QJsonValue &value) {
+            return value.toString().replace(QStringLiteral("$DIR"), dir.path());
+        };
+        std::vector<std::unique_ptr<QLocalServer>> peers;
+        const QJsonObject paths = c.value(QStringLiteral("paths")).toObject();
+        for (auto it = paths.begin(); it != paths.end(); ++it) {
+            const QString target = dir.filePath(it.key());
+            const QString kind = it.value().toString();
+            if (kind == QLatin1String("socket")) {
+                peers.push_back(std::make_unique<QLocalServer>());
+                QVERIFY2(peers.back()->listen(target), name);
+            } else if (kind == QLatin1String("directory")) {
+                QVERIFY(QDir().mkdir(target));
+            } else {
+                QFile regular(target);
+                QVERIFY(regular.open(QIODevice::WriteOnly));
+            }
+        }
+        unsetAll();
+        const QJsonObject env = c.value(QStringLiteral("env")).toObject();
+        for (auto it = env.begin(); it != env.end(); ++it)
+            qputenv(qPrintable(it.key()), expand(it.value()).toLocal8Bit());
+        // ignoreMessage() fails the test when the warning does not come.
+        const QJsonArray unknown = c.value(QStringLiteral("unknown")).toArray();
+        for (const QJsonValue &source : unknown)
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(source.toString()));
+
+        const QString got = fishermand::backend() == fishermand::Backend::Daemon
+            ? QStringLiteral("daemon")
+            : QStringLiteral("legacy");
+        QVERIFY2(got == c.value(QStringLiteral("backend")).toString(), name);
+        const QJsonObject sockets = c.value(QStringLiteral("sockets")).toObject();
+        for (auto it = sockets.begin(); it != sockets.end(); ++it) {
+            const QString socket = fishermand::socketPath(it.key());
+            QVERIFY2(socket == expand(it.value()), (name + ": " + socket.toUtf8()).constData());
+        }
+    }
+    QVERIFY(ran >= 30);
 }
 
 void DaemonTest::socketPaths()

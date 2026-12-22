@@ -27,7 +27,7 @@
     "account_password": "twice, reveal",
     "account_groups": "shared list, operator override",
     "phone_companion": "no (removed, #293)",
-    "locale_pages": "language, keyboard (XKB layout) and time zone pages; a pick changes the live session and the recipe; listed on confirm; checked by fisherman validate",
+    "locale_pages": "language, keyboard (XKB layout, with search) and time zone pages; a pick changes the live session and the recipe; listed on confirm; checked by fisherman validate",
     "locale_installed": "yes, after a pick: `locale`, `keyboard.layout`, `timezone`",
     "try_or_install": "yes: Try quits to the live session; Get started installs",
     "network_page": "yes: own page off live media; skipped when this computer can copy its own system; Network settings and Recheck",

@@ -6,11 +6,8 @@ The legacy backend shells out to `fisherman` (`fisherman probe`,
 terminated; `shared/client/README.md`). Passphrases and recovery keys pass
 through call parameters; neither this module nor its callers log them.
 
-Socket choice, in order: explicit paths, `$FISHERMAND_SOCKET_DIR`, then the
-defaults below. The daemon serves every interface on every socket, so one
-path is enough; four knobs exist because gnome-setup connects per
-interface. The spec (`shared/flow/screens.yaml`) leaves the Fisherman
-socket path unset, so every path here is configurable and tests inject a
+Socket choice, in order: explicit paths, then the rule that all frontends
+share (`bootc_shared.backend`, `shared/backend/README.md`). Tests inject a
 temporary directory.
 """
 
@@ -20,25 +17,17 @@ import os
 import re
 import sys
 
+from bootc_shared import backend as shared_backend
+
 from .i18n import _
 
-DEFAULT_SOCKETS = {
-    "fisherman": "/run/fisherman/io.tunaos.Fisherman",
-    "sysinstall": "/run/systemd/io.systemd.SysInstall",
-    "cryptenroll": "/run/systemd/io.systemd.CryptEnroll",
-    "shutdown": "/run/systemd/io.systemd.Shutdown",
-}
-
-# The file name each socket gets under --socket-dir: the interface name
-# (fishermand --socket-dir puts all four there under those names).
-SOCKET_FILES = {
+# The interface that each socket serves.
+INTERFACES = {
     "fisherman": "io.tunaos.Fisherman",
     "sysinstall": "io.systemd.SysInstall",
     "cryptenroll": "io.systemd.CryptEnroll",
     "shutdown": "io.systemd.Shutdown",
 }
-
-SOCKET_DIR_ENV = "FISHERMAND_SOCKET_DIR"
 
 
 def _client_dir():
@@ -63,17 +52,17 @@ def _load_client():
     import varlink_client
     return varlink_client
 
+
 def resolve_sockets(socket_dir=None, **overrides):
-    """The four socket paths: explicit keywords win, then `socket_dir` (or
-    `$FISHERMAND_SOCKET_DIR`), then the defaults. Unknown keywords fail."""
-    unknown = set(overrides) - set(DEFAULT_SOCKETS)
+    """The four socket paths: explicit keywords win, then `socket_dir`, then
+    the environment and the defaults (shared/backend/README.md). Unknown
+    keywords fail."""
+    unknown = set(overrides) - set(INTERFACES)
     if unknown:
         raise ValueError(f"unknown sockets: {sorted(unknown)}")
-    base = socket_dir or os.environ.get(SOCKET_DIR_ENV)
-    sockets = dict(DEFAULT_SOCKETS)
-    if base:
-        for name in sockets:
-            sockets[name] = os.path.join(base, SOCKET_FILES[name])
+    sockets = {name: (os.path.join(socket_dir, interface) if socket_dir
+                      else shared_backend.socket_path(interface))
+               for name, interface in INTERFACES.items()}
     sockets.update({k: v for k, v in overrides.items() if v is not None})
     return sockets
 
