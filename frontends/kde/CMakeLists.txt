@@ -135,6 +135,7 @@ qt_add_qml_module(tunainstallerapp
         src/qml/Main.qml
         src/qml/Wizard.qml
         src/qml/NetworkGate.qml
+        src/qml/CenteredPage.qml
         src/qml/NamedPasswordField.qml
         src/qml/PickerList.qml
         ${STEP_QML_FILES}
@@ -225,6 +226,17 @@ if(BUILD_CAPTURE AND BUILD_TESTING AND NOT EMSCRIPTEN)
     set_tests_properties(tuna-installer-walk PROPERTIES
         SKIP_RETURN_CODE 77
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    # The window and the hero pages on a small screen. No daemon, so it has
+    # no skip.
+    qt_add_executable(tuna-installer-layout tests/layout.cpp)
+    target_link_libraries(tuna-installer-layout PRIVATE tunainstallerapp tunainstallerappplugin)
+    target_compile_definitions(tuna-installer-layout PRIVATE
+        LAYOUT_PROBE_FIXTURE="${TUNA_SHARED_DIR}/probe/fixtures/laptop.json")
+    # 1024x600 less a panel with 200 % text (Plasma's default is 10 pt), and
+    # 1024x600 at 200 % display scale, which is smaller than the minimum size.
+    add_test(NAME tuna-installer-layout-large-text COMMAND tuna-installer-layout 1024 556 20)
+    add_test(NAME tuna-installer-layout-scaled COMMAND tuna-installer-layout 512 300 10)
 endif()
 
 option(BUILD_E2E "Build the end-to-end driver that launches the real backend path" OFF)
@@ -354,3 +366,15 @@ install(FILES data/org.tunaos.InstallerKde.desktop DESTINATION share/application
 install(FILES data/org.tunaos.InstallerKde.metainfo.xml DESTINATION share/metainfo)
 install(FILES data/icons/hicolor/scalable/apps/org.tunaos.InstallerKde.svg
         DESTINATION share/icons/hicolor/scalable/apps)
+# The Noto Emoji fish (tuna-os/branding app-icon/): the symbolic outline for
+# panels and the PNG sizes for themes and software centres that do not
+# render SVG. data/icons/NOTICE names the licences.
+install(FILES data/icons/hicolor/symbolic/apps/org.tunaos.InstallerKde-symbolic.svg
+        DESTINATION share/icons/hicolor/symbolic/apps)
+foreach(size 16 22 24 32 48 64 128 256 512)
+    install(FILES data/icons/hicolor/${size}x${size}/apps/org.tunaos.InstallerKde.png
+            DESTINATION share/icons/hicolor/${size}x${size}/apps)
+endforeach()
+install(FILES data/icons/NOTICE data/icons/LICENSES/LICENSE-noto-emoji-images-Apache-2.0
+              data/icons/LICENSES/OFL-noto-emoji-font-1.1
+        DESTINATION share/licenses/org.tunaos.InstallerKde/icons)
