@@ -263,16 +263,29 @@ plain field also has its text as the value. A password field never has a value,
 also when the user made the text visible: `Field::password` does not take the
 secret. Wrap each new text field the same way.
 
-Known gap, the open part of #472: these widgets of the pinned libcosmic have no
-`a11y_nodes` either, so they are not in the tree at all. When one of them has
-the focus, the tree reports the window. This holds in the Flatpak and in a
-native build:
+A Focus request of the screen reader moves the focus in two steps. The pinned
+widgets do nothing with the request, and `text_input` clears an old focus only
+when the interface is rebuilt. Two widgets would then have the focus, and the
+next key would go to the wrong one.
+
+1. Each `Field` handles the request at once: the field that it names takes the
+   focus, and every other field gives it up.
+2. `subscription()` in `src/main.rs` turns the request into
+   `Message::FocusRequested`, which runs the focus operation over the whole
+   window. This also moves the focus from and to a button, for example
+   **Exit** in the header.
+
+Known gap, the open part of #472: these controls of the pinned libcosmic are
+not in the tree at all. When one of them has the focus, the tree reports the
+window. This holds in the Flatpak and in a native build:
 
 - `dropdown`: the file system and the encryption choice.
 - `radio`: the choice between a download and the system that is already
   installed on this computer.
 - `toggler`: location services.
 - The linear progress bar.
+- The show/hide button in a password field. It is a part of `secure_input`,
+  and `Field` publishes only the field. Tab does not reach this button either.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set

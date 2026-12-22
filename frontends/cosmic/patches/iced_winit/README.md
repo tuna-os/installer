@@ -37,7 +37,11 @@ Known gaps:
   `radio`, `toggler` and the linear progress bar. `DESIGN.md` lists the pages
   this affects. The Flatpak permission does not close this gap. `text_input`
   (also as `secure_input`) has no nodes in libcosmic either; the frontend
-  supplies them with the wrapper `Field` in `../../src/a11y.rs`.
+  supplies them with the wrapper `Field` in `../../src/a11y.rs`. The show/hide
+  button in `secure_input` is not in the tree.
+- The shell passes a Focus request on as `Event::A11y` and moves no focus
+  itself. The frontend does that: see `Message::FocusRequested` in
+  `../../src/main.rs`.
 
 To rebase, compare this directory with `iced/winit` at the new libcosmic pin,
 then retain the `AccessibilityTree` control message and `a11y_nodes` update

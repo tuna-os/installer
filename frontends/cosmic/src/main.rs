@@ -38,7 +38,7 @@ mod daemon_flow_tests;
 mod recipe_compliance;
 
 use cosmic::app::{Core, Settings, Task};
-use cosmic::iced::{Length, Size};
+use cosmic::iced::{event, Length, Size, Subscription};
 use cosmic::prelude::*;
 use cosmic::widget;
 use cosmic::iced::futures::{SinkExt, Stream, StreamExt};
@@ -665,6 +665,8 @@ pub enum Message {
     Reboot,
     /// The done page's store link.
     OpenUrl(String),
+    /// A screen reader asked to focus this widget.
+    FocusRequested(widget::Id),
     /// Capture harness only — never reachable from the UI.
     Capture(capture::Message),
 }
@@ -2252,6 +2254,12 @@ impl cosmic::Application for TunaInstaller {
         ]
     }
 
+    fn subscription(&self) -> Subscription<Message> {
+        event::listen_with(|event, _status, _window| {
+            a11y::focus_target(&event).cloned().map(Message::FocusRequested)
+        })
+    }
+
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::NextPage => {
@@ -2990,6 +2998,9 @@ impl cosmic::Application for TunaInstaller {
                 }
                 Task::none()
             }
+            // Over the whole window, header included: it also takes the
+            // focus from the widget that had it.
+            Message::FocusRequested(id) => cosmic::iced::widget::operation::focus(id),
             Message::Capture(msg) => capture::update(self, msg),
         }
     }
