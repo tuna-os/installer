@@ -3,7 +3,8 @@
 This crate is copied from `iced/winit` in libcosmic commit `43a50cb`.
 Accessibility changes are in `src/a11y.rs`, `ControlSender::send_control` in
 `src/clipboard.rs`, `Window::a11y_focus` in `src/window.rs`, and the
-`AccessibilityTree` path, the focus checks and `init_adapter` in `src/lib.rs`;
+`AccessibilityTree` path, the focus checks, the call of `a11y::update` and
+`init_adapter` in `src/lib.rs`;
 the rest is unchanged upstream code reformatted by rustfmt.
 
 AccessKit calls its handlers from its own thread, and the runner polls the
@@ -18,6 +19,15 @@ when it is in the same update, and the window otherwise. A focus change always
 causes a draw, so it is always published: `Action::Widget` (Tab) requests one,
 and so does an input event after which the focus differs from
 `Window::a11y_focus`.
+
+`a11y::update` stands in for `UserInterface::update` for the events of a window.
+It keeps a Click request from the widgets, because the libcosmic button acts on
+a request for any node. It moves the focus to the target and sends Enter to it,
+or drops the request when the target cannot take the focus. The tests are in
+`../../src/a11y.rs`, where the libcosmic widgets are available. They reach the
+function through `platform_specific::update_interface`, the only module of this
+crate that libcosmic exports. A dev-dependency on this crate would change the
+lockfile and break the lock update of the wasm build.
 
 AccessKit starts the adapter when `org.a11y.Status.ScreenReaderEnabled` is true
 on the session bus name `org.a11y.Bus`. The Flatpak manifest therefore needs
@@ -39,6 +49,8 @@ Known gaps:
   (also as `secure_input`) has no nodes in libcosmic either; the frontend
   supplies them with the wrapper `Field` in `../../src/a11y.rs`. The show/hide
   button in `secure_input` is not in the tree.
+- `checkbox` advertises Click and Focus but takes no focus, so a Click request
+  for it is dropped.
 - The shell passes a Focus request on as `Event::A11y` and moves no focus
   itself. The frontend does that: see `Message::FocusRequested` in
   `../../src/main.rs`.
@@ -46,5 +58,6 @@ Known gaps:
 To rebase, compare this directory with `iced/winit` at the new libcosmic pin,
 then retain the `AccessibilityTree` control message and `a11y_nodes` update
 path in `src/lib.rs`, the focus lookup and its redraw requests there, the
+Click routing in `a11y::update` and its call there, the
 window-root `TreeUpdate` builder in `src/a11y.rs`, and the wake-up in
 `ControlSender::send_control`.

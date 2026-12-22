@@ -1440,16 +1440,26 @@ async fn run_instance<P>(
                         ),
                     ));
 
-                    let (ui_state, statuses) = user_interfaces
+                    let interface = user_interfaces
                         .get_mut(&id)
-                        .expect("Get user interface")
-                        .update(
-                            &window_events,
-                            window.state.cursor(),
-                            &mut window.renderer,
-                            &mut clipboard,
-                            &mut messages,
-                        );
+                        .expect("Get user interface");
+                    #[cfg(feature = "a11y")]
+                    let (ui_state, statuses) = a11y::update(
+                        interface,
+                        &window_events,
+                        window.state.cursor(),
+                        &mut window.renderer,
+                        &mut clipboard,
+                        &mut messages,
+                    );
+                    #[cfg(not(feature = "a11y"))]
+                    let (ui_state, statuses) = interface.update(
+                        &window_events,
+                        window.state.cursor(),
+                        &mut window.renderer,
+                        &mut clipboard,
+                        &mut messages,
+                    );
                     let mut needs_redraw = !messages.is_empty();
                     if let Some(requested_size) =
                         clipboard.requested_logical_size.lock().unwrap().take()
