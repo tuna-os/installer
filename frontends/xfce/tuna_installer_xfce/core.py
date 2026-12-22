@@ -8,6 +8,7 @@ import shlex
 import subprocess
 
 from bootc_shared import account as shared_account
+from bootc_shared import backend as shared_backend
 from bootc_shared import branding, fisherman_host, hardware, progress, redact
 from bootc_shared import catalog as shared_catalog
 from bootc_shared import plan as install_plan
@@ -141,34 +142,30 @@ def fisherman_command(purpose, *, in_flatpak=None, live=None, host_path=None):
     return fisherman_host.command(purpose, in_flatpak=in_flatpak, live=bool(live),
                                   host_path=host_path)
 
-BACKEND_ENV = "BOOTC_INSTALLER_BACKEND"
-_BACKEND_ARG = {"name": "recipe"}
+
+_BACKEND_ARG = {"name": None}
+_auto_cache = {}
 _daemon_cache = {}
 
 
 def set_backend(name):
-    """Pick the install backend: "recipe" (the legacy fisherman CLI, the
-    default until the daemon ships) or "daemon" (fishermand over Varlink).
-    Unknown names fail. Clears the probe and daemon caches, so a switch
-    never serves the other backend's answers."""
-    if name not in ("recipe", "daemon"):
-        raise ValueError(f"unknown backend {name!r}: want recipe or daemon")
+    """Keep the value of --backend= (None: not given). Clears the probe and
+    daemon caches, so a switch never serves the other backend's answers."""
     _BACKEND_ARG["name"] = name
-    _probe_cache.clear()
-    _daemon_cache.clear()
+    reset_daemon()
 
 
 def backend():
-    """The install backend in force: $BOOTC_INSTALLER_BACKEND wins over the
-    --backend flag (set_backend), so harnesses can force one without
-    touching the launch line. Unknown values fail."""
-    env = os.environ.get(BACKEND_ENV, "")
-    if env:
-        if env not in ("recipe", "daemon"):
-            raise ValueError(
-                f"unknown backend {env!r} in ${BACKEND_ENV}: want recipe or daemon")
-        return env
-    return _BACKEND_ARG["name"]
+    """The install backend in force: "daemon" (fishermand over Varlink) or
+    "legacy" (the fisherman CLI with a recipe). The rule is
+    shared/backend/README.md. The auto answer is kept: a socket that comes
+    later must not move a running wizard to the other backend."""
+    name = shared_backend.named(_BACKEND_ARG["name"])
+    if name is None:
+        if "name" not in _auto_cache:
+            _auto_cache["name"] = shared_backend.auto()
+        name = _auto_cache["name"]
+    return name
 
 
 def get_daemon():
@@ -179,7 +176,9 @@ def get_daemon():
 
 
 def reset_daemon():
-    """Forget the daemon client and the probe: tests switch backends."""
+    """Forget the daemon client, the auto backend and the probe: tests
+    switch backends."""
+    _auto_cache.clear()
     _daemon_cache.clear()
     _probe_cache.clear()
 
@@ -374,6 +373,54 @@ def find_eula():
         if os.path.isfile(path):
             return path
     return ""
+
+
+def eula_blocks(xml_text):
+    """The agreement of an AppStream component as blocks to show, in order:
+    ("heading", name), ("para", text), ("item", text) and ("number", "n. text").
+    Reads `agreement type="eula"` (else the first agreement), each
+    agreement_section's <name>, and the <p>, <ul>/<ol> <li> of its
+    <description> or of the section itself. None when the text is no XML or
+    holds no agreement: the page then counts as unreadable (spec
+    eula-unreadable), and never shows the raw file."""
+    import xml.etree.ElementTree as ET
+
+    if "<!DOCTYPE" in xml_text or "<!ENTITY" in xml_text:
+        return None  # no entity expansion from a file on the medium
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return None
+    agreements = root.findall(".//agreement")
+    agreement = next((a for a in agreements if a.get("type") == "eula"),
+                     agreements[0] if agreements else None)
+    if agreement is None:
+        return None
+
+    def text_of(node):
+        return " ".join("".join(node.itertext()).split())
+
+    def body(node, blocks):
+        for child in node:
+            if child.tag == "p":
+                blocks.append(("para", text_of(child)))
+            elif child.tag in ("ul", "ol"):
+                for n, item in enumerate(child.findall("li"), start=1):
+                    if child.tag == "ol":
+                        blocks.append(("number", f"{n}. {text_of(item)}"))
+                    else:
+                        blocks.append(("item", text_of(item)))
+            elif child.tag == "description":
+                body(child, blocks)
+
+    blocks = []
+    for section in agreement.findall("agreement_section"):
+        name = section.find("name")
+        if name is not None and text_of(name):
+            blocks.append(("heading", text_of(name)))
+        body(section, blocks)
+    blocks = [(kind, text) for kind, text in blocks if text]
+    return blocks or None
 
 
 def rst_detected():
@@ -743,17 +790,21 @@ def daemon_disk_view():
         daemon = get_daemon()
     except daemon_client.DaemonError as exc:
         return [], str(exc)
+    # A Varlink error reply (VarlinkError, ProtocolError) is no DaemonError.
+    # It escaped here and broke the disk page's on_enter: no empty state,
+    # the step line of the page before, and Next on (walkthrough, mock
+    # no-disks). Every failure is a (rows, error) answer now.
     try:
         reply = daemon.probe()
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - the page shows the reason
         return [], str(exc)
     fits = {}
     try:
         for device in daemon.list_candidates():
             if device.get("node"):
                 fits[device["node"]] = device
-    except daemon_client.DaemonError as exc:
-        if "NoCandidateDevices" not in str(exc):
+    except Exception as exc:  # noqa: BLE001 - NoCandidateDevices is no error
+        if "NoCandidateDevices" not in f"{exc} {getattr(exc, 'error', '')}":
             return [], str(exc)
     rows = []
     for disk in reply.get("disks") or []:

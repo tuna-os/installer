@@ -1,12 +1,20 @@
 #include "daemonclient.h"
 
+#include "log.h"
+
 #include <QCoreApplication>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalSocket>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTimer>
+
+#include <initializer_list>
+
+#include <sys/stat.h>
 
 namespace fishermand
 {
@@ -18,48 +26,81 @@ namespace
 // pass it inline instead of through a helper.
 } // namespace
 
+namespace
+{
+// The value of the first variable that is not empty.
+QString firstEnv(std::initializer_list<const char *> names)
+{
+    for (const char *name : names) {
+        const QString value = qEnvironmentVariable(name);
+        if (!value.isEmpty())
+            return value;
+    }
+    return {};
+}
+
+// backend() runs many times in one process: say each unknown value once.
+void logUnknownBackend(const char *name, const QString &value)
+{
+    static QSet<QString> logged;
+    const QString key = QLatin1String(name) + QLatin1Char('=') + value;
+    if (logged.contains(key))
+        return;
+    logged.insert(key);
+    qCWarning(logInstaller) << name << "names no backend, using auto (want daemon or legacy):" << value;
+}
+
+// Whether a UNIX socket is at `path`. QFileInfo has no such question.
+bool isSocket(const QString &path)
+{
+    struct stat st;
+    return ::stat(QFile::encodeName(path).constData(), &st) == 0 && S_ISSOCK(st.st_mode);
+}
+} // namespace
+
 Backend backend()
 {
-    // The one switch of the four native frontends: `daemon` and `legacy`
-    // force a path. Anything else is `auto`: the daemon when its socket is
-    // there, the recipe CLI otherwise. `recipe` is the old word for legacy.
-    const QString mode = qEnvironmentVariable("TUNA_INSTALLER_BACKEND").trimmed().toLower();
-    if (mode == QLatin1String("daemon"))
+    // The rule of each frontend: shared/backend/README.md.
+    for (const char *name : {"TUNA_INSTALLER_BACKEND", "BOOTC_INSTALLER_BACKEND"}) {
+        const QString value = qEnvironmentVariable(name);
+        const QString mode = value.trimmed().toLower();
+        if (mode == QLatin1String("daemon"))
+            return Backend::Daemon;
+        // `recipe` is the old word for legacy.
+        if (mode == QLatin1String("legacy") || mode == QLatin1String("recipe"))
+            return Backend::Recipe;
+        if (!mode.isEmpty() && mode != QLatin1String("auto"))
+            logUnknownBackend(name, value);
+    }
+    if (qEnvironmentVariable("TUNA_USE_FISHERMAND") == QLatin1String("1"))
         return Backend::Daemon;
-    if (mode == QLatin1String("legacy") || mode == QLatin1String("recipe"))
+    // A capture renders fixtures and does not follow the machine.
+    if (!qEnvironmentVariableIsEmpty("TUNA_CAPTURE_DIR"))
         return Backend::Recipe;
-    const QFileInfo socket(socketPath());
-    return socket.exists() && !socket.isDir() ? Backend::Daemon : Backend::Recipe;
+    return isSocket(socketPath()) ? Backend::Daemon : Backend::Recipe;
 }
 
 QString socketPath()
 {
-    const QString env = qEnvironmentVariable("TUNA_FISHERMAN_SOCKET");
-    if (!env.isEmpty())
-        return env;
-    const QString dir = qEnvironmentVariable("FISHERMAND_SOCKET_DIR");
-    if (!dir.isEmpty())
-        return dir + QStringLiteral("/io.tunaos.Fisherman");
-    return QStringLiteral("/run/fisherman/io.tunaos.Fisherman");
+    return socketPath(QStringLiteral("io.tunaos.Fisherman"));
 }
 
 QString socketPath(const QString &interface)
 {
-    if (interface == QLatin1String("io.tunaos.Fisherman"))
-        return socketPath();
-    const QString dir = qEnvironmentVariable("FISHERMAND_SOCKET_DIR");
-    if (!dir.isEmpty())
-        return dir + QLatin1Char('/') + interface;
+    const bool fisherman = interface == QLatin1String("io.tunaos.Fisherman");
     // `fishermand --socket-dir` puts the four sockets side by side under
     // their interface names. When the Fisherman socket was moved and such a
     // sibling is there, use it. A lone moved socket (the mock serves every
     // interface on each) answers for all of them.
-    const QString env = qEnvironmentVariable("TUNA_FISHERMAN_SOCKET");
-    if (!env.isEmpty()) {
-        const QString sibling = QFileInfo(env).absolutePath() + QLatin1Char('/') + interface;
-        return QFileInfo::exists(sibling) ? sibling : env;
+    const QString single = firstEnv({"TUNA_FISHERMAN_SOCKET", "TUNA_FISHERMAND_SOCKET"});
+    if (!single.isEmpty()) {
+        const QString sibling = QFileInfo(single).absolutePath() + QLatin1Char('/') + interface;
+        return !fisherman && QFileInfo::exists(sibling) ? sibling : single;
     }
-    return QStringLiteral("/run/systemd/") + interface;
+    const QString dir = firstEnv({"FISHERMAND_SOCKET_DIR", "FISHERMAN_SOCKET_DIR"});
+    if (!dir.isEmpty())
+        return dir + QLatin1Char('/') + interface;
+    return (fisherman ? QStringLiteral("/run/fisherman/") : QStringLiteral("/run/systemd/")) + interface;
 }
 
 QString normalHandoffMode(const QString &mode)

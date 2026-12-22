@@ -19,3 +19,11 @@ def _no_real_plan(monkeypatch):
     gets "no plan" (an older fisherman) unless a test gives it one."""
     from tuna_installer_pantheon import core
     monkeypatch.setattr(core, "request_plan", lambda recipe: (None, "no plan in tests"))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_daemon(monkeypatch):
+    """No test follows a fishermand socket of the machine: auto is the
+    legacy backend unless a test gives it a socket."""
+    from bootc_shared import backend
+    monkeypatch.setattr(backend, "is_socket", lambda path: False)

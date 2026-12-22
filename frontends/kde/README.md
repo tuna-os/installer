@@ -46,7 +46,7 @@ The wizard has the eighteen screens of `../../shared/flow/screens.yaml`, in the 
 
 ## Backends
 
-`TUNA_INSTALLER_BACKEND` selects the backend. It is the same switch in the Niri, XFCE and COSMIC frontends.
+`TUNA_INSTALLER_BACKEND` selects the backend. The rule, the aliases and the socket variables are the same in each frontend: [shared/backend](../../shared/backend/README.md).
 
 | Value | Backend |
 |---|---|
@@ -98,7 +98,7 @@ FISHERMAND_BIN=/tmp/fishermand ./build/tuna-installer-daemon-tests
 
 Without the binary, the scenario tests skip and the mapping tests run. `screenshots-kde.yml` builds the mock from a pinned commit of tuna-os/fisherman, so CI runs the scenario tests and the walk.
 
-`tuna-installer-walk` (built with `-DBUILD_CAPTURE=ON -DBUILD_TESTING=ON`) loads the real QML, starts its own mock and clicks the wizard through nine walks:
+`tuna-installer-walk` (built with `-DBUILD_CAPTURE=ON -DBUILD_TESTING=ON`) loads the real QML, starts its own mock and clicks the wizard through its scripted walks. In each painted frame it also checks that the header and the footer are those of the page on screen:
 
 ```bash
 FISHERMAND_BIN=/tmp/fishermand ./build/tuna-installer-walk

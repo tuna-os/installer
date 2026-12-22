@@ -48,6 +48,9 @@ _tmp = tempfile.mkdtemp(prefix="tuna-shots-")
 os.environ["FISHERMAN_IMAGES_PATH"] = CATALOG_FILE
 os.environ.setdefault("XDG_RUNTIME_DIR", _tmp)
 os.environ.setdefault("GTK_A11Y", "none")
+# This harness renders fixtures: a fishermand socket of the machine must not
+# move it to the daemon (shared/backend/README.md).
+os.environ["TUNA_INSTALLER_BACKEND"] = "legacy"
 
 # Product branding is resolved from the host's os-release, so an unpinned
 # capture is BRANDED BY THE RUNNER: on a GitHub ubuntu-24.04 box the wizard
@@ -101,7 +104,7 @@ import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402, I001
 
 from tuna_installer_xfce import core  # noqa: E402
 
@@ -604,7 +607,9 @@ def main():
         # working code.
         page_failures = []
         if f["colours"] < 60:
-            page_failures.append(f"{f['name']}: only {f['colours']} distinct colours — did not render")
+            page_failures.append(
+                f"{f['name']}: only {f['colours']} distinct colours — did not render"
+            )
         if f["flat"] > 0.985:
             page_failures.append(f"{f['name']}: {f['flat']*100:.1f}% one flat colour — blank page")
         if f["ink"] < 0.003:

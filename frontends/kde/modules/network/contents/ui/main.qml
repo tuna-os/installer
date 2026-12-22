@@ -31,65 +31,61 @@ TunaComponents.SetupModule {
         InstallerController.checkConnectivity();
     }
 
-    contentItem: Item {
+    contentItem: CenteredPage {
         Accessible.name: qsTr("Network")
+        maximumContentWidth: root.cardWidth
 
-        ColumnLayout {
-            anchors.centerIn: parent
-            width: Math.min(root.cardWidth, parent.width)
+        Kirigami.Icon {
+            objectName: "networkIcon"
+            source: root.offline ? "network-offline" : "network-wired-activated"
+            fallback: "network-wired"
+            implicitWidth: Kirigami.Units.iconSizes.huge
+            implicitHeight: Kirigami.Units.iconSizes.huge
+
+            Layout.alignment: Qt.AlignHCenter
+        }
+
+        Kirigami.Heading {
+            objectName: "networkHeading"
+            text: root.offline ? qsTr("No internet connection")
+                : root.checking ? qsTr("Checking the internet connection…")
+                : qsTr("Connected to the internet")
+            level: 1
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+
+            Layout.fillWidth: true
+        }
+
+        Label {
+            text: root.offline
+                ? qsTr("The selected image needs to be downloaded. Connect this computer to a network, then check again.")
+                : qsTr("The selected image is downloaded during the installation.")
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            opacity: 0.75
+
+            Layout.fillWidth: true
+        }
+
+        RowLayout {
             spacing: Kirigami.Units.largeSpacing
 
-            Kirigami.Icon {
-                source: root.offline ? "network-offline" : "network-wired-activated"
-                fallback: "network-wired"
-                implicitWidth: Kirigami.Units.iconSizes.huge
-                implicitHeight: Kirigami.Units.iconSizes.huge
+            Layout.alignment: Qt.AlignHCenter
 
-                Layout.alignment: Qt.AlignHCenter
+            Button {
+                objectName: "networkSettingsButton"
+                text: qsTr("Network settings")
+                icon.name: "preferences-system-network-symbolic"
+                onClicked: InstallerController.openNetworkSettings()
             }
 
-            Kirigami.Heading {
-                objectName: "networkHeading"
-                text: root.offline ? qsTr("No internet connection")
-                    : root.checking ? qsTr("Checking the internet connection…")
-                    : qsTr("Connected to the internet")
-                level: 1
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-
-                Layout.fillWidth: true
-            }
-
-            Label {
-                text: root.offline
-                    ? qsTr("The selected image needs to be downloaded. Connect this computer to a network, then check again.")
-                    : qsTr("The selected image is downloaded during the installation.")
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                opacity: 0.75
-
-                Layout.fillWidth: true
-            }
-
-            RowLayout {
-                spacing: Kirigami.Units.largeSpacing
-
-                Layout.alignment: Qt.AlignHCenter
-
-                Button {
-                    objectName: "networkSettingsButton"
-                    text: qsTr("Network settings")
-                    icon.name: "preferences-system-network-symbolic"
-                    onClicked: InstallerController.openNetworkSettings()
-                }
-
-                Button {
-                    objectName: "networkRecheckButton"
-                    text: qsTr("Recheck")
-                    icon.name: "view-refresh-symbolic"
-                    enabled: !root.checking
-                    onClicked: InstallerController.checkConnectivity()
-                }
+            Button {
+                objectName: "networkRecheckButton"
+                text: qsTr("Recheck")
+                icon.name: "view-refresh-symbolic"
+                enabled: !root.checking
+                onClicked: InstallerController.checkConnectivity()
             }
         }
     }

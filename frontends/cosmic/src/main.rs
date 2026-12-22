@@ -185,7 +185,7 @@ pub enum Page {
     /// enrols when the user presses Done.
     RecoveryKey,
     /// Hand the installed system over (screens.yaml `handoff`): migrate,
-    /// soft-reboot, or reboot, as the daemon's Probe reported.
+    /// soft_reboot, or reboot, as the daemon's Probe reported.
     Handoff,
     Done,
 }
@@ -604,8 +604,11 @@ pub enum Message {
     LocalesLoaded(Vec<String>),
     KeymapsLoaded(Vec<String>),
     TimezonesLoaded(Vec<String>),
+    /// The live session's own settings (localectl / timedatectl).
+    SessionRegionLoaded(preflight::SessionRegion),
     SelectLocale(usize),
     SelectKeymap(usize),
+    KeymapQueryChanged(String),
     TimezoneQueryChanged(String),
     SelectTimezone(usize),
     /// The location switch on the timezone page (daemon path).
@@ -846,10 +849,15 @@ pub struct TunaInstaller {
     locales: Vec<String>,
     selected_locale: Option<usize>,
     keymaps: Vec<String>,
+    keymap_query: String,
     selected_keymap: Option<usize>,
     timezones: Vec<String>,
     tz_query: String,
     selected_timezone: Option<usize>,
+    /// The live session's settings, and whether the person picked a row
+    /// (locale, keyboard, time zone), "keep the image's setting" included.
+    session_region: preflight::SessionRegion,
+    region_picked: [bool; 3],
     /// Connectivity state (conn_check): checking, and the last answer.
     net_checking: bool,
     net_online: Option<bool>,
@@ -1151,6 +1159,9 @@ impl TunaInstaller {
     pub fn keymaps(&self) -> &[String] {
         &self.keymaps
     }
+    pub fn keymap_query(&self) -> &str {
+        &self.keymap_query
+    }
     pub fn selected_keymap(&self) -> Option<usize> {
         self.selected_keymap
     }
@@ -1402,6 +1413,30 @@ impl TunaInstaller {
             "tpm2-luks"
         } else {
             enc_type
+        }
+    }
+
+    /// On live media, the settings of the live session are the choice until
+    /// the person picks a row (#651): they go into the recipe, and their
+    /// rows have the check mark. The lists, the session and the probe answer
+    /// in any order, so each of them calls this. Off live media the settings
+    /// are of somebody's installed system, and the image keeps its own.
+    fn seed_region(&mut self) {
+        if self.live_image.is_none() {
+            return;
+        }
+        let session = &self.session_region;
+        if !self.region_picked[0] && !session.locale.is_empty() {
+            self.recipe.locale.clone_from(&session.locale);
+            self.selected_locale = preflight::current_first(&mut self.locales, &session.locale);
+        }
+        if !self.region_picked[1] && !session.keyboard.is_empty() {
+            self.recipe.choose_keyboard(&session.keyboard);
+            self.selected_keymap = preflight::current_first(&mut self.keymaps, &session.keyboard);
+        }
+        if !self.region_picked[2] && !session.timezone.is_empty() {
+            self.recipe.timezone.clone_from(&session.timezone);
+            self.selected_timezone = preflight::current_first(&mut self.timezones, &session.timezone);
         }
     }
 
@@ -2063,10 +2098,13 @@ impl cosmic::Application for TunaInstaller {
             locales: Vec::new(),
             selected_locale: None,
             keymaps: Vec::new(),
+            keymap_query: String::new(),
             selected_keymap: None,
             timezones: Vec::new(),
             tz_query: String::new(),
             selected_timezone: None,
+            session_region: preflight::SessionRegion::default(),
+            region_picked: [false; 3],
             net_checking: false,
             net_online: None,
             tour_index: 0,
@@ -2122,6 +2160,14 @@ impl cosmic::Application for TunaInstaller {
                         .unwrap_or_default()
                 },
                 |v| cosmic::action::app(Message::TimezonesLoaded(v)),
+            ));
+            tasks.push(Task::perform(
+                async move {
+                    tokio::task::spawn_blocking(preflight::load_session_region)
+                        .await
+                        .unwrap_or_default()
+                },
+                |v| cosmic::action::app(Message::SessionRegionLoaded(v)),
             ));
         }
         app.set_header_title(window_title);
@@ -2315,24 +2361,31 @@ impl cosmic::Application for TunaInstaller {
                 // selected instead of resetting to the top of the list.
                 let current = std::env::var("LANG").unwrap_or_default();
                 let ordered = preflight::order_locales(locales, &current);
-                // Nothing is picked, and nothing is sent: the first row of
-                // the page says that the image keeps its own setting.
                 self.selected_locale = None;
                 self.locales = ordered;
+                self.seed_region();
                 Task::none()
             }
             Message::KeymapsLoaded(keymaps) => {
                 self.selected_keymap = None;
                 self.keymaps = keymaps;
                 self.keymaps.sort_by_key(|k| names::keymap(k).to_lowercase());
+                self.seed_region();
                 Task::none()
             }
             Message::TimezonesLoaded(timezones) => {
                 self.timezones = timezones;
                 self.timezones.sort_by_key(|z| names::timezone(z).to_lowercase());
+                self.seed_region();
                 Task::none()
             }
+            Message::SessionRegionLoaded(region) => {
+                self.session_region = region;
+                self.seed_region();
+                self.check_fields()
+            }
             Message::SelectLocale(idx) => {
+                self.region_picked[0] = true;
                 if idx >= self.locales.len() {
                     // The "keep" row.
                     self.selected_locale = None;
@@ -2354,6 +2407,7 @@ impl cosmic::Application for TunaInstaller {
                 self.check_fields()
             }
             Message::SelectKeymap(idx) => {
+                self.region_picked[1] = true;
                 if idx >= self.keymaps.len() {
                     self.selected_keymap = None;
                     self.recipe.keyboard = None;
@@ -2370,11 +2424,16 @@ impl cosmic::Application for TunaInstaller {
                 // fisherman checks the pick now, not at Install.
                 self.check_fields()
             }
+            Message::KeymapQueryChanged(q) => {
+                self.keymap_query = q;
+                Task::none()
+            }
             Message::TimezoneQueryChanged(q) => {
                 self.tz_query = q;
                 Task::none()
             }
             Message::SelectTimezone(idx) => {
+                self.region_picked[2] = true;
                 if idx >= self.timezones.len() {
                     self.selected_timezone = None;
                     self.recipe.timezone.clear();
@@ -2529,6 +2588,7 @@ impl cosmic::Application for TunaInstaller {
             }
             Message::Probed(result) => {
                 self.apply_probe(result);
+                self.seed_region();
                 Task::none()
             }
             Message::SourceChecked(seq, req, out) => {
@@ -3694,7 +3754,7 @@ mod tests {
     /// through `Recipe::apply_leaf`, the account through `user_block`.
     /// Ignored by default: it needs TUNA_E2E_DISK and the shim.
     ///
-    ///     TUNA_E2E_DISK=/dev/loopN cargo test --release -- --ignored e2e
+    ///     TUNA_E2E_DISK=/dev/loopN cargo test --config native/cargo-patch.toml --release --locked -- --ignored e2e
     #[test]
     #[ignore]
     fn e2e_install_path_reaches_fisherman() {

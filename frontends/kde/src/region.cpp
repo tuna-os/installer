@@ -1,7 +1,12 @@
 #include "region.h"
 
+#include "offline.h"
+
 #include <QFile>
 #include <QLocale>
+#if QT_CONFIG(process)
+#include <QProcess>
+#endif
 #include <QRegularExpression>
 #include <QSet>
 #include <QTimeZone>
@@ -60,6 +65,12 @@ QString localeName(const QString &languageId)
 {
     if (languageId.isEmpty())
         return {};
+    // fisherman's rule for a whole name: language[_TERRITORY][.codeset][@modifier].
+    // A name with neither a territory nor a codeset is a language id.
+    static const QRegularExpression whole(
+        QStringLiteral("^[a-z]{2,3}(?=[_.])(_[A-Z]{2,3})?(\\.[A-Za-z0-9][A-Za-z0-9_-]*)?(@[A-Za-z0-9]+)?$"));
+    if (whole.match(languageId).hasMatch())
+        return languageId;
     const QLocale::Language language = QLocale::codeToLanguage(languageId);
     if (language == QLocale::AnyLanguage || language == QLocale::C)
         return {};
@@ -70,6 +81,70 @@ QString localeName(const QString &languageId)
     if (!valid.match(name).hasMatch())
         return {};
     return name + QStringLiteral(".UTF-8");
+}
+
+Language languageOf(const QString &locale)
+{
+    if (localeName(locale) != locale || locale.isEmpty())
+        return {};
+    const QLocale known(locale);
+    const QString code = QLocale::languageToCode(known.language());
+    if (localeName(code) == locale)
+        return {code, QString()};
+    QString display = known.nativeLanguageName();
+    if (display.isEmpty())
+        return {locale, locale};
+    display = display.left(1).toUpper() + display.mid(1);
+    if (!known.nativeTerritoryName().isEmpty())
+        display += QStringLiteral(" (") + known.nativeTerritoryName() + QLatin1Char(')');
+    return {locale, display};
+}
+
+Session parseLocalectl(const QString &status, const QStringList &layouts)
+{
+    const auto known = [](const QString &value) {
+        const QString v = value.trimmed();
+        return v == QLatin1String("(unset)") || v == QLatin1String("n/a") ? QString() : v;
+    };
+    Session session;
+    QString console;
+    for (const QString &line : status.split(QLatin1Char('\n'))) {
+        const QString key = line.section(QLatin1Char(':'), 0, 0).trimmed();
+        const QString value = line.section(QLatin1Char(':'), 1).trimmed();
+        if (key == QLatin1String("System Locale")) {
+            for (const QString &word : value.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+                if (!word.startsWith(QLatin1String("LANG=")))
+                    continue;
+                const QString lang = known(word.mid(5));
+                const QString base = lang.section(QLatin1Char('.'), 0, 0);
+                if (base != QLatin1String("C") && base != QLatin1String("POSIX"))
+                    session.locale = lang;
+            }
+        } else if (key == QLatin1String("X11 Layout")) {
+            session.keyboardLayout = known(value.section(QLatin1Char(','), 0, 0));
+        } else if (key == QLatin1String("VC Keymap")) {
+            console = known(value);
+        }
+    }
+    if (session.keyboardLayout.isEmpty() && layouts.contains(console))
+        session.keyboardLayout = console;
+    return session;
+}
+
+Session liveSession(const QStringList &layouts)
+{
+#if QT_CONFIG(process)
+    QStringList argv = offline::hostCommand({QStringLiteral("localectl"), QStringLiteral("status")});
+    QProcess process;
+    process.start(argv.takeFirst(), argv);
+    if (process.waitForFinished(5000) && process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0)
+        return parseLocalectl(QString::fromUtf8(process.readAllStandardOutput()), layouts);
+    process.kill();
+    process.waitForFinished(1000);
+#else
+    Q_UNUSED(layouts);
+#endif
+    return {};
 }
 
 namespace

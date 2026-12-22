@@ -50,8 +50,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  gate:
+    name: E2E gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: validate shared E2E inputs and scripts
+        run: |
+          python3 -m json.tool shared/e2e/catalog.json >/dev/null
+          python3 -m json.tool shared/e2e/test-credentials.json >/dev/null
+          python3 -m json.tool shared/recipe/fisherman-recipe.schema.json >/dev/null
+          bash -n shared/e2e/setup.sh
+          bash -n shared/e2e/fisherman-shim.sh
+          bash -n shared/e2e/vm-install.sh
+          PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pycache" python3 -m py_compile \
+            shared/e2e/check-recipe.py shared/e2e/publish.py shared/e2e/receipt.py \
+            tests/e2e/run_gnome.py \
+            frontends/xfce/tests/e2e/run.py \
+            frontends/pantheon/tests/e2e/run.py \
+            frontends/niri/tests/e2e/run.py
+
   gnome:
     name: E2E (gnome)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -91,6 +115,7 @@ jobs:
 
   xfce:
     name: E2E (xfce)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -126,6 +151,7 @@ jobs:
 
   pantheon:
     name: E2E (pantheon)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -161,6 +187,7 @@ jobs:
 
   niri:
     name: E2E (niri)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -204,6 +231,7 @@ jobs:
 
   cosmic:
     name: E2E (cosmic)
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -233,7 +261,7 @@ jobs:
       - name: prepare the backend, shim and loop disk
         run: bash ../../shared/e2e/setup.sh
       - name: the Install button's code path, into fisherman
-        run: cargo test --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
+        run: cargo test --config native/cargo-patch.toml --release -- --ignored e2e_install_path_reaches_fisherman --nocapture
       - name: judge the recipe the frontend handed to fisherman
         run: python3 ../../shared/e2e/check-recipe.py cosmic
       - uses: actions/upload-artifact@v7.0.2
@@ -245,9 +273,10 @@ jobs:
 
   kde:
     name: E2E (kde)
+    needs: gate
     runs-on: ubuntu-24.04
     container:
-      image: quay.io/fedora/fedora:45
+      image: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
       # shared/e2e/setup.sh attaches a loop device as the target disk:
       # fisherman refuses a regular file (disk_not_disk). A container gets
       # the loop devices only when it is privileged.
@@ -298,11 +327,14 @@ jobs:
 
   install:
     name: E2E (install ${{ matrix.frontend }})
-    needs: [gnome, kde, cosmic, niri, xfce, pantheon]
+    needs: [gate, gnome, kde, cosmic, niri, xfce, pantheon]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
-      fail-fast: false
+      # Pull requests only: on a dev push each install result is a separate
+      # required promotion check, so one failure must not cancel the others.
+      fail-fast: ${{ github.event_name == 'pull_request' }}
+      max-parallel: 6
       matrix:
         frontend: [gnome, kde, cosmic, niri, xfce, pantheon]
     steps:
@@ -349,6 +381,7 @@ jobs:
           receipt="/tmp/tuna-e2e-vm/receipt-$FRONTEND.json"
           python3 shared/e2e/receipt.py validate "$receipt" --dir /tmp/tuna-e2e-vm \
             --expect-source "$(git rev-parse HEAD)" --expect-attempt "$RUN_ATTEMPT"
+          python3 -c 'import json,sys; i = json.load(open(sys.argv[1]))["identity"].get("image") or {}; print("canary image:", i.get("ref"), i.get("digest") or "digest unknown")' "$receipt"
           if python3 shared/e2e/receipt.py validate "$receipt" --claim installed-media 2>/dev/null; then
             echo "::error::the modified canary receipt validated as installed-media"
             exit 1

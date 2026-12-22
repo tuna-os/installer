@@ -25,7 +25,19 @@ on:
       - "shared/**"
       - ".github/actions/push-to-dev/**"
       - ".github/workflows/screenshots-kde.yml"
-  # Pull requests run this on the tuna-os cluster instead: .tekton/screenshots.yaml (installer-screenshots).
+  # The push filter. Back from the tuna-os cluster (.tekton/, 2026-12-19
+  # to 2026-12-21): hybrid CI keeps light PR checks on GitHub.
+  pull_request:
+    paths:
+      - "frontends/kde/src/**"
+      - "frontends/kde/modules/**"
+      - "frontends/kde/tests/**"
+      - "frontends/kde/CMakeLists.txt"
+      - "frontends/kde/i18n/**"
+      - "frontends/kde/*.json"
+      - "shared/**"
+      - ".github/actions/push-to-dev/**"
+      - ".github/workflows/screenshots-kde.yml"
   workflow_dispatch:
 
 permissions:
@@ -40,7 +52,9 @@ jobs:
     timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Screenshots (kde)
     runs-on: ubuntu-24.04
-    container: quay.io/fedora/fedora:45
+    # quay.io deletes a nightly's digest when the tag moves;
+    # registry.fedoraproject.org keeps it.
+    container: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
     permissions:
       contents: read
     defaults:

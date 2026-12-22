@@ -173,6 +173,8 @@ pub mod copy {
     pub const KEYBOARD_SUBTITLE: &str =
         "Changes this session and the installed system.";
     pub const KEYBOARD_EMPTY: &str = "No keyboard layouts were reported.";
+    pub const KEYBOARD_SEARCH_HINT: &str = "Search keyboard layouts";
+    pub const KEYBOARD_NO_MATCH: &str = "No keyboard layout matched.";
     pub const TIMEZONE_TITLE: &str = "Time zone";
     pub const TIMEZONE_SUBTITLE: &str = "Search, then pick where you are. \
          Changes this session and the installed system.";
@@ -488,9 +490,17 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
             let mut t = vec![tr(KEYBOARD_TITLE), tr(KEYBOARD_SUBTITLE)];
             if app.keymaps().is_empty() {
                 t.push(tr(KEYBOARD_EMPTY));
+            } else {
+                t.push(tr(KEYBOARD_SEARCH_HINT));
+                t.push(app.keymap_query().to_string());
+                let shown = keymap_rows(app);
+                if shown.is_empty() {
+                    t.push(tr(KEYBOARD_NO_MATCH));
+                } else {
+                    t.push(tr(REGION_KEEP));
+                    t.extend(shown.into_iter().map(|(_, name)| name));
+                }
             }
-            t.push(tr(REGION_KEEP));
-            t.extend(app.keymaps().iter().map(|k| crate::names::keymap(k)));
             t.push(tr(BACK));
             t.push(tr(CONTINUE));
             t
@@ -1186,6 +1196,24 @@ fn image_rows(app: &TunaInstaller) -> Vec<(usize, &crate::image_catalog::ImageLe
         .collect()
 }
 
+/// The rows the keyboard page shows: the layouts the search box matches.
+fn keymap_rows(app: &TunaInstaller) -> Vec<(usize, String)> {
+    matching_rows(
+        app.keymaps().iter().map(|k| crate::names::keymap(k)),
+        app.keymap_query(),
+    )
+}
+
+/// The names that contain the query in any case, with their positions in
+/// the whole list: a pick is a position there.
+fn matching_rows(names: impl Iterator<Item = String>, query: &str) -> Vec<(usize, String)> {
+    let q = query.trim().to_lowercase();
+    names
+        .enumerate()
+        .filter(|(_, name)| name.to_lowercase().contains(&q))
+        .collect()
+}
+
 /// Below a row's name: the description, else the image reference.
 fn image_caption(leaf: &crate::image_catalog::ImageLeaf) -> String {
     if leaf.description.is_empty() {
@@ -1683,15 +1711,31 @@ fn language(app: &TunaInstaller) -> Element<'_, Message> {
 /// Keyboard preflight (keyboard.py). Selecting applies via localectl on
 /// the host, best-effort — the install does not depend on it.
 fn keyboard(app: &TunaInstaller) -> Element<'_, Message> {
+    let spacing = cosmic::theme::active().cosmic().spacing;
+    let body: Element<'_, Message> = if app.keymaps().is_empty() {
+        widget::text::body(tr(KEYBOARD_EMPTY)).into()
+    } else {
+        // A picked layout stays picked while the query hides it.
+        widget::column::with_children(vec![
+            widget::text_input(tr(KEYBOARD_SEARCH_HINT), app.keymap_query())
+                .on_input(Message::KeymapQueryChanged)
+                .width(Length::Fill)
+                .into(),
+            choice_list(
+                keymap_rows(app),
+                app.selected_keymap(),
+                tr(KEYBOARD_NO_MATCH),
+                Message::SelectKeymap,
+            ),
+        ])
+        .spacing(spacing.space_s)
+        .height(Length::Fill)
+        .into()
+    };
     page_frame(
         tr(KEYBOARD_TITLE),
         tr(KEYBOARD_SUBTITLE),
-        choice_list(
-            app.keymaps().iter().map(|k| crate::names::keymap(k)).enumerate().collect(),
-            app.selected_keymap(),
-            tr(KEYBOARD_EMPTY),
-            Message::SelectKeymap,
-        ),
+        body,
         nav_row(
             Some(Message::BackPage),
             Some((tr(CONTINUE), Message::NextPage, false)),
@@ -3104,6 +3148,34 @@ fn page_frame<'a>(
 mod tests {
     use super::encryption_text;
 
+    /// shared/probe/handoff-cases.json: the parsed mode picks the page copy.
+    #[test]
+    fn the_handoff_page_copy_follows_the_shared_cases() {
+        use super::copy::*;
+        use super::handoff_mode_text;
+        use crate::i18n::tr;
+        let file: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../shared/probe/handoff-cases.json"
+        ))
+        .unwrap();
+        let expect = |mode: &str| match mode {
+            "migrate" => tr(HANDOFF_MIGRATE),
+            "soft_reboot" => tr(HANDOFF_SOFT_REBOOT),
+            _ => tr(HANDOFF_REBOOT),
+        };
+        assert_ne!(expect("soft_reboot"), expect("reboot"));
+        assert_ne!(expect("migrate"), expect("reboot"));
+        for case in file["cases"].as_array().unwrap() {
+            let mode = crate::fishermand::handoff_mode_of(case["wire_mode"].as_str());
+            assert_eq!(
+                handoff_mode_text(mode),
+                expect(case["mode"].as_str().unwrap()),
+                "{}",
+                case["name"]
+            );
+        }
+    }
+
     #[test]
     fn a_daemon_failure_reason_has_words() {
         use super::copy::*;
@@ -3117,6 +3189,23 @@ mod tests {
         let other = daemon_failure_text("internal_error");
         assert!(other.contains("internal_error"), "{other}");
         assert!(!other.contains("{reason}"), "{other}");
+    }
+
+    #[test]
+    fn the_keyboard_search_filters_the_layouts() {
+        let names = ["English (US) (us)", "French (fr)", "German (de)"];
+        let rows = |query: &str| -> Vec<usize> {
+            super::matching_rows(names.iter().map(|n| n.to_string()), query)
+                .into_iter()
+                .map(|(i, _)| i)
+                .collect()
+        };
+        assert_eq!(rows(" "), [0, 1, 2]);
+        // By name or by code, in any case; the row keeps its position in
+        // the whole list, which is what a pick sends.
+        assert_eq!(rows(" GERM "), [2]);
+        assert_eq!(rows("(fr"), [1]);
+        assert!(rows("klingon").is_empty());
     }
 
     #[test]
@@ -3162,6 +3251,7 @@ mod tests {
             CANCEL_CONFIRM, DONE_CANCELLED_DETAIL, NETWORK_SETTINGS, NETWORK_OFFLINE,
             IMAGE_SEARCH_HINT, IMAGE_NO_MATCH, IMAGE_CHOOSE, CONFIRM_UPDATES, CONFIRM_SYSTEM,
             LANGUAGE_SUBTITLE, KEYBOARD_SUBTITLE, TIMEZONE_SUBTITLE,
+            KEYBOARD_SEARCH_HINT, KEYBOARD_NO_MATCH,
             TIMEZONE_LOCATION, TIMEZONE_LOCATION_DETAIL, HANDOFF_SUBTITLE,
             FIRSTBOOT_ACCOUNT, TRY_AGAIN, DONE_DEVICE_LOST, DONE_REPART_FAILED,
             DONE_LUKS_FAILED, DONE_DAEMON_UNREACHABLE, DONE_FAILED_REASON,

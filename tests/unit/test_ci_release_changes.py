@@ -101,6 +101,23 @@ class Baselines(unittest.TestCase):
         # One frontend's name must not match another's jobs.
         self.assertFalse(rc.published("kde", jobs(ok=["gnome", "cosmic", "niri", "xfce", "pantheon"])))
 
+    def test_skipped_non_selected_builders_do_not_hide_a_successful_publish(self):
+        frontend_jobs = [
+            {"name": "Publish (gnome) / publish / Build OCI (GNOME, x86_64)",
+             "status": "completed", "conclusion": "success"},
+            {"name": "Publish (gnome) / publish / Build OCI (GNOME, aarch64)",
+             "status": "completed", "conclusion": "success"},
+            {"name": "Publish (gnome) / publish / Build OCI (KDE, x86_64)",
+             "status": "completed", "conclusion": "skipped"},
+            {"name": "Publish (gnome) / publish / Build OCI (Freedesktop, x86_64)",
+             "status": "completed", "conclusion": "skipped"},
+            {"name": "Publish (gnome) / publish / Publish",
+             "status": "completed", "conclusion": "success"},
+        ]
+        self.assertTrue(rc.published("gnome", frontend_jobs))
+        found = rc.baselines([run(1, C)], lambda _run_id: frontend_jobs, is_ancestor, D)
+        self.assertEqual(found["gnome"], C)
+
     def test_this_run_and_unfinished_runs_are_ignored(self):
         runs = [run(9, D), run(8, C, status="in_progress"), run(1, A)]
         job_map = {9: jobs(ok=ALL), 8: jobs(ok=ALL), 1: jobs(ok=ALL)}

@@ -2357,7 +2357,6 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic#43a50cb6f5af18fa6cbea535fb46460a3c5cd573"
 dependencies = [
  "build_helpers",
  "cursor-icon",

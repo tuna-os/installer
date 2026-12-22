@@ -1,0 +1,37 @@
+# Local `iced_winit` accessibility patch
+
+This crate is copied from `iced/winit` in libcosmic commit `43a50cb`.
+Accessibility changes are in `src/a11y.rs`, `ControlSender::send_control` in
+`src/clipboard.rs`, `Window::a11y_focus` in `src/window.rs`, and the
+`AccessibilityTree` path, the focus checks and `init_adapter` in `src/lib.rs`;
+the rest is unchanged upstream code reformatted by rustfmt.
+
+AccessKit calls its handlers from its own thread, and the runner polls the
+control channel with a no-op waker. The handlers therefore send through
+`ControlSender::send_control`, which also wakes the event loop. Without that, a
+screen reader started while the window is idle gets no tree until the next
+input event.
+
+After each draw the shell looks up the widget that has keyboard focus and sends
+its node id with the tree. `build_tree_update` reports that node as the focus
+when it is in the same update, and the window otherwise. A focus change always
+causes a draw, so it is always published: `Action::Widget` (Tab) requests one,
+and so does an input event after which the focus differs from
+`Window::a11y_focus`.
+
+The native patch is passed with `--config native/cargo-patch.toml` rather than
+being always enabled: the wasm build has separate fork pins for the same
+libcosmic source, and an always-on patch would collide with them.
+
+Known gaps:
+
+- `InitAdapter` still supplies an empty window title. That path is the Wayland
+  SCTK path, which Xvfb/X11 CI does not exercise.
+- A focused widget that publishes no node is reported as the window. In the
+  pinned libcosmic that includes `text_input`, which has no `a11y_nodes`.
+
+To rebase, compare this directory with `iced/winit` at the new libcosmic pin,
+then retain the `AccessibilityTree` control message and `a11y_nodes` update
+path in `src/lib.rs`, the focus lookup and its redraw requests there, the
+window-root `TreeUpdate` builder in `src/a11y.rs`, and the wake-up in
+`ControlSender::send_control`.

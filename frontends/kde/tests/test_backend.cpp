@@ -144,6 +144,8 @@ private slots:
     void brandingNothingReadableIsNeutral();
     void encryptionChoicesReadTheCopyLayer();
     void offlineCommandHelpers();
+    void bareErrorNamesAreNotReasons_data();
+    void bareErrorNamesAreNotReasons();
     // #290: one resolver, and the staged, host-verified copy in a Flatpak.
     void fishermanResolverArgv();
     void fishermanCacheDirIsTheAppCache();
@@ -279,6 +281,8 @@ private slots:
     // Region & language preflight data comes from the platform, not from a
     // bundled copy: Qt's locale database, the XKB list, QTimeZone.
     void regionListsComeFromThePlatform();
+    void regionReadsTheLiveSession();
+    void regionRowOfALocale();
     void regionTimezoneDisplay();
     void regionRejectsUnreachableHosts();
 
@@ -757,6 +761,27 @@ void BackendTest::brandingNothingReadableIsNeutral()
     QCOMPARE(b.id, QStringLiteral("linux"));
     QCOMPARE(b.defaultHostname, QStringLiteral("linux"));
     QVERIFY(b.defaultImage.isEmpty());
+}
+
+void BackendTest::bareErrorNamesAreNotReasons_data()
+{
+    QTest::addColumn<QString>("error");
+    QTest::addColumn<QString>("reason");
+    QTest::newRow("none") << QString() << QString();
+    QTest::newRow("bare") << QStringLiteral("io.systemd.System") << QString();
+    QTest::newRow("bare with a full stop") << QStringLiteral("io.systemd.System.") << QString();
+    QTest::newRow("inhibitor") << QStringLiteral("io.systemd.Shutdown.BlockedByInhibitor") << QString();
+    const QString sentence = QStringLiteral("The installer daemon does not answer.");
+    QTest::newRow("sentence") << sentence << sentence;
+    const QString both = QStringLiteral("io.systemd.System: no such device");
+    QTest::newRow("name and words") << both << both;
+}
+
+void BackendTest::bareErrorNamesAreNotReasons()
+{
+    QFETCH(QString, error);
+    QFETCH(QString, reason);
+    QCOMPARE(InstallerController::readableReason(error), reason);
 }
 
 void BackendTest::offlineCommandHelpers()
@@ -1763,7 +1788,7 @@ void BackendTest::probeFailureOffersNothingAndSaysWhy()
 {
     const probe::Result old = probe::parse(QByteArrayLiteral("{\"protocol_version\": 2}"));
     QVERIFY(!old.ok);
-    QVERIFY(old.error.contains(QStringLiteral("protocol_version")));
+    QVERIFY(old.error.contains(QStringLiteral("version 2 of its format")));
     QVERIFY(!probe::parse(QByteArrayLiteral("not json")).ok);
 
     qputenv(probe::FAKE_ENV, QByteArrayLiteral("/nonexistent/probe.json"));
@@ -2199,6 +2224,49 @@ void BackendTest::regionListsComeFromThePlatform()
     QVERIFY(region::availableTimezones().contains(QStringLiteral("UTC")));
     QVERIFY(!region::systemTimezone().isEmpty());
     QCOMPARE(region::systemKeyboardLayout(), QStringLiteral("us"));
+}
+
+void BackendTest::regionReadsTheLiveSession()
+{
+    const QStringList layouts{QStringLiteral("us"), QStringLiteral("de")};
+    // The X11 layout, the first of several.
+    region::Session s = region::parseLocalectl(
+        QStringLiteral("System Locale: LANG=de_DE.UTF-8\n               LC_TIME=C\n    VC Keymap: us\n   X11 Layout: de,us\n"), layouts);
+    QCOMPARE(s.locale, QStringLiteral("de_DE.UTF-8"));
+    QCOMPARE(s.keyboardLayout, QStringLiteral("de"));
+    // No X11 layout: the console keymap, when it is also a layout.
+    s = region::parseLocalectl(QStringLiteral("VC Keymap: us\nX11 Layout: (unset)\n"), layouts);
+    QCOMPARE(s.locale, QString());
+    QCOMPARE(s.keyboardLayout, QStringLiteral("us"));
+    s = region::parseLocalectl(QStringLiteral("VC Keymap: de-latin1\nX11 Layout: n/a\n"), layouts);
+    QCOMPARE(s.keyboardLayout, QString());
+    // C is nobody's language.
+    for (const char *none : {"C.UTF-8", "C", "POSIX", "(unset)"})
+        QCOMPARE(region::parseLocalectl(QStringLiteral("System Locale: LANG=%1\n").arg(QLatin1String(none)), layouts).locale,
+                 QString());
+}
+
+void BackendTest::regionRowOfALocale()
+{
+    // The language's own row, when that row installs this locale.
+    QCOMPARE(region::languageOf(QStringLiteral("de_DE.UTF-8")).id, QStringLiteral("de"));
+    // Else a row of its own, and the row sends the name as it is. The
+    // codeset is optional: de_DE and de_DE@euro are locales too.
+    for (const char *name : {"en_GB.UTF-8", "de_DE", "de_DE@euro", "de_DE.ISO-8859-15@euro", "ca_ES@valencia",
+                             "en_US.utf8", "eo.UTF-8"}) {
+        const QString locale = QString::fromLatin1(name);
+        const region::Language row = region::languageOf(locale);
+        QCOMPARE(row.id, locale);
+        QVERIFY2(!row.display.isEmpty(), name);
+        QCOMPARE(region::localeName(row.id), locale);
+    }
+    QVERIFY(region::languageOf(QStringLiteral("de_DE")).display.contains(QStringLiteral("Deutschland")));
+    // A bare language is a row's id, not a locale name: it still gets the
+    // language's default territory.
+    QCOMPARE(region::localeName(QStringLiteral("de")), QStringLiteral("de_DE.UTF-8"));
+    // Nothing for fisherman: no row.
+    for (const char *name : {"", "C", "C.UTF-8", "german", "de_de", "de_DE UTF-8"})
+        QCOMPARE(region::languageOf(QString::fromLatin1(name)).id, QString());
 }
 
 void BackendTest::regionTimezoneDisplay()
@@ -3016,12 +3084,12 @@ void BackendTest::cancelSignalsTheGroupAndIsNotACrash()
     c.cancelInstall();
     QVERIFY(c.waitForInstall(5000));
     QCOMPARE(done.count(), 1);
-    // Killed by a signal after a cancel: cancelled, not "fisherman crashed".
+    // Killed by a signal after a cancel: cancelled, not a crash.
     QVERIFY(c.cancelled());
     QVERIFY(!c.succeeded());
     QCOMPARE(c.exitCode(), 130);
     QVERIFY2(c.log().contains(QStringLiteral("Installation cancelled.")), qPrintable(c.log()));
-    QVERIFY2(!c.log().contains(QStringLiteral("crashed")), qPrintable(c.log()));
+    QVERIFY2(!c.log().contains(QStringLiteral("stopped unexpectedly")), qPrintable(c.log()));
     // The signal went to the whole group: the wrapper's child is gone too.
     // Signalling the wrapper's pid alone left it running.
     char state = processState(child);
@@ -3090,7 +3158,7 @@ void BackendTest::anEndWithoutCancelIsStillAFailure()
     crashed.launch({QStringLiteral("bash"), QStringLiteral("-c"), QStringLiteral("kill -SEGV $$")}, QByteArray("{}"));
     QVERIFY(crashed.waitForInstall(5000));
     QVERIFY(!crashed.cancelled());
-    QVERIFY(crashed.log().contains(QStringLiteral("crashed")));
+    QVERIFY(crashed.log().contains(QStringLiteral("stopped unexpectedly")));
     // A cancel that arrives after a successful end changes nothing.
     InstallerController ok;
     ok.launch({QStringLiteral("bash"), QStringLiteral("-c"), QStringLiteral("exit 0")}, QByteArray("{}"));
