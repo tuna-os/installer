@@ -148,7 +148,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The daemon did not start the handoff.</source>
+        <source>The installation is complete, but the handoff failed. Restart the computer to start the installed system, or close the installer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -666,10 +666,6 @@
     </message>
     <message>
         <source>The installed system asks for your user account when it starts for the first time.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The handoff did not start: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
