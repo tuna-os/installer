@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "51052208754",
+    "run_id": "51100933722",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
-    "harness_revision": "9a9655bae404e3c513e73ccdc639ad4f918144c2",
+    "source_revision": "0f4ed49881550c65bd830d765f5ffb12b1e1fa0a",
+    "harness_revision": "0f4ed49881550c65bd830d765f5ffb12b1e1fa0a",
     "image": {}
   },
   "observation": {
@@ -82,12 +82,12 @@
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df"
+      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf"
     },
     {
       "name": "03-source.png",
       "mandatory": true,
-      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5"
+      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47"
     },
     {
       "name": "04-disk.png",
@@ -102,7 +102,7 @@
     {
       "name": "06-account.png",
       "mandatory": true,
-      "sha256": "14b64d27b11b5bfc6425dd9cde10d24ee37c118ce0c907c10e4423af4e611d34"
+      "sha256": "bcf282deb1a04a3fdcf4d731c53fb8abcaa54336c1693a1df266b4d11ba2d0b9"
     },
     {
       "name": "07-confirm.png",
@@ -127,7 +127,7 @@
     {
       "name": "11-tour.png",
       "mandatory": true,
-      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef"
+      "sha256": "8b2a64f3c4c9aeb86e635300a726baab7fa55fd4eef06f59905775835fb46a00"
     },
     {
       "name": "12-cancel-confirm.png",
@@ -147,12 +147,12 @@
     {
       "name": "15-rst.png",
       "mandatory": true,
-      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99"
+      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab"
     },
     {
       "name": "16-wipe.png",
       "mandatory": true,
-      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c"
+      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b"
     },
     {
       "name": "17-prerelease.png",
