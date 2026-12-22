@@ -31,7 +31,7 @@
       "sources": [
         {
           "type": "git",
-          "url": "https://invent.kde.org/libraries/kirigami-addons.git",
+          "url": "https://github.com/KDE/kirigami-addons.git",
           "tag": "v1.15.0",
           "commit": "4668f4cad74205348f6111e8ef33b5192463fb80"
         }
