@@ -27,6 +27,10 @@ libcosmic = { git = "https://github.com/pop-os/libcosmic", default-features = fa
     "wgpu",
     "a11y",
 ] }
+# The AccessKit types of `Widget::a11y_nodes`, for src/a11y.rs. libcosmic does
+# not re-export them. The same source as libcosmic, and no rev: the lockfile
+# pins both, and web/cargo-patch.toml patches this source too.
+iced_accessibility = { git = "https://github.com/pop-os/libcosmic" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "sync", "macros", "time"] }

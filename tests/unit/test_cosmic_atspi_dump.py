@@ -409,6 +409,59 @@ def test_require_page_titles_fails_without_a_tree(tmp_path, monkeypatch):
     ) == 1
 
 
+FIELDS = [
+    {"role": "entry", "name": "Username"},
+    {"role": "text", "name": "Full name"},
+    {"role": "password text", "name": "Password"},
+    {"role": "password text", "name": "Confirm password"},
+    {"role": "entry", "name": "Computer name"},
+]
+
+
+def test_require_fields_passes_when_every_field_is_present(tmp_path, monkeypatch):
+    assert run_once(load(), monkeypatch, tmp_path, FIELDS, "--require-fields") == 0
+
+
+@pytest.mark.parametrize("lost", range(len(FIELDS)))
+def test_require_fields_names_the_missing_field_and_the_roles(
+    tmp_path, monkeypatch, capsys, lost
+):
+    # The visible caption next to the field is a label, not the field.
+    name = FIELDS[lost]["name"]
+    widgets = [*FIELDS[:lost], {"role": "label", "name": name}, *FIELDS[lost + 1:]]
+    flags = ("--require-child", "--require-fields")
+    assert run_once(load(), monkeypatch, tmp_path, widgets, *flags) == 1
+    out = capsys.readouterr().out
+    assert f"Missing text fields: {name}\n" in out
+    assert f"- `label: {name}`\n" in out
+
+
+def test_missing_fields_do_not_fail_without_the_flag(tmp_path, monkeypatch):
+    assert run_once(load(), monkeypatch, tmp_path, [CONTINUE], "--require-child") == 0
+
+
+def test_require_fields_reads_every_dump():
+    m = load()
+    trees = [app(frame([field], 1)) for field in FIELDS]
+    assert m.missing_fields(trees) == []
+    assert m.missing_fields(trees[1:]) == ["Username"]
+
+
+def test_require_fields_fails_without_a_tree(tmp_path, monkeypatch):
+    m = load()
+    monkeypatch.setitem(sys.modules, "pyatspi", None)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert m.main(
+        [str(tmp_path / "t.json"), "--timeout", "0.1", "--require-fields"]
+    ) == 1
+
+
+def test_the_required_fields_are_labels_of_the_account_page():
+    ui_rs = (SRC / "ui.rs").read_text()
+    for name in load().FIELDS:
+        assert re.search(rf'const (ACCOUNT|OPTIONS)_\w+: &str = "{name}";', ui_rs), name
+
+
 def test_the_sample_pause_fits_the_page_hold_of_the_capture_mode():
     """A pause and the slowest tree read must fit in the time a page is shown."""
     slowest_read = 0.54  # seconds, measured in the screenshot job
@@ -418,10 +471,11 @@ def test_the_sample_pause_fits_the_page_hold_of_the_capture_mode():
     assert load().SAMPLE_PAUSE + slowest_read < int(hold[1]) / 1000
 
 
-def test_the_screenshot_job_requires_the_page_titles():
+@pytest.mark.parametrize("flag", ["--require-page-titles", "--require-fields"])
+def test_the_screenshot_job_requires_the_page_titles_and_the_fields(flag):
     workflow = SCRIPT.parents[3] / ".github/workflows/screenshots-cosmic.yml"
     commands = [
         line for line in workflow.read_text().splitlines()
         if "tests/atspi-dump.py" in line
     ]
-    assert commands and all("--require-page-titles" in line for line in commands)
+    assert commands and all(flag in line for line in commands)

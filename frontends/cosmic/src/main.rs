@@ -9,6 +9,7 @@
 //! It is now a `cosmic::Application`: COSMIC header bar, `cosmic-theme`
 //! palette and spacing, and the cosmic widget set.
 
+mod a11y;
 mod capture;
 mod model;
 mod names;
