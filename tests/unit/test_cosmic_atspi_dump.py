@@ -462,6 +462,79 @@ def test_the_required_fields_are_labels_of_the_account_page():
         assert re.search(rf'const (ACCOUNT|OPTIONS)_\w+: &str = "{name}";', ui_rs), name
 
 
+CONTROLS = [
+    {"role": "combo box", "name": "Filesystem"},
+    {"role": "combo box", "name": "Disk encryption"},
+    {"role": "progress bar", "name": "Checking your connection"},
+]
+
+
+def test_require_controls_passes_when_every_control_is_present(tmp_path, monkeypatch):
+    assert run_once(load(), monkeypatch, tmp_path, CONTROLS, "--require-controls") == 0
+
+
+@pytest.mark.parametrize(
+    ("lost", "missing"),
+    [
+        (0, "combo box Filesystem"),
+        (1, "combo box Disk encryption"),
+        (2, "progress bar with a name"),
+    ],
+)
+def test_require_controls_names_the_missing_control_and_the_roles(
+    tmp_path, monkeypatch, capsys, lost, missing
+):
+    # The visible text next to the control is a label, not the control.
+    name = CONTROLS[lost]["name"]
+    widgets = [*CONTROLS[:lost], {"role": "label", "name": name}, *CONTROLS[lost + 1:]]
+    flags = ("--require-child", "--require-controls")
+    assert run_once(load(), monkeypatch, tmp_path, widgets, *flags) == 1
+    out = capsys.readouterr().out
+    assert f"Missing controls: {missing}\n" in out
+    assert f"- `label: {name}`\n" in out
+
+
+def test_a_progress_bar_without_a_name_does_not_count():
+    m = load()
+    nameless = [{"role": "progress bar", "name": name} for name in ("", " ")]
+    trees = [app(frame([*CONTROLS[:2], *nameless], 4))]
+    assert m.missing_controls(trees) == ["progress bar with a name"]
+
+
+def test_missing_controls_do_not_fail_without_the_flag(tmp_path, monkeypatch):
+    assert run_once(load(), monkeypatch, tmp_path, [CONTINUE], "--require-child") == 0
+
+
+def test_require_controls_reads_every_dump():
+    m = load()
+    trees = [app(frame([control], 1)) for control in CONTROLS]
+    assert m.missing_controls(trees) == []
+    assert m.missing_controls(trees[1:]) == ["combo box Filesystem"]
+
+
+def test_require_controls_fails_without_a_tree(tmp_path, monkeypatch):
+    m = load()
+    monkeypatch.setitem(sys.modules, "pyatspi", None)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert m.main(
+        [str(tmp_path / "t.json"), "--timeout", "0.1", "--require-controls"]
+    ) == 1
+
+
+def test_the_role_listing_is_printed_once(tmp_path, monkeypatch, capsys):
+    flags = ("--require-names", "--require-fields", "--require-controls")
+    # With and without a missing name, which has its own listing.
+    for widgets in ([HEADER], [HEADER, CONTINUE, BACK]):
+        assert run_once(load(), monkeypatch, tmp_path, widgets, *flags) == 1
+        assert capsys.readouterr().out.count("Names in the tree") == 1
+
+
+def test_the_required_controls_are_labels_of_their_pages():
+    ui_rs = (SRC / "ui.rs").read_text()
+    for name in load().COMBO_BOXES:
+        assert re.search(rf'const OPTIONS_\w+: &str = "{name}";', ui_rs), name
+
+
 def test_the_sample_pause_fits_the_page_hold_of_the_capture_mode():
     """A pause and the slowest tree read must fit in the time a page is shown."""
     slowest_read = 0.54  # seconds, measured in the screenshot job
@@ -471,8 +544,8 @@ def test_the_sample_pause_fits_the_page_hold_of_the_capture_mode():
     assert load().SAMPLE_PAUSE + slowest_read < int(hold[1]) / 1000
 
 
-@pytest.mark.parametrize("flag", ["--require-page-titles", "--require-fields"])
-def test_the_screenshot_job_requires_the_page_titles_and_the_fields(flag):
+@pytest.mark.parametrize("flag", ["--require-page-titles", "--require-fields", "--require-controls"])
+def test_the_screenshot_job_requires_the_titles_the_fields_and_the_controls(flag):
     workflow = SCRIPT.parents[3] / ".github/workflows/screenshots-cosmic.yml"
     commands = [
         line for line in workflow.read_text().splitlines()

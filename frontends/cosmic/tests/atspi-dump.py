@@ -3,8 +3,8 @@
 
 Run as `python3 -I tests/atspi-dump.py OUT.json [--watch] [--app NAME]
 [--timeout SECONDS] [--require-child] [--require-names]
-[--require-page-titles] [--require-fields]`. Needs pyatspi (python3-pyatspi) and a running
-AT-SPI bus.
+[--require-page-titles] [--require-fields] [--require-controls]`. Needs
+pyatspi (python3-pyatspi) and a running AT-SPI bus.
 
 It finds the application in the AT-SPI registry, writes its whole tree
 (role, name, states, children) as JSON, then checks the names listed in
@@ -22,13 +22,15 @@ It prints the report and appends it to $GITHUB_STEP_SUMMARY: every distinct
 header, the buttons, and what is missing. When a name is missing it also lists
 the `role: name` pairs that are in the trees, so the log alone shows whether a
 name is absent or has another role. By default this is only a report and exits
-0, except for a usage error. Four flags make it a gate: --require-child exits
+0, except for a usage error. Five flags make it a gate: --require-child exits
 1 when no widget node was dumped, --require-names exits 1 when any of the
 names above is missing from every dump, --require-page-titles exits 1 when
 a page of the capture has no step header in any dump, and lists those pages,
-and --require-fields exits 1 when a text field of the account page is missing
-from every dump, and lists those fields. A label with the text of the field
-does not count: the node needs a text field role.
+--require-fields exits 1 when a text field of the account page is missing
+from every dump, and lists those fields, and --require-controls exits 1 when
+no dump has the file system dropdown, the encryption dropdown or a progress
+bar with a name, and lists what is missing. A label with the text of the field
+or the control does not count: the node needs the role.
 The pages and their titles are read from src/main.rs and src/ui.rs.
 """
 import argparse
@@ -46,6 +48,11 @@ BUTTON_ROLES = ("push button", "button")
 # The text fields of the account page (src/ui.rs), and the roles they can have.
 FIELDS = ("Username", "Full name", "Password", "Confirm password", "Computer name")
 FIELD_ROLES = ("entry", "text", "password text")
+# The dropdowns of the file system and encryption pages (src/ui.rs). The radio
+# and the switch are not checked: the capture may not show them.
+COMBO_BOXES = ("Filesystem", "Disk encryption")
+COMBO_BOX_ROLES = ("combo box",)
+PROGRESS_BAR_ROLES = ("progress bar",)
 DEFAULT_APP = "tuna-installer-cosmic"
 SRC = pathlib.Path(__file__).resolve().parents[1] / "src"
 # Pages that show no step header by design: `Page` variant -> the reason.
@@ -93,6 +100,19 @@ def missing_fields(trees):
         n.get("name") for t in trees for n in walk(t) if n.get("role") in FIELD_ROLES
     }
     return [f for f in FIELDS if f not in shown]
+
+
+def missing_controls(trees):
+    """The dropdowns, and the progress bar, that no dumped tree has."""
+    names = {COMBO_BOX_ROLES: set(), PROGRESS_BAR_ROLES: set()}
+    for node in (n for t in trees for n in walk(t)):
+        for roles, found in names.items():
+            if node.get("role") in roles:
+                found.add((node.get("name") or "").strip())
+    missing = [f"combo box {c}" for c in COMBO_BOXES if c not in names[COMBO_BOX_ROLES]]
+    if not any(names[PROGRESS_BAR_ROLES]):
+        missing.append("progress bar with a name")
+    return missing
 
 
 def expected_titles(src=SRC, without_header=PAGES_WITHOUT_HEADER):
@@ -210,7 +230,7 @@ def named_nodes(trees):
     Names that resemble a checked one come first, so that the cap on the list
     cannot hide them behind the other labels.
     """
-    near = ("Step ", *BUTTONS, *FIELDS)
+    near = ("Step ", *BUTTONS, *FIELDS, *COMBO_BOXES)
     pairs = set()
     for node in (n for t in trees for n in walk(t)):
         name = " ".join((node.get("name") or "").split())
@@ -237,6 +257,14 @@ def fields_summary(lost, trees, listed):
         "",
         f"Missing text fields: {', '.join(lost) or 'none'}",
     ]
+    if lost and trees and not listed:
+        lines += names_listing(trees)
+    return "\n".join([*lines, ""])
+
+
+def controls_summary(lost, trees, listed):
+    """The control report. `listed`: the report already has the names."""
+    lines = [f"Missing controls: {', '.join(lost) or 'none'}"]
     if lost and trees and not listed:
         lines += names_listing(trees)
     return "\n".join([*lines, ""])
@@ -304,6 +332,11 @@ def main(argv):
         action="store_true",
         help="exit unsuccessfully if a text field of the account page is missing",
     )
+    ap.add_argument(
+        "--require-controls",
+        action="store_true",
+        help="exit unsuccessfully if a dropdown or every named progress bar is missing",
+    )
     args = ap.parse_args(argv)
     expected = expected_titles() if args.require_page_titles else {}
 
@@ -362,6 +395,11 @@ def main(argv):
     no_field = missing_fields(trees) if args.require_fields else []
     if args.require_fields:
         text += "\n" + fields_summary(no_field, trees, listed=bool(missing))
+    no_control = missing_controls(trees) if args.require_controls else []
+    if args.require_controls:
+        text += "\n" + controls_summary(
+            no_control, trees, listed=bool(missing or no_field)
+        )
     print(text)
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
@@ -369,7 +407,13 @@ def main(argv):
             fh.write(text + "\n")
     no_child = args.require_child and widget_node_count(trees) == 0
     no_names = args.require_names and bool(missing)
-    return int(no_child or no_names or bool(no_title) or bool(no_field))
+    return int(
+        no_child
+        or no_names
+        or bool(no_title)
+        or bool(no_field)
+        or bool(no_control)
+    )
 
 
 if __name__ == "__main__":

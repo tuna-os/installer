@@ -217,7 +217,7 @@ jobs:
           # The capture mode steps through every page by itself; --watch
           # writes one dump per distinct tree until the app exits.
           dump_status=0
-          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-names --require-page-titles --require-fields || dump_status=$?
+          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-names --require-page-titles --require-fields --require-controls || dump_status=$?
           wait "$app" || true
           exit "$dump_status"
           INNER

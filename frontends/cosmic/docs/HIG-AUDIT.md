@@ -68,7 +68,7 @@ Counts: 0 critical, 3 major, 7 minor, 3 packaging/policy notes.
 - Esc is now handled (see M1 fix); Tab/Shift+Tab are the framework's. No Super binding.
 - Window: `size_limits` set; no `exit_on_close(false)` needed (single-window installer).
 - App deprecations: no `cosmic::app::context_drawer` use.
-- `a11y` feature on (template default). Spec status: experimental; `text_input` has no AccessKit node of its own (`libcosmic#1429`); `Field` in `src/a11y.rs` supplies the nodes of the text and password fields. `dropdown`, `radio`, `toggler` and the linear progress bar still have none, and the show/hide button in a password field is not in the tree (see `DESIGN.md`). Not tested with Orca.
+- `a11y` feature on (template default). Spec status: experimental; `text_input` has no AccessKit node of its own (`libcosmic#1429`); `src/a11y.rs` supplies the nodes that libcosmic does not: `Field` for the text and password fields, `Control` for `dropdown`, `radio`, `toggler` and the linear progress bar. A screen reader can read these controls but not operate them, no key operates the first three, the pinned button does not match a Click request to its target, and the show/hide button in a password field is not in the tree (see `DESIGN.md`). Not tested with Orca.
 - Capture mode refuses `StartInstall`; the screenshot harness is safe to run.
 
 ## Lint false positives (spec bugs)

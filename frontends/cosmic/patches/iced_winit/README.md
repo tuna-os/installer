@@ -33,12 +33,16 @@ Known gaps:
 - `InitAdapter` still supplies an empty window title. That path is the Wayland
   SCTK path, which Xvfb/X11 CI does not exercise.
 - A widget without `a11y_nodes` is not in the tree, and is reported as the
-  window when it has the focus. In the pinned libcosmic these are `dropdown`,
-  `radio`, `toggler` and the linear progress bar. `DESIGN.md` lists the pages
-  this affects. The Flatpak permission does not close this gap. `text_input`
-  (also as `secure_input`) has no nodes in libcosmic either; the frontend
-  supplies them with the wrapper `Field` in `../../src/a11y.rs`. The show/hide
-  button in `secure_input` is not in the tree.
+  window when it has the focus. In the pinned libcosmic these are `text_input`
+  (also as `secure_input`), `dropdown`, `radio`, `toggler` and the linear
+  progress bar. The frontend supplies their nodes with the wrappers `Field` and
+  `Control` in `../../src/a11y.rs`. The show/hide button in `secure_input` is
+  still not in the tree.
+- A `Control` can be read but not operated: the pinned `dropdown`, `radio` and
+  `toggler` take no focus and handle no request of a screen reader.
+- The shell passes a Click request on as `Event::A11y`, but the pinned
+  libcosmic button does not match it to its target. `../../DESIGN.md` says what
+  this leaves open.
 - The shell passes a Focus request on as `Event::A11y` and moves no focus
   itself. The frontend does that: see `Message::FocusRequested` in
   `../../src/main.rs`.
