@@ -244,8 +244,12 @@ The hypothesis is confirmed in the exact libcosmic `Cargo.lock` pin,
    after they queue a message; a screen reader started on an idle window gets
    the tree without waiting for input.
 4. The screenshot workflow fails if the capture has no non-window nodes
-   (`--require-child`) or if a gated name is missing (`--require-names`). The
-   gate does not cover every page title.
+   (`--require-child`) or if a gated name is missing (`--require-names`). It
+   also passes `--require-page-titles`: the run fails, and names the pages, if
+   a page of `Page::ORDER` has no step header in any dump. The script reads
+   the pages and their titles from `src/main.rs` and `src/ui.rs`. A page that
+   shows no header by design goes in `PAGES_WITHOUT_HEADER` in the script,
+   with the reason; there is none today.
 
 The tree reports the widget that has keyboard focus, so a screen reader gets a
 focus change when the user presses Tab. The window is the focused node when no
@@ -260,8 +264,8 @@ without `.id()`/`.name()` may remain unnamed. Text and button widgets set
 names from their content.
 
 The list below describes names set by the frontend (`src/main.rs` and
-`src/ui.rs`). CI checks only the header, **Continue** and **Back**, each on at
-least one page.
+`src/ui.rs`). CI checks the step header of every page, and **Continue** and
+**Back**, each on at least one page.
 
 - The header shows `Step {n} of {total} · {title}` (`header_start` in
   `src/main.rs`), where `{title}` is `Page::title()` (a message id of
@@ -282,5 +286,4 @@ least one page.
   shared test contract says, so match `role=button` and sensitive.
 - The recovery key is a label whose name is its text. Match it by shape.
 
-Still to check on a live frontend: that every page title reaches the tree,
-and that the QR code has a text alternative.
+Still to check on a live frontend: that the QR code has a text alternative.

@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 
 import pytest
@@ -108,8 +109,11 @@ class FakeAcc:
         return self._children[i]
 
 
-def run_watch(m, monkeypatch, tmp_path, page_at, ends):
-    """Run main(--watch) on a fake clock. page_at(t) names the page shown."""
+def run_watch(m, monkeypatch, tmp_path, page_at, ends, walk_cost=0.0):
+    """Run main(--watch) on a fake clock. page_at(t) names the page shown.
+
+    Reading one tree takes walk_cost seconds.
+    """
     clock = [0.0]
     monkeypatch.setattr(m.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(m.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
@@ -121,6 +125,7 @@ def run_watch(m, monkeypatch, tmp_path, page_at, ends):
 
         def getChildAtIndex(self, i):
             page = FakeAcc(page_at(clock[0]), "page")
+            clock[0] += walk_cost
             return FakeAcc("tuna-installer-cosmic", "application", [page])
 
     fake = type(sys)("pyatspi")
@@ -166,6 +171,17 @@ def test_numbering_is_contiguous_with_final(tmp_path, monkeypatch):
     assert "Dumped 3 tree(s)." in text
     final = json.loads((tmp_path / "t-final.json").read_text())
     assert final["children"][0]["name"] == "C"
+
+
+def test_watch_sees_every_page_when_the_tree_is_slow_to_read(tmp_path, monkeypatch):
+    """The capture mode holds a page for 0.7 s (SETTLE_MS); a walk took up to 0.54 s."""
+    m = load()
+    run_watch(
+        m, monkeypatch, tmp_path, lambda t: f"page {int(t / 0.7)}", ends=14.0, walk_cost=0.54
+    )
+    dumps = [json.loads(p.read_text()) for p in tmp_path.glob("t-*.json")]
+    seen = {d["children"][0]["name"] for d in dumps}
+    assert seen == {f"page {i}" for i in range(20)}
 
 
 HEADER = {"role": "label", "name": "Step 2 of 9 · Disk"}
@@ -275,3 +291,137 @@ def test_role_listing_is_capped():
     row = m.named_nodes([app(frame(widgets[100:101], 1))])[-1]
     assert row.startswith("label: Zone xxx")
     assert len(row) <= m.MAX_NAME_LENGTH
+
+
+SRC = SCRIPT.parents[1] / "src"
+
+PAGE_RS = """
+impl Page {{
+    pub const ORDER: [Page; {count}] = [
+        Page::Welcome,
+        // Page::Ghost is not a page.
+        Page::Disk,
+        Page::Done,
+    ];
+    pub const fn slug(self) -> &'static str {{
+        match self {{ Page::Welcome => "welcome", _ => "x" }}
+    }}
+    pub const fn title(self) -> &'static str {{
+        use ui::copy;
+        match self {{
+            Page::Welcome => copy::PAGE_WELCOME,
+            Page::Disk => copy::DISK_TITLE,
+            {done}
+        }}
+    }}
+}}
+impl Group {{
+    pub const fn title(self) -> &'static str {{
+        match self {{ Group::Start => copy::RAIL_START }}
+    }}
+}}
+"""
+UI_RS = r"""
+pub mod copy {
+    pub const PAGE_WELCOME: &str = "Welcome";
+    pub const DISK_TITLE: &str =
+        "Pick \u{b7} \"disk\"";
+    pub const PAGE_DONE: &str = "Finished";
+}
+"""
+DONE_ARM = "Page::Done => copy::PAGE_DONE,"
+
+
+def source(tmp_path, count=3, done=DONE_ARM):
+    (tmp_path / "main.rs").write_text(PAGE_RS.format(count=count, done=done))
+    (tmp_path / "ui.rs").write_text(UI_RS)
+    return tmp_path
+
+
+def headers(titles):
+    return [
+        {"role": "label", "name": f"Step {i} of {len(titles)} · {title}"}
+        for i, title in enumerate(titles, 1)
+    ]
+
+
+def test_expected_titles_come_from_the_page_order_and_the_copy(tmp_path):
+    assert load().expected_titles(source(tmp_path)) == {
+        "Welcome": "Welcome",
+        "Disk": 'Pick · "disk"',
+        "Done": "Finished",
+    }
+
+
+def test_expected_titles_leave_out_the_named_pages(tmp_path):
+    titles = load().expected_titles(source(tmp_path), {"Disk": "a splash"})
+    assert list(titles) == ["Welcome", "Done"]
+
+
+def test_an_exclusion_that_names_no_page_is_an_error(tmp_path):
+    with pytest.raises(ValueError, match="Ghost"):
+        load().expected_titles(source(tmp_path), {"Ghost": "gone"})
+
+
+@pytest.mark.parametrize(
+    "change", [{"count": 4}, {"done": ""}, {"done": "Page::Done => copy::NOPE,"}]
+)
+def test_a_source_the_check_cannot_read_is_an_error(tmp_path, change):
+    """A parse that loses a page must not make the check pass."""
+    with pytest.raises(ValueError):
+        load().expected_titles(source(tmp_path, **change))
+
+
+def test_expected_titles_of_the_real_source():
+    titles = load().expected_titles(SRC)
+    assert titles["TryOrInstall"] == "Welcome"
+    assert titles["Done"] == "Finished"
+    assert len(titles) == len(set(titles.values())), "a shared title hides a lost page"
+
+
+def test_require_page_titles_passes_when_every_page_has_its_header(tmp_path, monkeypatch):
+    m = load()
+    widgets = headers(m.expected_titles(SRC).values())
+    assert run_once(m, monkeypatch, tmp_path, widgets, "--require-page-titles") == 0
+
+
+def test_require_page_titles_names_the_one_page_without_a_header(
+    tmp_path, monkeypatch, capsys
+):
+    m = load()
+    titles = m.expected_titles(SRC)
+    lost = titles.pop("Eula")
+    # The title elsewhere on the page is not the step header.
+    widgets = [*headers(titles.values()), {"role": "label", "name": lost}, CONTINUE, BACK]
+    flags = ("--require-names", "--require-page-titles")
+    assert run_once(m, monkeypatch, tmp_path, widgets, *flags) == 1
+    out = capsys.readouterr().out
+    assert f"- page titles: {len(titles)} of {len(titles) + 1} in a step header" in out
+    assert f"Pages without a step header: Eula (`{lost}`)\n" in out
+
+
+def test_require_page_titles_fails_without_a_tree(tmp_path, monkeypatch):
+    m = load()
+    monkeypatch.setitem(sys.modules, "pyatspi", None)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert m.main(
+        [str(tmp_path / "t.json"), "--timeout", "0.1", "--require-page-titles"]
+    ) == 1
+
+
+def test_the_sample_pause_fits_the_page_hold_of_the_capture_mode():
+    """A pause and the slowest tree read must fit in the time a page is shown."""
+    slowest_read = 0.54  # seconds, measured in the screenshot job
+    source_text = (SRC / "capture.rs").read_text()
+    hold = re.search(r"^const SETTLE_MS: u64 = (\d+);", source_text, re.MULTILINE)
+    assert hold, "capture.rs has no SETTLE_MS: point this test at the new page hold"
+    assert load().SAMPLE_PAUSE + slowest_read < int(hold[1]) / 1000
+
+
+def test_the_screenshot_job_requires_the_page_titles():
+    workflow = SCRIPT.parents[3] / ".github/workflows/screenshots-cosmic.yml"
+    commands = [
+        line for line in workflow.read_text().splitlines()
+        if "tests/atspi-dump.py" in line
+    ]
+    assert commands and all("--require-page-titles" in line for line in commands)
