@@ -38,7 +38,7 @@ on:
         required: true
         type: string
       flatpak-builder-image:
-        description: flathub-infra/flatpak-github-actions image tag matching the manifest's runtime-version
+        description: flathub-infra/flatpak-github-actions image as <tag>@sha256:<digest>; the tag matches the manifest's runtime-version and selects the build job
         required: true
         type: string
       archs:
@@ -80,7 +80,7 @@ permissions:
 jobs:
   build-oci-gnome:
     name: Build OCI (GNOME, ${{ matrix.arch }})
-    if: inputs.flatpak-builder-image == 'gnome-51'
+    if: startsWith(inputs.flatpak-builder-image, 'gnome-51@sha256:')
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
@@ -230,7 +230,7 @@ jobs:
           fi
   build-oci-kde:
     name: Build OCI (KDE, ${{ matrix.arch }})
-    if: inputs.flatpak-builder-image == 'kde-6.11'
+    if: startsWith(inputs.flatpak-builder-image, 'kde-6.11@sha256:')
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
@@ -285,7 +285,7 @@ jobs:
 
   build-oci-freedesktop:
     name: Build OCI (Freedesktop, ${{ matrix.arch }})
-    if: inputs.flatpak-builder-image == 'freedesktop-25.08'
+    if: startsWith(inputs.flatpak-builder-image, 'freedesktop-25.08@sha256:')
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
@@ -345,9 +345,9 @@ jobs:
       !cancelled() &&
       inputs.publish &&
       (
-        (inputs.flatpak-builder-image == 'gnome-51' && needs['build-oci-gnome'].result == 'success') ||
-        (inputs.flatpak-builder-image == 'kde-6.11' && needs['build-oci-kde'].result == 'success') ||
-        (inputs.flatpak-builder-image == 'freedesktop-25.08' && needs['build-oci-freedesktop'].result == 'success')
+        (startsWith(inputs.flatpak-builder-image, 'gnome-51@sha256:') && needs['build-oci-gnome'].result == 'success') ||
+        (startsWith(inputs.flatpak-builder-image, 'kde-6.11@sha256:') && needs['build-oci-kde'].result == 'success') ||
+        (startsWith(inputs.flatpak-builder-image, 'freedesktop-25.08@sha256:') && needs['build-oci-freedesktop'].result == 'success')
       ) &&
       (needs['pantheon-startup'].result == 'success' || needs['pantheon-startup'].result == 'skipped')
     runs-on: ubuntu-24.04

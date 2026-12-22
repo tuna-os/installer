@@ -2,42 +2,42 @@
   "gnome": {
     "app-id": "org.bootcinstaller.Installer",
     "manifest-path": "flatpak/org.bootcinstaller.Installer.json",
-    "flatpak-builder-image": "gnome-51",
+    "flatpak-builder-image": "gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c",
     "checkout-submodules": true,
     "also-latest": true
   },
   "kde": {
     "app-id": "org.tunaos.InstallerKde",
     "manifest-path": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
-    "flatpak-builder-image": "kde-6.11",
+    "flatpak-builder-image": "kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3",
     "checkout-submodules": true,
     "also-latest": false
   },
   "cosmic": {
     "app-id": "org.tunaos.InstallerCosmic",
     "manifest-path": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
-    "flatpak-builder-image": "freedesktop-25.08",
+    "flatpak-builder-image": "freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447",
     "checkout-submodules": true,
     "also-latest": false
   },
   "niri": {
     "app-id": "org.tunaos.InstallerNiri",
     "manifest-path": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
-    "flatpak-builder-image": "kde-6.11",
+    "flatpak-builder-image": "kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3",
     "checkout-submodules": true,
     "also-latest": false
   },
   "xfce": {
     "app-id": "org.tunaos.InstallerXfce",
     "manifest-path": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
-    "flatpak-builder-image": "gnome-51",
+    "flatpak-builder-image": "gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c",
     "checkout-submodules": true,
     "also-latest": false
   },
   "pantheon": {
     "app-id": "org.tunaos.InstallerPantheon",
     "manifest-path": "frontends/pantheon/flatpak/org.tunaos.InstallerPantheon.json",
-    "flatpak-builder-image": "gnome-51",
+    "flatpak-builder-image": "gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c",
     "checkout-submodules": true,
     "also-latest": false
   }

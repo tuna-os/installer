@@ -18,6 +18,15 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-22: Flatpaks build with Go 1.26.12 (#427)
+
+- Changed: `flatpak/go.json` moves from Go 1.26.1 to 1.26.12, which has the
+  compiler fixes for CVE-2026-27143 and CVE-2026-27144.
+- No schema, report field or frontend behaviour changes.
+
+Contracts version: `2.5.3`
+Contracts sha256: `3f607397cc1f08c73fbc7fcea216d26f00dc5955be345efeffeebc1be78f1b47`
+
 ## 2026-12-19: handoff wire-spelling conformance cases (#454)
 
 - Changed: new `probe/handoff-cases.json` feeds `migrate`, `soft_reboot` and

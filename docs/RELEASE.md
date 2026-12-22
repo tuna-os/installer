@@ -265,7 +265,10 @@ runs. `actions-security.yml` runs `gh actions-lock --verify`, which fails
 when the lockfile and the workflows do not agree, and zizmor. To change an
 action, edit its `uses:` line, then run `gh actions-lock`. Renovate waits 7
 days before it takes a new action release. Container images stay pinned by
-digest. The lockfile does not cover a reusable workflow in another
+digest. The registries give a digest no release time, so Renovate cannot
+wait for an image digest, and a person merges that update. The
+`flatpak-builder-image` column of `shared/ci/frontends.json` and the
+`image:` lines of `publish-oci.yml` must name the same digests. The lockfile does not cover a reusable workflow in another
 repository, so `tuna-os/*` reusable workflows are pinned to a full commit
 SHA with `# main` as a trailing comment. Renovate updates that SHA.
 
