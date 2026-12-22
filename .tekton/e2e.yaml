@@ -922,7 +922,7 @@ spec:
               script: $(params.clone-script)
             - name: frontend
               # e2e.yml's KDE container, root as there.
-              image: quay.io/fedora/fedora:45
+              image: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
               securityContext: {privileged: true}
               workingDir: /workspace/src/frontends/kde
               computeResources:

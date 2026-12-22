@@ -84,7 +84,7 @@
       "automerge": false
     },
     {
-      "description": "Flatpak build containers: shared/ci/frontends.json and the image: lines of publish-oci.yml name the same digests (tests/unit/test_ci_frontend_table.py), so one pull request moves them all.",
+      "description": "Flatpak build containers: shared/ci/frontends.json, the image: lines of publish-oci.yml and the .tekton/ pilots name the same digests (tests/unit/test_ci_frontend_table.py, tests/unit/test_image_digest_pins.py), so one pull request moves them all.",
       "matchDatasources": [
         "docker"
       ],
@@ -142,6 +142,17 @@
         "\"flatpak-builder-image\": \"(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""
       ],
       "depNameTemplate": "ghcr.io/flathub-infra/flatpak-github-actions",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Flatpak builder and Fedora images of the on-demand .tekton/ pilots: the same references as publish-oci.yml and e2e.yml (tests/unit/test_image_digest_pins.py), so the digests move in the same pull request.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.tekton/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "image: (?<depName>ghcr\\.io/flathub-infra/flatpak-github-actions|registry\\.fedoraproject\\.org/fedora):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
+      ],
       "datasourceTemplate": "docker"
     },
     {

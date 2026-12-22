@@ -290,7 +290,7 @@ spec:
                 - {name: SUBMODULES, value: "true"}
               script: $(params.clone-script)
             - name: build
-              image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+              image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
               securityContext: {privileged: true}
               workingDir: /workspace/src
               computeResources:
@@ -385,7 +385,7 @@ spec:
                 - {name: SUBMODULES, value: "true"}
               script: $(params.clone-script)
             - name: build
-              image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+              image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
               securityContext: {privileged: true}
               workingDir: /workspace/src
               computeResources:
