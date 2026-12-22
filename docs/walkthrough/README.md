@@ -105,7 +105,7 @@ libcosmic / iced (Rust). Source: `frontends/cosmic/`.
 | <img src="cosmic/02-welcome.png" width="360"> | **welcome**  |
 | <img src="cosmic/03-image.png" width="360"> | **image**  <br><sub>Choose a system What to install onto the disk. Search systems Capture Desktop › Stable The photographed system. Everything is where you left</sub> |
 | <img src="cosmic/04-language.png" width="360"> | **language**  <br><sub>Language Changes this session and the installed system. Keep the image's setting English (US) English (GB) Français (FR) Deutsch (DE) Españo</sub> |
-| <img src="cosmic/05-keyboard.png" width="360"> | **keyboard**  <br><sub>Keyboard Changes this session and the installed system. Keep the image's setting English (US) (us) English (UK) (gb) French (fr) German (de)</sub> |
+| <img src="cosmic/05-keyboard.png" width="360"> | **keyboard**  <br><sub>Keyboard Changes this session and the installed system. Search keyboard layouts Keep the image's setting English (US) (us) English (UK) (gb)</sub> |
 | <img src="cosmic/06-timezone.png" width="360"> | **timezone**  <br><sub>Time zone Search, then pick where you are. Changes this session and the installed system. Search time zones Keep the image's setting Berlin</sub> |
 | <img src="cosmic/07-network.png" width="360"> | **network**  <br><sub>Network The installer needs the network to fetch images. Connected. Recheck Back Continue</sub> |
 | <img src="cosmic/08-disk.png" width="360"> | **disk**  <br><sub>Select a disk Everything on the disk you pick will be erased. Samsung SSD 870 EVO 500GB /dev/sda · 465.8 GiB · SATA Extreme SSD /dev/sdc · 9</sub> |

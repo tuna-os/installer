@@ -191,10 +191,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.854558629776021,
+      "flat": 0.8545718050065876,
       "ink": 0.03666666666666667,
-      "stddev": 0.1531373240594426,
-      "sha256": "df81787fca1e11694b3659b817f06e09ca1d1e6510db5472cbd240ae27963ad4",
+      "stddev": 0.15315404389447165,
+      "sha256": "c5b9ff4415718db0086ac8faca22a6ce1102e3ddc83218a3e8e2d3b29353aaf8",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -225,9 +225,9 @@
       "rendered": true,
       "colours": 327,
       "flat": 0.7092094861660079,
-      "ink": 0.019696969696969695,
-      "stddev": 0.0769888164761165,
-      "sha256": "c00274a451ce5559419857801021ab0706eeedbd520aaac8518418e360165343",
+      "ink": 0.01160737812911726,
+      "stddev": 0.06751091000285021,
+      "sha256": "b9871fa743b8778ba6a25ba8bc5177e5ddd5b56cca7c7734e4f642ed1ded6dcf",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -236,9 +236,9 @@
       "rendered": true,
       "colours": 355,
       "flat": 0.557536231884058,
-      "ink": 0.010355731225296443,
-      "stddev": 0.06964668510200908,
-      "sha256": "7172e49d6ef1155cc52138a63f9d6f870c7c019451b51f22523621fc4f280cf2",
+      "ink": 0.010303030303030303,
+      "stddev": 0.06944585874153024,
+      "sha256": "9b4edabbfd6c9cf2e629ba6721e26287ce9782c56f176ba7f3a96e42c42447c8",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -259,8 +259,8 @@
       "colours": 256,
       "flat": 0.8902371541501977,
       "ink": 0.01785243741765481,
-      "stddev": 0.09072446218336834,
-      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147",
+      "stddev": 0.09072438481569614,
+      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf I have saved "
     },
     {
@@ -280,12 +280,12 @@
     28076,
     29442,
     25157,
-    71219,
-    64103,
+    71217,
+    64101,
     46736,
-    43788,
-    42536,
-    37606,
+    43786,
+    42510,
+    37585,
     38819,
     44061
   ],

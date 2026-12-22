@@ -202,8 +202,8 @@ stops seeing that screen.
 
 `DESIGN.md`, "The two backends", is the contract. The rules for a change:
 
-- Ask `fishermand::use_daemon()`. Do not read `TUNA_INSTALLER_BACKEND`,
-  `TUNA_USE_FISHERMAND` or a socket path in another module.
+- Ask `fishermand::use_daemon()`. Do not read a variable of
+  `../../shared/backend/README.md` in another module.
 - Each daemon call has a twin in the `stub` module of `fishermand.rs` for
   the browser build. Add the twin with the call.
 - `Handoff` gets no mode. `Probe` gives the mode, and

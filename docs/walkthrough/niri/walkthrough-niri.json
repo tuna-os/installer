@@ -152,11 +152,11 @@
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 545,
+      "colours": 546,
       "flat": 0.42796666666666666,
       "ink": 0.0358,
       "stddev": 0.10450905720310232,
-      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf",
+      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -199,19 +199,19 @@
       "colours": 346,
       "flat": 0.5258333333333334,
       "ink": 0.030633333333333332,
-      "stddev": 0.10060174578702649,
-      "sha256": "bcf282deb1a04a3fdcf4d731c53fb8abcaa54336c1693a1df266b4d11ba2d0b9",
+      "stddev": 0.10059300974972753,
+      "sha256": "14b64d27b11b5bfc6425dd9cde10d24ee37c118ce0c907c10e4423af4e611d34",
       "text_excerpt": "Step 6 of 9 \u00b7 Account Your account The account you sign in with. It can administer this computer. Account Username alex Full name Alex Example Password capture Password again capture Show passwords Show passwords Back Back Continue Continue"
     },
     {
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 581,
+      "colours": 580,
       "flat": 0.4952666666666667,
       "ink": 0.046066666666666665,
-      "stddev": 0.11806920227794218,
-      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
+      "stddev": 0.11807641824326244,
+      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783",
       "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
@@ -309,8 +309,8 @@
       "colours": 394,
       "flat": 0.8438666666666667,
       "ink": 0.08353333333333333,
-      "stddev": 0.10517212279147592,
-      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b",
+      "stddev": 0.10518947636676552,
+      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c",
       "text_excerpt": "Step 6 of 11 \u00b7 Existing data Existing data found /dev/sda holds data with room to spare. Install into the free space, or use the entire disk and erase everything on it. Install to Free Space Keeps the data on the disk. Use Entire Disk Erase"
     },
     {
