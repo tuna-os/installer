@@ -169,8 +169,12 @@ fails when the two differ.
   file (`separate-locales` is `false`, so the bundle holds the files).
   `frontends/pantheon/tests/test_catalogs.py` compiles the catalogs with `msgfmt` and loads
   them through `i18n.py`.
-- The keyboard combo applies to the live session only. The recipe has no
-  locale field yet, so do not add a control that only stores a value.
+- A pick on the language, keyboard or time zone page goes into the recipe
+  as `locale`, `keyboard.layout` or `timezone` (`core.region_fields`). The
+  value that the page preselects from the session counts as a pick. "Keep
+  the image's setting" leaves the field out. The page also tries to change
+  the live session (`locale.py`). That change is best-effort: a failure does
+  not raise, and the recipe keeps the pick.
 
 ## Disks, TPM and minimum requirements
 
