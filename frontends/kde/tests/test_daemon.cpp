@@ -32,6 +32,7 @@
 #include "daemonclient.h"
 #include "diskmodel.h"
 #include "installercontroller.h"
+#include "livesession.h"
 #include "probe.h"
 
 namespace
@@ -92,38 +93,6 @@ private:
     QTemporaryDir m_dir;
     QProcess m_process;
     bool m_ok = false;
-};
-
-// The live session as the frontend sees it: a localectl on PATH with this
-// `status`, and the time zone.
-class LiveSession
-{
-public:
-    LiveSession(const QString &dir, const QByteArray &status, const QByteArray &zone)
-        : m_path(qgetenv("PATH")), m_hadZone(qEnvironmentVariableIsSet("TZ")), m_zone(qgetenv("TZ"))
-    {
-        QFile tool(dir + QStringLiteral("/localectl"));
-        if (tool.open(QIODevice::WriteOnly)) {
-            tool.write("#!/bin/sh\ncat <<'EOF'\n" + status + "EOF\n");
-            tool.close();
-            tool.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-        }
-        qputenv("PATH", dir.toLocal8Bit() + ':' + m_path);
-        qputenv("TZ", zone);
-    }
-    ~LiveSession()
-    {
-        qputenv("PATH", m_path);
-        if (m_hadZone)
-            qputenv("TZ", m_zone);
-        else
-            qunsetenv("TZ");
-    }
-
-private:
-    QByteArray m_path;
-    bool m_hadZone;
-    QByteArray m_zone;
 };
 
 const QRegularExpression &keyShape()
@@ -559,10 +528,9 @@ void DaemonTest::defaultRegionIsTheLiveSessions()
 {
     // #651: Next on each step, nothing picked. What the pickers show as
     // chosen is what ConfigureTarget gets, and it is the live session's.
-    QTemporaryDir tools;
-    QVERIFY(tools.isValid());
-    LiveSession session(tools.path(), "System Locale: LANG=en_GB.UTF-8\n    VC Keymap: gb\n   X11 Layout: (unset)\n",
+    LiveSession session("System Locale: LANG=en_GB.UTF-8\n    VC Keymap: gb\n   X11 Layout: (unset)\n",
                         "Europe/Berlin");
+    QVERIFY(session.ok());
     {
         NEED_MOCK("happy");
         InstallerController c;

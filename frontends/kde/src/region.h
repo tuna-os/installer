@@ -32,8 +32,9 @@ QList<Language> availableLanguages();
 QString systemLanguage(); // id of the live session's language, "" when unknown
 // The recipe's `locale` for a language id: the language's default territory
 // in UTF-8 ("de" -> "de_DE.UTF-8"). An id that is a locale name already
-// ("en_GB.UTF-8", languageOf()) is returned as it is. "" when Qt has no locale name of the
-// form fisherman accepts for it: the recipe then has no `locale`.
+// ("en_GB.UTF-8", "de_DE", languageOf()) is returned as it is. "" when Qt has
+// no locale name of the form fisherman accepts for it: the recipe then has no
+// `locale`.
 QString localeName(const QString &languageId);
 
 // The row for a locale name: the language's own row when that row installs

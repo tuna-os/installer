@@ -151,7 +151,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "  discover-disks     List the disks fisherman offers as JSON")
 		fmt.Fprintln(os.Stderr, "  detect             Report live media, offline images, TPM, requirements and encryption choices as JSON")
 		fmt.Fprintln(os.Stderr, "  catalog            List the images.json catalog leaves with inheritance resolved as JSON")
-		fmt.Fprintln(os.Stderr, "  session-get        Report the live session's keyboard, locale, timezone and connectivity as JSON")
+		fmt.Fprintln(os.Stderr, "  session-get        Report the live session's keyboard, locale and timezone as JSON")
 		fmt.Fprintln(os.Stderr, "  session-set        Apply keyboard/locale/timezone JSON read from stdin to the live session")
 		fmt.Fprintln(os.Stderr, "  netcheck [image]   Report as JSON whether the registry of an image answers")
 		fmt.Fprintln(os.Stderr, "  network-settings   Open the desktop's network settings on the host")

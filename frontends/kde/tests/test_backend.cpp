@@ -282,6 +282,7 @@ private slots:
     // bundled copy: Qt's locale database, the XKB list, QTimeZone.
     void regionListsComeFromThePlatform();
     void regionReadsTheLiveSession();
+    void regionRowOfALocale();
     void regionTimezoneDisplay();
     void regionRejectsUnreachableHosts();
 
@@ -2243,6 +2244,29 @@ void BackendTest::regionReadsTheLiveSession()
     for (const char *none : {"C.UTF-8", "C", "POSIX", "(unset)"})
         QCOMPARE(region::parseLocalectl(QStringLiteral("System Locale: LANG=%1\n").arg(QLatin1String(none)), layouts).locale,
                  QString());
+}
+
+void BackendTest::regionRowOfALocale()
+{
+    // The language's own row, when that row installs this locale.
+    QCOMPARE(region::languageOf(QStringLiteral("de_DE.UTF-8")).id, QStringLiteral("de"));
+    // Else a row of its own, and the row sends the name as it is. The
+    // codeset is optional: de_DE and de_DE@euro are locales too.
+    for (const char *name : {"en_GB.UTF-8", "de_DE", "de_DE@euro", "de_DE.ISO-8859-15@euro", "ca_ES@valencia",
+                             "en_US.utf8", "eo.UTF-8"}) {
+        const QString locale = QString::fromLatin1(name);
+        const region::Language row = region::languageOf(locale);
+        QCOMPARE(row.id, locale);
+        QVERIFY2(!row.display.isEmpty(), name);
+        QCOMPARE(region::localeName(row.id), locale);
+    }
+    QVERIFY(region::languageOf(QStringLiteral("de_DE")).display.contains(QStringLiteral("Deutschland")));
+    // A bare language is a row's id, not a locale name: it still gets the
+    // language's default territory.
+    QCOMPARE(region::localeName(QStringLiteral("de")), QStringLiteral("de_DE.UTF-8"));
+    // Nothing for fisherman: no row.
+    for (const char *name : {"", "C", "C.UTF-8", "german", "de_de", "de_DE UTF-8"})
+        QCOMPARE(region::languageOf(QString::fromLatin1(name)).id, QString());
 }
 
 void BackendTest::regionTimezoneDisplay()

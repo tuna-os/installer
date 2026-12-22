@@ -60,8 +60,8 @@ func TestParseTimedatectlTimezoneTrims(t *testing.T) {
 }
 
 // session-get with stubbed host tools: current values parsed, lists passed
-// through, connectivity reported. The stubs stand in for localectl and
-// timedatectl on the host (PATH, non-Flatpak).
+// through. The stubs stand in for localectl and timedatectl on the host
+// (PATH, non-Flatpak).
 func TestSessionGetReadsStubbedHostTools(t *testing.T) {
 	if inFlatpak() {
 		t.Skip("running inside a Flatpak sandbox")

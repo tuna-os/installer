@@ -59,7 +59,8 @@ Without `TUNA_BACKEND` the QML runs `tuna-installer-backend` from `PATH`.
    stops the wizard here. For RAM and CPU you can continue. For UEFI you
    can only power off or open the firmware setup.
 2. **Session**: the keyboard (an XKB layout), the language and the time
-   zone, and the network (`session-get`, `session-set`). A field that you
+   zone (`session-get`, `session-set`), and the network (`netcheck`).
+   Continue waits until the settings of the session are read. A field that you
    change goes into the recipe (`keyboard.layout`, `locale`, `timezone`).
    On live media the wizard also applies it to the live session. A failure
    there is a warning, and the wizard continues. A field that you do not
@@ -156,9 +157,12 @@ with `cmake -S translations -B build -DBUILD_TESTING=ON`, then
 ## Parity notes
 
 - The phone companion is only in the GNOME frontend.
-- A keyboard, language or time zone that you change goes into the recipe,
-  and fisherman writes it to the installed system. Without a change, the
-  installed system keeps the defaults of the image.
+- The installed system gets the keyboard, language and time zone of the
+  Session step: your change, else the value of the live session. A value
+  that the session does not have keeps the default of the image. Off live
+  media, `fishermand` gets the values of this computer in the same way. The
+  recipe of the `fisherman` command gets only what you change, and the image
+  keeps its defaults for the rest.
 
 ## DBus Integration
 

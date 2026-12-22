@@ -66,8 +66,9 @@ QString localeName(const QString &languageId)
     if (languageId.isEmpty())
         return {};
     // fisherman's rule for a whole name: language[_TERRITORY][.codeset][@modifier].
+    // A name with neither a territory nor a codeset is a language id.
     static const QRegularExpression whole(
-        QStringLiteral("^[a-z]{2,3}(_[A-Z]{2,3})?\\.[A-Za-z0-9][A-Za-z0-9_-]*(@[A-Za-z0-9]+)?$"));
+        QStringLiteral("^[a-z]{2,3}(?=[_.])(_[A-Z]{2,3})?(\\.[A-Za-z0-9][A-Za-z0-9_-]*)?(@[A-Za-z0-9]+)?$"));
     if (whole.match(languageId).hasMatch())
         return languageId;
     const QLocale::Language language = QLocale::codeToLanguage(languageId);

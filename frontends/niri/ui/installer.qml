@@ -677,7 +677,7 @@ ApplicationWindow {
         return recipe
     }
     // What Confirm shows is what the install sends: on the daemon path the
-    // effective region, also the part that nobody changed.
+    // effective region, also the part that nobody changed (targetRegion).
     function confirmRegion() {
         if (!root.daemonMode) return root.regionRecipe()
         const t = root.regionTarget()
@@ -885,7 +885,13 @@ ApplicationWindow {
     property string localeName: ""
     property var timezoneList: []
     property string timezoneName: ""
+    // `detect` and `session-get` have ended, with an answer or without one.
+    // Continue on the Session step waits for both: before that the wizard
+    // does not know the values, nor whether a daemon takes them (#651).
+    property bool detected: false
     property bool sessionLoaded: false
+    readonly property bool sessionCanContinue: root.detected && root.sessionLoaded
+        && !sessionSetProc.running && !configureProc.running
     property bool sessionFailed: false
     property string sessionError: ""
     function withCurrent(list, current) {
@@ -915,8 +921,11 @@ ApplicationWindow {
         return RecipeJs.effectiveRegion(root.regionPicks(),
             { locale: root.localeName, keyboard: root.keyboardLayout, timezone: root.timezoneName })
     }
+    // The effective region when Continue left the step: what was sent, and
+    // so what Confirm lists.
+    property var targetRegion: ({})
     function regionTarget() {
-        const target = RecipeJs.targetKeys(root.effectiveRegion())
+        const target = RecipeJs.targetKeys(root.targetRegion)
         if (root.locationTouched)
             target.privacy = { locationServices: root.locationEnabled }
         return target
@@ -1070,6 +1079,7 @@ ApplicationWindow {
                 } catch (e) { /* detect is best-effort */ }
             }
         }
+        onRunningChanged: if (!detectProc.running) root.detected = true
     }
 
     // After a pause in the typing, one `validate` at a time: the backend runs
@@ -1220,8 +1230,8 @@ ApplicationWindow {
         }
     }
 
-    // Live-session preflight (`session-get`): keyboard, locale, timezone
-    // and connectivity. Best-effort reads: what fails stays empty.
+    // Live-session preflight (`session-get`): keyboard, locale and timezone.
+    // Best-effort reads: what fails stays empty.
     Process {
         id: sessionProc
         command: [root.backendBin, "session-get"]
@@ -1244,15 +1254,12 @@ ApplicationWindow {
                         if (state.timezone.current) root.timezoneName = state.timezone.current
                         root.timezoneList = state.timezone.available || []
                     }
-                    root.netConnected = state.connected === true
-                    root.netChecked = true
                 } catch (e) { /* best-effort: the fields stay empty */ }
-                root.sessionLoaded = true
             }
         }
-        stderr: StdioCollector {
-            onStreamFinished: root.sessionLoaded = true
-        }
+        // After stdout. It is also the one signal of a command that could
+        // not start, so a failure does not hold Continue for ever.
+        onRunningChanged: if (!sessionProc.running) root.sessionLoaded = true
     }
 
     // Applying the preflight (`session-set`): the fields the user changed,
@@ -1589,9 +1596,10 @@ ApplicationWindow {
     // move on and run nothing. Otherwise `session-set` gets the changed
     // fields on stdin, and its exit moves on.
     function applySession() {
-        if (sessionSetProc.running || configureProc.running)
+        if (!root.sessionCanContinue)
             return
-        root.installRegion = root.isLive ? root.effectiveRegion() : root.regionPicks()
+        root.targetRegion = root.effectiveRegion()
+        root.installRegion = root.isLive ? root.targetRegion : root.regionPicks()
         root.checkFields()
         const changes = root.sessionChanges()
         if (Object.keys(changes).length === 0) {
@@ -1720,7 +1728,9 @@ ApplicationWindow {
         case 0:
             discoverProc.running = true
             catalogProc.running = true
+            root.sessionLoaded = false
             sessionProc.running = true
+            root.recheckNetwork()
             flowNext()
             break
         case 1: applySession(); break
@@ -1965,7 +1975,8 @@ ApplicationWindow {
 
                         // currentIndex is -1, and the field empty, when the
                         // host reported no current value: entry 0 is never
-                        // shown as if it were the session's.
+                        // shown as if it were the session's. The same until
+                        // session-get answers, and "Checking…" says so.
                         StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText }
                         ComboBox {
                             id: keyCombo
@@ -2003,6 +2014,14 @@ ApplicationWindow {
                             onModelChanged: currentIndex = Qt.binding(() => root.timezoneModel.indexOf(root.timezoneName))
                             implicitWidth: 300
                         }
+
+                        StyledText {
+                            objectName: "sessionChecking"
+                            text: qsTr("Checking…")
+                            visible: !root.detected || !root.sessionLoaded
+                            color: Theme.surfaceVariantText
+                            Layout.columnSpan: 2
+                        }
                     }
                 }
 
@@ -2016,12 +2035,12 @@ ApplicationWindow {
                             width: parent.width
                             spacing: Theme.spacingM
                             StyledText {
-                                text: root.sessionLoaded
+                                text: root.netChecked
                                     ? (root.netConnected
                                         ? qsTr("Connected — downloads will work.")
                                         : qsTr("Offline — you can install only an image that is on this media."))
                                     : qsTr("Checking…")
-                                color: root.sessionLoaded && !root.netConnected ? Theme.warning : Theme.surfaceVariantText
+                                color: root.netChecked && !root.netConnected ? Theme.warning : Theme.surfaceVariantText
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -2029,14 +2048,14 @@ ApplicationWindow {
                                 objectName: "sessionNetworkSettings"
                                 text: qsTr("Network settings")
                                 tonal: true
-                                visible: root.sessionLoaded && !root.netConnected
+                                visible: root.netChecked && !root.netConnected
                                 onClicked: netToolProc.running = true
                             }
                             DButton {
                                 text: qsTr("Recheck")
                                 tonal: true
-                                enabled: !sessionProc.running
-                                onClicked: sessionProc.running = true
+                                enabled: !netProc.running
+                                onClicked: root.recheckNetwork()
                             }
                         }
                         StyledText {
@@ -2110,7 +2129,7 @@ ApplicationWindow {
                     DButton {
                         objectName: "sessionNextButton"
                         text: qsTr("Continue")
-                        enabled: !sessionSetProc.running && !configureProc.running
+                        enabled: root.sessionCanContinue
                         onClicked: root.applySession()
                     }
                 }

@@ -8,7 +8,9 @@ package main
 // (localectl and timedatectl on the host), and it checks that the registry
 // of the selected image answers.
 //
-// `session-get` reports the current values and what can be chosen.
+// `session-get` reports the current values and what can be chosen. It dials
+// nothing: the Session step's Continue waits for it, and `netcheck` can take
+// ten seconds without a network (#651).
 // `session-set` applies one JSON object from stdin ({keyboard, locale,
 // timezone}); the QML sends only the fields the user changed. The rules
 // (#291):
@@ -50,10 +52,9 @@ const netcheckTimeout = 5 * time.Second
 
 // SessionState is what the QML Session step renders and edits.
 type SessionState struct {
-	Keyboard  SessionChoice `json:"keyboard"`
-	Locale    SessionChoice `json:"locale"`
-	Timezone  SessionChoice `json:"timezone"`
-	Connected bool          `json:"connected"`
+	Keyboard SessionChoice `json:"keyboard"`
+	Locale   SessionChoice `json:"locale"`
+	Timezone SessionChoice `json:"timezone"`
 }
 
 // SessionChoice is one setting: what the session uses now, and what it may
@@ -342,7 +343,6 @@ func sessionGet() SessionState {
 	state.Keyboard = state.Keyboard.withNames(func(id string) string { return layouts[id] })
 	state.Locale = state.Locale.withNames(languageName)
 	state.Timezone = state.Timezone.withNames(timezoneName)
-	state.Connected, _ = checkConnectivity("", tcpDial)
 	return state
 }
 
