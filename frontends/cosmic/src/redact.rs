@@ -145,8 +145,8 @@ mod tests {
     }
 
     /// The transcript through the same steps a real install takes: each
-    /// line through Progress::consume into the pane's log, then the log
-    /// into install.log. The key is in the pane and not in the file.
+    /// line through Progress::consume into the pane's log and into
+    /// install.log. The key is in the pane and not in the file.
     #[test]
     fn the_key_is_not_in_install_log() {
         let Some(spec) = spec() else { return };
@@ -156,18 +156,21 @@ mod tests {
                 .unwrap();
         let mut progress = Progress::new("Linux");
         let mut log = String::new();
+        let dir = tempfile::tempdir().unwrap();
+        let mut file = crate::offline::InstallLog::start(dir.path(), "=== start ===").unwrap();
         for line in transcript.lines() {
             if let Some(shown) = progress.consume(line) {
                 log.push_str(&shown);
                 log.push('\n');
+                file.append(&format!("{shown}\n"), &progress.recovery_key);
             }
         }
-        log.push_str(&format!("[stderr] enrolled slot 1 with {key}.\n"));
+        let repeat = format!("[stderr] enrolled slot 1 with {key}.\n");
+        log.push_str(&repeat);
+        file.append(&repeat, &progress.recovery_key);
         assert_eq!(progress.recovery_key, key, "the done page keeps the key");
         assert!(log.contains(key), "the pane shows the key");
 
-        let dir = tempfile::tempdir().unwrap();
-        crate::offline::write_install_log(dir.path(), &log, &progress.recovery_key);
         let written = std::fs::read_to_string(dir.path().join("install.log")).unwrap();
         assert!(
             !written.contains(key),
@@ -178,6 +181,6 @@ mod tests {
             written.contains("enrolled slot 1 with [redacted]."),
             "{written}"
         );
-        assert_eq!(written, recovery_key(&log, key));
+        assert_eq!(written, format!("=== start ===\n{}", recovery_key(&log, key)));
     }
 }

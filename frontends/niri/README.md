@@ -59,10 +59,12 @@ Without `TUNA_BACKEND` the QML runs `tuna-installer-backend` from `PATH`.
    stops the wizard here. For RAM and CPU you can continue. For UEFI you
    can only power off or open the firmware setup.
 2. **Session**: the keyboard (an XKB layout), the language and the time
-   zone, and the network (`session-get`, `session-set`). A field that you
+   zone (`session-get`, `session-set`), and the network (`netcheck`).
+   Continue waits until the settings of the session are read. A field that you
    change goes into the recipe (`keyboard.layout`, `locale`, `timezone`).
    On live media the wizard also applies it to the live session. A failure
-   there is a warning, and the wizard continues. Off live media the wizard
+   there is a warning, and the wizard continues. A field that you do not
+   change installs the value of the live session. Off live media the wizard
    does not change this computer.
 3. **Source**: the live system, or one row for each leaf of the catalog.
    Offline images are first. Each row shows the product and the channel,
@@ -126,6 +128,14 @@ binary.
 The backend ends `install` with the exit code of fisherman. Code 130 is a
 cancelled install.
 
+## Backends
+
+`TUNA_INSTALLER_BACKEND` selects the backend: `daemon` (`fishermand` over
+Varlink), `legacy` (the `fisherman` CLI) or `auto`. `auto` is the default: it
+uses the daemon when its socket is there. The rule, the aliases and the
+socket variables are the same in each frontend:
+[shared/backend](../../shared/backend/README.md).
+
 ## The account groups
 
 The QML sends no groups. The backend writes the default list of
@@ -155,9 +165,12 @@ with `cmake -S translations -B build -DBUILD_TESTING=ON`, then
 ## Parity notes
 
 - The phone companion is only in the GNOME frontend.
-- A keyboard, language or time zone that you change goes into the recipe,
-  and fisherman writes it to the installed system. Without a change, the
-  installed system keeps the defaults of the image.
+- The installed system gets the keyboard, language and time zone of the
+  Session step: your change, else the value of the live session. A value
+  that the session does not have keeps the default of the image. Off live
+  media, `fishermand` gets the values of this computer in the same way. The
+  recipe of the `fisherman` command gets only what you change, and the image
+  keeps its defaults for the rest.
 
 ## DBus Integration
 
@@ -207,6 +220,16 @@ Please see [CONTRIBUTING.md](CONTRIBUTING.md) for development workflows, testing
 cd installer && go build -o tuna-installer-backend .
 TUNA_BACKEND=$PWD/tuna-installer-backend quickshell -p ../ui/installer.qml
 ```
+
+## GPU screenshots
+
+`screenshots-niri-gpu.yml` (dispatch only) runs the real niri and Quickshell
+on a GPU render node against the mock fishermand and captures every page with
+`grim` (`frontends/niri/tests/gpu/run.sh`). It fails on an all-black or uniform capture. It
+needs the `tuna-iso-gpu` runner set, so an org admin must add tuna-os/installer
+to its runner group (Org settings → Actions → Runner groups). Until then a
+dispatched run stays queued. The seven-stage bonito:niri cell run stays in the
+image-installer track (tuna-os/tunaos#5879).
 
 ## niri window rule
 

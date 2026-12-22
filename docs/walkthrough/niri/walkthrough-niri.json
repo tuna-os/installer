@@ -145,7 +145,7 @@
       "flat": 0.8167666666666666,
       "ink": 0.0222,
       "stddev": 0.09036822597421539,
-      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
+      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
@@ -166,8 +166,8 @@
       "colours": 525,
       "flat": 0.47196666666666665,
       "ink": 0.11783333333333333,
-      "stddev": 0.11636080537177235,
-      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47",
+      "stddev": 0.11635324507495268,
+      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5",
       "text_excerpt": "Step 3 of 9 \u00b7 Source What do you want to install? Search images Install TunaOS Installs to your internal disk. Capture Desktop \u203a Stable ghcr.io/example/os:stable  \u00b7  available offline Capture Desktop \u203a Beta ghcr.io/example/os:beta  \u00b7  avail"
     },
     {
@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11963561917385698,
-      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
+      "stddev": 0.11962846478068354,
+      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -199,8 +199,8 @@
       "colours": 346,
       "flat": 0.5258333333333334,
       "ink": 0.030633333333333332,
-      "stddev": 0.10060174578702649,
-      "sha256": "bcf282deb1a04a3fdcf4d731c53fb8abcaa54336c1693a1df266b4d11ba2d0b9",
+      "stddev": 0.10059300974972753,
+      "sha256": "14b64d27b11b5bfc6425dd9cde10d24ee37c118ce0c907c10e4423af4e611d34",
       "text_excerpt": "Step 6 of 9 \u00b7 Account Your account The account you sign in with. It can administer this computer. Account Username alex Full name Alex Example Password capture Password again capture Show passwords Show passwords Back Back Continue Continue"
     },
     {
@@ -331,8 +331,8 @@
       "colours": 237,
       "flat": 0.9005,
       "ink": 0.010733333333333333,
-      "stddev": 0.06273929351746083,
-      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d",
+      "stddev": 0.06271314020081287,
+      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0",
       "text_excerpt": "Step 5 of 13 \u00b7 Terms of use Terms of use License agreement Example Terms of Use.\n\nThese terms govern the trial of this image. I have read and accept the Terms of Use I have read and accept the Terms of Use Back Back Continue Continue Enter "
     },
     {
@@ -343,7 +343,7 @@
       "flat": 0.9084666666666666,
       "ink": 0.025,
       "stddev": 0.0888850306351237,
-      "sha256": "830bcee83bbbe3ca984a2c0a71a18666d84b43da285da621fe0bc4f4b87720af",
+      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {

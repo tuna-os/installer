@@ -16,21 +16,26 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QLocalServer>
+#include <QLocalSocket>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest>
 
 #include <memory>
+#include <vector>
 
 #include "daemonclient.h"
 #include "diskmodel.h"
 #include "installercontroller.h"
+#include "livesession.h"
 #include "probe.h"
 
 namespace
@@ -100,6 +105,32 @@ const QRegularExpression &keyShape()
     return re;
 }
 
+// The warnings of the installer's own log category while the object lives.
+class InstallerWarnings
+{
+public:
+    InstallerWarnings()
+    {
+        s_messages.clear();
+        s_previous = qInstallMessageHandler(record);
+    }
+    ~InstallerWarnings() { qInstallMessageHandler(s_previous); }
+    InstallerWarnings(const InstallerWarnings &) = delete;
+    InstallerWarnings &operator=(const InstallerWarnings &) = delete;
+    QString text() const { return s_messages.join(QLatin1Char('\n')); }
+
+private:
+    static void record(QtMsgType type, const QMessageLogContext &context, const QString &message)
+    {
+        if (type == QtWarningMsg && qstrcmp(context.category, "tunaos.installer") == 0)
+            s_messages.append(message);
+        if (s_previous)
+            s_previous(type, context, message);
+    }
+    static inline QStringList s_messages;
+    static inline QtMessageHandler s_previous = nullptr;
+};
+
 } // namespace
 
 // The calls below do not block: each test waits for the answer.
@@ -133,8 +164,10 @@ private Q_SLOTS:
 
     // The switch and the mapping: no daemon needed.
     void backendSwitch();
+    void backendSharedCases();
     void socketPaths();
     void handoffModeSpellings();
+    void handoffModeSharedCases();
     void installConfigMapsTheRecipe();
     void privacyOnlyWhenChanged();
     void eventsBecomeProgressLines();
@@ -142,6 +175,7 @@ private Q_SLOTS:
     void legacyBackendKeepsTheRecipePath();
 
     // One test per mock scenario.
+    void defaultRegionIsTheLiveSessions();
     void scenarioHappy();
     void slowDaemonDoesNotBlock();
     void scenarioNoTpm();
@@ -153,6 +187,8 @@ private Q_SLOTS:
     void scenarioCancel();
     void scenarioHandoffMigrate();
     void scenarioHandoffSoftReboot();
+    void handoffFailureSaysWhatToDo_data();
+    void handoffFailureSaysWhatToDo();
     void scenarioInhibitor();
     void shutdownVerbs();
     void scenarioLowRam();
@@ -213,9 +249,8 @@ void DaemonTest::backendSwitch()
     }
     qunsetenv("TUNA_INSTALLER_BACKEND");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
-    QFile file(socket);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.close();
+    QLocalServer server;
+    QVERIFY(server.listen(socket));
     QCOMPARE(fishermand::backend(), fishermand::Backend::Daemon);
     qputenv("TUNA_INSTALLER_BACKEND", "auto");
     QCOMPARE(fishermand::backend(), fishermand::Backend::Daemon);
@@ -225,6 +260,72 @@ void DaemonTest::backendSwitch()
     qputenv("TUNA_INSTALLER_BACKEND", "legacy");
     qputenv("TUNA_FISHERMAN_SOCKET", socket.toLocal8Bit());
     QCOMPARE(fishermand::backend(), fishermand::Backend::Recipe);
+}
+
+void DaemonTest::backendSharedCases()
+{
+    // shared/backend/cases.json: the one rule of each frontend.
+    const QString path = QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(
+        QStringLiteral("../../../shared/backend/cases.json"));
+    QFile f(path);
+    QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(path));
+    const QJsonObject file = QJsonDocument::fromJson(f.readAll()).object();
+    const QJsonArray environment = file.value(QStringLiteral("environment")).toArray();
+    const auto unsetAll = [&environment] {
+        for (const QJsonValue &name : environment)
+            qunsetenv(qPrintable(name.toString()));
+    };
+    const auto restore = qScopeGuard(unsetAll);
+    int ran = 0;
+    const QJsonArray cases = file.value(QStringLiteral("cases")).toArray();
+    for (const QJsonValue &v : cases) {
+        const QJsonObject c = v.toObject();
+        // This frontend has no --backend= option.
+        if (c.contains(QStringLiteral("flag")))
+            continue;
+        ++ran;
+        const QByteArray name = c.value(QStringLiteral("name")).toString().toUtf8();
+        // A short path: a UNIX socket path has at most 108 bytes.
+        QTemporaryDir dir(QStringLiteral("/tmp/be-XXXXXX"));
+        QVERIFY(dir.isValid());
+        const auto expand = [&dir](const QJsonValue &value) {
+            return value.toString().replace(QStringLiteral("$DIR"), dir.path());
+        };
+        std::vector<std::unique_ptr<QLocalServer>> peers;
+        const QJsonObject paths = c.value(QStringLiteral("paths")).toObject();
+        for (auto it = paths.begin(); it != paths.end(); ++it) {
+            const QString target = dir.filePath(it.key());
+            const QString kind = it.value().toString();
+            if (kind == QLatin1String("socket")) {
+                peers.push_back(std::make_unique<QLocalServer>());
+                QVERIFY2(peers.back()->listen(target), name);
+            } else if (kind == QLatin1String("directory")) {
+                QVERIFY(QDir().mkdir(target));
+            } else {
+                QFile regular(target);
+                QVERIFY(regular.open(QIODevice::WriteOnly));
+            }
+        }
+        unsetAll();
+        const QJsonObject env = c.value(QStringLiteral("env")).toObject();
+        for (auto it = env.begin(); it != env.end(); ++it)
+            qputenv(qPrintable(it.key()), expand(it.value()).toLocal8Bit());
+        // ignoreMessage() fails the test when the warning does not come.
+        const QJsonArray unknown = c.value(QStringLiteral("unknown")).toArray();
+        for (const QJsonValue &source : unknown)
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(source.toString()));
+
+        const QString got = fishermand::backend() == fishermand::Backend::Daemon
+            ? QStringLiteral("daemon")
+            : QStringLiteral("legacy");
+        QVERIFY2(got == c.value(QStringLiteral("backend")).toString(), name);
+        const QJsonObject sockets = c.value(QStringLiteral("sockets")).toObject();
+        for (auto it = sockets.begin(); it != sockets.end(); ++it) {
+            const QString socket = fishermand::socketPath(it.key());
+            QVERIFY2(socket == expand(it.value()), (name + ": " + socket.toUtf8()).constData());
+        }
+    }
+    QVERIFY(ran >= 30);
 }
 
 void DaemonTest::socketPaths()
@@ -267,6 +368,23 @@ void DaemonTest::handoffModeSpellings()
     QCOMPARE(fishermand::normalHandoffMode(QStringLiteral("reboot")), QStringLiteral("reboot"));
     QCOMPARE(fishermand::normalHandoffMode(QString()), QStringLiteral("reboot"));
     QCOMPARE(fishermand::normalHandoffMode(QStringLiteral("kexec")), QStringLiteral("reboot"));
+}
+
+void DaemonTest::handoffModeSharedCases()
+{
+    // shared/probe/handoff-cases.json: the cases every frontend meets.
+    const QString path = QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(
+        QStringLiteral("../../../shared/probe/handoff-cases.json"));
+    QFile f(path);
+    QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(path));
+    const QJsonArray cases = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("cases")).toArray();
+    QVERIFY(!cases.isEmpty());
+    for (const QJsonValue &v : cases) {
+        const QJsonObject c = v.toObject();
+        // A missing field reaches the reader as an empty string.
+        const QString wire = c.value(QStringLiteral("wire_mode")).toString();
+        QCOMPARE(fishermand::normalHandoffMode(wire), c.value(QStringLiteral("mode")).toString());
+    }
 }
 
 void DaemonTest::installConfigMapsTheRecipe()
@@ -501,6 +619,57 @@ void DaemonTest::legacyBackendKeepsTheRecipePath()
     QVERIFY(!c.recoveryEnrolled());
     c.enrollRecoveryKey();
     QVERIFY(c.recoveryEnrolled());
+}
+
+void DaemonTest::defaultRegionIsTheLiveSessions()
+{
+    // #651: Next on each step, nothing picked. What the pickers show as
+    // chosen is what ConfigureTarget gets, and it is the live session's.
+    LiveSession session("System Locale: LANG=en_GB.UTF-8\n    VC Keymap: gb\n   X11 Layout: (unset)\n",
+                        "Europe/Berlin");
+    QVERIFY(session.ok());
+    {
+        NEED_MOCK("happy");
+        InstallerController c;
+        QVERIFY(c.isLive());
+        QCOMPARE(c.localeName(), QStringLiteral("en_GB.UTF-8"));
+        const int row = c.languageIds().indexOf(c.language());
+        QVERIFY2(row >= 0, "the session's language has no row to tick");
+        QVERIFY2(c.languageNames().at(row).contains(QStringLiteral("United Kingdom")),
+                 qPrintable(c.languageNames().at(row)));
+        QVERIFY(c.keyboardLayoutIds().contains(c.keyboardLayout()));
+        QVERIFY(c.timezones().contains(c.timezone()));
+        const QJsonObject target = c.daemonTarget();
+        QCOMPARE(target.value(QLatin1String("locale")).toString(), QStringLiteral("en_GB.UTF-8"));
+        QCOMPARE(target.value(QLatin1String("keymap")).toString(), QStringLiteral("gb"));
+        QCOMPARE(target.value(QLatin1String("timeZone")).toString(), QStringLiteral("Europe/Berlin"));
+
+        // The daemon takes them: a refused ConfigureTarget ends the install.
+        c.setDisk(QStringLiteral("/dev/nvme0n1"));
+        c.setUsername(QStringLiteral("tuna"));
+        c.setUserPassword(QStringLiteral("hunter2!"));
+        c.startInstall();
+        QTRY_VERIFY_WITH_TIMEOUT(c.installFinishedFlag(), 30000);
+        QVERIFY2(c.succeeded(), qPrintable(c.failureReason()));
+
+        // A pick wins, a new probe does not undo it, and "Keep the image's
+        // setting" sends nothing.
+        InstallerController picked;
+        picked.setLanguage(QStringLiteral("de"));
+        picked.setKeyboardLayout(QString());
+        picked.refreshDaemonFacts();
+        QCOMPARE(picked.daemonTarget().value(QLatin1String("locale")).toString(), QStringLiteral("de_DE.UTF-8"));
+        QVERIFY(!picked.daemonTarget().contains(QLatin1String("keymap")));
+        QCOMPARE(picked.daemonTarget().value(QLatin1String("timeZone")).toString(), QStringLiteral("Europe/Berlin"));
+    }
+    {
+        // Not live media (the recipe backend, and no probe answer): this
+        // computer's settings are not a default.
+        InstallerController c;
+        QVERIFY(!c.isLive());
+        for (const char *key : {"locale", "keyboard", "timezone"})
+            QVERIFY2(!c.recipe().toJson().contains(QLatin1String(key)), key);
+    }
 }
 
 void DaemonTest::scenarioHappy()
@@ -863,6 +1032,65 @@ void DaemonTest::scenarioHandoffSoftReboot()
     HANDOFF(c);
     QCOMPARE(c.handoffState(), QStringLiteral("started"));
     QVERIFY(!c.sessionKeepsRunning());
+}
+
+void DaemonTest::handoffFailureSaysWhatToDo_data()
+{
+    // An empty reply: the peer closes the connection without an answer.
+    QTest::addColumn<QByteArray>("reply");
+    QTest::addColumn<QString>("logged");
+    QTest::newRow("refused") << QByteArray(R"({"error":"io.systemd.System","parameters":{"errno":5}})")
+                             << QStringLiteral("io.systemd.System");
+    QTest::newRow("not started") << QByteArray(R"({"parameters":{"started":false}})")
+                                 << QStringLiteral("started: false");
+    QTest::newRow("connection lost") << QByteArray() << QStringLiteral("does not answer");
+}
+
+// handoff-failed (shared/flow/screens.yaml): the page gives the next step, and
+// the log gives the reason. The mock does the install and a scripted peer
+// answers Handoff, so each kind of failure has a row.
+void DaemonTest::handoffFailureSaysWhatToDo()
+{
+    QFETCH(const QByteArray, reply);
+    QFETCH(const QString, logged);
+    NEED_MOCK("happy");
+    InstallerController c;
+    c.setDisk(QStringLiteral("/dev/nvme0n1"));
+    c.setUsername(QStringLiteral("tuna"));
+    c.setUserPassword(QStringLiteral("hunter2!"));
+    c.startInstall();
+    QTRY_VERIFY_WITH_TIMEOUT(c.installFinishedFlag(), 30000);
+    QVERIFY(c.succeeded());
+    RECOVERY_KEY(c);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QByteArray request;
+    QLocalServer peer;
+    connect(&peer, &QLocalServer::newConnection, &peer, [&peer, &request, reply] {
+        QLocalSocket *socket = peer.nextPendingConnection();
+        connect(socket, &QLocalSocket::readyRead, socket, [socket, &request, reply] {
+            request += socket->readAll();
+            if (!request.endsWith('\0'))
+                return;
+            if (!reply.isEmpty())
+                socket->write(reply + '\0');
+            socket->disconnectFromServer();
+        });
+    });
+    QVERIFY(peer.listen(dir.filePath(QStringLiteral("io.tunaos.Fisherman"))));
+    qputenv("FISHERMAND_SOCKET_DIR", dir.path().toLocal8Bit());
+
+    const InstallerWarnings warnings;
+    HANDOFF(c);
+    QVERIFY(request.contains("io.tunaos.Fisherman.Handoff"));
+    QCOMPARE(c.handoffState(), QStringLiteral("failed"));
+    QVERIFY(!c.sessionKeepsRunning());
+    const QString shown = c.handoffError();
+    QVERIFY2(!shown.contains(QStringLiteral("io.systemd")), qPrintable(shown));
+    QVERIFY2(shown.contains(QStringLiteral("installation is complete")), qPrintable(shown));
+    QVERIFY2(shown.contains(QStringLiteral("Restart the computer")), qPrintable(shown));
+    QVERIFY2(warnings.text().contains(logged), qPrintable(warnings.text()));
 }
 
 void DaemonTest::scenarioInhibitor()

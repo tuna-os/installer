@@ -1,0 +1,87 @@
+name: Screenshots (niri, GPU)
+
+# Runs the real niri compositor and the real Quickshell on a GPU render node,
+# against the mock fishermand, and grim-captures every page
+# (frontends/niri/tests/gpu/run.sh). screenshots-niri.yml renders the same QML
+# under PyQt6 stubs; niri skips software renderers, so only a GPU shows the
+# real frames.
+#
+# Dispatch only, so it cannot block PR CI. It needs the `tuna-iso-gpu` runner
+# set, which sits in the runner group tuna-desktop-karnataka. An org admin must
+# add tuna-os/installer to that group (Org settings -> Actions -> Runner
+# groups). Until then a dispatched run stays queued. The seven-stage
+# bonito:niri cell run stays in the image-installer track (tuna-os/tunaos#5879).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-niri-gpu
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Screenshots (niri, GPU)
+    runs-on: tuna-iso-gpu
+    timeout-minutes: 45
+    container:
+      image: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
+      options: --device /dev/dri
+    permissions:
+      contents: read
+    steps:
+      - name: install niri, Quickshell, grim and wtype
+        run: | # zizmor: ignore[adhoc-packages] dispatch-only job on a throwaway Fedora container; niri, Quickshell and grim have no lockfile form
+          dnf -y install --setopt=install_weak_deps=False \
+            niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
+            dnf-plugins-core
+          if ! dnf -y install quickshell; then
+            dnf -y copr enable errornointernet/quickshell
+            dnf -y install quickshell
+          fi
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: check out the installer daemon
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: tuna-os/fisherman
+          ref: 2fc33965f294b4ceb3462c3b3877b1938ae77c5d
+          path: fishermand-src
+          persist-credentials: false
+
+      - name: build the mock daemon and the backend
+        run: |
+          (cd fishermand-src/fisherman && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/fishermand" ./cmd/fishermand)
+          (cd frontends/niri/installer && go build -o tuna-installer-niri .)
+
+      - name: capture every page
+        run: frontends/niri/tests/gpu/run.sh "$RUNNER_TEMP/fishermand" frontends/niri/docs/screenshots-gpu
+
+      # Black frames are the known failure, so uniform captures fail the job.
+      - name: pixel audit
+        run: |
+          shopt -s nullglob
+          files=(frontends/niri/docs/screenshots-gpu/*.png)
+          test "${#files[@]}" -gt 0
+          bad=0
+          for f in "${files[@]}"; do
+            sd=$(magick "$f" -format '%[fx:standard_deviation]' info: 2>/dev/null || convert "$f" -format '%[fx:standard_deviation]' info:)
+            if awk -v s="$sd" 'BEGIN{exit !(s < 0.005)}'; then
+              echo "::error::$f is uniform (stddev $sd)"
+              bad=1
+            fi
+          done
+          exit $bad
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gui-screenshots-niri-gpu
+          path: frontends/niri/docs/screenshots-gpu/
+          if-no-files-found: warn

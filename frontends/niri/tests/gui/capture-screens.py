@@ -289,11 +289,123 @@ def page_text(item, acc=None):
     return acc
 
 
+def check_early_continue():
+    """#651: Continue on the Session step before the backend has answered.
+
+    `detect` says whether the daemon does the install, and `session-get` what
+    the live session has. A Continue without them sent no region, and Confirm
+    then listed the values that came later. So Continue waits, and what
+    ConfigureTarget gets is what Confirm lists. Returns the failure, or "".
+
+    A wizard of its own: it walks from the first screen, and the captures
+    start from an untouched one.
+    """
+    engine = QQmlApplicationEngine()
+    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    settle(300)
+
+    def item(name):
+        return find_item(window.contentItem(), name)
+
+    def process(subcommand):
+        for obj in root.findChildren(QObject):
+            command = obj.property("command")
+            command = command.toVariant() if hasattr(command, "toVariant") else command
+            if command and subcommand in list(command):
+                return obj
+        raise LookupError(f"the wizard has no {subcommand} Process")
+
+    def call(method):
+        QMetaObject.invokeMethod(root, method)
+
+    session, detect, configure = (process(p) for p in ("session-get", "detect", "configure-target"))
+    button = item("sessionNextButton")
+    region = {"locale": "en_US.UTF-8", "keymap": "us", "timeZone": "UTC"}
+
+    def press_continue():
+        # The button, and Enter, which does not look at the button.
+        if button.property("enabled"):
+            QMetaObject.invokeMethod(button, "clicked")
+        call("advance")
+        settle(100)
+
+    def confirm():
+        return {name: item(name).property("text")
+                for name in ("confirmLocale", "confirmKeyboard", "confirmTimezone")}
+
+    root.setProperty("isLive", True)
+    root.setProperty("daemonMode", True)
+    session.setProperty("held", True)
+    call("advance")
+    settle(100)
+    if root.property("currentPage") != 1:
+        return "Install now did not open the Session step"
+    press_continue()
+    if button.property("enabled") or root.property("currentPage") != 1 or configure.property("written"):
+        return ("Continue went on before session-get answered, and sent "
+                f"{configure.property('written')!r}")
+    QMetaObject.invokeMethod(session, "answer")
+    settle(100)
+    if not button.property("enabled"):
+        return "Continue is still held after session-get answered"
+
+    # The same wait for `detect`: until then the wizard does not know that
+    # there is a daemon to send the region to.
+    detect.setProperty("held", True)
+    detect.setProperty("running", True)
+    root.setProperty("detected", False)
+    press_continue()
+    if button.property("enabled") or root.property("currentPage") != 1:
+        return "Continue went on before detect answered"
+    facts = json.loads(detect.property("fixtures").toVariant()["detect"])
+    detect.setProperty("fixtures", {"detect": json.dumps(dict(facts, isLive=True, daemon=True))})
+    QMetaObject.invokeMethod(detect, "answer")
+    settle(100)
+    press_continue()
+    sent = json.loads(configure.property("written") or "{}")
+    if root.property("currentPage") != 2 or sent != region:
+        return f"Continue with nothing changed sent {sent!r}, not {region!r}"
+    want = {"confirmLocale": "English (US)", "confirmKeyboard": "English (US)", "confirmTimezone": "UTC"}
+    if confirm() != want:
+        return f"Confirm lists {confirm()!r}, not what was sent"
+    # Confirm lists what was sent, also when the session is read again.
+    root.setProperty("localeName", "de_DE.UTF-8")
+    settle(50)
+    if confirm() != want:
+        return f"Confirm lists {confirm()!r}, which was never sent"
+
+    # The recipe backend gets the same region.
+    recipe = QQmlExpression(QQmlEngine.contextForObject(root), root, "JSON.stringify(regionRecipe())")
+    got = json.loads(recipe.evaluate()[0])
+    if got != {"locale": "en_US.UTF-8", "keyboard": {"layout": "us"}, "timezone": "UTC"}:
+        return f"the recipe gets {got!r}"
+
+    # A session-get that fails is no dead end.
+    root.setProperty("currentPage", 0)
+    session.setProperty("fixtures", {})
+    call("advance")
+    settle(50)
+    if button.property("enabled"):
+        return "Continue is live while session-get runs again"
+    QMetaObject.invokeMethod(session, "answer")
+    settle(100)
+    if not button.property("enabled"):
+        return "Continue stays held after session-get failed"
+    return ""
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
 
     app = QGuiApplication(sys.argv)
+    problem = check_early_continue()
+    if problem:
+        print(f"FAIL: {problem} (#651)", file=sys.stderr)
+        return 1
+
     engine = QQmlApplicationEngine()
     engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
     if not engine.rootObjects():
@@ -387,6 +499,8 @@ def main():
     root.setProperty("localeName", "en_US.UTF-8")
     root.setProperty("timezoneList", ["UTC", "Europe/Berlin"])
     root.setProperty("timezoneName", "")
+    # The values are set here, so session-get is not asked.
+    root.setProperty("sessionLoaded", True)
     root.setProperty("currentPage", 1)
     settle(200)
     # A person reads names, and the install gets ids.

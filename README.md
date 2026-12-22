@@ -73,7 +73,6 @@ For the devel build and a tour of each screen, refer to [Install and use the ins
 
 The frontends do not have all features yet, and some features have open defects.
 [`docs/PARITY.md`](docs/PARITY.md) shows what each frontend does and links the issues.
-The installer does not set the language, the keyboard layout or the time zone of the new system yet.
 
 ## How it works
 

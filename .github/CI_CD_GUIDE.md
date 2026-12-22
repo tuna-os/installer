@@ -61,7 +61,7 @@ feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)─
 
 | Workflow | Trigger | What |
 |---|---|---|
-| `published-freshness.yml` | daily 07:23 UTC; manual | Checks that the tuna-os Flatpak remote serves each frontend from the build that `prod` last released (`shared/ci/published_freshness.py`). When a frontend is stale, the job fails and opens or updates one issue labelled `published-freshness`. It closes that issue when all frontends match again. |
+| `published-freshness.yml` | daily 07:23 UTC; manual | Checks that each GHCR frontend tag contains the build that `prod` last released (`shared/ci/published_freshness.py`). When a frontend is stale, the job fails and opens or updates one issue labelled `published-freshness`. It closes that issue when all frontends match again. |
 
 ### Promotion and release
 

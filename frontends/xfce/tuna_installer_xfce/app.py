@@ -10,15 +10,15 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402, I001
 
 from bootc_shared import progress as progress_parser  # noqa: E402
 from bootc_shared import readiness  # noqa: E402
 
-from . import core, gates
-from .i18n import _
-from . import locale as locale_checks
-from .pages import (
+from . import core, gates  # noqa: E402
+from .i18n import _  # noqa: E402
+from . import locale as locale_checks  # noqa: E402
+from .pages import (  # noqa: E402
     PAGE_ORDER,
     ConfirmPage,
     DestinationPage,
@@ -61,7 +61,7 @@ def spec_page(name):
     return SPEC_IDS.get(name, "unknown")
 
 
-from .trawlline import TrawlLine
+from .trawlline import TrawlLine  # noqa: E402
 
 
 def spawn_fisherman(argv, stdin_data=b""):
@@ -686,7 +686,11 @@ class InstallerWindow(Gtk.ApplicationWindow):
                               daemon_client.line_text({
                                   "type": "error",
                                   "message": str(exc) or _("lost the daemon"),
-                                  "code": "daemon_unreachable"}))
+                                  "code": "daemon_unreachable",
+                                  # The daemon may have gone on writing
+                                  # after the stream dropped: only a
+                                  # change already seen is certain.
+                                  "disk_changed": True if changed else None}))
             GLib.idle_add(self._finish_daemon_install, terminal, "")
 
         threading.Thread(target=work, daemon=True).start()
@@ -853,17 +857,16 @@ def parse_argv(argv):
 
 
 def parse_backend(argv):
-    """(backend_or_None, rest): split --backend=daemon|recipe out before
-    GTK sees the argv. Unknown values fail here, not mid-wizard. Kept out
-    of parse_argv so its (autoinstall, rest) contract does not change."""
+    """(backend_or_None, rest): split --backend=daemon|legacy out before
+    GTK sees the argv. The value is an alias of $TUNA_INSTALLER_BACKEND
+    (shared/backend/README.md): core.backend() reads it, and an unknown one
+    is logged there. Kept out of parse_argv so its (autoinstall, rest)
+    contract does not change."""
     chosen = None
     rest = []
     for arg in argv:
         if arg.startswith("--backend="):
             chosen = arg.split("=", 1)[1]
-            if chosen not in ("recipe", "daemon"):
-                raise SystemExit(
-                    f"error: --backend wants recipe or daemon, got {chosen!r}")
         else:
             rest.append(arg)
     return chosen, rest

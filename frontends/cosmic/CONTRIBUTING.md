@@ -34,10 +34,10 @@ Before opening a pull request, run the following verification steps:
 # Compile debug build
 just check
 # or
-cargo build
+cargo build --config native/cargo-patch.toml
 
 # Compile release build
-cargo build --release
+cargo build --config native/cargo-patch.toml --release
 ```
 
 ### 2. Unit Tests
@@ -51,7 +51,7 @@ Vulkan ICD or Xvfb:
 # Run the test suite
 just test
 # or
-cargo test --locked
+cargo test --config native/cargo-patch.toml --locked
 
 # Run it with coverage (writes lcov.info)
 just coverage
@@ -62,7 +62,7 @@ just coverage
 
 ### 3. Check Cargo Sources for Flatpak
 
-If you mutate `Cargo.lock` or add/update dependencies, you **must** update `flatpak/cargo-sources.json`:
+If you mutate `Cargo.lock` or add/update dependencies, you **must** update `frontends/cosmic/flatpak/cargo-sources.json`:
 
 ```bash
 # Regenerate cargo sources
