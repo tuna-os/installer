@@ -146,13 +146,14 @@ Utah run of gnome-setup (projectbluefin/utah#1437).
 6. Where a toolkit has no AT-SPI, record that. Fall back to QEMU key events
    and OCR, as `scripts/installer-walkthrough.py` does.
 
-Toolkit status, not yet checked on a live frontend:
+Toolkit status. Only the COSMIC names below are gated in CI; the rest is not
+yet checked on a live frontend:
 
 | Toolkit | Frontend | AT-SPI |
 |---|---|---|
 | GTK 4 | gnome-setup | yes, Utah drives it |
 | Qt 6 Quick | KDE, Niri | expected for KDE. Quickshell: unchecked |
-| libcosmic | COSMIC | `a11y` (accesskit) is on. Unchecked |
+| libcosmic | COSMIC | `a11y` (accesskit) is on. The step header, Continue and Back are gated in CI. Text fields are not in the tree: use OCR |
 | GTK 3 | XFCE | expected. Unchecked |
 
 Related issues: tuna-os/tunaOS#4901 to #4904.

@@ -195,13 +195,25 @@ capture artifacts.
 
 ### Names for the screen-reader and the shared harness
 
-Measured on 2026-12-19, run 50530263207 of `screenshots-cosmic.yml`
-(`tests/atspi-dump.py --watch`, artifact `atspi-cosmic`): the tree held only
+CI gates these names. The "dump the AT-SPI tree" step of
+`screenshots-cosmic.yml` runs `tests/atspi-dump.py` with `--require-child` and
+`--require-names`. It fails unless a step header, **Continue** and **Back** are
+each found on at least one captured page. The job summary lists every header
+seen. When a name is missing, it also lists the roles and names that are in
+the tree.
+
+Decision for the shared harness: it may identify a COSMIC page from the AT-SPI
+header `Step {n} of {total} · {title}`, and find buttons by role and name. OCR
+stays as the fallback when no header is found, and for text fields, because
+the pinned libcosmic `text_input` publishes no node.
+
+State before the `iced_winit` patch, measured on 2026-12-19, run 50530263207
+of `screenshots-cosmic.yml` (`tests/atspi-dump.py --watch`, artifact
+`atspi-cosmic`): the tree held only
 the application node `tuna-installer-cosmic` and one frame with an empty name
 and no children, and it did not change through the capture. None of the names
 below (the header `Step {n} of {total} · {title}`, **Continue**, **Back**,
-**Done**, **Try again**, the recovery key) were exposed. The shared harness
-keeps using OCR for COSMIC until page-name coverage is measured. The `a11y` feature
+**Done**, **Try again**, the recovery key) were exposed. The `a11y` feature
 (accesskit) is on in `Cargo.toml`. The dump script now also reports an empty
 tree in the job summary, records `childCount` read on each frame, and takes a
 final sample (`-final.json`) after the app has stayed on one page for 3 s, to
@@ -231,9 +243,9 @@ The hypothesis is confirmed in the exact libcosmic `Cargo.lock` pin,
    The AccessKit handlers run on another thread, so they wake the event loop
    after they queue a message; a screen reader started on an idle window gets
    the tree without waiting for input.
-4. The screenshot workflow now runs `tests/atspi-dump.py --require-child` so
-   it fails if the capture has no non-window nodes. The dump still reports
-   missing names rather than gating on full page coverage.
+4. The screenshot workflow fails if the capture has no non-window nodes
+   (`--require-child`) or if a gated name is missing (`--require-names`). The
+   gate does not cover every page title.
 
 The tree reports the widget that has keyboard focus, so a screen reader gets a
 focus change when the user presses Tab. The window is the focused node when no
@@ -248,8 +260,8 @@ without `.id()`/`.name()` may remain unnamed. Text and button widgets set
 names from their content.
 
 The list below describes names set by the frontend (`src/main.rs` and
-`src/ui.rs`); the AT-SPI dump still needs to confirm which names reach the
-tree.
+`src/ui.rs`). CI checks only the header, **Continue** and **Back**, each on at
+least one page.
 
 - The header shows `Step {n} of {total} · {title}` (`header_start` in
   `src/main.rs`), where `{title}` is `Page::title()` (a message id of
