@@ -70,6 +70,41 @@
       ],
       "groupName": "COSMIC wasm forks",
       "automerge": false
+    },
+    {
+      "description": "Flatpak builder and Fedora images: GHCR and the Fedora registry give a digest no release time, so the 7-day cooldown above would hold each update for ever. Let them through, and have a person merge them instead.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/flathub-infra/flatpak-github-actions",
+        "registry.fedoraproject.org/fedora"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false
+    },
+    {
+      "description": "Flatpak build containers: shared/ci/frontends.json and the image: lines of publish-oci.yml name the same digests (tests/unit/test_ci_frontend_table.py), so one pull request moves them all.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/flathub-infra/flatpak-github-actions"
+      ],
+      "groupName": "Flatpak build containers"
+    },
+    {
+      "description": "Go toolchain of every Flatpak (shared/flatpak/go.json): both architectures in one pull request, a patch release apart from a new minor line. Never automerge: go.json is a contract file, so the change needs a shared/CHANGELOG.md entry and a new shared/VERSION from a person.",
+      "matchDatasources": [
+        "custom.go-linux-amd64",
+        "custom.go-linux-arm64"
+      ],
+      "groupName": "Go toolchain",
+      "separateMinorPatch": true,
+      "automerge": false,
+      "prBodyNotes": [
+        "Before you merge: `shared/flatpak/go.json` is a contract file. Increase `shared/VERSION` and add a `shared/CHANGELOG.md` entry with the lines that `python3 shared/ci/contract_version.py` prints."
+      ]
     }
   ],
   "customManagers": [
@@ -96,6 +131,60 @@
       ],
       "currentValueTemplate": "cosmic-wasm/5fc4372",
       "datasourceTemplate": "git-refs"
+    },
+    {
+      "description": "Flatpak build container of each frontend (the flatpak-builder-image column).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^shared/ci/frontends\\.json$/"
+      ],
+      "matchStrings": [
+        "\"flatpak-builder-image\": \"(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "ghcr.io/flathub-infra/flatpak-github-actions",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Go toolchain archive for linux-amd64: the version and its sha256.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^shared/flatpak/go\\.json$/"
+      ],
+      "matchStrings": [
+        "\"url\": \"https://go\\.dev/dl/go(?<currentValue>[0-9.]+)\\.linux-amd64\\.tar\\.gz\",\\s+\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "go-linux-amd64",
+      "datasourceTemplate": "custom.go-linux-amd64",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "Go toolchain archive for linux-arm64: the version and its sha256.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^shared/flatpak/go\\.json$/"
+      ],
+      "matchStrings": [
+        "\"url\": \"https://go\\.dev/dl/go(?<currentValue>[0-9.]+)\\.linux-arm64\\.tar\\.gz\",\\s+\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "go-linux-arm64",
+      "datasourceTemplate": "custom.go-linux-arm64",
+      "versioningTemplate": "semver"
     }
-  ]
+  ],
+  "customDatasources": {
+    "go-linux-amd64": {
+      "defaultRegistryUrlTemplate": "https://go.dev/dl/?mode=json&include=all",
+      "format": "json",
+      "transformTemplates": [
+        "{'releases': $[stable].{'version': $substringAfter(version, 'go'), 'digest': files[$contains(filename, '.linux-amd64.tar.gz')].sha256}}"
+      ]
+    },
+    "go-linux-arm64": {
+      "defaultRegistryUrlTemplate": "https://go.dev/dl/?mode=json&include=all",
+      "format": "json",
+      "transformTemplates": [
+        "{'releases': $[stable].{'version': $substringAfter(version, 'go'), 'digest': files[$contains(filename, '.linux-arm64.tar.gz')].sha256}}"
+      ]
+    }
+  }
 }

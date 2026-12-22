@@ -122,6 +122,14 @@ class TestChangedDocReferences(unittest.TestCase):
         self.assertEqual(problems, [], "\n" + "\n".join(problems))
 
 
+class TestSharedChangelogReferences(unittest.TestCase):
+    def test_shared_changelog_references_resolve(self):
+        # Every contract change edits this file. The unit job has a shallow
+        # checkout with no base, so the check above skips there.
+        changelog = REPO_ROOT / "shared" / "CHANGELOG.md"
+        self.assertEqual(find_problems(changelog, REPO_ROOT, load_allowlist()), [])
+
+
 class TestResolverSelfTest(unittest.TestCase):
     def _repo(self, doc):
         tmp = tempfile.TemporaryDirectory()

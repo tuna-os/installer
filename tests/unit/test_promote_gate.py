@@ -332,12 +332,15 @@ def test_publish_oci_selects_the_matching_digest_pinned_builder():
     }
     for job_name, (image_tag, image_prefix) in builders.items():
         job = workflow["jobs"][job_name]
-        assert job["if"] == f"inputs.flatpak-builder-image == '{image_tag}'"
+        assert job["if"] == f"startsWith(inputs.flatpak-builder-image, '{image_tag}@sha256:')"
         assert job["container"]["image"].startswith(image_prefix)
 
     publish = workflow["jobs"]["publish"]
     assert publish["needs"] == [*builders, "pantheon-startup"]
     assert "!cancelled()" in publish["if"]
+    for job_name, (image_tag, _) in builders.items():
+        assert (f"(startsWith(inputs.flatpak-builder-image, '{image_tag}@sha256:') && "
+                f"needs['{job_name}'].result == 'success')") in publish["if"]
 
 
 def test_every_flatpak_builder_container_keeps_its_runtimes_off_the_overlay():
