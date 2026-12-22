@@ -24,6 +24,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
+#include <QKeyEvent>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -134,8 +135,7 @@ public:
         // A walk of the disclaimer or the terms names its own fixtures.
         qputenv("TUNA_OS_RELEASE_FILE",
                 osRelease.isEmpty() ? QByteArray(WALK_TESTDATA_DIR "/os-release-stable") : osRelease.toLocal8Bit());
-        qputenv("TUNA_EULA_FILE",
-                eulaFile.isEmpty() ? QByteArray("/nonexistent/eula.xml") : eulaFile.toLocal8Bit());
+        qputenv("TUNA_EULA_FILE", eulaFile.isEmpty() ? QByteArray("/nonexistent/eula.xml") : eulaFile.toLocal8Bit());
 
         m_engine = std::make_unique<QQmlApplicationEngine>();
         m_engine->loadFromModule("org.tunaos.installer"_L1, "Main"_L1);
@@ -298,6 +298,49 @@ public:
         return i && onScreen(i);
     }
 
+    // The text that the item draws, or nothing when it is not on screen.
+    QString shownText(const QString &name) const
+    {
+        const QQuickItem *i = item(name);
+        return i && onScreen(i) ? i->property("text").toString() : QString();
+    }
+
+    // Whether any item on the screen draws `text`, for an item that has no
+    // object name.
+    bool showsText(const QString &text) const
+    {
+        QList<QQuickItem *> todo;
+        if (m_window)
+            todo << m_window->contentItem();
+        while (!todo.isEmpty()) {
+            const QQuickItem *i = todo.takeFirst();
+            if (!i->isVisible())
+                continue;
+            if (i->property("text").toString().contains(text))
+                return true;
+            todo << i->childItems();
+        }
+        return false;
+    }
+
+    // Tick a box with the Space key. "toggled" comes only from a person's
+    // input, so this also covers the box's own handler.
+    void tick(const QString &name)
+    {
+        if (!m_ok)
+            return;
+        if (!enabled(name)) {
+            fail(u"no enabled %1 on screen"_s.arg(name));
+            return;
+        }
+        item(name)->forceActiveFocus(Qt::TabFocusReason);
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, u" "_s);
+        QCoreApplication::sendEvent(m_window, &press);
+        QKeyEvent release(QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, u" "_s);
+        QCoreApplication::sendEvent(m_window, &release);
+        settle(200);
+    }
+
     void next(const QString &want)
     {
         click(u"nextButton"_s);
@@ -306,9 +349,9 @@ public:
 
     // From the first screen to the disk list of a live medium with a stable
     // release and no terms: the network, disclaimer and terms steps skip.
-    // `between` runs once Next has left the time zone screen, for the screens
-    // that sit between it and the disk list (prerelease, eula). It returns
-    // false when there is no way on to the disk list.
+    // `between` takes the screens before the disk list (prerelease, eula).
+    // Next is clicked first, so it starts with at(), and it stops on its last
+    // screen. It returns false when there is no way on to the disk list.
     void toDisk(bool rst = false, bool network = false,
                 const std::function<bool()> &between = {})
     {
@@ -360,8 +403,11 @@ public:
                 settle(50);
             expect(enabled(u"nextButton"_s), u"Next is held on the network screen with a connection"_s);
         }
-        if (between && !between())
-            return;
+        if (between) {
+            click(u"nextButton"_s);
+            if (!between())
+                return;
+        }
         if (rst) {
             next(u"rst"_s);
             expect(shown(u"rstPowerOffButton"_s), u"the RST screen has no Power off"_s);
@@ -702,26 +748,22 @@ bool walkTerms()
     Walk w(u"terms"_s, u"happy"_s, "none", u"60ms"_s, QStringLiteral(WALK_TESTDATA_DIR "/os-release-experiment"),
            QStringLiteral(WALK_TESTDATA_DIR "/eula-agreement.xml"));
     w.toDisk(false, false, [&w]() {
-        // The experiment's own text, not the generic pre-release one.
         w.at(u"prerelease"_s);
-        if (!w.ok())
-            return false;
-        const QQuickItem *heading = w.item(u"prereleaseHeading"_s);
-        w.expect(heading && heading->isVisible(), u"the disclaimer screen has no heading"_s);
-        w.expect(w.controller()->isPrerelease() && w.controller()->experimentText().contains(u"is an experiment"_s),
-                 u"the disclaimer does not carry the EXPERIMENT text"_s);
+        w.expect(w.shown(u"prereleaseHeading"_s), u"the disclaimer screen has no heading"_s);
+        // The experiment's own text, not the generic pre-release one.
+        w.expect(w.shownText(u"prereleaseBody"_s).contains(u"is an experiment"_s),
+                 u"the disclaimer does not show the EXPERIMENT text"_s);
         w.expect(w.enabled(u"nextButton"_s), u"Next is held on the disclaimer"_s);
         w.next(u"eula"_s);
         w.expect(w.shown(u"eulaHeading"_s), u"the eula screen has no heading"_s);
-        w.expect(w.controller()->eulaAvailable() && w.controller()->eulaError().isEmpty(),
-                 u"the terms file does not load"_s);
+        w.expect(w.showsText(u"Do not use this experiment for anything important."_s),
+                 u"the eula screen does not show the terms"_s);
+        w.expect(!w.shown(u"eulaPowerOffButton"_s), u"readable terms offer Power off"_s);
         w.expect(w.shown(u"eulaAcceptCheck"_s), u"the terms screen has no accept box"_s);
         w.expect(!w.enabled(u"nextButton"_s), u"Next is live before the terms are accepted"_s);
-        if (w.ok())
-            w.controller()->setEulaAccepted(true);
-        settle(200);
+        w.tick(u"eulaAcceptCheck"_s);
         w.expect(w.enabled(u"nextButton"_s), u"Next is held after the terms were accepted"_s);
-        return true;
+        return w.ok();
     });
     return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
                      u"prerelease"_s, u"eula"_s, u"disk"_s});
@@ -743,7 +785,9 @@ bool walkTermsUnreadable()
         w.at(u"eula"_s);
         if (!w.ok())
             return false;
-        w.expect(!w.controller()->eulaError().isEmpty(), u"an unreadable terms file shows no error"_s);
+        const QString error = w.controller()->eulaError();
+        w.expect(!error.isEmpty() && w.showsText(error), u"an unreadable terms file shows no error"_s);
+        w.expect(!w.shown(u"eulaAcceptCheck"_s), u"unreadable terms can be accepted"_s);
         w.expect(w.shown(u"eulaPowerOffButton"_s), u"the unreadable terms screen has no Power off"_s);
         w.expect(!w.enabled(u"nextButton"_s), u"Next is live on unreadable terms"_s);
         return false;
@@ -846,28 +890,32 @@ int main(int argc, char *argv[])
     qputenv("XDG_CACHE_HOME", home.filePath(u"cache"_s).toLocal8Bit());
     qputenv("BOOTC_INSTALLER_PRODUCT_NAME", "Marlin");
 
+    int ran = 0;
     int failed = 0;
-    failed += walkLowRam() ? 0 : 1;
-    failed += walkNoUefi() ? 0 : 1;
-    failed += walkRst() ? 0 : 1;
     int skipped = 0;
+    const auto count = [&ran, &failed](bool ok) {
+        ++ran;
+        failed += ok ? 0 : 1;
+    };
+    count(walkLowRam());
+    count(walkNoUefi());
+    count(walkRst());
     if (mockHasScenario(u"online-required"_s)) {
-        failed += walkNetwork() ? 0 : 1;
+        count(walkNetwork());
     } else {
         out << "SKIP: network walk: the mock fishermand has no online-required scenario "
                "(add it in tuna-os/fisherman and move the pin in screenshots-kde.yml)\n";
         ++skipped;
     }
-    failed += walkTerms() ? 0 : 1;
-    failed += walkTermsUnreadable() ? 0 : 1;
-    failed += walkHappy() ? 0 : 1;
-    failed += walkMigrate() ? 0 : 1;
-    failed += walkSoftReboot() ? 0 : 1;
-    failed += walkExistingDataNoTpm() ? 0 : 1;
-    failed += walkFailure(u"device-lost"_s, u"device_lost"_s) ? 0 : 1;
-    failed += walkFailure(u"repart-error"_s, u"repart_failed"_s) ? 0 : 1;
-    failed += walkCancel() ? 0 : 1;
-    const int ran = 13 - skipped; // 13 walks exist; skipped ones are reported apart
+    count(walkTerms());
+    count(walkTermsUnreadable());
+    count(walkHappy());
+    count(walkMigrate());
+    count(walkSoftReboot());
+    count(walkExistingDataNoTpm());
+    count(walkFailure(u"device-lost"_s, u"device_lost"_s));
+    count(walkFailure(u"repart-error"_s, u"repart_failed"_s));
+    count(walkCancel());
     out << (failed ? "FAILED: " : "PASSED: ") << (ran - failed) << " of " << ran << " walks";
     if (skipped)
         out << " (" << skipped << " skipped)";
