@@ -19,6 +19,11 @@ causes a draw, so it is always published: `Action::Widget` (Tab) requests one,
 and so does an input event after which the focus differs from
 `Window::a11y_focus`.
 
+AccessKit starts the adapter when `org.a11y.Status.ScreenReaderEnabled` is true
+on the session bus name `org.a11y.Bus`. The Flatpak manifest therefore needs
+`--talk-name=org.a11y.Bus`; without it the adapter cannot see that a screen
+reader is on, and the sandboxed app publishes no tree.
+
 The native patch is passed with `--config native/cargo-patch.toml` rather than
 being always enabled: the wasm build has separate fork pins for the same
 libcosmic source, and an always-on patch would collide with them.
@@ -27,8 +32,11 @@ Known gaps:
 
 - `InitAdapter` still supplies an empty window title. That path is the Wayland
   SCTK path, which Xvfb/X11 CI does not exercise.
-- A focused widget that publishes no node is reported as the window. In the
-  pinned libcosmic that includes `text_input`, which has no `a11y_nodes`.
+- A widget without `a11y_nodes` is not in the tree, and is reported as the
+  window when it has the focus. In the pinned libcosmic these are `text_input`
+  (also as `secure_input`), `dropdown`, `radio`, `toggler` and the linear
+  progress bar. `DESIGN.md` lists the pages this affects. The Flatpak
+  permission does not close this gap.
 
 To rebase, compare this directory with `iced/winit` at the new libcosmic pin,
 then retain the `AccessibilityTree` control message and `a11y_nodes` update
