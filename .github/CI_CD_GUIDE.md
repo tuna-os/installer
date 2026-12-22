@@ -69,7 +69,7 @@ feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)─
 |---|---|---|
 | `promote.yml` | completion of any validation workflow on `dev`; hourly catch-up; manual | Gate: candidate is newest non-`[skip ci]` `dev` commit, descends from `prod`, older than `SOAK_MINUTES` (the job sleeps out the remainder), every check run complete and green, every `REQUIRED_CHECKS` name present. Then fast-forwards `prod` and dispatches `release.yml`. |
 | `release.yml` | dispatch on `prod` (from promote); `v*` tag push; manual on `prod` | Builds GNOME bundles via `flatpak.yml`, cuts the `vYYYY.MM.DD-<sha>` release marked `--latest`, verifies the `/releases/latest/download/` URLs, then publishes each changed frontend's Flatpak. |
-| `publish-flatpak.yml` | `workflow_call` from release / frontends validation; manual | One frontend (the `frontend` input) → `ghcr.io/tuna-os/bootc-installer:<frontend>` and the tuna-os Flatpak remote, through `publish-oci.yml`. The per-frontend values are in `shared/ci/frontends.json`. |
+| `publish-flatpak.yml` | `workflow_call` from release / frontends validation; manual | One frontend (the `frontend` input) → `ghcr.io/tuna-os/bootc-installer:<frontend>` and the tuna-os Flatpak remote, through `publish-oci.yml`. The per-frontend values are in `shared/ci/frontends.json`. It publishes only from `prod` or a `v*` tag; with `publish` off it builds only, on any ref. |
 
 Names matter: `promote.yml` lists workflow *names* in its `workflow_run`
 trigger and job *names* in `REQUIRED_CHECKS`. Renaming a job or workflow

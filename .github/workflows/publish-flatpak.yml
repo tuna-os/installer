@@ -5,7 +5,9 @@ name: Publish Flatpak
 # that file for why not the tuna-os/.github reusable). release.yml calls this
 # once per frontend after `prod` is promoted (docs/RELEASE.md), and
 # flatpak-frontends.yml calls it with publish=false as a build-only check;
-# the manual dispatch is an escape hatch.
+# the manual dispatch is an escape hatch. A run with publish=true is refused
+# on every ref but prod or a v* tag (first step of the resolve job); a
+# build-only run works on any ref.
 #
 # The values that differ between the frontends (app id, manifest, builder
 # image, submodules, the `latest` alias) are one row each in
