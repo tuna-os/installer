@@ -149,12 +149,18 @@ from one pinned commit of tuna-os/fisherman and sets
 
 `frontends/kde/tests/walk.cpp` (`tuna-installer-walk`, built with
 `BUILD_CAPTURE` and `BUILD_TESTING`) loads the real QML and clicks the
-wizard through twelve walks. It starts its own mock and uses no other
+wizard through its scripted walks. It starts its own mock and uses no other
 daemon. It reads the step id after each click. In each painted frame, the
 header and the footer must be those of the page that takes most of the step
 area (`headerIndex` in `Wizard.qml`, not `currentIndex`, which changes
 before the slide moves). With no binary it exits 77, and ctest reports a
 skip.
+
+`frontends/kde/tests/layout.cpp` (`tuna-installer-layout`, built with the
+same two options) opens the real QML on a small offscreen screen, once with
+200 % text and once at 200 % display scale. The window must fit, and the
+content of each hero page must start on the page and scroll to its last
+button. It needs no mock and never skips.
 
 The wizard leaves the install step on a state (`installOver` in
 `Wizard.qml`), not on the `installCompleted` signal alone. An install can
@@ -180,6 +186,8 @@ catalog that the build compiled. See `../../shared/i18n/README.md`.
   steps. Inside a `ScrollView` the content item collapses to its implicit
   height, so centring stops centring — the first CI render came out jammed
   against the top with the lower half empty.
+  A page of centred content uses `CenteredPage.qml`: it centres when the
+  content fits and scrolls when it does not.
 - **No hardcoded pixel metrics.** Use `Kirigami.Units` throughout, and
   Kirigami Addons `FormCard` for form layout. No forced Fusion style.
 

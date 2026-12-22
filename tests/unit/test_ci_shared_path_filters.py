@@ -11,9 +11,9 @@ The workflows keep their path filters. A workflow with no filter must be in
 REQUIRED_CHECKS (tests/unit/test_promote_gate.py), and none of these is a
 required check.
 
-Pull requests run these checks on the tuna-os cluster (.tekton/), where the
-clone step's FILTERS env holds one "NAME GLOB..." line per filter. Each such
-filter is the workflow's push filter plus its own .tekton file.
+Pull requests run these checks on GitHub with the workflow's push filter
+(hybrid CI: light PR checks on GitHub, 2026-12-21). From 2026-12-19 to
+2026-12-21 they ran on the tuna-os cluster (.tekton/) instead.
 """
 
 import os
@@ -23,7 +23,6 @@ import yaml
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 WORKFLOWS = os.path.join(ROOT, ".github", "workflows")
-TEKTON = os.path.join(ROOT, ".tekton")
 # The workflows that run one frontend's tests or its capture harness.
 PER_FRONTEND = [
     "screenshots-gnome.yml",
@@ -37,37 +36,8 @@ PER_FRONTEND = [
 ]
 
 
-# The workflow, and the .tekton filters (file, filter name) that run it on a
-# pull request.
-PULL_REQUEST_FILTERS = {
-    "screenshots-gnome.yml": [("screenshots.yaml", "gnome")],
-    "screenshots-kde.yml": [("screenshots.yaml", "kde")],
-    "screenshots-cosmic.yml": [("screenshots.yaml", "cosmic")],
-    "screenshots-niri.yml": [("screenshots.yaml", "niri")],
-    "screenshots-xfce.yml": [("screenshots.yaml", "xfce")],
-    "screenshots-pantheon.yml": [("screenshots.yaml", "pantheon")],
-    "ci-niri.yml": [("go.yaml", "niri"), ("lint.yaml", "niri")],
-    "cargo-test-cosmic.yml": [("cosmic.yaml", "cosmic")],
-    # No push filter to compare: a push to dev always validates.
-    "validate-flatpak.yml": [],
-    "actionlint.yml": [("lint.yaml", "actionlint")],
-}
-
-
-def tekton_filters(name):
-    """{filter name: [glob, ...]} from the FILTERS env of .tekton/<name>."""
-    with open(os.path.join(TEKTON, name), encoding="utf-8") as stream:
-        doc = yaml.safe_load(stream)
-    filters = {}
-    for task in doc["spec"]["pipelineSpec"]["tasks"]:
-        for step in task["taskSpec"]["steps"]:
-            for env in step.get("env", []):
-                if env["name"] == "FILTERS":
-                    for line in env["value"].splitlines():
-                        if line.strip():
-                            key, *globs = line.split()
-                            filters[key] = globs
-    return filters
+# Pull requests that run on GitHub, with the workflow's push filter.
+GITHUB_PULL_REQUESTS = PER_FRONTEND + ["actionlint.yml"]
 
 
 def triggers(name):
@@ -77,6 +47,97 @@ def triggers(name):
 
 
 class SharedPathFilterTest(unittest.TestCase):
+    def test_cosmic_jobs_build_with_accessibility_patch(self):
+        tekton = os.path.join(ROOT, ".tekton")
+        paths = [
+            os.path.join(WORKFLOWS, "cargo-test-cosmic.yml"),
+            os.path.join(WORKFLOWS, "screenshots-cosmic.yml"),
+            os.path.join(WORKFLOWS, "e2e.yml"),
+            os.path.join(WORKFLOWS, "recipe-compliance.yml"),
+            os.path.join(tekton, "e2e.yaml"),
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                with open(path, encoding="utf-8") as stream:
+                    self.assertIn("--config native/cargo-patch.toml", stream.read())
+
+        with open(paths[1], encoding="utf-8") as stream:
+            self.assertIn("--require-child", stream.read())
+
+    def test_cosmic_accessibility_test_uses_the_main_lockfile(self):
+        # The patch crate has no Cargo.lock of its own. Built by its manifest
+        # path it would resolve (and run) whatever libcosmic HEAD is that day.
+        workflow = os.path.join(WORKFLOWS, "cargo-test-cosmic.yml")
+        with open(workflow, encoding="utf-8") as stream:
+            text = stream.read()
+        self.assertIn(
+            "cargo test --config native/cargo-patch.toml --locked "
+            "-p iced_winit --lib a11y",
+            text,
+        )
+        self.assertNotIn("--manifest-path patches/", text)
+
+    def test_cosmic_coverage_uses_accessibility_patch(self):
+        justfile = os.path.join(ROOT, "frontends", "cosmic", "justfile")
+        with open(justfile, encoding="utf-8") as stream:
+            self.assertIn(
+                "cargo llvm-cov --config native/cargo-patch.toml --locked",
+                stream.read(),
+            )
+
+    def test_cosmic_shell_wires_accessibility_tree_updates(self):
+        shell_path = os.path.join(
+            ROOT, "frontends", "cosmic", "patches", "iced_winit", "src", "lib.rs"
+        )
+        with open(shell_path, encoding="utf-8") as stream:
+            shell = stream.read()
+
+        draw_end = shell.index("interface.draw(")
+        tree_send = shell.index(".start_send(Control::AccessibilityTree(", draw_end)
+        self.assertLess(draw_end, tree_send)
+        self.assertIn("if a11y_enabled", shell[draw_end:tree_send])
+
+        tree_control = shell.index("Control::AccessibilityTree(id, tree, focused) =>")
+        enabled_control = shell.index(
+            "Control::AccessibilityEnabled(event) =>", tree_control
+        )
+        self.assertIn("build_tree_update", shell[tree_control:enabled_control])
+        self.assertIn(
+            "adapter.update_if_active(|| update)",
+            shell[tree_control:enabled_control],
+        )
+
+        enabled_event = shell.index("Event::AccessibilityEnabled(enabled) =>")
+        next_event = shell.index("Event::PlatformSpecific(e) =>", enabled_event)
+        self.assertIn("a11y_enabled = enabled", shell[enabled_event:next_event])
+        self.assertIn(
+            "window.raw.request_redraw()", shell[enabled_event:next_event]
+        )
+
+    def test_cosmic_shell_publishes_focus_changes(self):
+        shell_path = os.path.join(
+            ROOT, "frontends", "cosmic", "patches", "iced_winit", "src", "lib.rs"
+        )
+        with open(shell_path, encoding="utf-8") as stream:
+            shell = stream.read()
+
+        # The focus of the drawn frame goes out with its tree.
+        draw = shell.index("interface.draw(")
+        draw_end = shell.index("draw_span.finish()", draw)
+        self.assertIn("a11y::focused_node_id(", shell[draw:draw_end])
+
+        # An input event that moves only the focus still causes a draw.
+        idle = shell.index("Event::AboutToWait => {", draw_end)
+        idle_end = shell.index("interact_span.finish()", idle)
+        self.assertIn("focused != window.a11y_focus", shell[idle:idle_end])
+
+        # Tab moves the focus with a widget operation, not with an event.
+        operation = shell.index("Action::Widget(operation) => {")
+        operation_end = shell.index("Action::Image(action)", operation)
+        self.assertIn(
+            "window.raw.request_redraw()", shell[operation:operation_end]
+        )
+
     def test_each_frontend_test_workflow_runs_on_a_change_in_shared(self):
         for name in PER_FRONTEND:
             with self.subTest(workflow=name):
@@ -86,19 +147,11 @@ class SharedPathFilterTest(unittest.TestCase):
                 self.assertEqual([p for p in paths if p.startswith("shared/")], ["shared/**"])
                 self.assertIn(f".github/workflows/{name}", paths)
 
-    def test_pull_requests_run_on_the_cluster_only(self):
-        for name in PULL_REQUEST_FILTERS:
+    def test_a_github_pull_request_uses_the_push_filter(self):
+        for name in GITHUB_PULL_REQUESTS:
             with self.subTest(workflow=name):
-                self.assertNotIn("pull_request", triggers(name))
-
-    def test_a_pull_request_and_a_push_use_the_same_filter(self):
-        for name, filters in PULL_REQUEST_FILTERS.items():
-            for tekton, key in filters:
-                with self.subTest(workflow=name, tekton=tekton, filter=key):
-                    self.assertEqual(
-                        tekton_filters(tekton)[key],
-                        triggers(name)["push"]["paths"] + [f".tekton/{tekton}"],
-                    )
+                on = triggers(name)
+                self.assertEqual(on["pull_request"]["paths"], on["push"]["paths"])
 
     def test_the_xfce_suite_runs_when_one_of_its_tests_changes(self):
         # screenshots-xfce.yml is the workflow that runs frontends/xfce/tests.

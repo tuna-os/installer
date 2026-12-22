@@ -71,6 +71,26 @@ Kirigami.Page {
         return index >= 0 && index < stepsModel.count ? stepsModel.get(index).stepId : "";
     }
 
+    // Install is held for the length of a double click each time the footer
+    // comes to the confirm step, by a slide or by a jump over a skipped step
+    // (a jump has no animation to wait for). It stays true on every other
+    // step, so the button is held from the moment it turns into Install.
+    property bool installHeld: true
+    onHeaderStepIdChanged: {
+        installHeld = true;
+        if (headerStepId === "confirm") {
+            installHoldTimer.restart();
+        } else {
+            installHoldTimer.stop();
+        }
+    }
+
+    Timer {
+        id: installHoldTimer
+        interval: Math.min(700, Math.max(500, Application.styleHints.mouseDoubleClickInterval))
+        onTriggered: root.installHeld = false
+    }
+
     // Filled in by the delegates.
     property Control currentStepItem: null
     property Control nextStepItem: null
@@ -444,10 +464,14 @@ Kirigami.Page {
                         : (isClose ? "window-close-symbolic" : "arrow-right-symbolic")
 
                     // The button changes to "Install" with the step, while the
-                    // page before still slides out: a second press of a double
-                    // click must not start the install.
+                    // page before still slides out or at once after a jump: a
+                    // second press of a double click must not start the install.
+                    // Held from the press that leads to confirm, while the
+                    // footer is still the one of the page that slides out.
+                    readonly property bool held: (isInstall || root.currentStepId === "confirm")
+                        && (root.animating || root.installHeld)
                     enabled: (root.headerModule ? root.headerModule.nextEnabled : false)
-                        && !(isInstall && root.animating)
+                        && !held
                     // Install erases the disk: the one button in the colour of a
                     // thing that cannot be undone.
                     readonly property bool destructive: isInstall
@@ -464,6 +488,9 @@ Kirigami.Page {
                         if (isClose) {
                             Qt.quit();
                         } else if (isInstall) {
+                            if (held) {
+                                return;
+                            }
                             root.installStarted = true;
                             InstallerController.startInstall();
                             root.requestNextPage();
@@ -480,85 +507,75 @@ Kirigami.Page {
         anchors.fill: parent
         spacing: 0
 
-        // Step indicator: "Step N of M · Name" and one dot per step, the
-        // way COSMIC's header and Niri's dots show it. The count is of the
-        // steps this install shows, in the order of shared/flow/screens.yaml. Colours come
-        // from Kirigami.Theme, sizes from Kirigami.Units.
-        RowLayout {
-            objectName: "stepIndicator"
-            spacing: Kirigami.Units.largeSpacing
+        // The page header, in the Header colour set: it continues the
+        // title bar KWin draws for the window (Breeze paints both from the
+        // same scheme colours), the way Kirigami pages of KDE apps look.
+        // The step is a small label above the title; there is no dot strip,
+        // which is no KDE convention (owner feedback 2026-11-29; Plasma
+        // Setup shows only a centred title). The counter text stays
+        // "Step N of M · Name": the e2e harness reads it (atspi_match
+        // STEP_RE) and so does tests/walk.cpp.
+        Rectangle {
+            objectName: "stepHeader"
 
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.colorSet: Kirigami.Theme.Header
+            color: Kirigami.Theme.backgroundColor
+
+            implicitHeight: headerColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.leftMargin: Kirigami.Units.gridUnit
-            Layout.rightMargin: Kirigami.Units.gridUnit
 
-            Label {
-                objectName: "stepCounter"
-                text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
-                    .arg(stepsModel.get(root.headerIndex).name)
-                color: Kirigami.Theme.disabledTextColor
-                elide: Text.ElideRight
+            ColumnLayout {
+                id: headerColumn
 
-                Layout.fillWidth: true
-            }
-
-            Row {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Kirigami.Units.gridUnit
+                anchors.rightMargin: Kirigami.Units.gridUnit
                 spacing: Kirigami.Units.smallSpacing
 
-                Accessible.role: Accessible.ProgressBar
-                Accessible.name: qsTr("Step %1 of %2").arg(root.shownPosition + 1).arg(root.shownSteps.length)
+                Label {
+                    objectName: "stepCounter"
+                    text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
+                        .arg(stepsModel.get(root.headerIndex).name)
+                    color: Kirigami.Theme.disabledTextColor
+                    font: Kirigami.Theme.smallFont
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
 
-                Repeater {
-                    model: root.shownSteps.length
+                    Layout.fillWidth: true
+                }
 
-                    delegate: Rectangle {
-                        required property int index
+                Kirigami.Heading {
+                    id: stepHeading
+                    objectName: "stepHeading"
 
-                        readonly property bool current: index === root.shownPosition
+                    opacity: 0
+                    visible: !root.heroStep
+                    text: root.stepTitle(root.headerIndex)
+                    level: 1
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
 
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: current ? Kirigami.Units.gridUnit * 1.5 : Kirigami.Units.smallSpacing * 2
-                        height: Kirigami.Units.smallSpacing * 2
-                        radius: height / 2
-                        color: index <= root.shownPosition
-                            ? Kirigami.Theme.highlightColor
-                            : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                                      Kirigami.Theme.textColor.b, 0.2)
+                    Layout.fillWidth: true
 
-                        Behavior on width {
-                            NumberAnimation { duration: Kirigami.Units.shortDuration }
-                        }
+                    // The words change with the page, at once; only the fade
+                    // in takes time. A fade out first would keep the old
+                    // words over the new page.
+                    NumberAnimation on opacity {
+                        id: headingFadeIn
+                        running: true
+                        duration: Kirigami.Units.shortDuration
+                        from: 0
+                        to: 1
                     }
                 }
             }
         }
 
-        Label {
-            id: stepHeading
-            objectName: "stepHeading"
-
-            opacity: 0
-            visible: !root.heroStep
-            text: root.stepTitle(root.headerIndex)
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
-
+        Kirigami.Separator {
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            Layout.leftMargin: Kirigami.Units.gridUnit
-            Layout.rightMargin: Kirigami.Units.gridUnit
-
-            // The words change with the page, at once; only the fade in takes
-            // time. A fade out first would keep the old words over the new page.
-            NumberAnimation on opacity {
-                id: headingFadeIn
-                running: true
-                duration: Kirigami.Units.shortDuration
-                from: 0
-                to: 1
-            }
         }
 
         Item {

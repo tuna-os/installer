@@ -1652,7 +1652,7 @@ void InstallerController::startInstall()
     // (fisherman.h). Without it nothing may run as root.
     const fisherman::Staging &staging = fisherman::staged();
     if (!staging.ok) {
-        fail(tr("Could not prepare fisherman: %1").arg(staging.error));
+        fail(tr("The installer could not start its install program: %1").arg(staging.error));
         return;
     }
     launch(fisherman::commands(m_recipe.liveMode).install, recipeJson);
@@ -1666,7 +1666,7 @@ void InstallerController::launch(QStringList cmd, const QByteArray &recipeJson)
     // ever does, it gets the ordinary failure path rather than a silent hang.
     Q_UNUSED(cmd);
     Q_UNUSED(recipeJson);
-    fail(tr("This build cannot start fisherman"));
+    fail(tr("This version of the installer cannot install."));
 #else
     if (m_process || cmd.isEmpty())
         return;
@@ -1721,7 +1721,7 @@ void InstallerController::launch(QStringList cmd, const QByteArray &recipeJson)
             appendLine(QLatin1Char('\n') + tr("Installation cancelled."), false);
         } else if (crashed) {
             qCWarning(logInstaller) << "fisherman crashed";
-            appendLine(QLatin1Char('\n') + tr("ERROR: fisherman crashed"), false);
+            appendLine(QLatin1Char('\n') + tr("ERROR: the install program stopped unexpectedly."), false);
             m_exitCode = 1;
         } else {
             m_exitCode = exitCode;
@@ -2055,6 +2055,17 @@ void InstallerController::finishDaemonInstall(const QString &terminal, const QSt
     Q_EMIT installCompleted(m_exitCode);
 }
 
+QString InstallerController::readableReason(const QString &error)
+{
+    static const QRegularExpression bareName(QStringLiteral("^[a-z]+(\\.[A-Za-z0-9]+)+\\.?$"));
+    return bareName.match(error).hasMatch() ? QString() : error;
+}
+
+bool InstallerController::inFlatpak() const
+{
+    return offline::inFlatpak();
+}
+
 QStringList InstallerController::recoveryQrRows() const
 {
     if (m_recoveryKey.isEmpty())
@@ -2139,8 +2150,14 @@ void InstallerController::handoff()
         const bool started = reply.ok() && reply.parameters.value(QLatin1String("started")).toBool();
         m_sessionKeepsRunning = started && reply.parameters.value(QLatin1String("sessionKeepsRunning")).toBool();
         m_handoffState = started ? QStringLiteral("started") : QStringLiteral("failed");
+        // A person cannot act on an error name such as io.systemd.System: the
+        // page says what to do next, and the reason goes to the log.
+        if (!started)
+            qCWarning(logInstaller) << "the handoff failed:"
+                                    << (reply.ok() ? QStringLiteral("the daemon replied started: false")
+                                                   : daemonReplyError(reply));
         m_handoffError = started ? QString()
-            : reply.ok() ? tr("The daemon did not start the handoff.") : daemonReplyError(reply);
+            : tr("The installation is complete, but the handoff failed. Restart the computer to start the installed system, or close the installer.");
         Q_EMIT handoffChanged();
     });
 }

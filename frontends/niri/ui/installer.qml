@@ -19,6 +19,7 @@ import "."
 import "progress.js" as BarMath
 import "recipe.js" as RecipeJs
 import "plan.js" as PlanJs
+import "handoff.js" as HandoffJs
 import "i18n.js" as I18n
 
 ApplicationWindow {
@@ -1387,7 +1388,7 @@ ApplicationWindow {
         }
     }
     // The handoff call after the install (`handoff`, no mode: the daemon
-    // picks migrate, soft-reboot or reboot). The answer decides the page:
+    // picks migrate, soft_reboot or reboot). The answer decides the page:
     // Continue quits into a kept session, Restart boots the new system.
     Process {
         id: handoffProc
@@ -3488,7 +3489,7 @@ ApplicationWindow {
             }
             // Page 14: handoff — the install is done, and the daemon hands
             // the new system over. The call runs once on entry, with no
-            // mode: the daemon picks migrate, soft-reboot or reboot. When
+            // mode: the daemon picks migrate, soft_reboot or reboot. When
             // the session keeps running, Continue quits into it; otherwise
             // Restart boots the new system and Not now drops to done.
             Item {
@@ -3508,13 +3509,14 @@ ApplicationWindow {
                     }
                     StyledText {
                         objectName: "handoffBody"
-                        text: root.handoffError !== "" ? root.handoffError
-                            : !root.handoffStarted ? qsTr("Handing the installed system over…")
-                            : root.handoffMode === "migrate"
-                            ? qsTr("The live session has become the installed system. Data from this session carries over.")
-                            : root.handoffMode === "soft_reboot"
-                            ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
-                            : qsTr("Restart now to boot into the installed system.")
+                        text: {
+                            const k = HandoffJs.handoffKey(root.handoffMode, root.handoffStarted, root.handoffError)
+                            return k === "error" ? root.handoffError
+                                : k === "pending" ? qsTr("Handing the installed system over…")
+                                : k === "migrate" ? qsTr("The live session has become the installed system. Data from this session carries over.")
+                                : k === "soft_reboot" ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
+                                : qsTr("Restart now to boot into the installed system.")
+                        }
                         color: root.handoffError !== "" ? Theme.error : Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
