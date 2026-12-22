@@ -26,6 +26,17 @@ the list that the GNOME frontend sends. A new frontend sends the list from
 `<etc>/bootc-installer/recipe.json`, and adds a test that fails when its copy
 of the list changes. See [account/README.md](account/README.md).
 
+## `backend/`
+
+Which backend a frontend uses, `fishermand` or the recipe CLI, and on which
+sockets: the variables, their aliases, the order, and what auto means.
+`cases.json` has the cases. A test in each of KDE, COSMIC, Niri, XFCE and
+Pantheon runs them through the resolver of that frontend. The Python
+resolver is `bootc_shared.backend` (see `python/`). GNOME has no daemon path
+and adopts the contract when it gets one. A new frontend writes one resolver
+in its own language and runs the cases. See
+[backend/README.md](backend/README.md).
+
 ## `branding/`
 
 The product identity: name, id, hostname stem, URLs, artwork, and each line
@@ -218,7 +229,8 @@ parser for `progress/`, the resolver for `branding/`, the groups of
 frontends had each written and that had drifted: the catalog reader
 (`catalog`), NVIDIA detection (`hardware`), the targets of the network
 check (`network`), the stage and the command for fisherman
-(`fisherman_host`), the reader for `fisherman plan --json -` (`plan`), and the removal of the recovery key from a log
+(`fisherman_host`), the reader for `fisherman plan --json -` (`plan`), the choice of the
+backend (`backend`), and the removal of the recovery key from a log
 (`redact`). `tests/unit/test_shared_python_catalog.py` and
 `tests/unit/test_shared_python_host.py` cover those. There is one copy. The data files stay
 in their contract directories, because the other three frontends read them

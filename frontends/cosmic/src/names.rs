@@ -29,6 +29,14 @@ const LANGUAGES: &[(&str, &str)] = &[
     ("vi", "Tiếng Việt"), ("zh", "中文"),
 ];
 
+/// Whether the table has a name for the language of `locale`. A locale it
+/// has no name for would show as its raw id, which the pages do not do.
+pub fn has_language_name(locale: &str) -> bool {
+    let base = locale.split(['.', '@']).next().unwrap_or(locale);
+    let code = base.split_once('_').map_or(base, |(code, _)| code);
+    LANGUAGES.iter().any(|(id, _)| *id == code)
+}
+
 /// "Deutsch (DE)" for "de_DE.UTF-8". The territory tells "English (GB)" from
 /// "English (US)"; the codeset is for the recipe.
 pub fn language(locale: &str) -> String {
@@ -95,6 +103,8 @@ mod tests {
         assert_eq!(language("en_US.UTF-8"), "English (US)");
         assert_eq!(language("eo"), "Esperanto");
         assert_eq!(language("C.UTF-8"), "C.UTF-8");
+        assert!(has_language_name("de_DE.UTF-8") && has_language_name("eo"));
+        assert!(!has_language_name("aa_DJ.UTF-8") && !has_language_name("C.UTF-8"));
     }
 
     #[test]

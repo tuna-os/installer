@@ -34,6 +34,15 @@ Kirigami.Page {
     property int currentIndex: firstStep()
     readonly property int stepCount: stepsRepeater.count
 
+    // The step that the header and the footer show: the one whose page takes
+    // most of the step area. currentIndex changes before the first frame of
+    // a slide, when the page of leavingIndex still fills the area. A header
+    // on currentIndex named the next page over that one, for as long as the
+    // slide took to move (#513).
+    property int leavingIndex: 0
+    readonly property int headerIndex: Math.abs(currentStepItemX) * 2 > width ? leavingIndex : currentIndex
+    readonly property string headerStepId: stepIdAt(headerIndex)
+
     // The steps of this install, the one on screen included: a step that has
     // nothing to ask is not counted ("Step 5 of 18" came after "Step 3").
     // Read again at each step: a choice can add or remove a later one.
@@ -43,28 +52,33 @@ Kirigami.Page {
         for (let i = 0; i < stepsModel.count; i++) {
             // After the install come the key and the handoff, which the
             // controller answers only when it has ended.
-            const later = i > currentIndex && currentIndex <= stepIndex("install")
+            const later = i > headerIndex && headerIndex <= stepIndex("install")
                 && (stepsModel.get(i).stepId === "recovery-key" && InstallerController.encryptionType !== "none"
                     || stepsModel.get(i).stepId === "handoff") && InstallerController.daemonBackend;
-            if (i === currentIndex || later || !stepSkipped(i)) {
+            if (i === headerIndex || later || !stepSkipped(i)) {
                 shown.push(i);
             }
         }
         shownSteps = shown;
     }
-    readonly property int shownPosition: Math.max(0, shownSteps.indexOf(currentIndex))
-    onCurrentIndexChanged: updateShownSteps()
-    readonly property string currentStepId: (currentIndex >= 0 && currentIndex < stepsModel.count)
-        ? stepsModel.get(currentIndex).stepId : ""
+    readonly property int shownPosition: Math.max(0, shownSteps.indexOf(headerIndex))
+    onHeaderIndexChanged: {
+        updateShownSteps();
+        headingFadeIn.restart();
+    }
+    readonly property string currentStepId: stepIdAt(currentIndex)
+    function stepIdAt(index: int): string {
+        return index >= 0 && index < stepsModel.count ? stepsModel.get(index).stepId : "";
+    }
 
-    // Install is held for the length of a double click each time the wizard
+    // Install is held for the length of a double click each time the footer
     // comes to the confirm step, by a slide or by a jump over a skipped step
     // (a jump has no animation to wait for). It stays true on every other
     // step, so the button is held from the moment it turns into Install.
     property bool installHeld: true
-    onCurrentStepIdChanged: {
+    onHeaderStepIdChanged: {
         installHeld = true;
-        if (currentStepId === "confirm") {
+        if (headerStepId === "confirm") {
             installHoldTimer.restart();
         } else {
             installHoldTimer.stop();
@@ -81,7 +95,8 @@ Kirigami.Page {
     property Control currentStepItem: null
     property Control nextStepItem: null
     property Control previousStepItem: null
-    property TunaComponents.SetupModule currentModule: null
+    // The module of headerIndex: its nextEnabled holds the footer's button.
+    property TunaComponents.SetupModule headerModule: null
 
     readonly property bool onFinalPage: currentIndex === stepCount - 1
 
@@ -146,7 +161,6 @@ Kirigami.Page {
 
     Component.onCompleted: {
         updateShownSteps();
-        stepHeading.text = stepTitle(currentIndex);
         Qt.callLater(root.focusStep);
     }
 
@@ -219,10 +233,11 @@ Kirigami.Page {
         previousStepItemX = 0;
         activate(currentIndex + 1);
 
-        currentIndex++;
-        stepHeading.changeText(stepTitle(currentIndex));
-
+        // In this order, so that the header does not name the new step before
+        // its page has come in.
+        leavingIndex = currentIndex;
         currentStepItemX = root.width;
+        currentIndex++;
         currentStepItem.visible = true;
 
         previousStepAnim.to = -root.width;
@@ -250,10 +265,11 @@ Kirigami.Page {
         nextStepItemX = 0;
         activate(currentIndex - 1);
 
-        currentIndex--;
-        stepHeading.changeText(stepTitle(currentIndex));
-
+        // In this order, so that the header does not name the new step before
+        // its page has come in.
+        leavingIndex = currentIndex;
         currentStepItemX = -root.width;
+        currentIndex--;
         currentStepItem.visible = true;
 
         nextStepAnim.to = root.width;
@@ -294,8 +310,7 @@ Kirigami.Page {
                 item.visible = (i === index);
             }
         }
-        stepHeading.text = stepTitle(index);
-        stepHeading.opacity = 1;
+        headingFadeIn.complete();
         Qt.callLater(root.focusStep);
     }
 
@@ -364,9 +379,9 @@ Kirigami.Page {
     // are hero pages that carry their own
     // heading; a header title over them only repeated it. The step
     // indicator still names them.
-    readonly property bool heroStep: currentStepId === "try-or-install" || currentStepId === "requirements"
-        || currentStepId === "network" || currentStepId === "recovery-key" || currentStepId === "handoff"
-        || currentStepId === "done"
+    readonly property bool heroStep: headerStepId === "try-or-install" || headerStepId === "requirements"
+        || headerStepId === "network" || headerStepId === "recovery-key" || headerStepId === "handoff"
+        || headerStepId === "done"
 
     // The wizard's actions sit in the page footer, each in a DialogButtonBox,
     // so the style owns the spacing and the buttons carry a role (Back rejects,
@@ -391,12 +406,12 @@ Kirigami.Page {
 
                 // No going back once fisherman has been handed the disk, and
                 // none on the first step either (Back is already hidden
-                // there by currentIndex > 0).
-                visible: root.currentIndex > root.firstStep()
-                    && root.currentStepId !== "install"
-                    && root.currentStepId !== "recovery-key"
-                    && root.currentStepId !== "handoff"
-                    && root.currentStepId !== "done"
+                // there by headerIndex > firstStep()).
+                visible: root.headerIndex > root.firstStep()
+                    && root.headerStepId !== "install"
+                    && root.headerStepId !== "recovery-key"
+                    && root.headerStepId !== "handoff"
+                    && root.headerStepId !== "done"
 
                 Button {
                     id: backButton
@@ -422,18 +437,18 @@ Kirigami.Page {
                 // itself) and on steps whose content navigates: try-or-install
                 // carries its own Try and Install now buttons, wipe-or-free
                 // its own choice buttons.
-                visible: root.currentStepId !== "install"
-                    && root.currentStepId !== "try-or-install"
-                    && root.currentStepId !== "wipe-or-free"
-                    && root.currentStepId !== "recovery-key"
-                    && root.currentStepId !== "handoff"
+                visible: root.headerStepId !== "install"
+                    && root.headerStepId !== "try-or-install"
+                    && root.headerStepId !== "wipe-or-free"
+                    && root.headerStepId !== "recovery-key"
+                    && root.headerStepId !== "handoff"
 
                 Button {
                     id: nextButton
                     objectName: "nextButton"
 
-                    readonly property bool isInstall: root.currentStepId === "confirm"
-                    readonly property bool isClose: root.currentStepId === "done"
+                    readonly property bool isInstall: root.headerStepId === "confirm"
+                    readonly property bool isClose: root.headerStepId === "done"
 
                     DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
 
@@ -451,8 +466,11 @@ Kirigami.Page {
                     // The button changes to "Install" with the step, while the
                     // page before still slides out or at once after a jump: a
                     // second press of a double click must not start the install.
-                    readonly property bool held: isInstall && (root.animating || root.installHeld)
-                    enabled: (root.currentModule ? root.currentModule.nextEnabled : false)
+                    // Held from the press that leads to confirm, while the
+                    // footer is still the one of the page that slides out.
+                    readonly property bool held: (isInstall || root.currentStepId === "confirm")
+                        && (root.animating || root.installHeld)
+                    enabled: (root.headerModule ? root.headerModule.nextEnabled : false)
                         && !held
                     // Install erases the disk: the one button in the colour of a
                     // thing that cannot be undone.
@@ -520,7 +538,7 @@ Kirigami.Page {
                 Label {
                     objectName: "stepCounter"
                     text: qsTr("Step %1 of %2 · %3").arg(root.shownPosition + 1).arg(root.shownSteps.length)
-                        .arg(stepsModel.get(root.currentIndex).name)
+                        .arg(stepsModel.get(root.headerIndex).name)
                     color: Kirigami.Theme.disabledTextColor
                     font: Kirigami.Theme.smallFont
                     horizontalAlignment: Text.AlignHCenter
@@ -531,37 +549,25 @@ Kirigami.Page {
 
                 Kirigami.Heading {
                     id: stepHeading
+                    objectName: "stepHeading"
 
                     opacity: 0
                     visible: !root.heroStep
-                    text: qsTr("Welcome")
+                    text: root.stepTitle(root.headerIndex)
                     level: 1
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
 
                     Layout.fillWidth: true
 
-                    property string toText: ""
-
-                    function changeText(text: string): void {
-                        toText = text;
-                        toHidden.restart();
-                    }
-
+                    // The words change with the page, at once; only the fade
+                    // in takes time. A fade out first would keep the old
+                    // words over the new page.
                     NumberAnimation on opacity {
-                        id: toHidden
-                        duration: Kirigami.Units.shortDuration
-                        to: 0
-                        onFinished: {
-                            stepHeading.text = stepHeading.toText;
-                            toShown.restart();
-                        }
-                    }
-
-                    NumberAnimation on opacity {
-                        id: toShown
+                        id: headingFadeIn
                         running: true
                         duration: Kirigami.Units.shortDuration
+                        from: 0
                         to: 1
                     }
                 }
@@ -662,11 +668,17 @@ Kirigami.Page {
         function updateRootItems(): void {
             if (index === root.currentIndex) {
                 root.currentStepItem = item;
-                root.currentModule = module;
             } else if (index === root.currentIndex - 1) {
                 root.previousStepItem = item;
             } else if (index === root.currentIndex + 1) {
                 root.nextStepItem = item;
+            }
+            updateHeaderModule();
+        }
+
+        function updateHeaderModule(): void {
+            if (index === root.headerIndex) {
+                root.headerModule = module;
             }
         }
 
@@ -675,6 +687,10 @@ Kirigami.Page {
 
             function onCurrentIndexChanged(): void {
                 item.updateRootItems();
+            }
+
+            function onHeaderIndexChanged(): void {
+                item.updateHeaderModule();
             }
         }
     }

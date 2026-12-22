@@ -857,17 +857,16 @@ def parse_argv(argv):
 
 
 def parse_backend(argv):
-    """(backend_or_None, rest): split --backend=daemon|recipe out before
-    GTK sees the argv. Unknown values fail here, not mid-wizard. Kept out
-    of parse_argv so its (autoinstall, rest) contract does not change."""
+    """(backend_or_None, rest): split --backend=daemon|legacy out before
+    GTK sees the argv. The value is an alias of $TUNA_INSTALLER_BACKEND
+    (shared/backend/README.md): core.backend() reads it, and an unknown one
+    is logged there. Kept out of parse_argv so its (autoinstall, rest)
+    contract does not change."""
     chosen = None
     rest = []
     for arg in argv:
         if arg.startswith("--backend="):
             chosen = arg.split("=", 1)[1]
-            if chosen not in ("recipe", "daemon"):
-                raise SystemExit(
-                    f"error: --backend wants recipe or daemon, got {chosen!r}")
         else:
             rest.append(arg)
     return chosen, rest

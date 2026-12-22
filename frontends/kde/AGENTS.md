@@ -83,7 +83,9 @@ requirements step has the hardware gates. The language, keyboard and
 timezone steps have the pickers, and the network step has the connectivity
 check. The pickers go into the recipe as `locale`, `keyboard.layout` and
 `timezone` (#292), the live check sends them to `fisherman validate`, and the
-confirm step lists them.
+confirm step lists them. On live media they start at the settings of the live
+session (`seedRegion()`, #651). `ConfigureTarget` has no `copyLocale`, so the
+values themselves are sent.
 
 ## How fisherman runs
 
@@ -104,6 +106,8 @@ after a cancel is a failure.
 
 `TUNA_INSTALLER_BACKEND` is `daemon`, `legacy` or `auto` (`fishermand::backend()`
 in `src/daemonclient.cpp`). `auto` uses the daemon when its socket is there.
+`../../shared/backend/README.md` is the rule, and `backendSharedCases` runs
+its cases.
 `src/daemonclient.{h,cpp}` is the Varlink client and the mapping between
 the recipe and the daemon (`installConfig`, `targetChoices`, `eventToLine`).
 The controller does the calls:
@@ -150,8 +154,11 @@ from one pinned commit of tuna-os/fisherman and sets
 `frontends/kde/tests/walk.cpp` (`tuna-installer-walk`, built with
 `BUILD_CAPTURE` and `BUILD_TESTING`) loads the real QML and clicks the
 wizard through its scripted walks. It starts its own mock and uses no other
-daemon. It reads the step id after each click. With no binary it exits 77,
-and ctest reports a skip.
+daemon. It reads the step id after each click. In each painted frame, the
+header and the footer must be those of the page that takes most of the step
+area (`headerIndex` in `Wizard.qml`, not `currentIndex`, which changes
+before the slide moves). With no binary it exits 77, and ctest reports a
+skip.
 
 `frontends/kde/tests/layout.cpp` (`tuna-installer-layout`, built with the
 same two options) opens the real QML on a small offscreen screen, once with

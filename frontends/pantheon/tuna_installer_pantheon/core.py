@@ -8,6 +8,7 @@ import shlex
 import subprocess
 
 from bootc_shared import account as shared_account
+from bootc_shared import backend as shared_backend
 from bootc_shared import branding, fisherman_host, hardware, progress, redact
 from bootc_shared import catalog as shared_catalog
 from bootc_shared import plan as install_plan
@@ -141,34 +142,30 @@ def fisherman_command(purpose, *, in_flatpak=None, live=None, host_path=None):
     return fisherman_host.command(purpose, in_flatpak=in_flatpak, live=bool(live),
                                   host_path=host_path)
 
-BACKEND_ENV = "BOOTC_INSTALLER_BACKEND"
-_BACKEND_ARG = {"name": "recipe"}
+
+_BACKEND_ARG = {"name": None}
+_auto_cache = {}
 _daemon_cache = {}
 
 
 def set_backend(name):
-    """Pick the install backend: "recipe" (the legacy fisherman CLI, the
-    default until the daemon ships) or "daemon" (fishermand over Varlink).
-    Unknown names fail. Clears the probe and daemon caches, so a switch
-    never serves the other backend's answers."""
-    if name not in ("recipe", "daemon"):
-        raise ValueError(f"unknown backend {name!r}: want recipe or daemon")
+    """Keep the value of --backend= (None: not given). Clears the probe and
+    daemon caches, so a switch never serves the other backend's answers."""
     _BACKEND_ARG["name"] = name
-    _probe_cache.clear()
-    _daemon_cache.clear()
+    reset_daemon()
 
 
 def backend():
-    """The install backend in force: $BOOTC_INSTALLER_BACKEND wins over the
-    --backend flag (set_backend), so harnesses can force one without
-    touching the launch line. Unknown values fail."""
-    env = os.environ.get(BACKEND_ENV, "")
-    if env:
-        if env not in ("recipe", "daemon"):
-            raise ValueError(
-                f"unknown backend {env!r} in ${BACKEND_ENV}: want recipe or daemon")
-        return env
-    return _BACKEND_ARG["name"]
+    """The install backend in force: "daemon" (fishermand over Varlink) or
+    "legacy" (the fisherman CLI with a recipe). The rule is
+    shared/backend/README.md. The auto answer is kept: a socket that comes
+    later must not move a running wizard to the other backend."""
+    name = shared_backend.named(_BACKEND_ARG["name"])
+    if name is None:
+        if "name" not in _auto_cache:
+            _auto_cache["name"] = shared_backend.auto()
+        name = _auto_cache["name"]
+    return name
 
 
 def get_daemon():
@@ -179,7 +176,9 @@ def get_daemon():
 
 
 def reset_daemon():
-    """Forget the daemon client and the probe: tests switch backends."""
+    """Forget the daemon client, the auto backend and the probe: tests
+    switch backends."""
+    _auto_cache.clear()
     _daemon_cache.clear()
     _probe_cache.clear()
 

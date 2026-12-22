@@ -40,7 +40,9 @@ page's id as `page=` on the first frame.
 
 A pick on the language, keyboard and time zone pages changes the live
 session through `localectl` and `timedatectl` (best effort, never a gate)
-and goes to the installed system.
+and goes to the installed system. On live media the settings of the live
+session are the choice until the person picks a row (#651): their rows have
+the check mark, and the installed system gets them.
 
 The **Exit** button in the header asks first. During a legacy install it
 signals the process group of the wrapper and then quits, so no root install
@@ -62,11 +64,9 @@ reversible through Confirm. After the install starts, no page offers Back.
 | `legacy` | The recipe on the stdin of `fisherman -`. |
 | `auto`, or not set | The daemon when its socket is there. If not, the legacy backend. |
 
-The older `TUNA_USE_FISHERMAND=1` still selects the daemon when
-`TUNA_INSTALLER_BACKEND` names no backend. The capture mode and the unit
-tests do not follow the socket. `TUNA_FISHERMAN_SOCKET` names one socket
-for all calls, and `FISHERMAN_SOCKET_DIR` names a directory with the four
-sockets.
+`../../shared/backend/README.md` is the full rule: the aliases, and the
+variables that move the sockets. The capture mode and the unit tests do not
+follow the socket.
 
 On the daemon backend:
 

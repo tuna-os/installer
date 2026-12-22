@@ -31,9 +31,16 @@ struct Language {
 QList<Language> availableLanguages();
 QString systemLanguage(); // id of the live session's language, "" when unknown
 // The recipe's `locale` for a language id: the language's default territory
-// in UTF-8 ("de" -> "de_DE.UTF-8"). "" when Qt has no locale name of the
-// form fisherman accepts for it: the recipe then has no `locale`.
+// in UTF-8 ("de" -> "de_DE.UTF-8"). An id that is a locale name already
+// ("en_GB.UTF-8", "de_DE", languageOf()) is returned as it is. "" when Qt has
+// no locale name of the form fisherman accepts for it: the recipe then has no
+// `locale`.
 QString localeName(const QString &languageId);
+
+// The row for a locale name: the language's own row when that row installs
+// this locale, else a row of its own ("en_GB.UTF-8", "British English
+// (United Kingdom)"). An empty id when fisherman has no such locale.
+Language languageOf(const QString &locale);
 
 struct Keymap {
     QString id;          // "us", "de", ...
@@ -44,6 +51,19 @@ QString systemKeyboardLayout(); // "us": the GNOME fallback, detection owned by 
 
 QStringList availableTimezones(); // IANA ids, "America/New_York"
 QString systemTimezone();         // the live session's id, "UTC" when unknown
+
+// The live session's language and keyboard. An empty value is a setting that
+// the session does not have.
+struct Session {
+    QString locale;
+    QString keyboardLayout;
+};
+// Reads `localectl status`. "(unset)" and "n/a" are its words for no value,
+// and C is nobody's language. The keyboard is the first X11 layout, else the
+// console keymap when that is also one of `layouts`.
+Session parseLocalectl(const QString &status, const QStringList &layouts);
+// The same from the host's localectl. Empty without one.
+Session liveSession(const QStringList &layouts);
 
 // Pretty form of an IANA id for the pickers ("America/New_York" watches the
 // underscore; GNOME shows city names from its own table, Qt has none).
