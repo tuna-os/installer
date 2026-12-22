@@ -17,10 +17,13 @@ writes OUT-01.json, OUT-02.json ... one per distinct tree (the capture mode
 steps through the pages by itself). The check then reads every dump: a name
 counts as found if any page has it.
 
-It appends found/missing names to $GITHUB_STEP_SUMMARY. By default this is
-only a report and exits 0, except for a usage error. Two flags make it a gate:
---require-child exits 1 when no widget node was dumped, and --require-names
-exits 1 when any of the names above is missing from every dump.
+It prints the report and appends it to $GITHUB_STEP_SUMMARY: every distinct
+header, the buttons, and what is missing. When a name is missing it also lists
+the `role: name` pairs that are in the trees, so the log alone shows whether a
+name is absent or has another role. By default this is only a report and exits
+0, except for a usage error. Two flags make it a gate: --require-child exits 1
+when no widget node was dumped, and --require-names exits 1 when any of the
+names above is missing from every dump.
 """
 import argparse
 import hashlib
@@ -34,6 +37,9 @@ HEADER = re.compile(r"^Step \d+ of \d+ · \S.*")
 BUTTONS = ("Continue", "Back")
 BUTTON_ROLES = ("push button", "button")
 DEFAULT_APP = "tuna-installer-cosmic"
+# Limits of the `role: name` list in the report.
+MAX_NAMES = 60
+MAX_NAME_LENGTH = 120
 
 
 def walk(node, depth=0):
@@ -115,6 +121,22 @@ def tree_is_empty(trees):
     )
 
 
+def named_nodes(trees):
+    """Sorted distinct `role: name` pairs of the nodes that have a name.
+
+    Names that resemble a checked one come first, so that the cap on the list
+    cannot hide them behind the other labels.
+    """
+    near = ("Step ", *BUTTONS)
+    pairs = set()
+    for node in (n for t in trees for n in walk(t)):
+        name = " ".join((node.get("name") or "").split())
+        if name:
+            pair = f"{node.get('role', '')}: {name}"[:MAX_NAME_LENGTH]
+            pairs.add((not any(n in name for n in near), pair))
+    return [pair for _, pair in sorted(pairs)]
+
+
 def summary(found, missing, files, error, trees=()):
     lines = ["### AT-SPI names (cosmic)", ""]
     if error:
@@ -134,16 +156,23 @@ def summary(found, missing, files, error, trees=()):
                 "",
             ]
         lines.append(f"- non-window child nodes: {widget_node_count(trees)}")
-        header = found["header"]
+        headers = found["header"]
         lines.append(
-            f"- header: {'found, e.g. `' + header[0] + '`' if header else 'MISSING'}"
+            f"- headers: {f'{len(headers)} found' if headers else 'MISSING'}"
         )
+        lines += [f"  - `{h}`" for h in headers]
         for b in BUTTONS:
             lines.append(f"- button {b}: {'found' if found[b] else 'MISSING'}")
         lines.append("")
         lines.append(
             "Missing: " + (", ".join(missing) if missing else "nothing")
         )
+        if missing and trees:
+            names = named_nodes(trees)
+            lines += ["", "Names in the tree (role: name):", ""]
+            lines += [f"- `{n}`" for n in names[:MAX_NAMES]]
+            if len(names) > MAX_NAMES:
+                lines.append(f"- ... and {len(names) - MAX_NAMES} more")
     lines.append("")
     return "\n".join(lines)
 
