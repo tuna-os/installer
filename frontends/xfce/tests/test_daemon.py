@@ -6,9 +6,13 @@
 # The mock-daemon tests at the end need build/fishermand and are skipped
 # without it.
 
+import json
 import os
+import socket
+import tempfile
 
 import pytest
+from bootc_shared import backend as shared_backend
 
 from tuna_installer_xfce import app, core, daemon
 
@@ -16,6 +20,12 @@ from tuna_installer_xfce import app, core, daemon
 # every test; capture the real one at import so the backend test below can
 # exercise the daemon branch.
 _REAL_REQUEST_PLAN = core.request_plan
+# The same for the socket check: conftest hides the sockets of the machine.
+_REAL_IS_SOCKET = shared_backend.is_socket
+
+with open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "shared",
+                       "backend", "cases.json"), encoding="utf-8") as _stream:
+    BACKEND_CASES = json.load(_stream)
 
 # ─── socket resolution ───────────────────────────────────────────────────
 
@@ -34,12 +44,12 @@ class TestResolveSockets:
         assert sockets["sysinstall"] == "/tmp/x/io.systemd.SysInstall"
 
     def test_env_var_is_a_socket_dir(self, monkeypatch):
-        monkeypatch.setenv(daemon.SOCKET_DIR_ENV, "/tmp/y")
+        monkeypatch.setenv("FISHERMAND_SOCKET_DIR", "/tmp/y")
         assert (daemon.resolve_sockets()["fisherman"]
                 == "/tmp/y/io.tunaos.Fisherman")
 
     def test_explicit_paths_win(self, monkeypatch):
-        monkeypatch.setenv(daemon.SOCKET_DIR_ENV, "/tmp/y")
+        monkeypatch.setenv("FISHERMAND_SOCKET_DIR", "/tmp/y")
         sockets = daemon.resolve_sockets(socket_dir="/tmp/x",
                                          fisherman="/tmp/z/custom")
         assert sockets["fisherman"] == "/tmp/z/custom"
@@ -117,6 +127,19 @@ class TestProbeHandoff:
         assert daemon.probe_handoff(
             {"handoff": {"mode": "hyperloop"}})["mode"] == "reboot"
 
+    def test_shared_conformance_cases(self):
+        """shared/probe/handoff-cases.json: the one list every frontend meets."""
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                            "shared", "probe", "handoff-cases.json")
+        if not os.path.isfile(path):
+            pytest.skip("shared cases only exist in the monorepo checkout")
+        with open(path, encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for case in cases:
+            handoff = ({} if case["wire_mode"] is None
+                       else {"handoff": {"mode": case["wire_mode"]}})
+            assert daemon.probe_handoff(handoff)["mode"] == case["mode"], case["name"]
+
 
 # ─── legacy shape ────────────────────────────────────────────────────────
 
@@ -193,32 +216,61 @@ class TestDaemonEventToLine:
 # ─── backend switch ──────────────────────────────────────────────────────
 
 @pytest.fixture
-def recipe_backend(monkeypatch):
-    monkeypatch.delenv(core.BACKEND_ENV, raising=False)
-    core.set_backend("recipe")
+def backend_env(monkeypatch):
+    """No backend variable is set and no choice is remembered."""
+    for name in BACKEND_CASES["environment"]:
+        monkeypatch.delenv(name, raising=False)
+    core.set_backend(None)
     yield
-    monkeypatch.delenv(core.BACKEND_ENV, raising=False)
-    core.set_backend("recipe")
-    core.reset_daemon()
+    core.set_backend(None)
 
 
 class TestBackend:
-    def test_default_is_recipe(self, recipe_backend):
-        assert core.backend() == "recipe"
+    @pytest.mark.parametrize("case", BACKEND_CASES["cases"], ids=lambda c: c["name"])
+    def test_shared_cases(self, backend_env, monkeypatch, case):
+        """shared/backend/cases.json: the one rule of each frontend."""
+        monkeypatch.setattr(shared_backend, "is_socket", _REAL_IS_SOCKET)
+        logged = []
+        monkeypatch.setattr(shared_backend, "log_unknown",
+                            lambda source, value: logged.append(source))
+        # A short path: a UNIX socket path has at most 108 bytes.
+        with tempfile.TemporaryDirectory(prefix="be-") as tmp:
+            peers = []
+            for name, kind in case.get("paths", {}).items():
+                path = os.path.join(tmp, name)
+                if kind == "socket":
+                    peer = socket.socket(socket.AF_UNIX)
+                    peer.bind(path)
+                    peers.append(peer)
+                elif kind == "directory":
+                    os.mkdir(path)
+                else:
+                    open(path, "w").close()
+            for name, value in case["env"].items():
+                monkeypatch.setenv(name, value.replace("$DIR", tmp))
+            core.set_backend(case.get("flag"))
+            try:
+                assert core.backend() == case["backend"]
+                assert logged == case.get("unknown", [])
+                if "sockets" in case:
+                    sockets = daemon.resolve_sockets()
+                    assert ({daemon.INTERFACES[k]: v for k, v in sockets.items()}
+                            == {k: v.replace("$DIR", tmp)
+                                for k, v in case["sockets"].items()})
+            finally:
+                for peer in peers:
+                    peer.close()
 
-    def test_unknown_backend_fails(self, recipe_backend, monkeypatch):
-        with pytest.raises(ValueError):
-            core.set_backend("varlink")
-        monkeypatch.setenv(core.BACKEND_ENV, "varlink")
-        with pytest.raises(ValueError):
-            core.backend()
+    def test_auto_does_not_move_a_running_wizard(self, backend_env, monkeypatch):
+        """A socket that comes later must not change the backend between
+        two pages."""
+        assert core.backend() == "legacy"
+        monkeypatch.setattr(shared_backend, "is_socket", lambda path: True)
+        assert core.backend() == "legacy"
+        core.reset_daemon()
+        assert core.backend() == "daemon"
 
-    def test_env_wins_over_flag(self, recipe_backend, monkeypatch):
-        core.set_backend("daemon")
-        monkeypatch.setenv(core.BACKEND_ENV, "recipe")
-        assert core.backend() == "recipe"
-
-    def test_daemon_backend_needs_no_plan_or_source(self, recipe_backend,
+    def test_daemon_backend_needs_no_plan_or_source(self, backend_env,
                                                     monkeypatch):
         core.set_backend("daemon")
         monkeypatch.setattr(core, "request_plan", _REAL_REQUEST_PLAN)
@@ -234,6 +286,6 @@ class TestParseBackend:
     def test_absent_flag_is_none(self):
         assert app.parse_backend(["--g-fatal-x"]) == (None, ["--g-fatal-x"])
 
-    def test_unknown_value_fails(self):
-        with pytest.raises(SystemExit):
-            app.parse_backend(["--backend=soap"])
+    def test_the_value_goes_to_the_shared_rule(self):
+        """shared/backend/README.md: an unknown value is auto, and logged."""
+        assert app.parse_backend(["--backend=soap"]) == ("soap", [])

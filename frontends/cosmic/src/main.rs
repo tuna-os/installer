@@ -185,7 +185,7 @@ pub enum Page {
     /// enrols when the user presses Done.
     RecoveryKey,
     /// Hand the installed system over (screens.yaml `handoff`): migrate,
-    /// soft-reboot, or reboot, as the daemon's Probe reported.
+    /// soft_reboot, or reboot, as the daemon's Probe reported.
     Handoff,
     Done,
 }
@@ -604,8 +604,11 @@ pub enum Message {
     LocalesLoaded(Vec<String>),
     KeymapsLoaded(Vec<String>),
     TimezonesLoaded(Vec<String>),
+    /// The live session's own settings (localectl / timedatectl).
+    SessionRegionLoaded(preflight::SessionRegion),
     SelectLocale(usize),
     SelectKeymap(usize),
+    KeymapQueryChanged(String),
     TimezoneQueryChanged(String),
     SelectTimezone(usize),
     /// The location switch on the timezone page (daemon path).
@@ -716,6 +719,11 @@ pub struct TunaInstaller {
     /// visits the page; the install reads free-space then, the safe default.
     install_mode: Option<InstallMode>,
     install_log: String,
+    /// The directory of the persistent install log (`offline::log_dir`).
+    log_dir: std::path::PathBuf,
+    /// install.log, open since the install started. `None` before that, and
+    /// when the file could not be opened.
+    log_file: Option<offline::InstallLog>,
     /// The install's position, parsed from fisherman's protocol
     /// (shared/progress/README.md). Before this the install page showed an
     /// indeterminate bar for the whole install — docs/PARITY.md gap #2.
@@ -846,10 +854,15 @@ pub struct TunaInstaller {
     locales: Vec<String>,
     selected_locale: Option<usize>,
     keymaps: Vec<String>,
+    keymap_query: String,
     selected_keymap: Option<usize>,
     timezones: Vec<String>,
     tz_query: String,
     selected_timezone: Option<usize>,
+    /// The live session's settings, and whether the person picked a row
+    /// (locale, keyboard, time zone), "keep the image's setting" included.
+    session_region: preflight::SessionRegion,
+    region_picked: [bool; 3],
     /// Connectivity state (conn_check): checking, and the last answer.
     net_checking: bool,
     net_online: Option<bool>,
@@ -874,13 +887,12 @@ impl TunaInstaller {
                 self.install_ok = outcome == Outcome::Succeeded;
                 self.install_cancelled = outcome == Outcome::Cancelled;
                 let how = code.map_or("a signal".to_string(), |c| format!("code {c}"));
-                self.install_log
-                    .push_str(&format!("\n=== fisherman exited with {how} ===\n"));
+                self.log(&format!("\n=== fisherman exited with {how} ===\n"));
             }
             Err(e) => {
                 self.install_ok = false;
                 self.install_cancelled = false;
-                self.install_log.push_str(&format!("\n=== Error: {e} ===\n"));
+                self.log(&format!("\n=== Error: {e} ===\n"));
             }
         }
         // An encrypted install lands on the recovery-key page first, then
@@ -894,7 +906,16 @@ impl TunaInstaller {
         } else if self.install_ok {
             self.page = Page::Handoff;
         }
-        offline::persist_install_log(&self.install_log, &self.progress.recovery_key);
+    }
+
+    /// Adds `text`, whole lines, to the log card and to install.log. The
+    /// file gets it now and without the recovery key, so a crash later in
+    /// the install does not lose it.
+    fn log(&mut self, text: &str) {
+        self.install_log.push_str(text);
+        if let Some(file) = &mut self.log_file {
+            file.append(text, &self.progress.recovery_key);
+        }
     }
 
     /// Runs the entry step of the page that `finish_install` chose.
@@ -939,6 +960,11 @@ impl TunaInstaller {
     }
     pub fn install_log(&self) -> &str {
         &self.install_log
+    }
+    /// The file that holds the log of this run. `None` before an install,
+    /// and when the file could not be opened.
+    pub fn install_log_path(&self) -> Option<&std::path::Path> {
+        self.log_file.as_ref().map(offline::InstallLog::path)
     }
 
     pub fn progress(&self) -> &progress::Progress {
@@ -1150,6 +1176,9 @@ impl TunaInstaller {
     }
     pub fn keymaps(&self) -> &[String] {
         &self.keymaps
+    }
+    pub fn keymap_query(&self) -> &str {
+        &self.keymap_query
     }
     pub fn selected_keymap(&self) -> Option<usize> {
         self.selected_keymap
@@ -1402,6 +1431,30 @@ impl TunaInstaller {
             "tpm2-luks"
         } else {
             enc_type
+        }
+    }
+
+    /// On live media, the settings of the live session are the choice until
+    /// the person picks a row (#651): they go into the recipe, and their
+    /// rows have the check mark. The lists, the session and the probe answer
+    /// in any order, so each of them calls this. Off live media the settings
+    /// are of somebody's installed system, and the image keeps its own.
+    fn seed_region(&mut self) {
+        if self.live_image.is_none() {
+            return;
+        }
+        let session = &self.session_region;
+        if !self.region_picked[0] && !session.locale.is_empty() {
+            self.recipe.locale.clone_from(&session.locale);
+            self.selected_locale = preflight::current_first(&mut self.locales, &session.locale);
+        }
+        if !self.region_picked[1] && !session.keyboard.is_empty() {
+            self.recipe.choose_keyboard(&session.keyboard);
+            self.selected_keymap = preflight::current_first(&mut self.keymaps, &session.keyboard);
+        }
+        if !self.region_picked[2] && !session.timezone.is_empty() {
+            self.recipe.timezone.clone_from(&session.timezone);
+            self.selected_timezone = preflight::current_first(&mut self.timezones, &session.timezone);
         }
     }
 
@@ -2005,6 +2058,8 @@ impl cosmic::Application for TunaInstaller {
             install_mode: None,
             disks: Vec::new(),
             install_log: String::new(),
+            log_dir: offline::log_dir(),
+            log_file: None,
             progress: progress::Progress::new(branding::name()),
             install_ok: false,
             install_cancelled: false,
@@ -2063,10 +2118,13 @@ impl cosmic::Application for TunaInstaller {
             locales: Vec::new(),
             selected_locale: None,
             keymaps: Vec::new(),
+            keymap_query: String::new(),
             selected_keymap: None,
             timezones: Vec::new(),
             tz_query: String::new(),
             selected_timezone: None,
+            session_region: preflight::SessionRegion::default(),
+            region_picked: [false; 3],
             net_checking: false,
             net_online: None,
             tour_index: 0,
@@ -2122,6 +2180,14 @@ impl cosmic::Application for TunaInstaller {
                         .unwrap_or_default()
                 },
                 |v| cosmic::action::app(Message::TimezonesLoaded(v)),
+            ));
+            tasks.push(Task::perform(
+                async move {
+                    tokio::task::spawn_blocking(preflight::load_session_region)
+                        .await
+                        .unwrap_or_default()
+                },
+                |v| cosmic::action::app(Message::SessionRegionLoaded(v)),
             ));
         }
         app.set_header_title(window_title);
@@ -2315,24 +2381,31 @@ impl cosmic::Application for TunaInstaller {
                 // selected instead of resetting to the top of the list.
                 let current = std::env::var("LANG").unwrap_or_default();
                 let ordered = preflight::order_locales(locales, &current);
-                // Nothing is picked, and nothing is sent: the first row of
-                // the page says that the image keeps its own setting.
                 self.selected_locale = None;
                 self.locales = ordered;
+                self.seed_region();
                 Task::none()
             }
             Message::KeymapsLoaded(keymaps) => {
                 self.selected_keymap = None;
                 self.keymaps = keymaps;
                 self.keymaps.sort_by_key(|k| names::keymap(k).to_lowercase());
+                self.seed_region();
                 Task::none()
             }
             Message::TimezonesLoaded(timezones) => {
                 self.timezones = timezones;
                 self.timezones.sort_by_key(|z| names::timezone(z).to_lowercase());
+                self.seed_region();
                 Task::none()
             }
+            Message::SessionRegionLoaded(region) => {
+                self.session_region = region;
+                self.seed_region();
+                self.check_fields()
+            }
             Message::SelectLocale(idx) => {
+                self.region_picked[0] = true;
                 if idx >= self.locales.len() {
                     // The "keep" row.
                     self.selected_locale = None;
@@ -2354,6 +2427,7 @@ impl cosmic::Application for TunaInstaller {
                 self.check_fields()
             }
             Message::SelectKeymap(idx) => {
+                self.region_picked[1] = true;
                 if idx >= self.keymaps.len() {
                     self.selected_keymap = None;
                     self.recipe.keyboard = None;
@@ -2370,11 +2444,16 @@ impl cosmic::Application for TunaInstaller {
                 // fisherman checks the pick now, not at Install.
                 self.check_fields()
             }
+            Message::KeymapQueryChanged(q) => {
+                self.keymap_query = q;
+                Task::none()
+            }
             Message::TimezoneQueryChanged(q) => {
                 self.tz_query = q;
                 Task::none()
             }
             Message::SelectTimezone(idx) => {
+                self.region_picked[2] = true;
                 if idx >= self.timezones.len() {
                     self.selected_timezone = None;
                     self.recipe.timezone.clear();
@@ -2491,8 +2570,7 @@ impl cosmic::Application for TunaInstaller {
                     // The install still runs: say so in the log and let the
                     // user try again. The stream stays open.
                     self.cancel_confirmed = false;
-                    self.install_log
-                        .push_str(&format!("\n=== Cancel failed: {e} ===\n"));
+                    self.log(&format!("\n=== Cancel failed: {e} ===\n"));
                 }
                 Task::none()
             }
@@ -2529,6 +2607,7 @@ impl cosmic::Application for TunaInstaller {
             }
             Message::Probed(result) => {
                 self.apply_probe(result);
+                self.seed_region();
                 Task::none()
             }
             Message::SourceChecked(seq, req, out) => {
@@ -2782,6 +2861,14 @@ impl cosmic::Application for TunaInstaller {
                 self.show_cancel_dialog = false;
                 self.daemon_failure = None;
                 self.progress.reset();
+                self.log_file = offline::InstallLog::start(
+                    &self.log_dir,
+                    if fishermand::use_daemon() {
+                        "=== install started: fishermand Install ==="
+                    } else {
+                        "=== install started, recipe on stdin ==="
+                    },
+                );
                 let recipe = self.bound_install_recipe();
                 if fishermand::use_daemon() {
                     // The daemon owns the install: config and confirmed go
@@ -2804,8 +2891,7 @@ impl cosmic::Application for TunaInstaller {
                 // Through the same parser the capture harness drives, so the
                 // bar on the screenshot is the bar a real install shows.
                 if let Some(shown) = self.progress.consume(&line) {
-                    self.install_log.push_str(&shown);
-                    self.install_log.push('\n');
+                    self.log(&format!("{shown}\n"));
                 }
                 Task::none()
             }
@@ -2825,11 +2911,10 @@ impl cosmic::Application for TunaInstaller {
                 // Daemon mode only: fold one Install event into the
                 // progress state. The terminal event ends the install
                 // through the same finish path as the wrapper's exit.
-                match fishermand::apply_install_event(
-                    &mut self.progress,
-                    &mut self.install_log,
-                    &event,
-                ) {
+                let mut lines = String::new();
+                let end = fishermand::apply_install_event(&mut self.progress, &mut lines, &event);
+                self.log(&lines);
+                match end {
                     fishermand::Terminal::Continue => Task::none(),
                     fishermand::Terminal::Complete => {
                         self.finish_install(Ok(Some(0)));
@@ -2900,8 +2985,7 @@ impl cosmic::Application for TunaInstaller {
                 // The machine state is unchanged: log and let the user
                 // retry. The done page shows the log on failure.
                 if let Err(e) = result {
-                    self.install_log
-                        .push_str(&format!("\n=== Shutdown failed: {e} ===\n"));
+                    self.log(&format!("\n=== Shutdown failed: {e} ===\n"));
                 }
                 Task::none()
             }
@@ -3694,7 +3778,7 @@ mod tests {
     /// through `Recipe::apply_leaf`, the account through `user_block`.
     /// Ignored by default: it needs TUNA_E2E_DISK and the shim.
     ///
-    ///     TUNA_E2E_DISK=/dev/loopN cargo test --release -- --ignored e2e
+    ///     TUNA_E2E_DISK=/dev/loopN cargo test --config native/cargo-patch.toml --release --locked -- --ignored e2e
     #[test]
     #[ignore]
     fn e2e_install_path_reaches_fisherman() {
@@ -3975,6 +4059,80 @@ mod tests {
             let cancel = case["cancel_requested"] == serde_json::Value::Bool(true);
             assert_eq!(install_outcome(code, cancel), want, "{}", case["name"]);
         }
+    }
+
+    /// The "Install log" contract (shared/progress/README.md): each line is
+    /// in install.log when it arrives, without the recovery key, and a
+    /// second attempt keeps the first one. Nothing runs the tasks, so no
+    /// fisherman starts.
+    #[test]
+    fn install_log_has_each_line_as_it_arrives_and_keeps_earlier_runs() {
+        use cosmic::Application;
+        const KEY: &str = "mkta-rdcw-nnhu-fnbx";
+        // The flow tests switch the backend for the whole process.
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, _task) = TunaInstaller::init(Core::default(), Flags { capture: None });
+        app.log_dir = dir.path().join("tuna-installer");
+        let path = app.log_dir.join("install.log");
+        let read = || std::fs::read_to_string(&path).unwrap_or_default();
+
+        let _ = app.update(Message::StartInstall);
+        assert!(app.installing);
+        let header = read();
+        assert!(header.starts_with("=== install started"), "{header:?}");
+        assert!(header.ends_with(" ===\n"), "{header:?}");
+        assert_eq!(header.lines().count(), 1);
+
+        // Still running: a crash after this line loses nothing.
+        let _ = app.update(Message::InstallLine("first attempt".into()));
+        assert_eq!(read(), format!("{header}first attempt\n"));
+        let _ = app.update(Message::InstallLine(format!(
+            r#"{{"type":"recovery_key","key":"{KEY}"}}"#
+        )));
+        let _ = app.update(Message::InstallLine(format!("slot 1 has {KEY}")));
+        let running = read();
+        assert!(!running.contains(KEY), "{running}");
+        assert!(running.ends_with("slot 1 has [redacted]\n"), "{running}");
+        assert!(app.install_log.contains(KEY), "the pane shows the key");
+
+        let _ = app.update(Message::InstallFinished(Ok(Some(1))));
+        let first = read();
+        assert!(first.starts_with(&running));
+        assert!(first.ends_with("=== fisherman exited with code 1 ===\n"), "{first}");
+
+        let _ = app.update(Message::StartInstall);
+        let _ = app.update(Message::InstallLine("second attempt".into()));
+        assert_eq!(read(), format!("{first}{header}second attempt\n"));
+    }
+
+    /// "Show the path" of the same contract: the install page and the
+    /// failure page name the file next to the log. A log that could not be
+    /// opened has no path to show, and the install still runs.
+    #[test]
+    fn the_log_card_names_install_log() {
+        use cosmic::Application;
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, _task) = TunaInstaller::init(Core::default(), Flags { capture: None });
+        app.log_dir = dir.path().join("tuna-installer");
+        let path = app.log_dir.join("install.log").display().to_string();
+        let shown = |app: &TunaInstaller| ui::page_text(app).iter().any(|t| t.contains(&path));
+
+        let _ = app.update(Message::StartInstall);
+        app.show_details = true;
+        assert_eq!(app.page, Page::Installing);
+        assert!(shown(&app), "{:?}", ui::page_text(&app));
+        let _ = app.update(Message::InstallFinished(Ok(Some(1))));
+        assert_eq!(app.page, Page::Done);
+        assert!(shown(&app), "{:?}", ui::page_text(&app));
+
+        // A file where the directory must be.
+        app.log_dir = dir.path().join("tuna-installer/install.log");
+        let _ = app.update(Message::StartInstall);
+        assert!(app.installing);
+        app.show_details = true;
+        assert!(!shown(&app), "{:?}", ui::page_text(&app));
     }
 
     /// Esc answers a question that is open with "keep going", and the

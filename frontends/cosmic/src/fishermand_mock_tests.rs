@@ -5,7 +5,7 @@
 //!
 //! ```bash
 //! (cd fisherman/fisherman && go build -o /tmp/fishermand ./cmd/fishermand)
-//! FISHERMAND_BIN=/tmp/fishermand cargo test --locked mock_
+//! FISHERMAND_BIN=/tmp/fishermand cargo test --config native/cargo-patch.toml --locked mock_
 //! ```
 //!
 //! Without `FISHERMAND_BIN` each test prints why it did nothing and

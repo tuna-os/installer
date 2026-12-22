@@ -130,12 +130,14 @@ fn reaches(addr: &str, timeout: Duration) -> std::io::Result<bool> {
     }))
 }
 
-/// Split `localectl list-locales` output into the locale list.
+/// Split `localectl list-locales` output into the locale list. A locale
+/// whose language has no name in `names` (`aa_DJ.UTF-8`, `C`) is left out:
+/// the page shows names, never raw locale codes.
 pub fn parse_locales(output: &str) -> Vec<String> {
     output
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty())
+        .filter(|l| !l.is_empty() && crate::names::has_language_name(l))
         .map(str::to_string)
         .collect()
 }
@@ -152,11 +154,13 @@ pub fn order_locales(mut locales: Vec<String>, current: &str) -> Vec<String> {
 }
 
 /// Split `localectl list-x11-keymap-layouts` output into layout names.
+/// xkeyboard-config's `custom` layout ("A user-defined custom Layout") is
+/// left out: nobody can pick it on a fresh system.
 pub fn parse_keymaps(output: &str) -> Vec<String> {
     output
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty())
+        .filter(|l| !l.is_empty() && *l != "custom")
         .map(str::to_string)
         .collect()
 }
@@ -169,6 +173,66 @@ pub fn parse_timezones(output: &str) -> Vec<String> {
         .filter(|l| !l.is_empty())
         .map(str::to_string)
         .collect()
+}
+
+/// The live session's region: what the installed system gets while the
+/// person picks nothing (#651). An empty field is a setting the session does
+/// not have.
+#[derive(Debug, Clone, Default)]
+pub struct SessionRegion {
+    pub locale: String,
+    pub keyboard: String,
+    pub timezone: String,
+}
+
+/// Reads `localectl status` and `timedatectl show -p Timezone --value`.
+/// `(unset)` and `n/a` are localectl's words for no value, and C is nobody's
+/// language. The keyboard is the first X11 layout, else the console keymap
+/// when that is also one of the XKB `layouts`.
+pub fn parse_session_region(status: &str, timezone: &str, layouts: &[String]) -> SessionRegion {
+    let field = |name: &str| {
+        status
+            .lines()
+            .filter_map(|line| line.split_once(':'))
+            .find(|(key, _)| key.trim() == name)
+            .map(|(_, value)| value.trim())
+            .filter(|value| !["(unset)", "n/a"].contains(value))
+            .unwrap_or_default()
+    };
+    let locale = field("System Locale")
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix("LANG="))
+        .filter(|lang| !["C", "POSIX", "(unset)"].contains(&lang.split('.').next().unwrap_or_default()))
+        .unwrap_or_default();
+    let x11 = field("X11 Layout").split(',').next().unwrap_or_default().trim();
+    let console = field("VC Keymap");
+    let keyboard = if x11.is_empty() && layouts.iter().any(|l| l == console) { console } else { x11 };
+    SessionRegion {
+        locale: locale.to_string(),
+        keyboard: keyboard.to_string(),
+        timezone: timezone.trim().to_string(),
+    }
+}
+
+/// The region of the live session, from the host.
+pub fn load_session_region() -> SessionRegion {
+    let run = |argv: &[&str]| host_stdout(&crate::offline::host_command(argv)).unwrap_or_default();
+    parse_session_region(
+        &run(&["localectl", "status"]),
+        &run(&["timedatectl", "show", "-p", "Timezone", "--value"]),
+        &load_keymaps(),
+    )
+}
+
+/// Puts `current` at the top of a list that has rows, and gives its index.
+/// An empty list stays empty: its page says that there is no list.
+pub fn current_first(rows: &mut Vec<String>, current: &str) -> Option<usize> {
+    if rows.is_empty() {
+        return None;
+    }
+    rows.retain(|row| row != current);
+    rows.insert(0, current.to_string());
+    Some(0)
 }
 
 /// Case-insensitive substring filter over zone names, capped so the page
@@ -271,11 +335,11 @@ mod tests {
 
     #[test]
     fn locales_parse_and_current_sorts_first() {
-        let parsed = parse_locales("C\nC.UTF-8\nen_US.UTF-8\n\nfr_FR.UTF-8\n");
-        assert_eq!(parsed, vec!["C", "C.UTF-8", "en_US.UTF-8", "fr_FR.UTF-8"]);
+        let parsed = parse_locales("C\nC.UTF-8\naa_DJ.UTF-8\nen_US.UTF-8\n\nfr_FR.UTF-8\n");
+        assert_eq!(parsed, vec!["en_US.UTF-8", "fr_FR.UTF-8"]);
         let ordered = order_locales(parsed, "fr_FR.UTF-8");
         assert_eq!(ordered[0], "fr_FR.UTF-8");
-        assert_eq!(ordered.len(), 4);
+        assert_eq!(ordered.len(), 2);
     }
 
     #[test]
@@ -286,8 +350,25 @@ mod tests {
 
     #[test]
     fn keymaps_parse() {
-        assert_eq!(parse_keymaps("us\ndvorak\n"), vec!["us", "dvorak"]);
+        assert_eq!(parse_keymaps("us\ncustom\ndvorak\n"), vec!["us", "dvorak"]);
         assert!(parse_keymaps("").is_empty());
+    }
+
+    #[test]
+    fn the_session_region_is_read_from_localectl() {
+        let layouts = ["us".to_string(), "de".to_string()];
+        let read = |status: &str| parse_session_region(status, " Europe/Berlin\n", &layouts);
+        // The X11 layout, the first of several.
+        let s = read("System Locale: LANG=de_DE.UTF-8\n    VC Keymap: us\n   X11 Layout: de,us\n");
+        assert_eq!((s.locale.as_str(), s.keyboard.as_str()), ("de_DE.UTF-8", "de"));
+        assert_eq!(s.timezone, "Europe/Berlin");
+        // No X11 layout: the console keymap, when it is also a layout.
+        assert_eq!(read("VC Keymap: us\nX11 Layout: (unset)\n").keyboard, "us");
+        assert_eq!(read("VC Keymap: de-latin1\nX11 Layout: n/a\n").keyboard, "");
+        // C is nobody's language.
+        for none in ["C.UTF-8", "C", "POSIX", "(unset)"] {
+            assert_eq!(read(&format!("System Locale: LANG={none}\n")).locale, "", "{none}");
+        }
     }
 
     #[test]

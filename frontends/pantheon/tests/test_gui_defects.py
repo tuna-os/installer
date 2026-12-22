@@ -316,3 +316,23 @@ def test_with_two_disks_no_disk_is_picked_for_the_person(monkeypatch, count, sel
     page.on_enter()
     assert (page.selected_disk() or {}).get("path") == selected
     assert page.can_continue() is (selected is not None)
+
+
+def test_the_handoff_page_copy_follows_the_shared_cases():
+    """The parsed mode picks the page: one text per mode, never the reboot one."""
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                        "shared", "probe", "handoff-cases.json")
+    if not os.path.isfile(path):
+        pytest.skip("shared cases only exist in the monorepo checkout")
+    with open(path, encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+    text = pages.HandoffPage.mode_text
+    by_mode = {m: text(m, "") for m in ("migrate", "soft_reboot", "reboot")}
+    assert len(set(by_mode.values())) == 3
+    assert "userspace" in by_mode["soft_reboot"]
+    assert "nothing restarts" in by_mode["migrate"]
+    for case in cases:
+        handoff = ({} if case["wire_mode"] is None
+                   else {"handoff": {"mode": case["wire_mode"]}})
+        mode = daemon.probe_handoff(handoff)["mode"]
+        assert text(mode, "") == by_mode[case["mode"]], case["name"]

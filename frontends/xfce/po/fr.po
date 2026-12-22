@@ -306,6 +306,9 @@ msgstr ""
 msgid "Show QR Code for Recovery Key"
 msgstr ""
 
+msgid "_Try again"
+msgstr ""
+
 msgid "Not now"
 msgstr ""
 
@@ -393,16 +396,10 @@ msgstr ""
 msgid "_Details"
 msgstr ""
 
-msgid "_Try again"
-msgstr ""
-
 msgid "_View install log"
 msgstr ""
 
 msgid "N_ot now"
-msgstr ""
-
-msgid "The terms could not be loaded."
 msgstr ""
 
 #, python-brace-format
@@ -444,12 +441,18 @@ msgstr ""
 msgid "Restart now"
 msgstr ""
 
+msgid "The installer may have changed the disk."
+msgstr ""
+
 #, python-brace-format
 msgid "The live session could not switch to {value}; the installed system still uses it."
 msgstr ""
 
 #, python-brace-format
 msgid "The live session clock could not change; the installed system still uses {value}."
+msgstr ""
+
+msgid "The terms could not be loaded."
 msgstr ""
 
 #, python-brace-format
@@ -473,17 +476,17 @@ msgstr ""
 msgid "Could not detect disks: {error}"
 msgstr ""
 
+msgid "The installer could not make a recovery key. The disk is installed. Press Try again."
+msgstr ""
+
+msgid "The installed system could not be started from here. Press Not now, then Restart."
+msgstr ""
+
 msgid "Cannot restart right now. Try again."
 msgstr ""
 
 #, python-brace-format
 msgid "{title} ({path}) — needs at least {minimum}"
-msgstr ""
-
-msgid "No recovery key. Do not continue without one."
-msgstr ""
-
-msgid "The handoff failed."
 msgstr ""
 
 #, python-brace-format

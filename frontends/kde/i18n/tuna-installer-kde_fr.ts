@@ -92,11 +92,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Could not prepare fisherman: %1</source>
+        <source>The installer could not start its install program: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This build cannot start fisherman</source>
+        <source>This version of the installer cannot install.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -112,7 +112,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>ERROR: fisherman crashed</source>
+        <source>ERROR: the install program stopped unexpectedly.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -148,7 +148,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The daemon did not start the handoff.</source>
+        <source>The installation is complete, but the handoff failed. Restart the computer to start the installed system, or close the installer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -286,14 +286,6 @@
     </message>
     <message>
         <source>Step %1 of %2 · %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Step %1 of %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Welcome</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -593,6 +585,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The computer cannot restart now. Try again, or close other programs first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Try again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -601,7 +597,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy Install Log</source>
+        <source>Copy install log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -670,10 +666,6 @@
     </message>
     <message>
         <source>The installed system asks for your user account when it starts for the first time.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The handoff did not start: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -770,6 +762,10 @@
     </message>
     <message>
         <source>Installing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 on %2. %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -956,15 +952,15 @@
 <context>
     <name>probe</name>
     <message>
-        <source>fisherman probe printed invalid JSON: %1</source>
+        <source>The disk check gave an answer that the installer cannot read: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>fisherman probe did not print a JSON object</source>
+        <source>The disk check gave an answer that the installer cannot read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>fisherman probe protocol_version %1 is not %2</source>
+        <source>The disk check uses version %1 of its format. The installer reads version %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -972,23 +968,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>cannot run fisherman: %1</source>
+        <source>The installer could not start the disk check: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>cannot run %1: %2</source>
+        <source>The installer could not start the disk check (%1): %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>fisherman probe did not finish within 30 s</source>
+        <source>The disk check did not finish in 30 seconds.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>fisherman probe failed (exit %1): %2</source>
+        <source>The disk check failed (exit code %1): %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>no %1 and this build cannot run fisherman</source>
+        <source>This version of the installer cannot check the disks (%1 is not set).</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

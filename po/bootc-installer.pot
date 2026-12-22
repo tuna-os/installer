@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 01:02+0000\n"
+"POT-Creation-Date: 2026-12-21 21:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
-#: data/org.bootcinstaller.Installer.desktop.in:3
+#: data/org.bootcinstaller.Installer.desktop.in:2
 #: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:616
 msgid "bootc Installer"
 msgstr ""
@@ -438,37 +438,37 @@ msgstr ""
 msgid "Installer requires an active internet connection"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:111
+#: bootc_installer/defaults/disk.py:112
 msgid "Entire disk will be used."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:115
+#: bootc_installer/defaults/disk.py:116
 #, python-format
 msgid "LVM volume group: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:116
+#: bootc_installer/defaults/disk.py:117
 msgid "Volume group will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:120
+#: bootc_installer/defaults/disk.py:121
 #, python-format
 msgid "LVM physical volume: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:121
+#: bootc_installer/defaults/disk.py:122
 msgid "Physical volume will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:187
+#: bootc_installer/defaults/disk.py:188
 msgid "Could not detect disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:190
+#: bootc_installer/defaults/disk.py:191
 msgid "No disks detected"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:192
+#: bootc_installer/defaults/disk.py:193
 msgid ""
 "Connect a disk of at least 50 GiB to install to. Nothing can be installed "
 "until one is available."
@@ -476,32 +476,34 @@ msgstr ""
 
 #. ZFS is experimental in fisherman (no VM test boots it): the
 #. branding copy says so.
-#: bootc_installer/defaults/disk.py:346
+#: bootc_installer/defaults/disk.py:347
 msgid "Btrfs (with subvolumes)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:382
+#: bootc_installer/defaults/disk.py:383
+#, python-brace-format
 msgid "Install the \"{}\" package on the host to use this filesystem"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:385
+#: bootc_installer/defaults/disk.py:386
+#, python-brace-format
 msgid "Missing host tool: \"{}\" — install the \"{}\" package"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:465
+#: bootc_installer/defaults/disk.py:466
 msgid "Virtual disk (for VMs / testing)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:467
+#: bootc_installer/defaults/disk.py:468
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:603
+#: bootc_installer/defaults/disk.py:604
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:605
+#: bootc_installer/defaults/disk.py:606
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
@@ -512,11 +514,11 @@ msgid "Encryption type"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:319
-msgid "Weak \\u2014 make it longer or more complex"
+msgid "Weak — make it longer or more complex"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:324
-msgid "Fair \\u2014 consider making it longer"
+msgid "Fair — consider making it longer"
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:329
@@ -855,6 +857,7 @@ msgid ""
 msgstr ""
 
 #: bootc_installer/views/done.py:140 bootc_installer/views/done.py:340
+#, python-brace-format
 msgid "Error: {}"
 msgstr ""
 
@@ -931,23 +934,23 @@ msgstr ""
 
 #: bootc_installer/views/progress.py:198
 #, python-format
-msgid "Downloading\\u2026 (%s of %s parts)"
+msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
 #: bootc_installer/views/progress.py:200 bootc_installer/views/progress.py:202
-msgid "Downloading system image\\u2026"
+msgid "Downloading system image…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:204
-msgid "Compressing\\u2026"
+msgid "Compressing…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:206
-msgid "Optimizing drive\\u2026"
+msgid "Optimizing drive…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:330
-msgid "Stopping the installation\\u2026"
+msgid "Stopping the installation…"
 msgstr ""
 
 #: bootc_installer/views/progress.py:610

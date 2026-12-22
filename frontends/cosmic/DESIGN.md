@@ -40,7 +40,9 @@ page's id as `page=` on the first frame.
 
 A pick on the language, keyboard and time zone pages changes the live
 session through `localectl` and `timedatectl` (best effort, never a gate)
-and goes to the installed system.
+and goes to the installed system. On live media the settings of the live
+session are the choice until the person picks a row (#651): their rows have
+the check mark, and the installed system gets them.
 
 The **Exit** button in the header asks first. During a legacy install it
 signals the process group of the wrapper and then quits, so no root install
@@ -62,11 +64,9 @@ reversible through Confirm. After the install starts, no page offers Back.
 | `legacy` | The recipe on the stdin of `fisherman -`. |
 | `auto`, or not set | The daemon when its socket is there. If not, the legacy backend. |
 
-The older `TUNA_USE_FISHERMAND=1` still selects the daemon when
-`TUNA_INSTALLER_BACKEND` names no backend. The capture mode and the unit
-tests do not follow the socket. `TUNA_FISHERMAN_SOCKET` names one socket
-for all calls, and `FISHERMAN_SOCKET_DIR` names a directory with the four
-sockets.
+`../../shared/backend/README.md` is the full rule: the aliases, and the
+variables that move the sockets. The capture mode and the unit tests do not
+follow the socket.
 
 On the daemon backend:
 
@@ -195,14 +195,88 @@ capture artifacts.
 
 ### Names for the screen-reader and the shared harness
 
-What the code sets, read from `src/main.rs` and `src/ui.rs`. It is not a
-measurement of a live AT-SPI tree. The `a11y` feature (accesskit) is on in
-`Cargo.toml`. CI now dumps the tree of the capture run into the `atspi-cosmic`
-artifact (`tests/atspi-dump.py`, the "dump the AT-SPI tree" step of
-`screenshots-cosmic.yml`) and checks the names in this section there: the
-header text and the **Continue** and **Back** buttons. The step reports in the
-job summary and does not fail the build; read the artifact for what the tree
-holds.
+CI gates these names. The "dump the AT-SPI tree" step of
+`screenshots-cosmic.yml` runs `tests/atspi-dump.py` with `--require-child` and
+`--require-names`. It fails unless a step header, **Continue** and **Back** are
+each found on at least one captured page. The job summary lists every header
+seen. When a name is missing, it also lists the roles and names that are in
+the tree.
+
+Decision for the shared harness: it may identify a COSMIC page from the AT-SPI
+header `Step {n} of {total} · {title}`, and find buttons by role and name. OCR
+stays as the fallback when no header is found, and for text fields, because
+the pinned libcosmic `text_input` publishes no node.
+
+State before the `iced_winit` patch, measured on 2026-12-19, run 50530263207
+of `screenshots-cosmic.yml` (`tests/atspi-dump.py --watch`, artifact
+`atspi-cosmic`): the tree held only
+the application node `tuna-installer-cosmic` and one frame with an empty name
+and no children, and it did not change through the capture. None of the names
+below (the header `Step {n} of {total} · {title}`, **Continue**, **Back**,
+**Done**, **Try again**, the recovery key) were exposed. The `a11y` feature
+(accesskit) is on in `Cargo.toml`. The dump script now also reports an empty
+tree in the job summary, records `childCount` read on each frame, and takes a
+final sample (`-final.json`) after the app has stayed on one page for 3 s, to
+rule out a cache artifact or a timing race.
+
+#### Why the tree was empty (confirmed) and the local fix
+
+The hypothesis is confirmed in the exact libcosmic `Cargo.lock` pin,
+`43a50cb6f5af18fa6cbea535fb46460a3c5cd573`, including its `iced/` submodule:
+
+1. `iced/winit/src/a11y.rs:16-30` handles the initial tree request by returning
+   only a `Role::Window` node. The pinned `iced/winit/src/lib.rs:637-666`
+   creates its activation handler with an empty title. The widget tree is not
+   in this initial response.
+2. The pinned `iced/winit/src/lib.rs:1213-1226` draws the UI but never calls
+   `a11y_nodes`. The only use of `a11y_enabled` is the assignment at
+   `iced/winit/src/lib.rs:1638-1640`; there is no call to the adapter's
+   `update_if_active`. `iced/runtime/src/user_interface.rs:607-615` exposes
+   `UserInterface::a11y_nodes`, but the pinned shell has no caller. The source
+   behavior explains the measured empty frame.
+3. This frontend carries a local copy of that `iced_winit` crate in
+   `patches/iced_winit/`. When accessibility is enabled, it requests a redraw,
+   calls `a11y_nodes` after each draw, and sends the resulting tree to the
+   window adapter via `update_if_active`. `native/cargo-patch.toml` applies
+   this patch only to native builds; the browser build keeps its independent
+   pins in `web/cargo-patch.toml`.
+   The AccessKit handlers run on another thread, so they wake the event loop
+   after they queue a message; a screen reader started on an idle window gets
+   the tree without waiting for input.
+4. The screenshot workflow fails if the capture has no non-window nodes
+   (`--require-child`) or if a gated name is missing (`--require-names`). It
+   also passes `--require-page-titles`: the run fails, and names the pages, if
+   a page of `Page::ORDER` has no step header in any dump. The script reads
+   the pages and their titles from `src/main.rs` and `src/ui.rs`. A page that
+   shows no header by design goes in `PAGES_WITHOUT_HEADER` in the script,
+   with the reason; there is none today.
+
+The tree reports the widget that has keyboard focus, so a screen reader gets a
+focus change when the user presses Tab. The window is the focused node when no
+widget has focus.
+
+Known gap, the open part of #472: some widgets of the pinned libcosmic have no
+`a11y_nodes`, so they are not in the tree at all. When one of them has the
+focus, the tree reports the window. This holds in the Flatpak and in a native
+build:
+
+- `text_input` and `secure_input`: the account fields, the disk passphrase and
+  its confirmation, the custom image reference and the search boxes. Continue
+  on the account page waits for the user name and both passwords, so a screen
+  reader user cannot complete that page from the tree.
+- `dropdown`: the file system and the encryption choice.
+- `radio`: the choice between a download and the system that is already
+  installed on this computer.
+- `toggler`: location services.
+- The linear progress bar.
+
+Secondary: even with a populated tree, icon-only buttons and containers
+without `.id()`/`.name()` may remain unnamed. Text and button widgets set
+names from their content.
+
+The list below describes names set by the frontend (`src/main.rs` and
+`src/ui.rs`). CI checks the step header of every page, and **Continue** and
+**Back**, each on at least one page.
 
 - The header shows `Step {n} of {total} · {title}` (`header_start` in
   `src/main.rs`), where `{title}` is `Page::title()` (a message id of
@@ -223,5 +297,4 @@ holds.
   shared test contract says, so match `role=button` and sensitive.
 - The recovery key is a label whose name is its text. Match it by shape.
 
-Still to check on a live frontend: that every page title reaches the tree,
-and that the QR code has a text alternative.
+Still to check on a live frontend: that the QR code has a text alternative.

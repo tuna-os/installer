@@ -19,6 +19,7 @@ import "."
 import "progress.js" as BarMath
 import "recipe.js" as RecipeJs
 import "plan.js" as PlanJs
+import "handoff.js" as HandoffJs
 import "i18n.js" as I18n
 
 ApplicationWindow {
@@ -675,10 +676,8 @@ ApplicationWindow {
             Object.assign(recipe, BarMath.reuseFragment(BarMath.applyReuse(recipe, root.reuseSource)))
         return recipe
     }
-    // The recipe keys of the Session step's picks (#292). None without a
-    // pick: the installed system keeps the image's values.
     // What Confirm shows is what the install sends: on the daemon path the
-    // effective region, also the part that nobody changed.
+    // effective region, also the part that nobody changed (targetRegion).
     function confirmRegion() {
         if (!root.daemonMode) return root.regionRecipe()
         const t = root.regionTarget()
@@ -691,6 +690,7 @@ ApplicationWindow {
         const bits = [disk.path, disk.size_label].filter(s => s).join(", ")
         return disk.title && disk.title !== disk.path ? disk.title + " (" + bits + ")" : bits
     }
+    // The recipe keys of the Session step (#292, installRegion).
     function regionRecipe() { return RecipeJs.regionKeys(root.installRegion) }
     readonly property string regionProblem: problemText("locale") || problemText("keyboard.layout")
         || problemText("keyboard.variant") || problemText("keyboard.model") || problemText("timezone")
@@ -866,8 +866,9 @@ ApplicationWindow {
     //   - a failure is a warning, and Continue still moves on;
     //   - off live media nothing is applied to this computer: the settings
     //     of an installed system are not this wizard's to change.
-    // What the user changed also goes into the recipe (`locale`,
-    // `keyboard.layout`, `timezone`, #292), on live media and off it.
+    // The recipe (`locale`, `keyboard.layout`, `timezone`, #292) gets what
+    // the user changed, and on live media the session's values for the rest:
+    // what the step shows as chosen is what is installed (#651).
     // id -> name for a person, from `session-get`. An id with no name is
     // shown as it is, and an id that is typed is taken as it is.
     property var keyboardNames: ({})
@@ -884,7 +885,13 @@ ApplicationWindow {
     property string localeName: ""
     property var timezoneList: []
     property string timezoneName: ""
+    // `detect` and `session-get` have ended, with an answer or without one.
+    // Continue on the Session step waits for both: before that the wizard
+    // does not know the values, nor whether a daemon takes them (#651).
+    property bool detected: false
     property bool sessionLoaded: false
+    readonly property bool sessionCanContinue: root.detected && root.sessionLoaded
+        && !sessionSetProc.running && !configureProc.running
     property bool sessionFailed: false
     property string sessionError: ""
     function withCurrent(list, current) {
@@ -910,13 +917,15 @@ ApplicationWindow {
     // The installed system gets the effective region: the user's edits over
     // the session's values. The privacy object travels only when the user
     // touched the toggle (supervisor ruling: default false, send on change).
+    function effectiveRegion() {
+        return RecipeJs.effectiveRegion(root.regionPicks(),
+            { locale: root.localeName, keyboard: root.keyboardLayout, timezone: root.timezoneName })
+    }
+    // The effective region when Continue left the step: what was sent, and
+    // so what Confirm lists.
+    property var targetRegion: ({})
     function regionTarget() {
-        const picks = root.regionPicks()
-        const target = {
-            locale: picks.locale || root.localeName,
-            keymap: picks.keyboard || root.keyboardLayout,
-            timeZone: picks.timezone || root.timezoneName
-        }
+        const target = RecipeJs.targetKeys(root.targetRegion)
         if (root.locationTouched)
             target.privacy = { locationServices: root.locationEnabled }
         return target
@@ -938,8 +947,8 @@ ApplicationWindow {
     function sessionChanges() {
         return root.isLive ? root.regionPicks() : {}
     }
-    // The region values the installed system gets: the user's changes, on
-    // any host. Kept when Continue leaves the step (installRegion).
+    // The region values of the recipe: the effective region on live media,
+    // the user's changes elsewhere. Kept when Continue leaves the step.
     property var installRegion: ({})
     // Location services for the installed system (privacy card). Off until
     // the user asks; ConfigureTarget takes a privacy object with
@@ -1070,6 +1079,7 @@ ApplicationWindow {
                 } catch (e) { /* detect is best-effort */ }
             }
         }
+        onRunningChanged: if (!detectProc.running) root.detected = true
     }
 
     // After a pause in the typing, one `validate` at a time: the backend runs
@@ -1220,8 +1230,8 @@ ApplicationWindow {
         }
     }
 
-    // Live-session preflight (`session-get`): keyboard, locale, timezone
-    // and connectivity. Best-effort reads: what fails stays empty.
+    // Live-session preflight (`session-get`): keyboard, locale and timezone.
+    // Best-effort reads: what fails stays empty.
     Process {
         id: sessionProc
         command: [root.backendBin, "session-get"]
@@ -1244,15 +1254,12 @@ ApplicationWindow {
                         if (state.timezone.current) root.timezoneName = state.timezone.current
                         root.timezoneList = state.timezone.available || []
                     }
-                    root.netConnected = state.connected === true
-                    root.netChecked = true
                 } catch (e) { /* best-effort: the fields stay empty */ }
-                root.sessionLoaded = true
             }
         }
-        stderr: StdioCollector {
-            onStreamFinished: root.sessionLoaded = true
-        }
+        // After stdout. It is also the one signal of a command that could
+        // not start, so a failure does not hold Continue for ever.
+        onRunningChanged: if (!sessionProc.running) root.sessionLoaded = true
     }
 
     // Applying the preflight (`session-set`): the fields the user changed,
@@ -1387,7 +1394,7 @@ ApplicationWindow {
         }
     }
     // The handoff call after the install (`handoff`, no mode: the daemon
-    // picks migrate, soft-reboot or reboot). The answer decides the page:
+    // picks migrate, soft_reboot or reboot). The answer decides the page:
     // Continue quits into a kept session, Restart boots the new system.
     Process {
         id: handoffProc
@@ -1589,9 +1596,10 @@ ApplicationWindow {
     // move on and run nothing. Otherwise `session-set` gets the changed
     // fields on stdin, and its exit moves on.
     function applySession() {
-        if (sessionSetProc.running || configureProc.running)
+        if (!root.sessionCanContinue)
             return
-        root.installRegion = root.regionPicks()
+        root.targetRegion = root.effectiveRegion()
+        root.installRegion = root.isLive ? root.targetRegion : root.regionPicks()
         root.checkFields()
         const changes = root.sessionChanges()
         if (Object.keys(changes).length === 0) {
@@ -1720,7 +1728,9 @@ ApplicationWindow {
         case 0:
             discoverProc.running = true
             catalogProc.running = true
+            root.sessionLoaded = false
             sessionProc.running = true
+            root.recheckNetwork()
             flowNext()
             break
         case 1: applySession(); break
@@ -1965,7 +1975,8 @@ ApplicationWindow {
 
                         // currentIndex is -1, and the field empty, when the
                         // host reported no current value: entry 0 is never
-                        // shown as if it were the session's.
+                        // shown as if it were the session's. The same until
+                        // session-get answers, and "Checking…" says so.
                         StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText }
                         ComboBox {
                             id: keyCombo
@@ -2003,6 +2014,14 @@ ApplicationWindow {
                             onModelChanged: currentIndex = Qt.binding(() => root.timezoneModel.indexOf(root.timezoneName))
                             implicitWidth: 300
                         }
+
+                        StyledText {
+                            objectName: "sessionChecking"
+                            text: qsTr("Checking…")
+                            visible: !root.detected || !root.sessionLoaded
+                            color: Theme.surfaceVariantText
+                            Layout.columnSpan: 2
+                        }
                     }
                 }
 
@@ -2016,12 +2035,12 @@ ApplicationWindow {
                             width: parent.width
                             spacing: Theme.spacingM
                             StyledText {
-                                text: root.sessionLoaded
+                                text: root.netChecked
                                     ? (root.netConnected
                                         ? qsTr("Connected — downloads will work.")
                                         : qsTr("Offline — you can install only an image that is on this media."))
                                     : qsTr("Checking…")
-                                color: root.sessionLoaded && !root.netConnected ? Theme.warning : Theme.surfaceVariantText
+                                color: root.netChecked && !root.netConnected ? Theme.warning : Theme.surfaceVariantText
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -2029,14 +2048,14 @@ ApplicationWindow {
                                 objectName: "sessionNetworkSettings"
                                 text: qsTr("Network settings")
                                 tonal: true
-                                visible: root.sessionLoaded && !root.netConnected
+                                visible: root.netChecked && !root.netConnected
                                 onClicked: netToolProc.running = true
                             }
                             DButton {
                                 text: qsTr("Recheck")
                                 tonal: true
-                                enabled: !sessionProc.running
-                                onClicked: sessionProc.running = true
+                                enabled: !netProc.running
+                                onClicked: root.recheckNetwork()
                             }
                         }
                         StyledText {
@@ -2110,7 +2129,7 @@ ApplicationWindow {
                     DButton {
                         objectName: "sessionNextButton"
                         text: qsTr("Continue")
-                        enabled: !sessionSetProc.running && !configureProc.running
+                        enabled: root.sessionCanContinue
                         onClicked: root.applySession()
                     }
                 }
@@ -3488,7 +3507,7 @@ ApplicationWindow {
             }
             // Page 14: handoff — the install is done, and the daemon hands
             // the new system over. The call runs once on entry, with no
-            // mode: the daemon picks migrate, soft-reboot or reboot. When
+            // mode: the daemon picks migrate, soft_reboot or reboot. When
             // the session keeps running, Continue quits into it; otherwise
             // Restart boots the new system and Not now drops to done.
             Item {
@@ -3508,13 +3527,14 @@ ApplicationWindow {
                     }
                     StyledText {
                         objectName: "handoffBody"
-                        text: root.handoffError !== "" ? root.handoffError
-                            : !root.handoffStarted ? qsTr("Handing the installed system over…")
-                            : root.handoffMode === "migrate"
-                            ? qsTr("The live session has become the installed system. Data from this session carries over.")
-                            : root.handoffMode === "soft_reboot"
-                            ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
-                            : qsTr("Restart now to boot into the installed system.")
+                        text: {
+                            const k = HandoffJs.handoffKey(root.handoffMode, root.handoffStarted, root.handoffError)
+                            return k === "error" ? root.handoffError
+                                : k === "pending" ? qsTr("Handing the installed system over…")
+                                : k === "migrate" ? qsTr("The live session has become the installed system. Data from this session carries over.")
+                                : k === "soft_reboot" ? qsTr("Restart now to boot into the installed copy. Data from this session does not carry over.")
+                                : qsTr("Restart now to boot into the installed system.")
+                        }
                         color: root.handoffError !== "" ? Theme.error : Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter

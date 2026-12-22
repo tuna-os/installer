@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# The whole GPU capture, inside a throwaway Fedora container that
+# .github/workflows/screenshots-niri-gpu.yml starts with `podman run`: install
+# the tools, build the mock fishermand and the backend, capture every page
+# with run.sh, then audit the pixels. The checkout is mounted at the working
+# directory, with tuna-os/fisherman in fishermand-src/.
+# The capture has not yet run on the GPU: the runner refused the first
+# dispatch before any step ran.
+set -euo pipefail
+
+cd "$(dirname "$0")/../../../.."
+out=frontends/niri/docs/screenshots-gpu
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+dnf -y install --setopt=install_weak_deps=False \
+  niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
+  dnf-plugins-core
+if ! dnf -y install quickshell; then
+  dnf -y copr enable errornointernet/quickshell
+  dnf -y install quickshell
+fi
+
+# -buildvcs=false: the mounted checkout may have a different owner, and git
+# then refuses to give go the revision.
+(cd fishermand-src/fisherman && CGO_ENABLED=0 go build -buildvcs=false -o "$work/fishermand" ./cmd/fishermand)
+(cd frontends/niri/installer && go build -buildvcs=false -o tuna-installer-niri .)
+
+frontends/niri/tests/gpu/run.sh "$work/fishermand" "$out"
+
+# Black frames are the known failure, so uniform captures fail the job.
+shopt -s nullglob
+files=("$out"/*.png)
+if [ "${#files[@]}" -eq 0 ]; then
+  echo "::error::no page was captured"
+  exit 1
+fi
+bad=0
+for f in "${files[@]}"; do
+  sd=$(magick "$f" -format '%[fx:standard_deviation]' info:)
+  if awk -v s="$sd" 'BEGIN{exit !(s < 0.005)}'; then
+    echo "::error::$f is uniform (stddev $sd)"
+    bad=1
+  fi
+done
+exit "$bad"

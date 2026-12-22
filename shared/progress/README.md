@@ -292,50 +292,50 @@ use one function, `bootc_shared.redact`.
 
 ## Install log
 
-Every frontend keeps a persistent install log for the user to attach to a bug
-report, and every failure page points at it. There is one rule for all
-frontends, so support can name it once:
+Each frontend keeps one persistent log of what fisherman wrote, and the
+user attaches it to a bug report. The rule is the same in every frontend:
 
-- **Path:** `$XDG_STATE_HOME/tuna-installer/install.log`. With no
-  `XDG_STATE_HOME`, use `~/.local/state/tuna-installer/install.log`. This is
-  state, not cache: a cache cleaner must not take the evidence of a failed
-  attempt.
-- **Permissions:** the `tuna-installer` directory is mode `0700` and the file
-  is mode `0600`. The log records a privileged install; keep it private.
-- **Append, never truncate.** Open once per run and append one header line,
-  `=== install started … ===`, before any progress line. The current run's
-  section is everything after the last header in the file.
-- **Write as the lines arrive.** Pass each line through the redactor below
-  before it reaches the file; do not hold the whole log in memory until exit.
-  An install that crashes, is killed or loses power must still leave the lines
-  written so far.
-- **Redact the recovery key.** The "Recovery key in a log" section above
-  applies to this file, and to a copy of it in a "Copy log" action or log
-  dialog. The key stays off disk until the user confirms that it is saved.
-- **Show the path.** The log-path command or dialog (Niri's `log-path`, the
-  output dialog) names this exact path; the user is not asked to guess it.
+- **Path:** `$XDG_STATE_HOME/tuna-installer/install.log`. When the variable
+  is unset or empty, use `~/.local/state`. `tuna-installer` is a technical
+  directory name, not a product string. This is state, not cache: a cache
+  cleaner must not remove the evidence of a failed attempt.
+- **In a Flatpak, the path is per app.** Flatpak sets `XDG_STATE_HOME` to a
+  directory of the app, so the host has the file at
+  `~/.var/app/<app id>/.local/state/tuna-installer/install.log`.
+  [`frontends.json`](../ci/frontends.json) has the app IDs:
+  - `org.bootcinstaller.Installer` (GNOME)
+  - `org.tunaos.InstallerKde` (KDE)
+  - `org.tunaos.InstallerCosmic` (COSMIC)
+  - `org.tunaos.InstallerNiri` (Niri)
+  - `org.tunaos.InstallerXfce` (XFCE)
+  - `org.tunaos.InstallerPantheon` (Pantheon)
+- **Mode:** create the file with 0600 and the directory with 0700.
+- **Append only.** Do not truncate or delete the log. A second attempt must
+  keep the log of the first one.
+- **One header line per run,** before the output of the run. It starts with
+  `=== install started` and ends with ` ===`. The text between them is free.
+  It can name the command, but never a secret. Code that shows or changes
+  "the log of this run" starts at the last header.
+- **Write each line as it arrives,** through the redactor of "Recovery key
+  in a log". Do not collect the lines and write them at exit: a crash or a
+  power loss during the install then leaves no log. The same section applies
+  to a copy of the log in a "Copy log" action or a log dialog.
+- **Show the path.** The user interface shows the full path that the
+  process uses, next to the log or in the failure message. A user cannot
+  guess the path in a Flatpak.
+- **A log that cannot be opened or written does not stop the install.**
 
-Under Flatpak, "one path" means one rule, not one file. Flatpak sets
-`XDG_STATE_HOME` to the app's own `~/.var/app/<app-id>/.local/state` inside the
-sandbox even with `--filesystem=host`. Each installed frontend therefore
-writes `~/.var/app/<app-id>/.local/state/tuna-installer/install.log`, with
-these app ids (the `app-id` values in `shared/ci/frontends.json`):
+There is no rotation and no size limit.
 
-- `org.bootcinstaller.Installer` (GNOME)
-- `org.tunaos.InstallerKde` (KDE)
-- `org.tunaos.InstallerCosmic` (COSMIC)
-- `org.tunaos.InstallerNiri` (Niri)
-- `org.tunaos.InstallerXfce` (XFCE)
-- `org.tunaos.InstallerPantheon` (Pantheon)
+What each frontend does today, and what remains for #457:
 
-Read that file for the app ids rather than hardcoding a count. Outside a
-Flatpak, `XDG_STATE_HOME` is the user's real state directory and every native
-frontend writes the same path.
-
-A reader of the file — the done page's log view, or `scrub_log_file` — works
-on the current run's section (after the last header), not on earlier runs.
-Appending keeps a failed attempt next to its retry. Rotation and a size cap
-are out of scope.
+| Frontend | Follows this section | Remaining work |
+|---|---|---|
+| COSMIC | yes, on the recipe path and on the `fishermand` path | none |
+| XFCE, Pantheon | yes, on both paths, when the log can be written | a log that cannot be opened or written breaks the install |
+| Niri | only on the recipe path, when the log can be written | the `fishermand` path (`runDaemonInstall`) writes no header and no lines, but the progress page still shows the path; on the recipe path, a failed write to the log makes the install fail |
+| GNOME | no | writes `$XDG_CACHE_HOME/bootc-installer/fisherman-output.log`, and each run overwrites it |
+| KDE | no | writes one `install-<timestamp>.log` for each run in its application data directory |
 
 ## Fixture
 

@@ -194,8 +194,8 @@ class InstallerController : public QObject
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY regionChanged)
     Q_PROPERTY(QString keyboardLayout READ keyboardLayout WRITE setKeyboardLayout NOTIFY regionChanged)
     Q_PROPERTY(QString timezone READ timezone WRITE setTimezone NOTIFY regionChanged)
-    Q_PROPERTY(QStringList languageIds READ languageIds CONSTANT)
-    Q_PROPERTY(QStringList languageNames READ languageNames CONSTANT)
+    Q_PROPERTY(QStringList languageIds READ languageIds NOTIFY languagesChanged)
+    Q_PROPERTY(QStringList languageNames READ languageNames NOTIFY languagesChanged)
     Q_PROPERTY(QStringList keyboardLayoutIds READ keyboardLayoutIds CONSTANT)
     Q_PROPERTY(QStringList keyboardLayoutNames READ keyboardLayoutNames CONSTANT)
     Q_PROPERTY(QStringList timezones READ timezones CONSTANT)
@@ -277,6 +277,8 @@ class InstallerController : public QObject
     // window, and a failed install is exactly when someone needs to reboot,
     // ask for help, or attach the output to a bug report.
     Q_PROPERTY(QString logPath READ logPath NOTIFY logPathChanged)
+    // The app runs in a Flatpak, where logPath is in the sandbox's directory.
+    Q_PROPERTY(bool inFlatpak READ inFlatpak CONSTANT)
 
     // Install progress, from fisherman's newline-delimited JSON protocol
     // (shared/progress/README.md). KDE had no progress bar at all: the
@@ -448,6 +450,9 @@ public:
     bool recoveryBusy() const { return m_recoveryBusy; }
     bool shutdownBusy() const { return m_shutdownBusy; }
     QString recoveryError() const { return m_recoveryError; }
+    // The part of a daemon error to show a person: "" for a bare error name
+    // (io.systemd.System), which is for the log and tells a person nothing.
+    Q_INVOKABLE static QString readableReason(const QString &error);
     bool recoveryEnrolled() const { return m_recoveryEnrolled; }
     QStringList recoveryQrRows() const;
     // Asks the daemon for a recovery key (io.systemd.CryptEnroll
@@ -576,6 +581,7 @@ public:
     Q_INVOKABLE void cancelInstall();
     QString log() const { return m_log; }
     QString logPath() const { return m_logPath; }
+    bool inFlatpak() const;
     int installStep() const { return m_step; }
     int installTotalSteps() const { return m_totalSteps; }
     qreal installFraction() const { return m_fraction; }
@@ -704,6 +710,7 @@ Q_SIGNALS:
     void installModeChanged();
     void continueAnywayChanged();
     void regionChanged();
+    void languagesChanged();
     void eulaChanged();
     void onlineChanged();
     void logChanged();
@@ -802,6 +809,13 @@ private:
     QStringList m_keyboardIds;
     QStringList m_keyboardNames;
     QStringList m_timezones;
+    // On live media, the session's language, keyboard and time zone are the
+    // choice until the person makes one (#651).
+    void seedRegion();
+    bool m_regionSeeded = false;
+    bool m_languagePicked = false;
+    bool m_keyboardPicked = false;
+    bool m_timezonePicked = false;
     bool m_online = true;
     bool m_onlineKnown = false;
     bool m_checkingOnline = false;

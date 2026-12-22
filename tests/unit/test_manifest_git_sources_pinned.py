@@ -25,6 +25,17 @@ def test_every_git_source_names_a_commit(manifest):
     assert flatpak_manifest.unpinned_git(str(manifest)) == []
 
 
+def test_kde_fetches_kirigami_addons_from_the_github_mirror():
+    # invent.kde.org answered 403 to the GitHub runners, and the KDE build
+    # failed before it compiled anything. The mirror has the same tag, and
+    # the pinned commit proves that the source is the same.
+    path = ROOT / "frontends" / "kde" / "flatpak" / "org.tunaos.InstallerKde.json"
+    module = next(m for m in json.loads(path.read_text())["modules"]
+                  if isinstance(m, dict) and m["name"] == "kirigami-addons")
+    assert [s["url"] for s in module["sources"]] == [
+        "https://github.com/KDE/kirigami-addons.git"]
+
+
 def _write(tmp_path, source):
     path = tmp_path / "m.json"
     path.write_text(json.dumps({"modules": [{"name": "dep", "sources": [source]}]}))

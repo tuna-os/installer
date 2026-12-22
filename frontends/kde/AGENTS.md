@@ -83,7 +83,9 @@ requirements step has the hardware gates. The language, keyboard and
 timezone steps have the pickers, and the network step has the connectivity
 check. The pickers go into the recipe as `locale`, `keyboard.layout` and
 `timezone` (#292), the live check sends them to `fisherman validate`, and the
-confirm step lists them.
+confirm step lists them. On live media they start at the settings of the live
+session (`seedRegion()`, #651). `ConfigureTarget` has no `copyLocale`, so the
+values themselves are sent.
 
 ## How fisherman runs
 
@@ -104,6 +106,8 @@ after a cancel is a failure.
 
 `TUNA_INSTALLER_BACKEND` is `daemon`, `legacy` or `auto` (`fishermand::backend()`
 in `src/daemonclient.cpp`). `auto` uses the daemon when its socket is there.
+`../../shared/backend/README.md` is the rule, and `backendSharedCases` runs
+its cases.
 `src/daemonclient.{h,cpp}` is the Varlink client and the mapping between
 the recipe and the daemon (`installConfig`, `targetChoices`, `eventToLine`).
 The controller does the calls:
@@ -149,9 +153,18 @@ from one pinned commit of tuna-os/fisherman and sets
 
 `frontends/kde/tests/walk.cpp` (`tuna-installer-walk`, built with
 `BUILD_CAPTURE` and `BUILD_TESTING`) loads the real QML and clicks the
-wizard through nine walks. It starts its own mock and uses no other
-daemon. It reads the step id after each click. With no binary it exits 77,
-and ctest reports a skip.
+wizard through its scripted walks. It starts its own mock and uses no other
+daemon. It reads the step id after each click. In each painted frame, the
+header and the footer must be those of the page that takes most of the step
+area (`headerIndex` in `Wizard.qml`, not `currentIndex`, which changes
+before the slide moves). With no binary it exits 77, and ctest reports a
+skip.
+
+`frontends/kde/tests/layout.cpp` (`tuna-installer-layout`, built with the
+same two options) opens the real QML on a small offscreen screen, once with
+200 % text and once at 200 % display scale. The window must fit, and the
+content of each hero page must start on the page and scroll to its last
+button. It needs no mock and never skips.
 
 The wizard leaves the install step on a state (`installOver` in
 `Wizard.qml`), not on the `installCompleted` signal alone. An install can
@@ -177,6 +190,8 @@ catalog that the build compiled. See `../../shared/i18n/README.md`.
   steps. Inside a `ScrollView` the content item collapses to its implicit
   height, so centring stops centring — the first CI render came out jammed
   against the top with the lower half empty.
+  A page of centred content uses `CenteredPage.qml`: it centres when the
+  content fits and scrolls when it does not.
 - **No hardcoded pixel metrics.** Use `Kirigami.Units` throughout, and
   Kirigami Addons `FormCard` for form layout. No forced Fusion style.
 

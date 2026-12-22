@@ -1,0 +1,65 @@
+name: Screenshots (niri, GPU)
+
+# Runs the real niri compositor and the real Quickshell on a GPU render node,
+# against the mock fishermand, and grim-captures every page
+# (frontends/niri/tests/gpu/run.sh). screenshots-niri.yml renders the same QML
+# under PyQt6 stubs; niri skips software renderers, so only a GPU shows the
+# real frames.
+#
+# Dispatch only, so it cannot block PR CI. It needs the `tuna-iso-gpu` runner
+# set, whose runner group admits this repository. The runner's job-started hook
+# has its own repository allowlist, kept in tuna-os/cluster. While that list
+# leaves out tuna-os/installer, a dispatched run fails at once, before any step.
+#
+# The runner is a pod with nested podman and no Docker daemon, so there is no
+# job-level `container:`: a step runs frontends/niri/tests/gpu/ci.sh through
+# `podman run`. `--privileged` fails inside that pod. The seven-stage
+# bonito:niri cell run stays in the image-installer track (tuna-os/tunaos#5879).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-niri-gpu
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Screenshots (niri, GPU)
+    runs-on: tuna-iso-gpu
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: check out the installer daemon
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: tuna-os/fisherman
+          ref: 2fc33965f294b4ceb3462c3b3877b1938ae77c5d
+          path: fishermand-src
+          persist-credentials: false
+
+      - name: capture and audit every page
+        run: |
+          ls -l /dev/dri
+          podman run --rm --cap-add=all --network host \
+            --device /dev/dri/renderD128 \
+            --security-opt label=disable --security-opt seccomp=unconfined \
+            -v "$PWD:/src" -w /src \
+            registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa \
+            bash frontends/niri/tests/gpu/ci.sh
+
+      # The PNGs and the log of each process, also when the capture failed.
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gui-screenshots-niri-gpu
+          path: frontends/niri/docs/screenshots-gpu/
+          if-no-files-found: warn

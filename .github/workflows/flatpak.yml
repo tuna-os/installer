@@ -27,14 +27,55 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Cheap, and first: a broken manifest, or a pull request that cannot change
+  # the GNOME bundles, must not start three builds (#619).
+  gate:
+    name: Flatpak gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the GNOME manifests
+        run: |
+          python3 shared/ci/flatpak_manifest.py flatpak/org.bootcinstaller.*.json
+          python3 flatpak/generate-devel.py --check
+      # A list of paths to skip, not of paths to build: an unknown path, an
+      # empty diff or a failed diff builds. --no-renames lists the old path of
+      # a moved file too. Every event but a pull request builds, because
+      # promotion and release need the bundles of that exact commit.
+      - name: Decide whether to build
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.sha }}
+        run: |
+          build=true
+          if [ "$EVENT_NAME" = "pull_request" ] &&
+            changed=$(git diff --no-renames --name-only "$BASE" "$HEAD") &&
+            [ -n "$changed" ] &&
+            ! grep -qvE '^(docs/|frontends/|\.tekton/|[^/]+\.md$)' <<<"$changed"; then
+            build=false
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   production:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (production)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
       options: --privileged
       # See the devel job: the runtimes must not sit in an overlay layer.
       volumes:
@@ -77,13 +118,15 @@ jobs:
   # not the runner's architecture, and omitting it installs the x86_64 SDK on
   # an arm64 runner (bwrap: Exec format error).
   production-aarch64:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (production, aarch64)
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
       options: --privileged
       # See the devel job: the runtimes must not sit in an overlay layer.
       volumes:
@@ -121,13 +164,15 @@ jobs:
           retention-days: 30
 
   devel:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Build (devel)
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
       options: --privileged
       # The image ships its runtimes in /var/lib/flatpak. When flathub has a
       # newer commit, the builder UPDATES them in place, and renaming a
@@ -218,7 +263,8 @@ jobs:
           sudo mkdir -p /etc/bootc-installer /usr/share/pixmaps
           printf '%s\n' '{"name":"Example Packaged Remix","logo":"/usr/share/pixmaps/example fork #1.svg"}' | sudo tee /etc/bootc-installer/branding.json
           printf '%s\n' '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#13b97d"/></svg>' | sudo tee '/usr/share/pixmaps/example fork #1.svg'
-          printf '%s\n' '{"default_image":"localhost/qualification/example:latest","fallback_flatpaks":[],"images":[{"name":"Example Packaged Remix","imgref":"localhost/qualification/example:latest","composefs":true,"bootloader":"systemd","filesystem":"ext4"}]}' | sudo tee /etc/bootc-installer/images.json
+          image_ref='localhost/qualification/example:latest'
+          printf '{"default_image":"%s","fallback_flatpaks":[],"images":[{"name":"Example Packaged Remix","imgref":"%s","composefs":true,"bootloader":"systemd","filesystem":"ext4"}]}\n' "$image_ref" "$image_ref" | sudo tee /etc/bootc-installer/images.json
       - name: Decode host logo with installed sandbox widgets
         run: |
           set -o pipefail

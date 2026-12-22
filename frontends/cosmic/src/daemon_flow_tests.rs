@@ -23,11 +23,13 @@ use crate::{Flags, Message, Page, TunaInstaller};
 
 /// One test at a time: the backend and the socket directory are set for
 /// the whole process (`test_seam`).
-static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+pub(crate) static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 struct Wizard {
     app: TunaInstaller,
     runtime: tokio::runtime::Runtime,
+    /// Holds install.log, so that no test writes to the real one.
+    state: tempfile::TempDir,
     _mock: Mock,
     _lock: MutexGuard<'static, ()>,
 }
@@ -57,7 +59,9 @@ impl Wizard {
         };
         // The tests say who makes the user; the environment does not.
         app.firstboot_owns_user = false;
-        let mut wizard = Self { app, runtime, _mock: mock, _lock: lock };
+        let state = tempfile::tempdir().unwrap();
+        app.log_dir = state.path().join("tuna-installer");
+        let mut wizard = Self { app, runtime, state, _mock: mock, _lock: lock };
         wizard.run(task);
         Some(wizard)
     }
@@ -116,6 +120,11 @@ impl Wizard {
             assert!(seen.len() < 30, "never reached {page:?}: {seen:?}");
         }
         seen
+    }
+
+    /// install.log as it is now.
+    fn install_log(&self) -> String {
+        std::fs::read_to_string(self.state.path().join("tuna-installer/install.log")).unwrap()
     }
 
     fn fill_account(&mut self) {
@@ -206,6 +215,7 @@ fn flow_no_tpm_walks_every_page_to_done() {
         "the recovery-key page has no key: {:?}",
         w.app.recovery_error()
     );
+    assert!(!w.install_log().contains(&w.app.progress.recovery_key));
     // Done is off until the box is ticked; then it enrols and leaves.
     w.send(Message::RecoveryAckToggled(true));
     w.send(Message::RecoveryDone);
@@ -233,6 +243,72 @@ fn flow_first_boot_tool_skips_the_account_and_install_is_still_live() {
     assert!(w.app.install_ok());
 }
 
+/// The live session of the region tests.
+fn live_session() -> crate::preflight::SessionRegion {
+    crate::preflight::SessionRegion {
+        locale: "en_US.UTF-8".into(),
+        keyboard: "us".into(),
+        timezone: "Europe/Berlin".into(),
+    }
+}
+
+#[test]
+fn flow_an_untouched_region_installs_the_live_sessions() {
+    // #651: Continue on each page, nothing picked.
+    let mut w = wizard_or_skip!("happy");
+    w.app.firstboot_owns_user = true;
+    w.send(Message::LocalesLoaded(vec!["C.UTF-8".into(), "de_DE.UTF-8".into(), "en_US.UTF-8".into()]));
+    w.send(Message::KeymapsLoaded(vec!["de".into(), "us".into()]));
+    w.send(Message::SessionRegionLoaded(live_session()));
+    // The lists and the session arrive in any order.
+    w.send(Message::TimezonesLoaded(vec!["Africa/Cairo".into(), "Europe/Berlin".into()]));
+    w.continue_to(Page::Confirm);
+
+    // The row with the check mark is the value that is sent.
+    assert_eq!(w.app.locales()[w.app.selected_locale().unwrap()], "en_US.UTF-8");
+    assert_eq!(w.app.keymaps()[w.app.selected_keymap().unwrap()], "us");
+    assert_eq!(w.app.timezones()[w.app.selected_timezone().unwrap()], "Europe/Berlin");
+    let sent = crate::fishermand::configure_params(w.app.recipe(), w.app.location_choice());
+    assert_eq!(sent["locale"], "en_US.UTF-8");
+    assert_eq!(sent["keymap"], "us");
+    assert_eq!(sent["timeZone"], "Europe/Berlin");
+
+    // The daemon takes them: a refused ConfigureTarget ends the install.
+    w.send(Message::StartInstall);
+    assert!(w.app.install_ok(), "{:?}", w.app.daemon_failure());
+}
+
+#[test]
+fn flow_a_region_pick_wins_over_the_live_session() {
+    let mut w = wizard_or_skip!("happy");
+    // No test may change the settings of the machine it runs on: these
+    // picks are the "keep the image's setting" rows, which apply nothing.
+    w.send(Message::SessionRegionLoaded(live_session()));
+    assert_eq!(w.app.recipe().locale, "en_US.UTF-8");
+    w.send(Message::SelectLocale(usize::MAX));
+    w.send(Message::SelectKeymap(usize::MAX));
+    w.send(Message::SelectTimezone(usize::MAX));
+    // A new probe and a late answer do not undo them.
+    w.send(Message::SessionRegionLoaded(live_session()));
+    let sent = crate::fishermand::configure_params(w.app.recipe(), None);
+    for key in ["locale", "keymap", "timeZone"] {
+        assert!(sent.get(key).is_none(), "{sent}");
+    }
+}
+
+#[test]
+fn flow_off_live_media_this_computers_region_is_not_sent() {
+    let mut w = wizard_or_skip!("happy");
+    // The mock is live media; from here on this wizard is not.
+    w.app.live_image = None;
+    w.app.recipe = crate::Recipe::default();
+    w.send(Message::SessionRegionLoaded(live_session()));
+    let sent = crate::fishermand::configure_params(w.app.recipe(), None);
+    for key in ["locale", "keymap", "timeZone"] {
+        assert!(sent.get(key).is_none(), "{sent}");
+    }
+}
+
 #[test]
 fn flow_without_the_first_boot_tool_the_account_page_shows() {
     let mut w = wizard_or_skip!("happy");
@@ -252,9 +328,19 @@ fn flow_an_install_that_fails_in_its_first_steps_leaves_the_install_page() {
     assert!(!w.app.install_ok());
     assert!(!w.app.install_cancelled());
     assert_eq!(w.app.daemon_failure(), Some("repart_failed"));
+    // install.log has the header of the run and what the log card has.
+    let header = "=== install started: fishermand Install ===\n";
+    let first = w.install_log();
+    assert!(!w.app.install_log().is_empty());
+    assert_eq!(first, format!("{header}{}", w.app.install_log()));
     // Try again goes back to Confirm.
     w.send(Message::TryAgain);
     assert_eq!(w.app.page(), Page::Confirm);
+    // The second attempt keeps the log of the first one.
+    w.send(Message::StartInstall);
+    let both = w.install_log();
+    assert!(both.starts_with(&format!("{first}{header}")), "{both}");
+    assert_eq!(both.matches("=== install started").count(), 2);
 }
 
 #[test]

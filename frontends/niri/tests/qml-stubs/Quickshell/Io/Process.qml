@@ -29,6 +29,10 @@ QtObject {
     // a failed or cancelled (130) backend.
     property int exitCode: 0
 
+    // A harness sets `held` to play a backend that has not answered yet, and
+    // calls answer() for the end of that run.
+    property bool held: false
+
     // Canned backend output. Shapes match installer/main.go: `detect` returns
     // live facts, TPM and requirements (the harnesses set encryptionChoices
     // from installer/encryption-choices.json); `validate` answers "valid";
@@ -63,8 +67,7 @@ QtObject {
             locale: { current: "en_US.UTF-8", available: ["en_US.UTF-8", "de_DE.UTF-8"],
                 names: { "en_US.UTF-8": "English (US)", "de_DE.UTF-8": "Deutsch (DE)" } },
             timezone: { current: "UTC", available: ["UTC", "Europe/Berlin"],
-                names: { "Europe/Berlin": "Berlin (Europe)" } },
-            connected: true
+                names: { "Europe/Berlin": "Berlin (Europe)" } }
         }),
         // `source-check`: the answer for an image in a registry, which the
         // probe does not contact (shared/probe/capabilities-cases.json,
@@ -117,6 +120,9 @@ QtObject {
     onRunningChanged: {
         if (!running) return
         started()
+        if (!held) answer()
+    }
+    function answer() {
         const sub = command.length > 1 ? command[1] : ""
         const payload = fixtures[sub] !== undefined ? fixtures[sub] : ""
         if (stdout && stdout.feed) stdout.feed(payload)

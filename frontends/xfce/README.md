@@ -37,8 +37,10 @@ install must download the image) → Progress (with Cancel) → Done.
   has neither, the page selects nothing and Next waits.
 - The account password is typed two times. Each secret field has a reveal
   icon. The account gets the groups of `shared/account/groups.json`.
-- The keyboard layout applies to the live session only. The recipe has no
-  locale, keyboard or time zone field yet.
+- A language, keyboard layout or time zone pick goes into the recipe as
+  `locale`, `keyboard.layout` or `timezone`. The installer also tries to
+  change the live session. That change is best-effort, and the installed
+  system gets the pick if it fails.
 - When the connectivity check fails, the confirm page offers Network
   settings and Recheck, and holds the Install button.
 - Cancel on the progress page asks first. A window close during an install
@@ -71,6 +73,14 @@ runs:
 The recipe goes to fisherman on stdin. The bash wrapper makes the parent of
 fisherman a process that this frontend owns, because fisherman cancels when
 its parent dies.
+
+## Backends
+
+`TUNA_INSTALLER_BACKEND` selects the backend: `daemon` (`fishermand` over
+Varlink), `legacy` (the `fisherman` CLI) or `auto`. `auto` is the default: it
+uses the daemon when its socket is there. The rule, the aliases and the
+socket variables are the same in each frontend:
+[shared/backend](../../shared/backend/README.md).
 
 ## Testing
 

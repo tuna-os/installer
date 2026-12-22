@@ -34,14 +34,16 @@ RECIPE_IN=$(readlink -f "${1:?recipe path}")   # absolute: the rest of this runs
 FRONTEND=${2:?frontend name}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-FISH="$REPO/fisherman"
-DISK_FILE=/tmp/tuna-e2e-vm-disk.img
-OUT=/tmp/tuna-e2e-vm   # publication staging: the job uploads this, nothing else
+FISH="${E2E_VM_FISH:-$REPO/fisherman}"
+DISK_FILE="${E2E_VM_DISK:-/tmp/tuna-e2e-vm-disk.img}"
+LOOPDEV_FILE="${E2E_VM_LOOPDEV:-/tmp/bootcrew-loopdev.txt}"   # where fisherman records the loop device
+OUT="${E2E_VM_OUT:-/tmp/tuna-e2e-vm}"   # publication staging: the job uploads this, nothing else
 rm -rf "$OUT"
 mkdir -p "$OUT"
 PRIV=$(mktemp -d /tmp/tuna-e2e-vm-private.XXXXXX)   # 0700: never uploaded
 export ARTIFACTS_DIR="$PRIV/bootcrew"               # boot-verify.sh writes its logs here
 mkdir -p "$ARTIFACTS_DIR"
+IMAGE_REF=""; IMAGE_DIGEST=""   # the canary image the recipe installs; empty = unknown
 OWNED_LOOP=0   # set to 1 only once this script attached its own disk
 publish_and_clean() {
   local rc=$?
@@ -59,6 +61,8 @@ publish_and_clean() {
   fi
   sudo rm -rf "$PRIV" || { cleanup=failed; detail="$detail private directory"; }
   local flags=(--frontend "$FRONTEND" --cleanup "$cleanup" --cleanup-detail "${detail# }")
+  [ -n "$IMAGE_REF" ] && flags+=(--image-ref "$IMAGE_REF")
+  [ -n "$IMAGE_DIGEST" ] && flags+=(--image-digest "$IMAGE_DIGEST")
   [ -f "$PRIV.install.ok" ] && flags+=(--install-ok)
   [ -f "$PRIV.boot.ok" ] && flags+=(--boot-ok)
   python3 "$HERE/receipt.py" canary "${flags[@]}" --stage-dir "$OUT" \
@@ -85,16 +89,27 @@ if [[ "$WANT" =~ ^/dev/loop[0-9]+$ ]] && [ -b "$WANT" ] && ! sudo losetup "$WANT
   truncate -s 120G "$DISK_FILE"   # fisherman's DISK_SIZE (justfile)
   sudo losetup "$WANT" "$DISK_FILE"
   OWNED_LOOP=1
-  echo "$WANT" > /tmp/bootcrew-loopdev.txt
+  echo "$WANT" > "$LOOPDEV_FILE"
   echo "Loop device: $WANT (the recipe's own disk)"
 else
   echo "The recipe's disk ${WANT:-<none>} is not a free loop device here; using the next free one"
   just setup-loop "$DISK_FILE"
   OWNED_LOOP=1
 fi
-LOOPDEV=$(cat /tmp/bootcrew-loopdev.txt)
+LOOPDEV=$(cat "$LOOPDEV_FILE")
 
 python3 "$HERE/check-recipe.py" --vm "$RECIPE_IN" "$LOOPDEV" "$PRIV/recipe.json" --frontend "$FRONTEND"
+# Image identity for the receipt: the ref the recipe installs, and its digest
+# from a bounded, read-only lookup. A failed lookup leaves the digest unknown.
+IMAGE_REF=$(field "$PRIV/recipe.json" 'r.get("image", "")' 2>/dev/null) || IMAGE_REF=""
+if [ -n "$IMAGE_REF" ]; then
+  if command -v skopeo >/dev/null 2>&1; then
+    IMAGE_DIGEST=$(timeout 60 skopeo inspect --format '{{.Digest}}' "docker://${IMAGE_REF#docker://}" 2>/dev/null) || IMAGE_DIGEST=""
+  elif command -v podman >/dev/null 2>&1; then
+    IMAGE_DIGEST=$(timeout 60 podman image inspect --format '{{.Digest}}' "$IMAGE_REF" 2>/dev/null) || IMAGE_DIGEST=""
+  fi
+  [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || IMAGE_DIGEST=""
+fi
 # The log shows the recipe summary: no secret, only allowlisted keys.
 python3 "$HERE/publish.py" summary "$PRIV/recipe.json" --frontend "$FRONTEND"
 # GitHub masks the values in the job log too, for a line that no redact
@@ -131,7 +146,7 @@ VM_TIMEOUT=600
 if [ -n "$PASSPHRASE" ]; then VM_TIMEOUT=800; fi
 
 echo "=== installing $FRONTEND's recipe onto $LOOPDEV"
-sudo /tmp/fisherman "$PRIV/recipe.json" 2>&1 | tee "$PRIV/install.log" | redact
+sudo "${E2E_VM_FISHERMAN:-/tmp/fisherman}" "$PRIV/recipe.json" 2>&1 | tee "$PRIV/install.log" | redact
 
 echo "=== enabling SSH in the installed system"
 # fisherman's script writes root's authorized_keys into the stateroot var

@@ -275,16 +275,40 @@ CI uses `submodules: recursive` — always push both before opening a PR.
 
 Branch strategy: `feature/xyz → dev → prod`. Never open PRs directly against `prod`.
 
-### Pull-request checks run on the tuna-os cluster (`.tekton/`)
+### Pull-request checks and the tuna-os cluster (`.tekton/`)
 
-Pipelines-as-Code runs the unprivileged PR checks on the tuna-os k3s cluster
-(namespace `pac-tuna-os`); they report as `Pipelines as Code CI / <name>`:
-`installer-go` (Go Tests, Go backend (niri)), `installer-python` (Python
-Tests), `installer-recipe` (Recipe compliance, all six frontends),
-`installer-cosmic` (Cargo Tests (cosmic)), `installer-lint` (actionlint,
-cargo-sources, Validate Flatpak manifests, Translations (niri)) and
-`installer-screenshots` (the six screenshots-*.yml). The workflows keep
-push, merge_group and manual runs; only `pull_request` moved.
+Every pull-request check runs on GitHub (hybrid CI: fast gates on GitHub,
+heavy builds on the cluster). From 2026-12-19 to 2026-12-21 most PR checks
+ran through Pipelines-as-Code on the tuna-os k3s cluster (namespace
+`pac-tuna-os`), but the cluster was contended and they queued far longer
+than they ran:
+
+| Check | Cluster (queue / run) | GitHub (run) |
+|-------|-----------------------|--------------|
+| `installer-go` / `-python` / `-recipe` | ~100-115 min median; python/recipe hit 40/50 min timeouts | 2-5 min |
+| `installer-lint` | 43 min / 7.5 min | <1 min |
+| `installer-screenshots` | 43 min / 7.5 min | 1-7 min per frontend |
+| `installer-cosmic` | 15+ min, often cancelled before it ran | 1-3 min |
+| `installer-flatpak` (pilot) | 15-45 min / 22.5 min | 3-4 min |
+
+So on 2026-12-21 Go Tests, Python Tests, Recipe compliance and ci-niri.yml
+(#632), then actionlint, cargo-sources, Validate Flatpak manifests, Cargo
+Tests (cosmic) and the six screenshots-*.yml went back to `pull_request`
+with their push filters (`tests/unit/test_ci_shared_path_filters.py` holds
+the two equal), and `.tekton/{go,python,recipe,lint,cosmic,screenshots}.yaml`
+were removed. The `tier-a` ruleset requires the GitHub job names.
+
+What is left in `.tekton/` is the measured pilot of the privileged lanes:
+`installer-e2e` (e2e.yml), `installer-flatpak` (flatpak.yml: Build
+(production), Build (devel), Packaged GNOME host branding) and
+`installer-flatpak-frontends` (flatpak-frontends.yml). They run only on
+demand: comment `/pilot-e2e`, `/pilot-flatpak`, `/pilot-flatpak-frontends`
+or `/pilot-all` on a pull request (`on-comment`, no `on-event`;
+`tests/unit/test_tekton_privileged.py` holds that). The GitHub workflows
+stay the required checks. Do not make the pilot checks required, and do not
+put `on-event: [pull_request]` back on them while the cluster is contended:
+each pull request then queues three heavy PipelineRuns that GitHub already
+runs faster.
 
 - PR runs use the `.tekton/` of `dev` (`pipelinerun_provenance:
   default_branch`): a PR cannot change its own CI, and a `.tekton` change
@@ -293,17 +317,43 @@ push, merge_group and manual runs; only `pull_request` moved.
   create -f` it.
 - Each task clones from a git mirror on the `installer-ci-cache` PVC (bihar's
   link to GitHub is slow; a shallow clone is 50 MB). Path filters are the
-  clone step's `FILTERS`; `tests/unit/test_ci_shared_path_filters.py` holds
-  them equal to the workflows' push filters.
+  clone step's `FILTERS` (a forced or non-`pull_request` run, such as a
+  `/pilot-*` comment run, runs every task); `tests/unit/test_tekton_privileged.py`
+  holds flatpak-frontends' filters equal to its `changes` regex.
 - Never set a step's `workingDir` inside the `fisherman` submodule: Tekton
   creates the directory first and the submodule checkout then fails. `cd`
   in the script.
 - GitHub's runners are non-root; fisherman's loop-mount tests run (and fail
-  unprivileged) as root, so `installer-go` runs them as uid 1001.
-- Still on GitHub: e2e (KVM, loop devices), the Flatpak builds
-  (flatpak-builder needs user namespaces), sbom.yml (the PR run is a dry run
-  of the reusable workflow release.yml calls), browser-walkthrough.yml and
-  the wasm-*.yml checks (not ported yet), actions-security (GitHub token).
+  unprivileged) as root, so the retired `installer-go` ran them as uid 1001.
+- Privileged steps, and why: flatpak-builder's bubblewrap mounts `/proc`,
+  which an unprivileged container's masked `/proc` refuses (a user-namespaced
+  pod with an unmasked `/proc` would do, but Tekton's pod template has no
+  `hostUsers`). E2E's `frontend` step attaches a loop device; its `install`
+  step also mounts the host's `/dev` (the loop disk's partitions appear only
+  there) and asks for `devices.kubevirt.io/kvm: 1` for QEMU. Clones are never
+  privileged.
+- Loop devices are the host's: every E2E step detaches its own on exit, and
+  detaches any `/tmp/tuna-e2e*` loop whose backing file is deleted (left by a
+  killed pod).
+- Flatpak runtimes live in one system installation on the
+  `installer-flatpak-cache` PVC (`FLATPAK_SYSTEM_DIR`), seeded from the
+  gnome-51 builder image and updated from flathub at most daily per
+  dependency set (one pod at a time installs; builds do not wait). Every
+  frontend builds in the gnome-51 image; its runtime comes from that
+  installation.
+- E2E's podman pulls ghcr.io through the cluster's zot cache
+  (`zot.registry-cache.svc.cluster.local:5000/ghcr.io`).
+- E2E on the cluster needs two environment shims (in `.tekton/e2e.yaml`'s
+  install step): a `chroot` wrapper that mounts `/proc` in the target and
+  restores the SELinux labels of `/etc/{passwd,shadow,group,gshadow}`
+  (the hosts enforce SELinux; containerd runs privileged pods as
+  `unconfined_service_t`), and `DM_DISABLE_UDEV=1` kept through sudo for
+  cryptsetup. Encrypted installs take a per-node lock (`fisherman-root` is a
+  host-global mapper name).
+- Only on GitHub: Build (production, aarch64) (no arm64 node), sbom.yml
+  (the PR run is a dry run of the reusable workflow release.yml calls),
+  browser-walkthrough.yml and the wasm-*.yml checks (not ported yet),
+  actions-security (GitHub token).
 
 **Note:** Some PRs (e.g. doc/config overhauls from maintainers) may target `main` directly. When merging PRs that target `main`, check CI manually — `python-test.yml` only triggers on `dev`/`prod`/merge queues, not `main`. Use `gh pr checks <N>` to verify.
 

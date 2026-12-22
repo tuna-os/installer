@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -44,15 +45,97 @@ func TestBackendModeOverride(t *testing.T) {
 func TestBackendModeAutoDetectsSocket(t *testing.T) {
 	dir := t.TempDir()
 	sock := filepath.Join(dir, "io.tunaos.Fisherman")
-	f, err := os.Create(sock)
+	l, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	defer l.Close()
 	t.Setenv(daemonEnvBackend, "")
 	t.Setenv(daemonEnvSocket, sock)
 	if got := backendMode(); got != "daemon" {
 		t.Fatalf("present socket: got %q, want daemon", got)
+	}
+}
+
+// The one rule of each frontend: shared/backend/cases.json.
+func TestBackendSharedCases(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "backend", "cases.json"))
+	if err != nil {
+		t.Fatalf("shared cases not available: %v", err)
+	}
+	var file struct {
+		Environment []string `json:"environment"`
+		Cases       []struct {
+			Name    string            `json:"name"`
+			Flag    *string           `json:"flag"`
+			Env     map[string]string `json:"env"`
+			Paths   map[string]string `json:"paths"`
+			Backend string            `json:"backend"`
+			Unknown []string          `json:"unknown"`
+			Sockets map[string]string `json:"sockets"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil || len(file.Cases) == 0 {
+		t.Fatalf("cases.json: %v (%d cases)", err, len(file.Cases))
+	}
+	for _, c := range file.Cases {
+		// This frontend has no --backend= option.
+		if c.Flag != nil {
+			continue
+		}
+		t.Run(c.Name, func(t *testing.T) {
+			// Not t.TempDir(): a UNIX socket path has at most 108 bytes.
+			dir, err := os.MkdirTemp("", "be-")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer os.RemoveAll(dir)
+			for name, kind := range c.Paths {
+				path := filepath.Join(dir, name)
+				switch kind {
+				case "socket":
+					l, err := net.Listen("unix", path)
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer l.Close()
+				case "directory":
+					err = os.Mkdir(path, 0o700)
+				default:
+					err = os.WriteFile(path, nil, 0o600)
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, name := range file.Environment {
+				// Setenv puts the old value back after the test.
+				t.Setenv(name, "")
+				os.Unsetenv(name)
+			}
+			for name, value := range c.Env {
+				t.Setenv(name, strings.ReplaceAll(value, "$DIR", dir))
+			}
+			var log strings.Builder
+			logUnknownBackend(&log)
+
+			if got := backendMode(); got != c.Backend {
+				t.Errorf("backend: got %q, want %q", got, c.Backend)
+			}
+			if lines := strings.Count(log.String(), "\n"); lines != len(c.Unknown) {
+				t.Errorf("logged %q, want one line for each of %v", log.String(), c.Unknown)
+			}
+			for _, source := range c.Unknown {
+				if !strings.Contains(log.String(), source) {
+					t.Errorf("logged %q, want %s", log.String(), source)
+				}
+			}
+			for iface, want := range c.Sockets {
+				if got := daemonInterfaceSocket(iface); got != strings.ReplaceAll(want, "$DIR", dir) {
+					t.Errorf("%s: got %s, want %s", iface, got, want)
+				}
+			}
+		})
 	}
 }
 
@@ -465,6 +548,46 @@ func TestDaemonProbeFactsHandoff(t *testing.T) {
 	got = probe(`"handoff":{"mode":"hyperloop"}`)
 	if got.HandoffMode != "reboot" {
 		t.Errorf("unknown mode: got %q, want reboot", got.HandoffMode)
+	}
+}
+
+// The cases every frontend meets: shared/probe/handoff-cases.json.
+func TestDaemonProbeFactsHandoffSharedCases(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "probe", "handoff-cases.json"))
+	if err != nil {
+		t.Fatalf("shared cases not available: %v", err)
+	}
+	var file struct {
+		Cases []struct {
+			Name     string  `json:"name"`
+			WireMode *string `json:"wire_mode"`
+			Mode     string  `json:"mode"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil || len(file.Cases) == 0 {
+		t.Fatalf("handoff-cases.json: %v (%d cases)", err, len(file.Cases))
+	}
+	for _, c := range file.Cases {
+		handoff := ""
+		if c.WireMode != nil {
+			handoff = `,"handoff":{"mode":` + strconv.Quote(*c.WireMode) + `}`
+		}
+		sock := scriptedPeer(t, map[string][]string{
+			"io.tunaos.Fisherman.Requirements": {reply(
+				`{"meetsRequirements":true,"gates":[]}`, false)},
+			"io.tunaos.Fisherman.Probe": {reply(
+				`{"protocolVersion":1,"disks":[],"tpm":{"present":true,"version":"2.0","usable":true},`+
+					`"intelRst":{"detected":false,"affectedDisks":[]},"live":{"isLive":true}`+
+					handoff+`}`, false)},
+		})
+		withDaemonSocket(t, sock)
+		facts, err := daemonProbeFacts()
+		if err != nil {
+			t.Fatalf("%s: %v", c.Name, err)
+		}
+		if facts.HandoffMode != c.Mode {
+			t.Errorf("%s: got %q, want %q", c.Name, facts.HandoffMode, c.Mode)
+		}
 	}
 }
 
