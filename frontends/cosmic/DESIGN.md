@@ -268,8 +268,8 @@ widgets do nothing with the request, and `text_input` clears an old focus only
 when the interface is rebuilt. Two widgets would then have the focus, and the
 next key would go to the wrong one.
 
-1. Each `Field` handles the request at once: the field that it names takes the
-   focus, and every other field gives it up.
+1. Each `Field` and each `Check` handles the request at once: the one that it
+   names takes the focus, and every other one gives it up.
 2. `subscription()` in `src/main.rs` turns the request into
    `Message::FocusRequested`, which runs the focus operation over the whole
    window. This also moves the focus from and to a button, for example
@@ -286,10 +286,21 @@ there. A request for an unknown or disabled target, or for one that cannot take
 the focus, does nothing. A control answers a Click only when it is in the tree
 with the Click action, takes part in the focus operation, and acts on Enter.
 
-Known gap, the open part of #675: the checkboxes (the licence and the recovery
-key acknowledgement) are in the tree with the Focus and Click actions, but the
-pinned widget takes no focus and no key. Neither request reaches it, and only a
-pointer changes a checkbox.
+The pinned `checkbox` takes no focus and no key, so only a pointer changes it.
+`Check` in `src/a11y.rs` wraps the checkboxes (the licence and the recovery key
+acknowledgement). The pinned widget still draws the box and handles the
+pointer. `Check` adds these parts:
+
+- The keyboard focus, with a ring in the accent colour around the control. Tab
+  and Shift+Tab reach it, and Enter or Space toggles it.
+- One node with the role, the visible label, the toggled state and the bounds.
+  It has the Focus and Click actions. A disabled checkbox is marked as disabled,
+  has no actions and takes no focus.
+
+Wrap each new checkbox the same way, and keep its id in a static. `Id::new`
+gives a new number each time, also for the same name, and that number is the id
+of the node. An id made in the view would change in each rebuild, and a request
+for the node of an older tree would do nothing.
 
 Known gap, the open part of #472 and #675: these controls of the pinned
 libcosmic are not in the tree at all. When one of them has the focus, the tree

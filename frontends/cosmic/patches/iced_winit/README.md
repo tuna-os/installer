@@ -50,7 +50,8 @@ Known gaps:
   supplies them with the wrapper `Field` in `../../src/a11y.rs`. The show/hide
   button in `secure_input` is not in the tree.
 - `checkbox` advertises Click and Focus but takes no focus, so a Click request
-  for it is dropped.
+  for it is dropped. The frontend wraps it with `Check` in `../../src/a11y.rs`,
+  which takes the focus and acts on Enter.
 - The shell passes a Focus request on as `Event::A11y` and moves no focus
   itself. The frontend does that: see `Message::FocusRequested` in
   `../../src/main.rs`.
