@@ -179,11 +179,13 @@ jobs:
 
       # Dump the AT-SPI tree of the capture run. The step fails without a
       # widget node below the window, when Continue or Back (see DESIGN.md) is
-      # on none of the captured pages, when any page has no step header, or
-      # when a text field of the account page is not in the tree as a field.
-      # The log names the pages without a header and the missing fields. When
-      # a name is on no page, it also lists the roles and names that did
-      # reach the tree.
+      # on none of the captured pages, when any page has no step header, when
+      # a text field of the account page is not in the tree as a field, when
+      # the Filesystem or the Disk encryption dropdown is not in the tree as a
+      # combo box, or when no progress bar has a name. The log names the pages
+      # without a header, the missing fields and the missing controls. When
+      # a name, a field or a control is missing, it also lists the roles and
+      # names that did reach the tree.
       - name: dump the AT-SPI tree
         env:
           RUST_LOG: warn
@@ -217,7 +219,7 @@ jobs:
           # The capture mode steps through every page by itself; --watch
           # writes one dump per distinct tree until the app exits.
           dump_status=0
-          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-names --require-page-titles --require-fields || dump_status=$?
+          python3 -I tests/atspi-dump.py "$ATSPI_OUT/tree.json" --watch --timeout 120 --require-child --require-names --require-page-titles --require-fields --require-controls || dump_status=$?
           wait "$app" || true
           exit "$dump_status"
           INNER

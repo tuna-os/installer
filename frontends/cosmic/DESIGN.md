@@ -160,7 +160,7 @@ window at two thirds of a small screen, and below 880x560 the pages were cut
 off. The pages are not condensed yet, so we cannot lower the minimum.
 
 A pick row (image, language, keyboard, wipe or free, disk) is a focusable
-list button. Tab reaches it, and Space or Enter picks it. A check marks the
+list button. Tab reaches it, and Enter picks it. A check marks the
 chosen row.
 
 ## Product and installation data
@@ -197,11 +197,14 @@ capture artifacts.
 
 CI gates these names. The "dump the AT-SPI tree" step of
 `screenshots-cosmic.yml` runs `tests/atspi-dump.py` with `--require-child`,
-`--require-names` and `--require-fields`. It fails unless a step header,
-**Continue** and **Back** are each found on at least one captured page, and
-unless each text field of the account page is in the tree with a text field
-role. The job summary lists every header seen. When a name is missing, it also
-lists the roles and names that are in the tree.
+`--require-names`, `--require-fields` and `--require-controls`. It fails unless
+a step header, **Continue** and **Back** are each found on at least one
+captured page, and unless each text field of the account page is in the tree
+with a text field role. It also fails unless the tree has the **Filesystem** and
+**Disk encryption** combo boxes and a progress bar with a name. The radio and
+the switch are not gated, because the capture may not show them. The job summary
+lists every header seen. When a name is missing, it also lists the roles and
+names that are in the tree.
 
 Decision for the shared harness: it may identify a COSMIC page from the AT-SPI
 header `Step {n} of {total} · {title}`, and find buttons by role and name. OCR
@@ -302,17 +305,49 @@ gives a new number each time, also for the same name, and that number is the id
 of the node. An id made in the view would change in each rebuild, and a request
 for the node of an older tree would do nothing.
 
-Known gap, the open part of #472 and #675: these controls of the pinned
-libcosmic are not in the tree at all. When one of them has the focus, the tree
-reports the window. This holds in the Flatpak and in a native build:
+The pinned `dropdown`, `radio`, `toggler` and linear progress bar have no
+`a11y_nodes` either. `Control` in `src/a11y.rs` wraps each of them in
+`src/ui.rs` and publishes one node with the bounds, the visible label and the
+state:
 
-- `dropdown`: the file system and the encryption choice.
-- `radio`: the choice between a download and the system that is already
-  installed on this computer.
-- `toggler`: location services.
-- The linear progress bar.
-- The show/hide button in a password field. It is a part of `secure_input`,
-  and `Field` publishes only the field. Tab does not reach this button either.
+| Control | Role | State |
+|---|---|---|
+| The file system and encryption dropdowns | combo box | the selected option |
+| The install source radios on Confirm | radio button | the detail line, selected or not |
+| The location services switch | switch | the detail line, on or off |
+| The progress bars of the network, disk and install pages | progress indicator | 0 to 100, or no number while it is not known |
+
+The selected option is the value and also the description: the locked
+`accesskit_atspi_common` passes only a numeric value on to AT-SPI.
+
+These widgets have no usable id of their own, so the node has an id from
+`a11y::node_id`. Make a new one there, as a `static`. Do not call `Id::new` in
+view code: it takes a new number at each call, also for the same name, and the
+number is the id of the node. The screen reader would get a new control in each
+frame.
+
+The pinned `ListColumn` makes the button of a pick row itself, with no name and
+no selected state. `PickList` in `src/a11y.rs` wraps the list and adds them.
+Each row of the image, language, keyboard, time zone, disk and install mode
+lists is one radio button node: its title is the name, its caption is the
+description, and it is checked and selected when it is the chosen row. The node
+keeps the id of the button, so the keyboard focus is reported on it and a Click
+request picks that row and no other. Make each new list of rows with `pick_list` in `src/ui.rs`, which draws the rows and names
+them from the same text. The test `no_page_has_a_control_without_a_name` builds
+every page and fails on a control with no name.
+
+The small step bar in the header (`header_end` in `src/main.rs`) has no node on
+purpose: the header text already says the step and the number of steps.
+
+Known gaps. The installer is not fully usable with a screen reader. #675 tracks
+both gaps:
+
+- The controls in the table can be read, but a screen reader and the keyboard
+  cannot operate them. The pinned widgets take no focus and handle no request,
+  so their nodes offer no action.
+- The show/hide button in a password field has no node. It is a part of
+  `secure_input`, and `Field` publishes only the field. Tab does not reach this
+  button either.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set

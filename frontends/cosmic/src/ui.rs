@@ -10,7 +10,7 @@ use cosmic::iced::{Alignment, Length};
 use cosmic::prelude::*;
 use cosmic::widget;
 
-use crate::a11y::{Check, Field};
+use crate::a11y::{node_id, Check, Control, Field, PickList};
 use crate::i18n::{tr, tr_with};
 use crate::{branding, encryption_choices_for, Message, Page, TunaInstaller};
 
@@ -1589,27 +1589,18 @@ fn image_page(app: &TunaInstaller) -> Element<'_, Message> {
         let results: Element<Message> = if rows.is_empty() {
             widget::text::body(tr(IMAGE_NO_MATCH)).into()
         } else {
-            let mut list = widget::list_column().style(cosmic::theme::Container::List);
-            for (i, leaf) in rows {
-                let label = widget::column::with_children(vec![
-                    widget::text::body(leaf.breadcrumb.clone()).into(),
-                    widget::text::caption(image_caption(leaf)).into(),
-                ])
-                .spacing(spacing.space_xxxs)
-                .width(Length::Fill);
-                let row = widget::row::with_children(vec![
-                    label.into(),
-                    pick_mark(app.selected_image() == Some(i)),
-                ])
-                .align_y(Alignment::Center)
-                .spacing(spacing.space_s);
-                list = list.add(pick_button(
-                    row,
-                    app.selected_image() == Some(i),
-                    Message::SelectImage(i),
-                ));
-            }
-            widget::scrollable(list.into_element())
+            let rows = rows
+                .into_iter()
+                .map(|(i, leaf)| {
+                    pick_row(
+                        leaf.breadcrumb.clone(),
+                        Some(image_caption(leaf)),
+                        app.selected_image() == Some(i),
+                        Message::SelectImage(i),
+                    )
+                })
+                .collect();
+            widget::scrollable(pick_list(rows))
                 .height(Length::Fill)
                 .into()
         };
@@ -1666,16 +1657,42 @@ fn image_page(app: &TunaInstaller) -> Element<'_, Message> {
     )
 }
 
-/// A selectable list row. A `list::button` takes focus, so Tab reaches it and
-/// Space or Enter picks it; a `mouse_area` did neither.
-fn pick_button<'a>(
-    content: impl Into<Element<'a, Message>>,
+/// One row of [`pick_list`].
+struct PickRow {
+    title: String,
+    /// The caption below the title.
+    detail: Option<String>,
     selected: bool,
     on_press: Message,
-) -> widget::list::ListButton<'a, Message> {
-    widget::list::button(content)
-        .on_press(on_press)
-        .selected(selected)
+}
+
+fn pick_row(title: String, detail: Option<String>, selected: bool, on_press: Message) -> PickRow {
+    PickRow { title, detail, selected, on_press }
+}
+
+/// A list of selectable rows. A `list::button` takes focus, so Tab reaches it
+/// and Enter picks it; a `mouse_area` did neither. A screen reader gets the
+/// text of a row as its name, and whether it is the selected one.
+fn pick_list(rows: Vec<PickRow>) -> Element<'static, Message> {
+    let spacing = cosmic::theme::active().cosmic().spacing;
+    let mut list = widget::list_column().style(cosmic::theme::Container::List);
+    let mut names = Vec::with_capacity(rows.len());
+    for PickRow { title, detail, selected, on_press } in rows {
+        names.push(crate::a11y::Row { label: title.clone(), detail: detail.clone(), selected });
+        let mut label = vec![widget::text::body(title).into()];
+        label.extend(detail.map(|d| widget::text::caption(d).into()));
+        let item = widget::row::with_children(vec![
+            widget::column::with_children(label)
+                .spacing(spacing.space_xxxs)
+                .width(Length::Fill)
+                .into(),
+            pick_mark(selected),
+        ])
+        .align_y(Alignment::Center)
+        .spacing(spacing.space_s);
+        list = list.add(widget::list::button(item).on_press(on_press).selected(selected));
+    }
+    PickList::new(names, list).into()
 }
 
 /// The end mark of a pick row: a check on the chosen row, a same-size gap on
@@ -1699,27 +1716,17 @@ fn choice_list(
     empty: String,
     on_pick: fn(usize) -> Message,
 ) -> Element<'static, Message> {
-    let spacing = cosmic::theme::active().cosmic().spacing;
     if rows.is_empty() {
         return widget::text::body(empty).into();
     }
     // What applies until the person picks a row is a row too, and it is the
     // one that is chosen: the list never looks as if nothing was.
     let selected = Some(selected.unwrap_or(KEEP_ROW));
-    let mut list = widget::list_column().style(cosmic::theme::Container::List);
-    for (i, row) in std::iter::once((KEEP_ROW, tr(REGION_KEEP))).chain(rows) {
-        let label = widget::column::with_children(vec![widget::text::body(row).into()])
-            .spacing(spacing.space_xxxs)
-            .width(Length::Fill);
-        let item = widget::row::with_children(vec![
-            label.into(),
-            pick_mark(selected == Some(i)),
-        ])
-        .align_y(Alignment::Center)
-        .spacing(spacing.space_s);
-        list = list.add(pick_button(item, selected == Some(i), on_pick(i)));
-    }
-    widget::scrollable(list.into_element())
+    let rows = std::iter::once((KEEP_ROW, tr(REGION_KEEP)))
+        .chain(rows)
+        .map(|(i, row)| pick_row(row, None, selected == Some(i), on_pick(i)))
+        .collect();
+    widget::scrollable(pick_list(rows))
         .height(Length::Fill)
         .into()
 }
@@ -1827,10 +1834,14 @@ fn timezone(app: &TunaInstaller) -> Element<'_, Message> {
         let privacy = widget::settings::section().add(
             widget::settings::item::builder(tr(TIMEZONE_LOCATION))
                 .description(tr(TIMEZONE_LOCATION_DETAIL))
-                .control(
+                .control(Control::toggler(
+                    tr(TIMEZONE_LOCATION),
+                    &node_id::LOCATION_SERVICES,
+                    tr(TIMEZONE_LOCATION_DETAIL),
+                    app.location_services(),
                     widget::toggler(app.location_services())
                         .on_toggle(Message::LocationServicesToggled),
-                ),
+                )),
         );
         body.push(privacy)
     } else {
@@ -1861,9 +1872,13 @@ fn network(app: &TunaInstaller) -> Element<'_, Message> {
     match app.net_online() {
         None if app.net_checking() => {
             parts.push(
-                widget::progress_bar::indeterminate_linear()
-                    .width(Length::Fill)
-                    .into(),
+                Control::progress(
+                    tr(NETWORK_CHECKING),
+                    &node_id::NETWORK_CHECK,
+                    None,
+                    widget::progress_bar::indeterminate_linear().width(Length::Fill),
+                )
+                .into(),
             );
             parts.push(widget::text::body(tr(NETWORK_CHECKING)).into());
         }
@@ -1955,29 +1970,17 @@ fn rst(_app: &TunaInstaller) -> Element<'_, Message> {
 /// destructive choice. The install reads `installMode` from the choice.
 fn wipe_or_free(app: &TunaInstaller) -> Element<'_, Message> {
     let spacing = cosmic::theme::active().cosmic().spacing;
-    let current = Some(app.wipe_choice());
+    let current = app.wipe_choice();
     // One row per choice, spelled out: the strings lint holds each
     // constant to a literal `tr(CONST)` call.
-    let free = wipe_row(
-        spacing.space_xxxs,
-        spacing.space_s,
-        tr(WIPE_FREE_SPACE),
-        tr(WIPE_FREE_SPACE_HINT),
-        crate::InstallMode::FreeSpace,
-        current,
-    );
-    let erase = wipe_row(
-        spacing.space_xxxs,
-        spacing.space_s,
-        tr(WIPE_ERASE),
-        tr(WIPE_ERASE_HINT),
-        crate::InstallMode::Erase,
-        current,
-    );
-    let mut list = widget::list_column().style(cosmic::theme::Container::List);
-    list = list.add(free);
-    list = list.add(erase);
-    let body = widget::column::with_children(vec![list.into_element()])
+    let row = |title, hint, mode| {
+        pick_row(title, Some(hint), current == mode, Message::WipeSelected(mode))
+    };
+    let list = pick_list(vec![
+        row(tr(WIPE_FREE_SPACE), tr(WIPE_FREE_SPACE_HINT), crate::InstallMode::FreeSpace),
+        row(tr(WIPE_ERASE), tr(WIPE_ERASE_HINT), crate::InstallMode::Erase),
+    ]);
+    let body = widget::column::with_children(vec![list])
         .spacing(spacing.space_s)
         .height(Length::Fill);
 
@@ -1987,31 +1990,6 @@ fn wipe_or_free(app: &TunaInstaller) -> Element<'_, Message> {
         body.into(),
         nav_row(Some(Message::BackPage), Some((tr(CONTINUE), Message::NextPage, false))),
     )
-}
-
-/// One wipe-or-free radio row: the choice label, its hint, and the radio.
-/// The whole row is clickable, like the image and disk rows.
-fn wipe_row(
-    space_xxxs: u16,
-    space_s: u16,
-    label: String,
-    hint: String,
-    mode: crate::InstallMode,
-    current: Option<crate::InstallMode>,
-) -> widget::list::ListButton<'static, Message> {
-    let item = widget::row::with_children(vec![
-        widget::column::with_children(vec![
-            widget::text::body(label).into(),
-            widget::text::caption(hint).into(),
-        ])
-        .spacing(space_xxxs)
-        .width(Length::Fill)
-        .into(),
-        pick_mark(current == Some(mode)),
-    ])
-    .align_y(Alignment::Center)
-    .spacing(space_s);
-    pick_button(item, current == Some(mode), Message::WipeSelected(mode))
 }
 
 /// Pre-release disclaimer (screens.yaml `prerelease`): information only,
@@ -2290,35 +2268,34 @@ fn disk_select(app: &TunaInstaller) -> Element<'_, Message> {
 
     let body: Element<Message> = if app.disks().is_empty() {
         let mut col = widget::column::with_capacity(3).spacing(spacing.space_s);
+        let lines = disk_empty_text(app);
         if !app.probed() {
-            col = col.push(widget::progress_bar::indeterminate_linear().width(Length::Fill));
+            col = col.push(Control::progress(
+                lines.first().cloned().unwrap_or_default(),
+                &node_id::DISK_SCAN,
+                None,
+                widget::progress_bar::indeterminate_linear().width(Length::Fill),
+            ));
         }
-        for line in disk_empty_text(app) {
+        for line in lines {
             col = col.push(widget::text::body(line));
         }
         col.into()
     } else {
-        let mut list = widget::list_column().style(cosmic::theme::Container::List);
-        for (i, disk) in app.disks().iter().enumerate() {
-            let selected = app.selected_disk() == Some(i);
-
-            let label = widget::column::with_children(vec![
-                widget::text::body(disk.title.clone()).into(),
-                widget::text::caption(disk_caption(disk)).into(),
-            ])
-            .spacing(spacing.space_xxxs)
-            .width(Length::Fill);
-
-            let row = widget::row::with_children(vec![
-                label.into(),
-                pick_mark(selected),
-            ])
-            .align_y(Alignment::Center)
-            .spacing(spacing.space_s);
-
-            list = list.add(pick_button(row, selected, Message::SelectDisk(i)));
-        }
-        widget::scrollable(list.into_element())
+        let rows = app
+            .disks()
+            .iter()
+            .enumerate()
+            .map(|(i, disk)| {
+                pick_row(
+                    disk.title.clone(),
+                    Some(disk_caption(disk)),
+                    app.selected_disk() == Some(i),
+                    Message::SelectDisk(i),
+                )
+            })
+            .collect();
+        widget::scrollable(pick_list(rows))
             .height(Length::Fill)
             .into()
     };
@@ -2360,7 +2337,12 @@ fn options(app: &TunaInstaller) -> Element<'_, Message> {
     }
     let system = widget::settings::section()
         .title(tr(OPTIONS_SYSTEM))
-        .add(fs_item.control(widget::dropdown(fs_labels, fs_index, Message::FilesystemChanged)));
+        .add(fs_item.control(Control::dropdown(
+            tr(OPTIONS_FILESYSTEM),
+            &node_id::FILESYSTEM,
+            fs_index.map(|i| fs_labels[i].clone()),
+            widget::dropdown(fs_labels, fs_index, Message::FilesystemChanged),
+        )));
 
     let body = widget::scrollable(
         widget::settings::view_column(vec![system.into()]).spacing(spacing.space_m),
@@ -2421,10 +2403,11 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
             // `Element` outlives this function, so a borrow of the local
             // `Vec` would not compile (E0515). `Vec<String>` converts into
             // an owned `Cow<[String]>`, which the dropdown keeps.
-            .control(widget::dropdown(
-                enc_labels,
-                enc_index,
-                Message::EncryptionChanged,
+            .control(Control::dropdown(
+                tr(OPTIONS_DISK_ENCRYPTION),
+                &node_id::DISK_ENCRYPTION,
+                enc_index.map(|i| enc_labels[i].clone()),
+                widget::dropdown(enc_labels, enc_index, Message::EncryptionChanged),
             )),
     );
 
@@ -2925,15 +2908,21 @@ fn confirm(app: &TunaInstaller) -> Element<'_, Message> {
         for (i, (title, detail)) in choice.into_iter().enumerate() {
             let local = i == 1;
             let item = widget::column::with_children(vec![
-                widget::text::body(title).into(),
-                widget::text::caption(detail).into(),
+                widget::text::body(title.clone()).into(),
+                widget::text::caption(detail.clone()).into(),
             ]);
             section = section.add(widget::settings::item_row(vec![
-                widget::radio(
-                    widget::text::body(""),
-                    local,
-                    Some(app.reuse_selected()),
-                    Message::ReuseSelected,
+                Control::radio(
+                    title,
+                    if local { &node_id::SOURCE_LOCAL } else { &node_id::SOURCE_DOWNLOAD },
+                    detail,
+                    local == app.reuse_selected(),
+                    widget::radio(
+                        widget::text::body(""),
+                        local,
+                        Some(app.reuse_selected()),
+                        Message::ReuseSelected,
+                    ),
                 )
                 .into(),
                 item.into(),
@@ -3006,15 +2995,18 @@ fn installing(app: &TunaInstaller) -> Element<'_, Message> {
     // the page never looks stalled while fisherman starts up; that is the one
     // moment when "something is happening" really is all that is known.
     let progress = app.progress();
-    let bar: Element<'_, Message> = if progress.started() {
-        widget::progress_bar::determinate_linear(progress.fraction)
-            .width(Length::Fill)
-            .into()
-    } else {
-        widget::progress_bar::indeterminate_linear()
-            .width(Length::Fill)
-            .into()
-    };
+    let fraction = progress.started().then_some(progress.fraction);
+    let bar = Control::progress(
+        installing_step(app),
+        &node_id::INSTALL_PROGRESS,
+        fraction,
+        fraction
+            .map_or_else(
+                widget::progress_bar::indeterminate_linear,
+                widget::progress_bar::determinate_linear,
+            )
+            .width(Length::Fill),
+    );
 
     // What runs now, and how far: the two things a person looks for. The
     // step count comes from the event, never a constant: fisherman computes
@@ -3029,7 +3021,7 @@ fn installing(app: &TunaInstaller) -> Element<'_, Message> {
         ])
         .align_y(Alignment::End)
         .into(),
-        bar,
+        bar.into(),
         widget::text::body(t_line("progress_note"))
             .class(cosmic::theme::Text::Color(cosmic_theme.warning_text_color().into()))
             .into(),
@@ -3259,14 +3251,32 @@ mod tests {
         }
     }
 
+    /// The software renderer: no GPU and no window.
+    fn software_renderer(rt: &tokio::runtime::Runtime) -> cosmic::Renderer {
+        use cosmic::iced::{advanced::renderer::Headless, Font, Pixels};
+        rt.block_on(cosmic::Renderer::new(Font::DEFAULT, Pixels(14.0), Some("tiny-skia")))
+            .unwrap()
+    }
+
+    /// Every accessibility node of the page that `app` shows, from a new
+    /// build of its view.
+    fn page_nodes(
+        app: &crate::TunaInstaller,
+        renderer: &mut cosmic::Renderer,
+    ) -> Vec<iced_accessibility::A11yNode> {
+        use cosmic::iced::runtime::{user_interface::Cache, UserInterface};
+        use cosmic::iced::{advanced::mouse, Size};
+        let size = Size::new(1000.0, 700.0);
+        let ui = UserInterface::build(super::view(app), size, Cache::new(), renderer);
+        let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
+        tree.root().iter().chain(tree.children()).cloned().collect()
+    }
+
     /// #472: a screen reader finds each text field by role and name, on the
     /// page as the user gets it. The software renderer needs no GPU.
     #[test]
     fn the_text_fields_are_in_the_accessibility_tree() {
         use crate::{Flags, Page, TunaInstaller};
-        use cosmic::iced::advanced::{mouse, renderer::Headless};
-        use cosmic::iced::runtime::{user_interface::Cache, UserInterface};
-        use cosmic::iced::{Font, Pixels, Size};
         use cosmic::Application;
         use iced_accessibility::accesskit::Role::{PasswordInput, TextInput};
 
@@ -3275,9 +3285,7 @@ mod tests {
             .unwrap_or_else(|e| e.into_inner());
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
-        let mut renderer = rt
-            .block_on(cosmic::Renderer::new(Font::DEFAULT, Pixels(14.0), Some("tiny-skia")))
-            .unwrap();
+        let mut renderer = software_renderer(&rt);
         let (mut app, _task) =
             TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
         // What each page needs to show its fields.
@@ -3313,22 +3321,310 @@ mod tests {
         ];
         for (page, want) in pages {
             app.page = page;
-            let ui = UserInterface::build(
-                super::view(&app),
-                Size::new(1000.0, 700.0),
-                Cache::new(),
-                &mut renderer,
-            );
-            let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
-            let fields: Vec<_> = tree
-                .root()
+            let fields: Vec<_> = page_nodes(&app, &mut renderer)
                 .iter()
-                .chain(tree.children())
                 .map(|n| (n.node().role(), n.node().label().unwrap_or_default().to_string()))
                 .filter(|(role, _)| [TextInput, PasswordInput].contains(role))
                 .collect();
             let want: Vec<_> = want.into_iter().map(|(r, n)| (r, n.to_string())).collect();
             assert_eq!(fields, want, "{page:?}");
+        }
+    }
+
+    /// #472: a screen reader finds each dropdown, radio, switch, checkbox and
+    /// progress bar by role, name and state, on the page as the user gets it.
+    #[test]
+    fn the_controls_are_in_the_accessibility_tree() {
+        use super::copy::*;
+        use super::{encryption_text, filesystem_label, installing_step, reuse_choice, t_line};
+        use crate::fishermand::test_seam::DAEMON;
+        use crate::i18n::tr;
+        use crate::{Flags, Page, TunaInstaller};
+        use cosmic::Application;
+        use iced_accessibility::accesskit::{Action, NodeId, Role, Toggled};
+
+        /// The other tests use the backend that the environment gives.
+        struct ResetDaemon;
+        impl Drop for ResetDaemon {
+            fn drop(&mut self) {
+                *DAEMON.lock().unwrap() = None;
+            }
+        }
+
+        /// What a screen reader gets for one control.
+        #[derive(Debug, PartialEq)]
+        struct Shown {
+            role: Role,
+            label: String,
+            description: Option<String>,
+            value: Option<String>,
+            toggled: Option<Toggled>,
+            percent: Option<f64>,
+        }
+        fn shown(role: Role, label: String) -> Shown {
+            Shown { role, label, description: None, value: None, toggled: None, percent: None }
+        }
+        fn choice(label: String, option: String) -> Shown {
+            Shown {
+                description: Some(option.clone()),
+                value: Some(option),
+                ..shown(Role::ComboBox, label)
+            }
+        }
+        fn toggle(role: Role, label: String, detail: String, on: bool) -> Shown {
+            Shown { description: Some(detail), toggled: Some(on.into()), ..shown(role, label) }
+        }
+        /// The controls of the page and their node ids, twice the same. The
+        /// pick rows are not in it: they have the ids of their buttons, and
+        /// `the_pick_rows_are_in_the_accessibility_tree`.
+        fn controls(app: &TunaInstaller, renderer: &mut cosmic::Renderer) -> (Vec<Shown>, Vec<NodeId>) {
+            let mut read = || {
+                let nodes = page_nodes(app, renderer);
+                let all: Vec<NodeId> = nodes.iter().map(|n| n.id().clone().into()).collect();
+                let kinds = [
+                    Role::ComboBox,
+                    Role::RadioButton,
+                    Role::Switch,
+                    Role::CheckBox,
+                    Role::ProgressIndicator,
+                ];
+                let mut ids = Vec::new();
+                let mut found = Vec::new();
+                let control = |n: &iced_accessibility::accesskit::Node| {
+                    kinds.contains(&n.role())
+                        && (n.role() == Role::CheckBox || !n.supports_action(Action::Focus))
+                };
+                for (n, id) in nodes.iter().zip(&all).filter(|(n, _)| control(n.node())) {
+                    assert_eq!(all.iter().filter(|other| *other == id).count(), 1, "{n:?}");
+                    ids.push(*id);
+                    let n = n.node();
+                    found.push(Shown {
+                        role: n.role(),
+                        label: n.label().unwrap_or_default().to_string(),
+                        description: n.description().map(str::to_string),
+                        value: n.value().map(str::to_string),
+                        toggled: n.toggled(),
+                        percent: n.numeric_value(),
+                    });
+                }
+                (found, ids)
+            };
+            let first = read();
+            assert_eq!(read(), first, "a new view build changed the nodes");
+            first
+        }
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let _reset = ResetDaemon;
+        *DAEMON.lock().unwrap() = Some(false);
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let mut renderer = software_renderer(&rt);
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+
+        app.page = Page::Options;
+        app.recipe.filesystem = "btrfs".into();
+        assert_eq!(
+            controls(&app, &mut renderer).0,
+            [choice(tr(OPTIONS_FILESYSTEM), filesystem_label("btrfs"))]
+        );
+
+        app.page = Page::Encryption;
+        app.recipe.encryption.enc_type = "luks-passphrase".into();
+        assert_eq!(
+            controls(&app, &mut renderer).0,
+            [choice(tr(OPTIONS_DISK_ENCRYPTION), encryption_text("luks-passphrase", "_label"))]
+        );
+
+        app.page = Page::Network;
+        app.net_online = None;
+        app.net_checking = true;
+        let busy = |label| shown(Role::ProgressIndicator, label);
+        assert_eq!(controls(&app, &mut renderer).0, [busy(tr(NETWORK_CHECKING))]);
+
+        app.page = Page::DiskSelect;
+        app.disks.clear();
+        app.probed = false;
+        assert_eq!(controls(&app, &mut renderer).0, [busy(tr(DISK_SCANNING))]);
+
+        // One bar with one id: it gets its number at the first step.
+        app.page = Page::Installing;
+        let (starting, waiting_id) = controls(&app, &mut renderer);
+        assert_eq!(starting, [busy(tr(INSTALLING_STARTING))]);
+        app.progress.step = 2;
+        app.progress.total_steps = 5;
+        app.progress.fraction = 0.42;
+        let (running, running_id) = controls(&app, &mut renderer);
+        assert_eq!(running, [Shown { percent: Some(42.0), ..busy(installing_step(&app)) }]);
+        assert_eq!(waiting_id, running_id);
+
+        // Each box holds the forward button of its page.
+        app.eula_text = Some("Terms".into());
+        app.progress.recovery_key = "mkta-rdcw".into();
+        for on in [false, true] {
+            app.eula_accepted = on;
+            app.recovery_ack = on;
+            for (page, label) in [
+                (Page::Eula, tr(EULA_ACCEPT)),
+                (Page::RecoveryKey, t_line("recovery_key_ack")),
+            ] {
+                app.page = page;
+                let want = Shown { toggled: Some(on.into()), ..shown(Role::CheckBox, label) };
+                assert_eq!(controls(&app, &mut renderer).0, [want], "{page:?}");
+            }
+        }
+
+        app.page = Page::Confirm;
+        app.reuse_source = Some(serde_json::json!({
+            "ref": "registry.example/os:stable", "digest": "sha256:0",
+        }));
+        for local in [false, true] {
+            app.reuse_selected = local;
+            let want: Vec<_> = reuse_choice(&app)
+                .into_iter()
+                .zip([!local, local])
+                .map(|((title, detail), on)| toggle(Role::RadioButton, title, detail, on))
+                .collect();
+            assert_eq!(want.len(), 2);
+            assert_eq!(controls(&app, &mut renderer).0, want);
+        }
+
+        // Only the daemon path has the location switch.
+        *DAEMON.lock().unwrap() = Some(true);
+        app.page = Page::Timezone;
+        app.timezones = vec!["Europe/Berlin".into()];
+        for on in [false, true] {
+            app.location_services = Some(on);
+            let (label, detail) = (tr(TIMEZONE_LOCATION), tr(TIMEZONE_LOCATION_DETAIL));
+            assert_eq!(
+                controls(&app, &mut renderer).0,
+                [toggle(Role::Switch, label, detail, on)]
+            );
+        }
+    }
+
+    /// #472: each row of a list has its text as the name and says whether it is
+    /// the selected one, also the row of the disk to erase.
+    #[test]
+    fn the_pick_rows_are_in_the_accessibility_tree() {
+        use super::copy::*;
+        use super::{disk_caption, image_caption};
+        use crate::i18n::tr;
+        use crate::{names, Flags, InstallMode, Page, TunaInstaller};
+        use cosmic::Application;
+        use iced_accessibility::accesskit::{Action, Role, Toggled};
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let mut renderer = software_renderer(&rt);
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        app.catalog = crate::image_catalog::parse_manifest(include_str!(
+            "../../../shared/walkthrough/capture-catalog.json"
+        ))
+        .unwrap();
+        app.locales = vec!["en_US.UTF-8".into(), "de_DE.UTF-8".into()];
+        app.keymaps = vec!["us".into(), "de".into()];
+        app.timezones = vec!["Europe/Berlin".into(), "Europe/Paris".into()];
+        app.disks = crate::capture::fixture_probe().unwrap().disks;
+        assert!(app.disks.len() > 1, "the fixture needs a disk that is not selected");
+
+        type Rows = Vec<(String, Option<String>)>;
+        let kept = |rows: [String; 2]| -> Rows {
+            std::iter::once(tr(REGION_KEEP)).chain(rows).map(|row| (row, None)).collect()
+        };
+        let images: Rows = super::image_rows(&app)
+            .into_iter()
+            .map(|(_, leaf)| (leaf.breadcrumb.clone(), Some(image_caption(leaf))))
+            .collect();
+        let disks: Rows =
+            app.disks.iter().map(|d| (d.title.clone(), Some(disk_caption(d)))).collect();
+        let modes: Rows = vec![
+            (tr(WIPE_FREE_SPACE), Some(tr(WIPE_FREE_SPACE_HINT))),
+            (tr(WIPE_ERASE), Some(tr(WIPE_ERASE_HINT))),
+        ];
+        let pages = [
+            (Page::Image, images),
+            (Page::Language, kept(["en_US.UTF-8", "de_DE.UTF-8"].map(names::language))),
+            (Page::Keyboard, kept(["us", "de"].map(names::keymap))),
+            (Page::Timezone, kept(["Europe/Berlin", "Europe/Paris"].map(names::timezone))),
+            (Page::DiskSelect, disks),
+            (Page::WipeOrFree, modes),
+        ];
+        for (page, want) in pages {
+            app.page = page;
+            // Two rows of each list, so that the state moves with the pick.
+            for picked in [0, 1] {
+                app.selected_image = Some(picked);
+                // The first row of these three keeps the setting of the image.
+                app.selected_locale = picked.checked_sub(1);
+                app.selected_keymap = picked.checked_sub(1);
+                app.selected_timezone = picked.checked_sub(1);
+                app.selected_disk = Some(picked);
+                app.install_mode = Some([InstallMode::FreeSpace, InstallMode::Erase][picked]);
+                let nodes = page_nodes(&app, &mut renderer);
+                let rows: Vec<_> = nodes
+                    .iter()
+                    .map(|n| n.node())
+                    .filter(|n| n.role() == Role::RadioButton && n.supports_action(Action::Focus))
+                    .collect();
+                let found: Rows = rows
+                    .iter()
+                    .map(|n| {
+                        (n.label().unwrap_or_default().into(), n.description().map(str::to_string))
+                    })
+                    .collect();
+                assert_eq!(found, want, "{page:?}");
+                for (i, row) in rows.iter().enumerate() {
+                    assert_eq!(row.is_selected(), Some(i == picked), "{page:?} {row:?}");
+                    assert_eq!(row.toggled(), Some(Toggled::from(i == picked)), "{page:?}");
+                }
+            }
+        }
+    }
+
+    /// #472: no page has a control without a name. The pages are in the states
+    /// that show the most controls.
+    #[test]
+    fn no_page_has_a_control_without_a_name() {
+        use crate::{Flags, Page, TunaInstaller};
+        use cosmic::Application;
+        use iced_accessibility::accesskit::Action;
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let mut renderer = software_renderer(&rt);
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        app.catalog = crate::image_catalog::parse_manifest(include_str!(
+            "../../../shared/walkthrough/capture-catalog.json"
+        ))
+        .unwrap();
+        app.locales = vec!["en_US.UTF-8".into()];
+        app.keymaps = vec!["us".into()];
+        app.timezones = vec!["Europe/Berlin".into()];
+        app.disks = crate::capture::fixture_probe().unwrap().disks;
+        app.eula_text = Some("Terms".into());
+        app.progress.recovery_key = "mkta-rdcw".into();
+        for page in Page::ORDER {
+            app.page = page;
+            let nodes = page_nodes(&app, &mut renderer);
+            assert!(!nodes.is_empty(), "{page:?}");
+            for node in nodes.iter().map(|n| n.node()) {
+                let control =
+                    node.supports_action(Action::Focus) || node.supports_action(Action::Click);
+                let named = node.label().is_some_and(|l| !l.trim().is_empty());
+                assert!(!control || named, "{page:?}: {node:?}");
+            }
         }
     }
 
@@ -3481,12 +3777,14 @@ mod tests {
     /// id used without `tr(`. Line comments are skipped.
     fn bare_strings(file: &str, code: &str, names: &[String]) -> Vec<String> {
         // Calls whose first argument is text the user reads.
-        const TEXT_CALLS: [&str; 25] = [
+        const TEXT_CALLS: [&str; 30] = [
             "text::body(", "text::caption(", "text::title1(", "text::title2(",
             "text::title3(", "text::title4(", "text::heading(", "text::monotext(",
             "button::standard(", "button::suggested(", "button::destructive(",
             "button::link(", "button::text(", "text_input(", "secure_input(",
             "Field::text(", "Field::password(", "Check::new(",
+            "Control::dropdown(", "Control::radio(", "Control::toggler(", "Control::progress(",
+            "pick_row(",
             "settings::item(", "item::builder(", ".title(", ".label(",
             ".description(", "set_window_title(", "set_header_title(",
         ];
@@ -3572,6 +3870,7 @@ mod tests {
             r#"section().title("System")"#,
             r#"widget::text::caption(format!("Step {} of {}", a, b))"#,
             r#"widget::text_input("Search", value)"#,
+            r#"Control::progress("Working", &id, None, bar)"#,
             "widget::text::body(\n    \"On the next line\",\n)",
             "widget::text::body(BACK)",
             "nav(crate::ui::copy::DISK_TITLE.to_string())",
