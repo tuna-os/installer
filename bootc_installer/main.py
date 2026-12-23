@@ -77,6 +77,7 @@ from bootc_installer.windows.window_unsupported import BootcUnsupportedWindow  #
 from bootc_installer.windows.window_ram import BootcRamWindow  # noqa: E402
 from bootc_installer.windows.window_cpu import BootcCpuWindow  # noqa: E402
 from bootc_installer.core.system import Systeminfo  # noqa: E402
+from bootc_installer.utils import backend_support  # noqa: E402
 from bootc_shared import readiness  # noqa: E402
 logger_boot.info("All imports done")
 
@@ -233,6 +234,10 @@ class BootcInstaller(Adw.Application):
 
 def main(version):
     """The application's entry point."""
+    reason = backend_support.refusal()
+    if reason:
+        logger.error(reason)
+        return 2
     logger.info("Creating BootcInstaller instance")
     app = BootcInstaller()
     logger.info("Calling app.run()")

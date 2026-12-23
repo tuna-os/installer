@@ -32,8 +32,9 @@ Which backend a frontend uses, `fishermand` or the recipe CLI, and on which
 sockets: the variables, their aliases, the order, and what auto means.
 `cases.json` has the cases. A test in each of KDE, COSMIC, Niri, XFCE and
 Pantheon runs them through the resolver of that frontend. The Python
-resolver is `bootc_shared.backend` (see `python/`). GNOME has no daemon path
-and adopts the contract when it gets one. A new frontend writes one resolver
+resolver is `bootc_shared.backend` (see `python/`). GNOME has no daemon path:
+it refuses to start when the variables name the daemon, and adopts the rest
+of the contract when it gets one. A new frontend writes one resolver
 in its own language and runs the cases. See
 [backend/README.md](backend/README.md).
 
@@ -109,7 +110,8 @@ python3 shared/ci/frontend_tests.py --compliance      # the recipe compliance te
 The script prints each command before it runs it. When a tool is missing,
 the script skips the command and gives the name of the tool. The exit code
 is 1 when a command fails. With `--require-all`, a skip is also a failure.
-A new frontend adds its file, with the commands of its workflows.
+A new frontend adds its file, with the commands of its workflows. The same
+file has the declaration of the frontend (see "What each frontend declares").
 
 ## `client/`
 
@@ -320,6 +322,50 @@ package (`python/`), and a Python frontend imports it. A Python frontend
 does not keep a copy. A frontend in a different language implements the same
 behaviour and runs it against the same fixtures.
 
+## What each frontend declares
+
+The metadata file of a frontend (`ci/`, above) says which contracts it
+consumes and what it can ask of the backend:
+
+- `contracts.version`: the version of the contracts that the frontend was
+  updated for. The contracts and their fixtures have one version, `VERSION`,
+  now `2.6.1`.
+- `contracts.consumes`: each contract directory that the frontend consumes,
+  and the test that runs it for that frontend.
+- `backends`: each backend of `backend/` that the frontend supports, and the
+  operations of that backend that it uses.
+
+An operation that is not in the declaration is not supported. The frontend
+refuses it with the reason, and does not use a different backend. For
+example, GNOME declares `legacy` only, and does not start with
+`TUNA_INSTALLER_BACKEND=daemon`.
+
+`ci/frontend_contracts.py` has the rules, and
+`tests/unit/test_frontend_contracts.py` runs them in the job
+`Unit Tests (no display)`. It fails when a frontend has no declaration, and
+when `VERSION` changes and a declaration (or the number above) does not.
+GNOME has a declaration. KDE, COSMIC, Niri, XFCE and Pantheon are in
+`PENDING` there until they have one (#684); a new frontend must have one.
+
+These tests compare files and run fixtures. A pass is not evidence of a
+native install. That evidence comes from the install jobs (`e2e/`) and from
+the qualification of the shipped media.
+
+tunaOS has four conformance corpora in its `tests/fixtures/`
+(tuna-os/tunaos#3475). This table is from tunaOS commit
+`79288ce6147708d50e008a2323d44ff178817507`. No code here reads one of these
+formats, so no test here runs them:
+
+| Corpus | What it holds | Applies here |
+|---|---|---|
+| `portable-add-plan-v1` | the plan that adds packages to an image, for `config-packages.py` | No. No frontend adds a package to an image. `fisherman plan` is a different format. |
+| `fork-config-v1` | the `tunaos.toml` of a fork, read when an image is built | No. A frontend reads the result, `branding.json` and `os-release` (`branding/`). |
+| `qualification-evidence-v1` | the receipt that lets tunaOS reuse a qualification | No. `e2e/receipt.py` writes a different receipt, and nothing here decides a reuse. |
+| `install-checkpoints-v1` | the contract for the OCR of the frames of a tunaOS ISO test | No. The frames here have their own contract, `walkthrough/`. |
+
+A corpus applies when code here starts to read or write its format. That
+change pins the tunaOS commit and runs the cases.
+
 ## Required by this version
 
 Each frontend must support each row of this table in the version that
@@ -373,7 +419,8 @@ and the CI tools in `ci/`, `browser/` and `e2e/`.
 `ci/contract_version.py` keeps this list.
 
 Each change to a contract file increases the version, in the same pull
-request:
+request. The same pull request updates `contracts.version` of each frontend
+that has a declaration ("What each frontend declares"):
 
 - **MAJOR** for a removal, or for a change that an old reader cannot read.
 - **MINOR** for an addition, a deprecation, or a new recipe schema that adds

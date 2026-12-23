@@ -1,6 +1,24 @@
 {
   "$comment": "The canonical build and test commands of the GNOME frontend (the repository root). shared/ci/frontend_tests.py runs them; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names. Other frontends: frontends/<name>/frontend.json.",
   "frontend": "gnome",
+  "contracts": {
+    "version": "2.6.1",
+    "consumes": {
+      "account": "tests/unit/test_gnome_account_groups.py",
+      "backend": "tests/unit/test_gnome_backend_support.py",
+      "branding": "tests/unit/test_branding_parity.py",
+      "catalog": "tests/unit/test_gnome_catalog_contract.py",
+      "completion": "tests/unit/test_shared_source_check.py",
+      "network": "tests/unit/test_conn_check.py",
+      "probe": "tests/unit/test_probe_frontend.py",
+      "progress": "tests/unit/test_progress_parser.py",
+      "recipe": "tests/unit/test_recipe_compliance.py",
+      "tpm": "tests/unit/test_encryption.py"
+    }
+  },
+  "backends": {
+    "legacy": ["probe", "validate", "plan", "install"]
+  },
   "build": [
     {
       "id": "configure",
