@@ -28,8 +28,7 @@ names above is missing from every dump, --require-page-titles exits 1 when
 a page of the capture has no step header in any dump, and lists those pages,
 --require-fields exits 1 when a text field of the account page is missing
 from every dump, and lists those fields, and --require-controls exits 1 when
-no dump has the file system dropdown, the encryption dropdown, a progress bar
-with a name, one of the two checkboxes that hold the install, or the chosen
+no dump has a progress bar with a name, one of the checkboxes, or the chosen
 row and another row of one of the pick lists, and lists what is missing. A
 label with the text of the field or the control does not count: the node needs
 the role. A checkbox and a row also need their state: checkable, and for a row
@@ -51,20 +50,20 @@ BUTTON_ROLES = ("push button", "button")
 # The text fields of the account page (src/ui.rs), and the roles they can have.
 FIELDS = ("Username", "Full name", "Password", "Confirm password", "Computer name")
 FIELD_ROLES = ("entry", "text", "password text")
-# The dropdowns of the file system and encryption pages (src/ui.rs). The radio
-# and the switch are not checked: the capture may not show them.
-COMBO_BOXES = ("Filesystem", "Disk encryption")
-COMBO_BOX_ROLES = ("combo box",)
+# The install source radios and the location switch are not checked: the capture
+# may not show them.
 PROGRESS_BAR_ROLES = ("progress bar",)
-# The checkboxes of the terms and recovery key pages. Neither is checked in the
-# capture.
+# The checkboxes of the terms, recovery key, encryption and account pages. None
+# is checked in the capture.
 CHECK_BOXES = (
     "I have read and accept the Terms of Use",
     "I have saved my recovery key",
+    "Show passphrase",
+    "Show passwords",
 )
 CHECK_BOX_ROLES = ("check box",)
 # One (chosen row, other row) for each pick list: image, language, keyboard,
-# time zone, disk, install mode. The rows are what src/capture.rs shows. The
+# time zone, disk, install mode, encryption, filesystem. The rows are what src/capture.rs shows. The
 # Rust tests in src/ui.rs check every row.
 PICK_ROWS = (
     ("Capture Desktop \u203a Stable", "Capture Desktop \u203a Beta"),
@@ -73,6 +72,8 @@ PICK_ROWS = (
     ("Berlin (Europe)", "Paris (Europe)"),
     ("Samsung SSD 870 EVO 500GB", "Extreme SSD"),
     ("Install to Free Space", "Use Entire Disk"),
+    ("Passphrase", "No encryption"),
+    ("btrfs", "ext4"),
 )
 PICK_ROW_ROLES = ("radio button",)
 DEFAULT_APP = "tuna-installer-cosmic"
@@ -126,15 +127,11 @@ def missing_fields(trees):
 
 def missing_controls(trees):
     """The controls that no dumped tree has, or has without their state."""
-    names = {COMBO_BOX_ROLES: set(), PROGRESS_BAR_ROLES: set()}
-    for node in (n for t in trees for n in walk(t)):
-        for roles, found in names.items():
-            if node.get("role") in roles:
-                found.add((node.get("name") or "").strip())
-    missing = [f"combo box {c}" for c in COMBO_BOXES if c not in names[COMBO_BOX_ROLES]]
-    if not any(names[PROGRESS_BAR_ROLES]):
-        missing.append("progress bar with a name")
     nodes = [n for t in trees for n in walk(t)]
+    bars = [n for n in nodes if n.get("role") in PROGRESS_BAR_ROLES]
+    missing = []
+    if not any((n.get("name") or "").strip() for n in bars):
+        missing.append("progress bar with a name")
     toggles = [(CHECK_BOX_ROLES, name, False) for name in CHECK_BOXES]
     for chosen, other in PICK_ROWS:
         toggles += [(PICK_ROW_ROLES, chosen, True), (PICK_ROW_ROLES, other, False)]
@@ -277,7 +274,7 @@ def named_nodes(trees):
     cannot hide them behind the other labels.
     """
     rows = [row for pair in PICK_ROWS for row in pair]
-    near = ("Step ", *BUTTONS, *FIELDS, *COMBO_BOXES, *CHECK_BOXES, *rows)
+    near = ("Step ", *BUTTONS, *FIELDS, *CHECK_BOXES, *rows)
     pairs = set()
     for node in (n for t in trees for n in walk(t)):
         name = " ".join((node.get("name") or "").split())
@@ -382,7 +379,7 @@ def main(argv):
     ap.add_argument(
         "--require-controls",
         action="store_true",
-        help="exit unsuccessfully if a dropdown, a checkbox, a pick row or every "
+        help="exit unsuccessfully if a checkbox, a pick row or every "
         "named progress bar is missing, or a checkbox or pick row has no state",
     )
     args = ap.parse_args(argv)

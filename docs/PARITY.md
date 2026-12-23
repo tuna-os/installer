@@ -31,15 +31,15 @@ claimed a render that nobody had wired up.
 | `requirements_ram` | RAM gate window text | welcome inline message line | welcome warning row line | welcome warning line | welcome warning row line | welcome warning row line |
 | `requirements_cpu` | CPU gate window text | welcome inline message line | welcome warning row line | welcome warning line | welcome warning row line | welcome warning row line |
 | `requirements_uefi` | UEFI gate window text | welcome inline message line | welcome warning row line | welcome warning line | welcome warning row line | welcome warning row line |
-| `encryption_none_label` | confirm summary row | radio row, confirm row | dropdown entry, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
-| `encryption_none_description` | no (an on/off switch, no row for this choice) | radio row description | dropdown description | list row subtitle | caption under the radio | caption under the radio |
-| `encryption_luks_passphrase_label` | confirm summary row | radio row, confirm row | dropdown entry, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
-| `encryption_luks_passphrase_description` | subtitle of the encrypt switch | radio row description | dropdown description | list row subtitle | caption under the radio | caption under the radio |
-| `encryption_tpm2_luks_label` | confirm summary row | radio row, confirm row | dropdown entry, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
-| `encryption_tpm2_luks_description` | no (the page cannot select this type) | radio row description | dropdown description | list row subtitle | caption under the radio | caption under the radio |
-| `encryption_tpm2_luks_passphrase_label` | confirm summary row | radio row, confirm row | dropdown entry, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
-| `encryption_tpm2_luks_passphrase_description` | subtitle of the TPM switch | radio row description | dropdown description | list row subtitle | caption under the radio | caption under the radio |
-| `filesystem_zfs_label` | filesystem picker entry, confirm row | no (offers no ZFS) | dropdown entry, confirm row | list row, confirm row | combo entry, confirm summary | combo entry, confirm summary |
+| `encryption_none_label` | confirm summary row | radio row, confirm row | pick list row, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
+| `encryption_none_description` | no (an on/off switch, no row for this choice) | radio row description | caption of the pick list row | list row subtitle | caption under the radio | caption under the radio |
+| `encryption_luks_passphrase_label` | confirm summary row | radio row, confirm row | pick list row, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
+| `encryption_luks_passphrase_description` | subtitle of the encrypt switch | radio row description | caption of the pick list row | list row subtitle | caption under the radio | caption under the radio |
+| `encryption_tpm2_luks_label` | confirm summary row | radio row, confirm row | pick list row, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
+| `encryption_tpm2_luks_description` | no (the page cannot select this type) | radio row description | caption of the pick list row | list row subtitle | caption under the radio | caption under the radio |
+| `encryption_tpm2_luks_passphrase_label` | confirm summary row | radio row, confirm row | pick list row, confirm row | list row, confirm row | radio, confirm summary | radio, confirm summary |
+| `encryption_tpm2_luks_passphrase_description` | subtitle of the TPM switch | radio row description | caption of the pick list row | list row subtitle | caption under the radio | caption under the radio |
+| `filesystem_zfs_label` | filesystem picker entry, confirm row | no (offers no ZFS) | pick list row, confirm row | list row, confirm row | combo entry, confirm summary | combo entry, confirm summary |
 | `confirm_title` | page header | step heading | page title | heading | page title | page title |
 | `confirm_subtitle` | header subtitle | italic label, hidden | page subtitle | label, hidden | label, hidden | label, hidden |
 | `confirm_body` | dim label, hidden | label, hidden | body, hidden | label, hidden | label, hidden | label, hidden |

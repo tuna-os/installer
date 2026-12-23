@@ -464,12 +464,15 @@ def test_the_required_fields_are_labels_of_the_account_page():
 
 
 CONTROLS = [
-    {"role": "combo box", "name": "Filesystem"},
-    {"role": "combo box", "name": "Disk encryption"},
     {"role": "progress bar", "name": "Checking your connection"},
     *(
         {"role": "check box", "name": name, "states": ["checkable"]}
-        for name in ("I have read and accept the Terms of Use", "I have saved my recovery key")
+        for name in (
+            "I have read and accept the Terms of Use",
+            "I have saved my recovery key",
+            "Show passphrase",
+            "Show passwords",
+        )
     ),
     *(
         {"role": "radio button", "name": name, "states": states}
@@ -480,6 +483,8 @@ CONTROLS = [
             ("Berlin (Europe)", "Paris (Europe)"),
             ("Samsung SSD 870 EVO 500GB", "Extreme SSD"),
             ("Install to Free Space", "Use Entire Disk"),
+            ("Passphrase", "No encryption"),
+            ("btrfs", "ext4"),
         )
         for name, states in ((chosen, ["checkable", "checked"]), (other, ["checkable"]))
     ),
@@ -493,11 +498,11 @@ def test_require_controls_passes_when_every_control_is_present(tmp_path, monkeyp
 @pytest.mark.parametrize(
     ("lost", "missing"),
     [
-        (0, "combo box Filesystem"),
-        (1, "combo box Disk encryption"),
-        (2, "progress bar with a name"),
-        (3, "check box I have read and accept the Terms of Use"),
-        (4, "check box I have saved my recovery key"),
+        (0, "progress bar with a name"),
+        (1, "check box I have read and accept the Terms of Use"),
+        (2, "check box I have saved my recovery key"),
+        (3, "check box Show passphrase"),
+        (4, "check box Show passwords"),
         (5, "radio button Capture Desktop › Stable"),
         (7, "radio button Deutsch (DE)"),
         (9, "radio button German (de)"),
@@ -506,6 +511,10 @@ def test_require_controls_passes_when_every_control_is_present(tmp_path, monkeyp
         (14, "radio button Extreme SSD"),
         (15, "radio button Install to Free Space"),
         (16, "radio button Use Entire Disk"),
+        (17, "radio button Passphrase"),
+        (18, "radio button No encryption"),
+        (19, "radio button btrfs"),
+        (20, "radio button ext4"),
     ],
 )
 def test_require_controls_names_the_missing_control_and_the_roles(
@@ -524,14 +533,14 @@ def test_require_controls_names_the_missing_control_and_the_roles(
 def test_a_progress_bar_without_a_name_does_not_count():
     m = load()
     nameless = [{"role": "progress bar", "name": name} for name in ("", " ")]
-    trees = [app(frame([*CONTROLS[:2], *CONTROLS[3:], *nameless]))]
+    trees = [app(frame([*CONTROLS[1:], *nameless]))]
     assert m.missing_controls(trees) == ["progress bar with a name"]
 
 
 @pytest.mark.parametrize(
     ("index", "states", "missing"),
     [
-        (3, [], "check box I have read and accept the Terms of Use (not checkable)"),
+        (1, [], "check box I have read and accept the Terms of Use (not checkable)"),
         (13, ["checkable"], "radio button Samsung SSD 870 EVO 500GB (not checked)"),
         # The states that the button of the pinned list gives on its own.
         (14, ["selectable"], "radio button Extreme SSD (not checkable)"),
@@ -555,7 +564,7 @@ def test_require_controls_reads_every_dump():
     m = load()
     trees = [app(frame([control], 1)) for control in CONTROLS]
     assert m.missing_controls(trees) == []
-    assert m.missing_controls(trees[1:]) == ["combo box Filesystem"]
+    assert m.missing_controls(trees[1:]) == ["progress bar with a name"]
 
 
 def test_require_controls_fails_without_a_tree(tmp_path, monkeypatch):
@@ -573,12 +582,6 @@ def test_the_role_listing_is_printed_once(tmp_path, monkeypatch, capsys):
     for widgets in ([HEADER], [HEADER, CONTINUE, BACK]):
         assert run_once(load(), monkeypatch, tmp_path, widgets, *flags) == 1
         assert capsys.readouterr().out.count("Names in the tree") == 1
-
-
-def test_the_required_controls_are_labels_of_their_pages():
-    ui_rs = (SRC / "ui.rs").read_text()
-    for name in load().COMBO_BOXES:
-        assert re.search(rf'const OPTIONS_\w+: &str = "{name}";', ui_rs), name
 
 
 def test_the_required_checkboxes_and_rows_are_in_the_capture():

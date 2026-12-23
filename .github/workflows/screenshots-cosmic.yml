@@ -181,9 +181,8 @@ jobs:
       # widget node below the window, when Continue or Back (see DESIGN.md) is
       # on none of the captured pages, when any page has no step header, when
       # a text field of the account page is not in the tree as a field, when
-      # the Filesystem or the Disk encryption dropdown is not in the tree as a
-      # combo box, when no progress bar has a name, or when a checkbox or a
-      # row of a pick list has no name or no state. The log names the pages
+      # no progress bar has a name, or when a checkbox or a row of a pick list
+      # has no name or no state. The log names the pages
       # without a header, the missing fields and the missing controls. When
       # a name, a field or a control is missing, it also lists the roles and
       # names that did reach the tree.

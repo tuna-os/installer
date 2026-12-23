@@ -200,9 +200,9 @@ CI gates these names. The "dump the AT-SPI tree" step of
 `--require-names`, `--require-fields` and `--require-controls`. It fails unless
 a step header, **Continue** and **Back** are each found on at least one
 captured page, and unless each text field of the account page is in the tree
-with a text field role. It also fails unless the tree has the **Filesystem** and
-**Disk encryption** combo boxes and a progress bar with a name. The radio and
-the switch are not gated, because the capture may not show them. The job summary
+with a text field role. It also fails unless the tree has a progress bar with a
+name, each checkbox, and two rows of each pick list. The install source radios
+and the location switch are not gated, because the capture may not show them. The job summary
 lists every header seen. When a name is missing, it also lists the roles and
 names that are in the tree.
 
@@ -294,7 +294,7 @@ a pointer changes them. `Check` in `src/a11y.rs` wraps them:
 
 | Constructor | Used for | Role | Enter, Space or a Click request |
 |---|---|---|---|
-| `Check::new` | the licence and the recovery key acknowledgement | checkbox | inverts the state |
+| `Check::new` | the licence, the recovery key acknowledgement, **Show passphrase** and **Show passwords** | checkbox | inverts the state |
 | `Check::switch` | the location services switch on Time zone | switch | inverts the state |
 | `Check::radio` | the two install source options on Confirm | radio button | picks that option, also when it is already picked |
 
@@ -317,19 +317,20 @@ also for the same name, and that number is the id of the node. An id made in the
 view would change in each rebuild, and a request for the node of an older tree
 would do nothing.
 
-The pinned `dropdown` and linear progress bar have no `a11y_nodes` either.
-`Control` in `src/a11y.rs` wraps each of them in `src/ui.rs` and publishes one
-node with the bounds, the visible label and the state:
+The pinned `secure_input` can draw its own show/hide button, but that button has
+no node and Tab does not reach it. Every `secure_input` here gets `None` as its
+toggle message, so the button is not drawn. One checkbox below the two fields
+shows the text of both: **Show passphrase** on Disk encryption, only while the
+choice needs a passphrase, and **Show passwords** on the account page. Do the
+same for each new password field.
 
-| Control | Role | State |
-|---|---|---|
-| The file system and encryption dropdowns | combo box | the selected option |
-| The progress bars of the network, disk and install pages | progress indicator | 0 to 100, or no number while it is not known |
+The pinned linear progress bar has no `a11y_nodes` either. `Control` in
+`src/a11y.rs` wraps each bar of the network, disk and install pages in
+`src/ui.rs`. It publishes one progress indicator node with the bounds, the
+visible label and a number from 0 to 100, or no number while it is not known.
+A progress bar is read-only: it takes no focus and offers no action on purpose.
 
-The selected option is the value and also the description: the locked
-`accesskit_atspi_common` passes only a numeric value on to AT-SPI.
-
-These widgets have no usable id of their own, so the node has an id from
+A bar has no usable id of its own, so the node has an id from
 `a11y::node_id`. Make a new one there, as a `static`. Do not call `Id::new` in
 view code: it takes a new number at each call, also for the same name, and the
 number is the id of the node. The screen reader would get a new control in each
@@ -337,32 +338,28 @@ frame.
 
 The pinned `ListColumn` makes the button of a pick row itself, with no name and
 no selected state. `PickList` in `src/a11y.rs` wraps the list and adds them.
-Each row of the image, language, keyboard, time zone, disk and install mode
-lists is one radio button node: its title is the name, its caption is the
-description, and it is checked and selected when it is the chosen row. The node
+Each row of the image, language, keyboard, time zone, disk, install mode,
+encryption and filesystem lists is one radio button node: its title is the name,
+its caption is the description, and it is checked and selected when it is the
+chosen row. The node
 keeps the id of the button, so the keyboard focus is reported on it and a Click
-request picks that row and no other. Make each new list of rows with `pick_list` in `src/ui.rs`, which draws the rows and names
-them from the same text. The test `no_page_has_a_control_without_a_name` builds
+request picks that row and no other. Make each new list of rows with `pick_list`
+in `src/ui.rs`, which draws the rows and names them from the same text. Do not
+use the pinned `dropdown`: it takes no focus and handles no request, so neither
+the keyboard nor a screen reader can operate it. The test `no_page_has_a_control_without_a_name` builds
 every page and fails on a control with no name.
 
 In the screenshot job, `tests/atspi-dump.py --require-controls` looks for these
-controls in the live AT-SPI tree: the dropdowns, a progress bar, both
-checkboxes, and the chosen row and one other row of each pick list, each
+controls in the live AT-SPI tree: a progress bar, the four checkboxes, and the chosen row and one other row of each pick list, each
 checkbox and row with its state. Its row names come from the capture fixtures
 in `src/capture.rs`, so change both together.
 
 The small step bar in the header (`header_end` in `src/main.rs`) has no node on
 purpose: the header text already says the step and the number of steps.
 
-Known gaps. The installer is not fully usable with a screen reader. #675 tracks
-both gaps:
-
-- The dropdowns and the progress bars can be read, but take no focus. A screen
-  reader and the keyboard cannot operate the dropdowns. The pinned widgets
-  handle no request, so their nodes offer no action.
-- The show/hide button in a password field has no node. It is a part of
-  `secure_input`, and `Field` publishes only the field. Tab does not reach this
-  button either.
+The tests in `src/a11y.rs` and `src/ui.rs` operate the controls in the real
+pages, but without a window or an AT-SPI bus. The screenshot job reads the live
+tree and operates nothing in it.
 
 Secondary: even with a populated tree, icon-only buttons and containers
 without `.id()`/`.name()` may remain unnamed. Text and button widgets set
