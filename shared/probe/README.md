@@ -5,6 +5,14 @@ check from one command: `fisherman probe --json`. fisherman owns the schema
 and the rules: [`fisherman/docs/PROBE.md`](../../fisherman/docs/PROBE.md).
 This file says how a frontend runs the command and what it shows.
 
+KDE, COSMIC, Niri, XFCE and Pantheon can also use the daemon backend. KDE,
+COSMIC and Niri select it with `TUNA_INSTALLER_BACKEND` (see
+`frontends/kde/README.md`). XFCE and Pantheon select it with
+`--backend=daemon` or `BOOTC_INSTALLER_BACKEND=daemon`; their default is the
+command. On that backend they do not run this command. They call `io.tunaos.Fisherman.Probe` and
+`io.tunaos.Fisherman.Requirements` over Varlink. This page describes the
+command.
+
 Before this, each frontend parsed `lsblk` itself. There were five disk
 filters, and three frontends offered zram or the live USB as install targets.
 Sizes appeared in three different units. Niri never showed the disk model.
@@ -46,8 +54,8 @@ and must produce the same list.
 - **Size:** use `size_label` exactly as fisherman gives it, for example
   `465.8 GiB`. The unit is binary (1 GiB = 2^30 bytes), and the label says so. Do not format `size_bytes` yourself. GNOME's partition picker shows
   partition sizes, which the probe does not report. For those sizes,
-  `format_size` in `fisherman_probe.py` applies the same rule, and a test
-  checks it against every label in the fixtures.
+  `format_size` in `shared/python/bootc_shared/probe.py` applies the same
+  rule, and a test checks it against every label in the fixtures.
 - **Bus:** `transport_label` (`NVMe`, `SATA`, `USB`, ...), where the
   frontend has space for it.
 - **Removable disks:** offer the `removable: true` disks too. fisherman
@@ -73,9 +81,12 @@ and must produce the same list.
 - **Requirements:** `system.unmet` lists `ram`, `cpu` and `uefi` in that
   order. If the list is not empty, show the `requirements_title` copy and one
   `requirements_<id>` line for each item (`shared/branding/copy-defaults.json`).
-  GNOME blocks with a separate window for each item, as it did before, and
-  `IGNORE_RAM` and `IGNORE_CPU` still override it. The other four frontends
-  show a warning on the welcome page and let the user continue.
+  GNOME, XFCE and Pantheon block with a separate window for each item, and
+  `IGNORE_RAM` and `IGNORE_CPU` override it. KDE and COSMIC show the
+  `requirements` step of `shared/flow/screens.yaml`. On that step, an unmet
+  RAM or CPU item offers "Continue anyway". A boot without UEFI offers no
+  way on: KDE offers only Power off, and COSMIC also offers firmware setup.
+  Niri shows a warning on the welcome page and lets the user continue.
 
 ## Source check
 
