@@ -38,11 +38,15 @@ Known gaps:
   progress bar. The frontend supplies their nodes with the wrappers `Field` and
   `Control` in `../../src/a11y.rs`. The show/hide button in `secure_input` is
   still not in the tree.
-- A `Control` can be read but not operated: the pinned `dropdown`, `radio` and
-  `toggler` take no focus and handle no request of a screen reader.
+- A widget can also have a node that says too little. The pinned `checkbox` has
+  no name and no checked state, and the button of a `ListColumn` row has no name
+  and no selected state. The wrappers `Control` and `PickList` supply them.
+- A `Control` can be read but not operated: the pinned `dropdown`, `radio`,
+  `toggler` and `checkbox` take no focus and handle no request of a screen
+  reader.
 - The shell passes a Click request on as `Event::A11y`, but the pinned
-  libcosmic button does not match it to its target. `../../DESIGN.md` says what
-  this leaves open.
+  libcosmic button, also that of a list row, does not match it to its target.
+  `../../DESIGN.md` says what this leaves open.
 - The shell passes a Focus request on as `Event::A11y` and moves no focus
   itself. The frontend does that: see `Message::FocusRequested` in
   `../../src/main.rs`.

@@ -1,11 +1,14 @@
-//! AccessKit nodes for widgets that publish none in the pinned libcosmic.
+//! AccessKit nodes for widgets that publish none, or no usable one, in the
+//! pinned libcosmic.
 //!
 //! `text_input`, `secure_input`, `dropdown`, `radio`, `toggler` and the linear
 //! progress bar do not implement `Widget::a11y_nodes`, so a screen reader does
 //! not see them (#472). [`Field`] wraps one of the first two, [`Control`] one
-//! of the others, and adds only that. A wrapper has no state and no layout node
-//! of its own: each call goes to the content with the same tree and the same
-//! layout.
+//! of the others. The node of a `checkbox` has no name and no checked state, so
+//! [`Control`] wraps it too. The buttons of a list have no name and no selected
+//! state: [`PickList`] wraps the list and adds them. A wrapper changes only the
+//! nodes. It has no state and no layout node of its own: each call goes to the
+//! content with the same tree and the same layout.
 
 use cosmic::iced::advanced::widget::{operation, tree, Operation, Tree};
 use cosmic::iced::advanced::{
@@ -266,6 +269,8 @@ pub mod node_id {
     pub static LOCATION_SERVICES: LazyLock<Id> = LazyLock::new(|| Id::new("location-services"));
     pub static SOURCE_DOWNLOAD: LazyLock<Id> = LazyLock::new(|| Id::new("source-download"));
     pub static SOURCE_LOCAL: LazyLock<Id> = LazyLock::new(|| Id::new("source-local"));
+    pub static TERMS_ACCEPT: LazyLock<Id> = LazyLock::new(|| Id::new("terms-accept"));
+    pub static RECOVERY_ACK: LazyLock<Id> = LazyLock::new(|| Id::new("recovery-ack"));
     pub static NETWORK_CHECK: LazyLock<Id> = LazyLock::new(|| Id::new("network-check"));
     pub static DISK_SCAN: LazyLock<Id> = LazyLock::new(|| Id::new("disk-scan"));
     pub static INSTALL_PROGRESS: LazyLock<Id> = LazyLock::new(|| Id::new("install-progress"));
@@ -279,11 +284,14 @@ enum Kind {
     Radio(String, bool),
     /// The detail line, and on or off.
     Toggler(String, bool),
+    /// Checked or not.
+    Checkbox(bool),
     /// 0 to 100, or `None` for an indeterminate bar.
     Progress(Option<f64>),
 }
 
-/// A dropdown, radio, toggler or progress bar with its accessibility node.
+/// A dropdown, radio, toggler, checkbox or progress bar with its accessibility
+/// node.
 ///
 /// The node offers no action: the pinned widgets take no focus and do nothing
 /// with a request of a screen reader.
@@ -346,6 +354,16 @@ impl<'a, Message> Control<'a, Message> {
         Self::new(label, node_id, Kind::Toggler(detail.into(), on), content)
     }
 
+    /// A `checkbox`. `label` is the line that the box shows.
+    pub fn checkbox(
+        label: impl Into<String>,
+        node_id: &Id,
+        checked: bool,
+        content: impl Into<Element<'a, Message>>,
+    ) -> Self {
+        Self::new(label, node_id, Kind::Checkbox(checked), content)
+    }
+
     /// A linear progress bar. `fraction` is 0 to 1, or `None` for an
     /// indeterminate bar.
     pub fn progress(
@@ -364,6 +382,7 @@ impl<'a, Message> Control<'a, Message> {
             Kind::Dropdown(_) => Role::ComboBox,
             Kind::Radio(..) => Role::RadioButton,
             Kind::Toggler(..) => Role::Switch,
+            Kind::Checkbox(_) => Role::CheckBox,
             Kind::Progress(_) => Role::ProgressIndicator,
         });
         node.set_label(self.label.clone());
@@ -379,6 +398,9 @@ impl<'a, Message> Control<'a, Message> {
                 node.set_description(detail.clone());
                 node.set_toggled(Toggled::from(*on));
             }
+            // Not `selected`, which the pinned checkbox sets: AT-SPI gets the
+            // checked state only from `toggled`.
+            Kind::Checkbox(on) => node.set_toggled(Toggled::from(*on)),
             Kind::Progress(Some(percent)) => {
                 node.set_numeric_value(*percent);
                 node.set_min_numeric_value(0.0);
@@ -409,8 +431,8 @@ impl<Message> Widget<Message, Theme, Renderer> for Control<'_, Message> {
         );
     }
 
-    /// The node has its own id: the content has none, or a new one in each
-    /// frame.
+    /// The node has its own id: the content has none, a new one in each frame,
+    /// or a set of two, which cannot be the id of a node.
     fn a11y_nodes(&self, layout: Layout<'_>, _tree: &Tree, _cursor: mouse::Cursor) -> A11yTree {
         A11yTree::leaf(self.node(layout.bounds()), self.node_id.clone())
     }
@@ -419,6 +441,87 @@ impl<Message> Widget<Message, Theme, Renderer> for Control<'_, Message> {
 impl<'a, Message: 'a> From<Control<'a, Message>> for Element<'a, Message> {
     fn from(control: Control<'a, Message>) -> Self {
         Element::new(control)
+    }
+}
+
+/// What a screen reader gets for one row of a [`PickList`].
+pub struct Row {
+    pub label: String,
+    /// The second line of the row, when it has one.
+    pub detail: Option<String>,
+    pub selected: bool,
+}
+
+/// A list of `list::button` rows, of which one can be chosen, with the name and
+/// the state of each row.
+///
+/// `ListColumn` makes the button of a row itself and has no way to name it, so
+/// this wraps the whole list. The node of a row stays the node of its button,
+/// with the same id: the shell looks up the keyboard focus by it.
+pub struct PickList<'a, Message> {
+    content: Element<'a, Message>,
+    rows: Vec<Row>,
+}
+
+impl<'a, Message> PickList<'a, Message> {
+    /// `rows` are the rows of `content`, in the same order.
+    pub fn new(rows: Vec<Row>, content: impl Into<Element<'a, Message>>) -> Self {
+        Self {
+            content: content.into(),
+            rows,
+        }
+    }
+}
+
+impl<Message> Widget<Message, Theme, Renderer> for PickList<'_, Message> {
+    delegate_to_content!();
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        self.content.as_widget_mut().update(
+            tree, event, layout, cursor, renderer, clipboard, shell, viewport,
+        );
+    }
+
+    /// One leaf for each row. The text and the check mark in the button say
+    /// what the leaf says, and the mark has no name, so they are left out.
+    fn a11y_nodes(&self, layout: Layout<'_>, tree: &Tree, cursor: mouse::Cursor) -> A11yTree {
+        let list = self.content.as_widget().a11y_nodes(layout, tree, cursor);
+        let mut buttons = list.root().clone();
+        buttons.retain(|n| n.node().role() == Role::Button);
+        // A row with the name of another row is worse than one with no name:
+        // the row can be the disk to erase.
+        if buttons.len() != self.rows.len() {
+            return list;
+        }
+        for (button, row) in buttons.iter_mut().zip(&self.rows) {
+            let node = button.node_mut();
+            node.set_role(Role::RadioButton);
+            node.clear_children();
+            node.set_label(row.label.clone());
+            if let Some(detail) = &row.detail {
+                node.set_description(detail.clone());
+            }
+            node.set_selected(row.selected);
+            // The checked state of a radio button comes only from `toggled`.
+            node.set_toggled(Toggled::from(row.selected));
+        }
+        A11yTree::new(buttons, Vec::new())
+    }
+}
+
+impl<'a, Message: 'a> From<PickList<'a, Message>> for Element<'a, Message> {
+    fn from(list: PickList<'a, Message>) -> Self {
+        Element::new(list)
     }
 }
 
@@ -558,6 +661,79 @@ mod tests {
     }
 
     #[test]
+    fn a_checkbox_has_its_name_and_its_checked_state() {
+        for on in [true, false] {
+            let content = widget::checkbox(on)
+                .label("Name")
+                .on_toggle(|on| on.to_string());
+            let node = control_node(Control::checkbox("Name", &TEST_ID, on, content));
+            assert_eq!(node.role(), Role::CheckBox);
+            assert_eq!(node.toggled(), Some(Toggled::from(on)));
+        }
+    }
+
+    /// A list of two rows, the second one selected, with `names` for a screen
+    /// reader.
+    fn pick_list(names: &[&str]) -> Element<'static, String> {
+        let mut list = widget::list_column();
+        for (row, selected) in [("Disk one", false), ("Disk two", true)] {
+            let button = widget::list::button(widget::text::body(row));
+            list = list.add(button.on_press(row.to_string()).selected(selected));
+        }
+        let rows = names
+            .iter()
+            .map(|name| Row {
+                label: name.to_string(),
+                detail: Some(format!("{name} detail")),
+                selected: *name == "Disk two",
+            })
+            .collect();
+        PickList::new(rows, list).into()
+    }
+
+    /// The node of a row is that of its button: a focus on the id of the node
+    /// goes to the row, and Enter picks it.
+    #[test]
+    fn a_pick_row_has_its_name_and_state_and_the_id_of_its_button() {
+        let mut page = Page::new(vec![pick_list(&["Disk one", "Disk two"])]);
+        let tree = page.ui.a11y_nodes(mouse::Cursor::Unavailable);
+        assert!(tree.children().is_empty(), "{:?}", tree.children());
+        assert_eq!(tree.root().len(), 2);
+        for (node, name) in tree.root().iter().zip(["Disk one", "Disk two"]) {
+            let selected = name == "Disk two";
+            let id = Id::from(NodeId::from(node.id().clone()).0);
+            let node = node.node();
+            assert_eq!(node.role(), Role::RadioButton);
+            assert_eq!(node.label(), Some(name));
+            assert_eq!(node.description(), Some(&*format!("{name} detail")));
+            assert_eq!(node.is_selected(), Some(selected));
+            assert_eq!(node.toggled(), Some(Toggled::from(selected)));
+            assert!(node.children().is_empty());
+            assert!(node.bounds().is_some_and(|b| b.area() > 0.0));
+
+            page.ui.operate(
+                &page.renderer,
+                &mut operation::focusable::focus::<()>(id.clone()),
+            );
+            assert!(page.is_focused(&id));
+            let enter = keyboard::Key::Named(keyboard::key::Named::Enter);
+            assert_eq!(page.send(press(enter, None)), [name]);
+        }
+    }
+
+    /// The wrong name on a row could be the wrong disk to erase.
+    #[test]
+    fn a_pick_list_never_names_rows_that_do_not_match() {
+        let page = Page::new(vec![pick_list(&["Disk two"])]);
+        let tree = page.ui.a11y_nodes(mouse::Cursor::Unavailable);
+        assert_eq!(tree.root().len(), 2);
+        for node in tree.root() {
+            assert_eq!(node.node().role(), Role::Button);
+            assert_eq!(node.node().label(), None);
+        }
+    }
+
+    #[test]
     fn only_a_determinate_progress_bar_has_a_number() {
         for (fraction, percent) in [(0.0, 0.0), (0.42, 42.0), (1.0, 100.0), (1.5, 100.0)] {
             let content = widget::progress_bar::determinate_linear(fraction);
@@ -612,7 +788,11 @@ mod tests {
 
     /// The user types `x`.
     fn type_x() -> Event {
-        let key = keyboard::Key::Character("x".into());
+        press(keyboard::Key::Character("x".into()), Some("x"))
+    }
+
+    /// The user presses `key`.
+    fn press(key: keyboard::Key, text: Option<&str>) -> Event {
         Event::Keyboard(keyboard::Event::KeyPressed {
             key: key.clone(),
             modified_key: key,
@@ -621,7 +801,7 @@ mod tests {
             ),
             location: keyboard::Location::Standard,
             modifiers: keyboard::Modifiers::default(),
-            text: Some("x".into()),
+            text: text.map(Into::into),
             repeat: false,
         })
     }

@@ -160,7 +160,7 @@ window at two thirds of a small screen, and below 880x560 the pages were cut
 off. The pages are not condensed yet, so we cannot lower the minimum.
 
 A pick row (image, language, keyboard, wipe or free, disk) is a focusable
-list button. Tab reaches it, and Space or Enter picks it. A check marks the
+list button. Tab reaches it, and Enter picks it. A check marks the
 chosen row.
 
 ## Product and installation data
@@ -279,15 +279,17 @@ next key would go to the wrong one.
    **Exit** in the header.
 
 The pinned `dropdown`, `radio`, `toggler` and linear progress bar have no
-`a11y_nodes` either. `Control` in `src/a11y.rs` wraps each of them in
-`src/ui.rs` and publishes one node with the bounds, the visible label and the
-state:
+`a11y_nodes` either. The pinned `checkbox` has a node, but with no name and no
+checked state, and with actions that the widget does nothing with. `Control` in
+`src/a11y.rs` wraps each of them in `src/ui.rs` and publishes one node with the
+bounds, the visible label and the state:
 
 | Control | Role | State |
 |---|---|---|
 | The file system and encryption dropdowns | combo box | the selected option |
 | The install source radios on Confirm | radio button | the detail line, selected or not |
 | The location services switch | switch | the detail line, on or off |
+| The boxes of the terms of use and the recovery key pages | check box | checked or not |
 | The progress bars of the network, disk and install pages | progress indicator | 0 to 100, or no number while it is not known |
 
 The selected option is the value and also the description: the locked
@@ -299,6 +301,16 @@ view code: it takes a new number at each call, also for the same name, and the
 number is the id of the node. The screen reader would get a new control in each
 frame.
 
+The pinned `ListColumn` makes the button of a pick row itself, with no name and
+no selected state. `PickList` in `src/a11y.rs` wraps the list and adds them.
+Each row of the image, language, keyboard, time zone, disk and install mode
+lists is one radio button node: its title is the name, its caption is the
+description, and it is checked and selected when it is the chosen row. The node
+keeps the id of the button, so the keyboard focus is reported on it. Make each
+new list of rows with `pick_list` in `src/ui.rs`, which draws the rows and names
+them from the same text. The test `no_page_has_a_control_without_a_name` builds
+every page and fails on a control with no name.
+
 The small step bar in the header (`header_end` in `src/main.rs`) has no node on
 purpose: the header text already says the step and the number of steps.
 
@@ -306,9 +318,12 @@ Known gaps. The installer is not fully usable with a screen reader:
 
 - The controls in the table can be read, but a screen reader and the keyboard
   cannot operate them. The pinned widgets take no focus and handle no request,
-  so their nodes offer no action.
+  so their nodes offer no action. The two check boxes hold **Continue** and
+  **Done**, so a user with no pointer cannot go past those pages.
 - The pinned libcosmic button does not match a Click request of a screen reader
-  to its target. The request can press a different button.
+  to its target. The request can press a different button. This is also so for
+  the pick rows, for example the disk to erase. The keyboard is not affected:
+  Tab reaches a pick row and Enter picks it.
 - The show/hide button in a password field has no node. It is a part of
   `secure_input`, and `Field` publishes only the field. Tab does not reach this
   button either.
