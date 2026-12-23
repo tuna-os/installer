@@ -18,6 +18,15 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: contract and capability declarations, KDE
+
+- Added, KDE: `contracts` and `backends` in `frontend.json`, and negative
+  tests that hold the code to them (#684). All six frontends now have a
+  declaration, and `ci/frontend_contracts.py` exempts none.
+- Changed, KDE: on the daemon backend, the log says why there is no install
+  plan and no source check. Before, both were left out silently.
+- Not changed: the other five frontends. No contract file changes.
+
 ## 2026-12-23: contract and capability declarations, Niri and COSMIC
 
 - Added, Niri and COSMIC: `contracts` and `backends` in `frontend.json`, and

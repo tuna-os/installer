@@ -30,13 +30,17 @@
 #include <QtTest>
 
 #include <memory>
+#include <set>
 #include <vector>
 
 #include "daemonclient.h"
 #include "diskmodel.h"
+#include "fisherman.h"
 #include "installercontroller.h"
 #include "livesession.h"
+#include "plan.h"
 #include "probe.h"
+#include "validate.h"
 
 namespace
 {
@@ -131,6 +135,54 @@ private:
     static inline QtMessageHandler s_previous = nullptr;
 };
 
+using Names = std::set<QString>;
+
+// The operations of `backend` that frontend.json declares.
+Names declared(const QString &backend)
+{
+    QFile f(QStringLiteral(KDE_SOURCE_DIR "/frontend.json"));
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonObject meta = QJsonDocument::fromJson(f.readAll()).object();
+    Names out;
+    const QJsonArray operations = meta.value(QStringLiteral("backends")).toObject().value(backend).toArray();
+    for (const QJsonValue &operation : operations)
+        out.insert(operation.toString());
+    return out;
+}
+
+// src/*.cpp without the comments. A comment starts a line or follows a
+// space, so the `//` of a URL in a string stays.
+QString sourceCode()
+{
+    static const QRegularExpression comment(QStringLiteral("(^|\\s)//[^\\n]*"),
+                                            QRegularExpression::MultilineOption);
+    QString all;
+    const QFileInfoList files =
+        QDir(QStringLiteral(KDE_SOURCE_DIR "/src")).entryInfoList({QStringLiteral("*.cpp")}, QDir::Files);
+    for (const QFileInfo &file : files) {
+        QFile f(file.filePath());
+        if (f.open(QIODevice::ReadOnly))
+            all += QString::fromUtf8(f.readAll()).remove(comment) + QLatin1Char('\n');
+    }
+    return all;
+}
+
+// The first capture of each match of `pattern` in `code`.
+Names captures(const QString &code, const QString &pattern)
+{
+    Names out;
+    auto matches = QRegularExpression(pattern).globalMatch(code);
+    while (matches.hasNext())
+        out.insert(matches.next().captured(1));
+    return out;
+}
+
+QByteArray joined(const Names &names)
+{
+    return QStringList(names.begin(), names.end()).join(QStringLiteral(", ")).toUtf8();
+}
+
 } // namespace
 
 // The calls below do not block: each test waits for the answer.
@@ -197,6 +249,12 @@ private Q_SLOTS:
     void daemonValidatesFields();
     void invalidConfigStopsBeforeInstall();
     void daemonUnreachable();
+    // `backends` in frontend.json (#684, shared/README.md, "What each
+    // frontend declares"). No mock, so these never skip.
+    void declaredDaemonMethodsAreTheOnesCalled();
+    void declaredCliOperationsAreTheOnesRun();
+    void daemonBackendRefusesTheCliOperations();
+    void legacyBackendRunsThePlan();
     void plasmaSetupOwnsTheAccount();
     void recoveryKeyStaysOutOfTheLog();
 
@@ -1206,6 +1264,105 @@ void DaemonTest::daemonUnreachable()
     c.enrollRecoveryKey();
     QVERIFY(!c.recoveryBusy());
     QVERIFY(!c.recoveryEnrolled());
+}
+
+void DaemonTest::declaredDaemonMethodsAreTheOnesCalled()
+{
+    const QString code = sourceCode();
+    // The two forms of a call: the full name, and daemonCall(interface, method).
+    Names called = captures(code, QStringLiteral("\"io\\.tunaos\\.Fisherman\\.(\\w+)\""));
+    called.merge(captures(code, QStringLiteral("daemonCall\\(\\s*QStringLiteral\\(\"io\\.tunaos\\.Fisherman\"\\),"
+                                               "\\s*QStringLiteral\\(\"(\\w+)\"\\)")));
+    QVERIFY2(called == declared(QStringLiteral("daemon")), joined(called));
+}
+
+void DaemonTest::declaredCliOperationsAreTheOnesRun()
+{
+    const QString code = sourceCode();
+    // Each unprivileged command line is `unprivileged + <operation>`: an
+    // argument list written there, or the arguments() of a namespace.
+    static const QRegularExpression use(
+        QStringLiteral("\\.unprivileged\\b(?:\\s*\\+\\s*(?:QStringList\\{QStringLiteral\\(\"(\\w+)\"\\)|(\\w+)::arguments\\(\\)))?"));
+    Names run;
+    auto uses = use.globalMatch(code);
+    while (uses.hasNext()) {
+        const QRegularExpressionMatch m = uses.next();
+        if (!m.captured(1).isEmpty())
+            run.insert(m.captured(1));
+        else if (m.captured(2) == QLatin1String("plan"))
+            run.insert(plan::arguments().first());
+        else if (m.captured(2) == QLatin1String("validate"))
+            run.insert(validate::arguments().first());
+        else
+            QFAIL(qPrintable(QStringLiteral("a fisherman command line that this test cannot read: ") + m.captured()));
+    }
+    // `install` is `fisherman -`, in each form of the one command.
+    QVERIFY(code.contains(QRegularExpression(QStringLiteral("launch\\(fisherman::commands\\([^)]*\\)\\.install,"))));
+    for (const bool flatpak : {false, true}) {
+        for (const bool live : {false, true}) {
+            const QString command = fisherman::resolve(flatpak, live, QStringLiteral("/cache/fisherman")).install.last();
+            QVERIFY2(command.contains(QRegularExpression(QStringLiteral("fisherman'? -; exit \\$\\?$"))),
+                     qPrintable(command));
+        }
+    }
+    run.insert(QStringLiteral("install"));
+    QVERIFY2(run == declared(QStringLiteral("legacy")), joined(run));
+    QVERIFY(!run.contains(QStringLiteral("verify")));
+    QVERIFY(!run.contains(QStringLiteral("diagnostics")));
+}
+
+void DaemonTest::daemonBackendRefusesTheCliOperations()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    qputenv("TUNA_INSTALLER_BACKEND", "daemon");
+    qputenv("FISHERMAND_SOCKET_DIR", dir.path().toLocal8Bit());
+    // The reasons are at the info level, which a distribution can turn off.
+    QLoggingCategory::setFilterRules(QStringLiteral("tunaos.installer.info=true"));
+    const auto restore = qScopeGuard([] { QLoggingCategory::setFilterRules(QString()); });
+    InstallerController c;
+    QVERIFY(c.daemonBackend());
+    c.setImage(QStringLiteral("registry.example/os:stable"));
+    c.setDisk(QStringLiteral("/dev/nvme0n1"));
+    const auto noProcess = [&c] { return c.findChildren<QProcess *>().isEmpty(); };
+
+    // ignoreMessage() fails the test when the reason does not come.
+    QTest::ignoreMessage(QtInfoMsg, "no install plan: the daemon backend has no install plan");
+    c.requestPlan();
+    QVERIFY(noProcess());
+    QVERIFY(c.planRows().isEmpty());
+    QTest::ignoreMessage(QtInfoMsg, "no source check: the daemon backend has no source check");
+    c.checkSource();
+    QVERIFY(noProcess());
+    QVERIFY(!c.sourceVisible());
+    c.refreshReuse();
+    QVERIFY(!c.reuseOffered());
+
+    // No daemon: the install fails with the reason, and the CLI does not run.
+    c.startInstall();
+    QVERIFY(noProcess());
+    QTRY_VERIFY_WITH_TIMEOUT(c.installFinishedFlag(), 15000);
+    QVERIFY(noProcess());
+    QVERIFY(!c.succeeded());
+    QCOMPARE(c.failureReason(), QStringLiteral("daemon_unreachable"));
+    QVERIFY(c.planRows().isEmpty());
+    QVERIFY(!c.sourceVisible());
+}
+
+void DaemonTest::legacyBackendRunsThePlan()
+{
+    // The control of the test above: the same call does make a process here.
+    // Never startInstall() on this backend in a test: it runs pkexec.
+    InstallerController c;
+    QVERIFY(!c.daemonBackend());
+    c.setImage(QStringLiteral("registry.example/os:stable"));
+    c.setDisk(QStringLiteral("/dev/nvme0n1"));
+    QVERIFY(c.findChildren<QProcess *>().isEmpty());
+    c.requestPlan();
+    // Before the event loop runs: a missing fisherman removes it again.
+    const QList<QProcess *> children = c.findChildren<QProcess *>();
+    QCOMPARE(children.size(), 1);
+    QVERIFY(children.first()->arguments().contains(QStringLiteral("plan")));
 }
 
 void DaemonTest::plasmaSetupOwnsTheAccount()

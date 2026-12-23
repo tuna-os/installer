@@ -144,6 +144,10 @@ Rules:
 - The capture sets `TUNA_INSTALLER_BACKEND=legacy`. It calls no daemon,
   except in the `TUNA_CAPTURE_SCENARIO` mode for a developer.
 
+`backends` in `frontend.json` declares what this frontend asks of each
+backend, and the `declared*` tests in `tests/test_daemon.cpp` hold `src/` to it
+(`../../shared/README.md`, "What each frontend declares").
+
 `frontends/kde/tests/test_daemon.cpp` (`tuna-installer-daemon-tests`) starts the mock
 (`fishermand --mock --scenario <name>`) for each scenario. It finds the
 binary through `FISHERMAND_BIN`, then `build/fishermand`, then `PATH`. With

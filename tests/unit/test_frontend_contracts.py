@@ -34,10 +34,12 @@ def test_every_declaration_is_complete_and_current(metas):
 
 
 def test_a_frontend_without_a_declaration_fails(metas):
-    for key in ("contracts", "backends"):
-        changed = copy.deepcopy(metas)
-        del changed["gnome"][key]
-        assert any(f"gnome: no `{key}`" in p for p in fc.problems(changed, VERSION))
+    assert set(metas) == {"gnome", "kde", "cosmic", "niri", "xfce", "pantheon"}
+    for name in metas:
+        for key in ("contracts", "backends"):
+            changed = copy.deepcopy(metas)
+            del changed[name][key]
+            assert f"{name}: no `{key}` in its metadata file" in fc.problems(changed, VERSION)
 
 
 def test_a_new_frontend_must_declare(metas):
@@ -52,16 +54,10 @@ def test_a_declaration_without_a_version_fails(metas):
 
 def test_a_version_change_fails_until_the_frontend_is_updated(metas):
     found = fc.problems(metas, "999.0.0")
-    for name in set(metas) - fc.PENDING:
+    for name in metas:
         assert any(p.startswith(f"{name}: ") and "999.0.0" in p for p in found), found
         metas[name]["contracts"]["version"] = "999.0.0"
     assert not fc.problems(metas, "999.0.0")
-
-
-def test_a_pending_frontend_that_declares_leaves_the_pending_list(metas):
-    metas["kde"]["contracts"] = metas["gnome"]["contracts"]
-    metas["kde"]["backends"] = metas["gnome"]["backends"]
-    assert any("remove it from PENDING" in p for p in fc.problems(metas, VERSION))
 
 
 @pytest.mark.parametrize("change,expected", [

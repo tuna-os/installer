@@ -1,6 +1,25 @@
 {
   "$comment": "The canonical build and test commands of the KDE frontend. shared/ci/frontend_tests.py runs these; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names.",
   "frontend": "kde",
+  "contracts": {
+    "version": "2.6.1",
+    "consumes": {
+      "account": "frontends/kde/tests/test_backend.cpp",
+      "backend": "frontends/kde/tests/test_daemon.cpp",
+      "branding": "frontends/kde/tests/test_backend.cpp",
+      "catalog": "frontends/kde/tests/test_backend.cpp",
+      "completion": "frontends/kde/tests/test_backend.cpp",
+      "flow": "frontends/kde/tests/test_backend.cpp",
+      "network": "frontends/kde/tests/test_backend.cpp",
+      "probe": "frontends/kde/tests/test_backend.cpp",
+      "progress": "frontends/kde/tests/test_backend.cpp",
+      "recipe": "frontends/kde/tests/test_backend.cpp"
+    }
+  },
+  "backends": {
+    "legacy": ["probe", "validate", "plan", "install"],
+    "daemon": ["Requirements", "Probe", "Validate", "ConfigureTarget", "Install", "Handoff", "Cancel"]
+  },
   "build": [
     {
       "id": "configure",

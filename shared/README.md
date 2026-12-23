@@ -341,18 +341,18 @@ example, GNOME declares `legacy` only, and does not start with
 `TUNA_INSTALLER_BACKEND=daemon`. XFCE and Pantheon declare both backends:
 when the daemon does not answer, the install fails with the reason, and the
 recipe CLI does not run. `tests/test_backend_support.py` in each of the two
-trees holds the code to the declaration. Niri and COSMIC declare both
-backends too. `frontends/niri/installer/backend_support_test.go` and
-`frontends/cosmic/src/backend_support_tests.rs` hold their code to it. The
-daemon has no install plan and no source check: on that backend these two
-frontends show neither.
+trees holds the code to the declaration. Niri, COSMIC and KDE declare both
+backends too. `frontends/niri/installer/backend_support_test.go`,
+`frontends/cosmic/src/backend_support_tests.rs` and
+`frontends/kde/tests/test_daemon.cpp` hold their code to it. The daemon has
+no install plan and no source check: on that backend these three frontends
+show neither.
 
 `ci/frontend_contracts.py` has the rules, and
 `tests/unit/test_frontend_contracts.py` runs them in the job
 `Unit Tests (no display)`. It fails when a frontend has no declaration, and
 when `VERSION` changes and a declaration (or the number above) does not.
-GNOME, XFCE, Pantheon, Niri and COSMIC have a declaration. Only KDE is still
-in `PENDING` there until it has one (#684); a new frontend must have one.
+All six frontends have a declaration, and a new frontend must have one.
 
 These tests compare files and run fixtures. A pass is not evidence of a
 native install. That evidence comes from the install jobs (`e2e/`) and from
