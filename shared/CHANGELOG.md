@@ -18,6 +18,14 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: contract and capability declarations, XFCE and Pantheon
+
+- Added, XFCE and Pantheon: `contracts` and `backends` in `frontend.json`,
+  and negative tests that hold the code to them (#684). No frontend changes
+  its behaviour.
+- Not changed: KDE, COSMIC and Niri, which have no declaration yet. Prose
+  only: no contract file changes.
+
 ## 2026-12-23: contract and capability declarations, GNOME first
 
 - Added: `contracts` and `backends` in the metadata file of a frontend

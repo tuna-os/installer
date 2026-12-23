@@ -133,6 +133,28 @@ def test_done_page_shows_the_receipt_cases():
         assert "verified" not in body.lower()
 
 
+def test_done_page_shows_each_row_of_the_completion_contract():
+    """shared/completion/README.md, "The done page": the lines come from
+    bootc_shared.completion. Also the rows that no receipt case has: a
+    version that this reader does not know, and an unknown reason."""
+    from bootc_shared import completion
+    rows = [
+        (None, ["done_receipt_none"]),
+        ({"state": "unreadable"}, ["done_receipt_unreadable"]),
+        ({"state": "check_set_up", "install_id": "id-1"}, ["done_receipt_check_set_up"]),
+        ({"state": "not_written", "reason": "no_such_reason"},
+         ["done_receipt_not_written", "done_receipt_reason_unknown"]),
+    ]
+    for receipt, keys in rows:
+        done = pages.DonePage(_Win())
+        done.set_result(True, "", receipt=receipt)
+        lines = completion.receipt_text(receipt, core.BRANDING.text)
+        assert lines == [
+            core.BRANDING.text(key).replace("{value}", "id-1")
+            for key in ["done_verification", *keys]]
+        assert done.body.get_text().endswith("\n\n".join(lines)), keys
+
+
 def test_failed_page_says_whether_the_disk_changed_and_the_cleanup():
     """shared/progress/error-cases.json (tuna-os/fisherman#449): the failure
     page says whether the disk was changed, and when the cleanup failed or

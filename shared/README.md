@@ -338,14 +338,17 @@ consumes and what it can ask of the backend:
 An operation that is not in the declaration is not supported. The frontend
 refuses it with the reason, and does not use a different backend. For
 example, GNOME declares `legacy` only, and does not start with
-`TUNA_INSTALLER_BACKEND=daemon`.
+`TUNA_INSTALLER_BACKEND=daemon`. XFCE and Pantheon declare both backends:
+when the daemon does not answer, the install fails with the reason, and the
+recipe CLI does not run. `tests/test_backend_support.py` in each of the two
+trees holds the code to the declaration.
 
 `ci/frontend_contracts.py` has the rules, and
 `tests/unit/test_frontend_contracts.py` runs them in the job
 `Unit Tests (no display)`. It fails when a frontend has no declaration, and
 when `VERSION` changes and a declaration (or the number above) does not.
-GNOME has a declaration. KDE, COSMIC, Niri, XFCE and Pantheon are in
-`PENDING` there until they have one (#684); a new frontend must have one.
+GNOME, XFCE and Pantheon have a declaration. KDE, COSMIC and Niri are still
+in `PENDING` there until they have one (#684); a new frontend must have one.
 
 These tests compare files and run fixtures. A pass is not evidence of a
 native install. That evidence comes from the install jobs (`e2e/`) and from
