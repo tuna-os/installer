@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "51263800271",
+    "run_id": "51293303022",
     "attempt": 1,
     "session": "screenshots-cosmic",
-    "source_revision": "511e3edbfa3bea87c4551f5157744ef06b66a052",
-    "harness_revision": "511e3edbfa3bea87c4551f5157744ef06b66a052",
+    "source_revision": "2617f4c3a688b117e8deddc89b41eddf95ac5130",
+    "harness_revision": "2617f4c3a688b117e8deddc89b41eddf95ac5130",
     "image": {}
   },
   "observation": {
@@ -167,7 +167,7 @@
     {
       "name": "13-encryption.png",
       "mandatory": true,
-      "sha256": "1df363c23e0c9f1a84872c2d897f12ebb9c21d640b3bd69e9706f2c983c744c4"
+      "sha256": "f92d76a43407156ae19ceb579ce7974b96e4f52d04e4e953257bc24c5099b0e6"
     },
     {
       "name": "13-installing.png",
@@ -182,12 +182,12 @@
     {
       "name": "14-options.png",
       "mandatory": true,
-      "sha256": "345b9c579deb39bfbaa64d9bec29c1ea32dddef1b763adc1b964e392766baaa3"
+      "sha256": "2369a0022e04fc1a7924301282133204a9cad692b1804848965bc46b57deacfd"
     },
     {
       "name": "15-account.png",
       "mandatory": true,
-      "sha256": "7695ef749d51081ac406c7e5dabe8bcc5070bc5a6ce8580a76a99bdb2fd10bf4"
+      "sha256": "1a452c05c7c478d2443cdb7da0a980d1df03d6b1b2b6f5694637225565fe5d1b"
     },
     {
       "name": "15-recovery.png",

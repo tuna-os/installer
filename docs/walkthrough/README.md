@@ -111,17 +111,17 @@ libcosmic / iced (Rust). Source: `frontends/cosmic/`.
 | <img src="cosmic/08-disk.png" width="360"> | **disk**  <br><sub>Select a disk Everything on the disk you pick will be erased. Samsung SSD 870 EVO 500GB /dev/sda · 465.8 GiB · SATA Extreme SSD /dev/sdc · 9</sub> |
 | <img src="cosmic/08-prerelease.png" width="360"> | **prerelease**  <br><sub>Disclaimer This image is not a final release. Do not use it for important data. Back Continue</sub> |
 | <img src="cosmic/09-eula.png" width="360"> | **eula**  <br><sub>Terms of use Read and accept the terms to continue. I have read and accept the Terms of Use Back</sub> |
-| <img src="cosmic/09-options.png" width="360"> | **options**  <br><sub>Options Sensible defaults are already chosen. Change them only if you need to. System Filesystem btrfs Back Continue</sub> |
+| <img src="cosmic/09-options.png" width="360"> | **options**  <br><sub>Options Sensible defaults are already chosen. Change them only if you need to. System Filesystem btrfs ext4 Back Continue</sub> |
 | <img src="cosmic/10-account.png" width="360"> | **account**  <br><sub>Create your account You will sign in with this account. It can administer the computer. Username alex Computer name example Full name Alex E</sub> |
 | <img src="cosmic/10-rst.png" width="360"> | **rst**  <br><sub>Intel RST A disk may be missing from the list. This computer uses Intel RST (RAID mode). Linux cannot see the solid-state disk until the fir</sub> |
 | <img src="cosmic/11-disk.png" width="360"> | **disk**  <br><sub>Select a disk Everything on the disk you pick will be erased. Samsung SSD 870 EVO 500GB /dev/sda · 465.8 GiB · SATA Extreme SSD /dev/sdc · 9</sub> |
 | <img src="cosmic/11-tour.png" width="360"> | **tour**  <br><sub>Tour Capture at a glance Everything is where you left it. Back Continue</sub> |
 | <img src="cosmic/12-confirm.png" width="360"> | **confirm**  <br><sub>Confirm installation The last screen before anything is written. Everything on /dev/sda will be erased. This cannot be undone. Summary Targe</sub> |
 | <img src="cosmic/12-wipe-or-free.png" width="360"> | **wipe or free**  <br><sub>Existing data found This disk already holds data. Install to Free Space Keeps what is there and uses the free space. Use Entire Disk Erases</sub> |
-| <img src="cosmic/13-encryption.png" width="360"> | **encryption**  <br><sub>Disk encryption Choose how the disk is locked. Encryption Disk encryption Passphrase You'll type it at every boot. Passphrase Required to un</sub> |
+| <img src="cosmic/13-encryption.png" width="360"> | **encryption**  <br><sub>Disk encryption Choose how the disk is locked. Encryption No encryption Anyone with the disk can read your files. Passphrase You'll type it</sub> |
 | <img src="cosmic/13-installing.png" width="360"> | **installing**  <br><sub>Installing TunaOS… Installing TunaOS… — 5 of 8 36% Do not power off the computer. Cancel Show details</sub> |
 | <img src="cosmic/14-done.png" width="360"> | **done**  <br><sub>TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it. T</sub> |
-| <img src="cosmic/14-options.png" width="360"> | **options**  <br><sub>Options Sensible defaults are already chosen. Change them only if you need to. System Filesystem btrfs Back Continue</sub> |
+| <img src="cosmic/14-options.png" width="360"> | **options**  <br><sub>Options Sensible defaults are already chosen. Change them only if you need to. System Filesystem btrfs ext4 Back Continue</sub> |
 | <img src="cosmic/15-account.png" width="360"> | **account**  <br><sub>Create your account You will sign in with this account. It can administer the computer. Username alex Computer name example Full name Alex E</sub> |
 | <img src="cosmic/15-recovery.png" width="360"> | **recovery**  |
 | <img src="cosmic/16-cancel.png" width="360"> | **cancel**  <br><sub>Stop the installation? The disk is already changed. If you stop now, it has no system that can start. You can run the installer again. Keep</sub> |
