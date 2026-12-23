@@ -54,7 +54,6 @@ body:
         Paste the last run from `install.log`: from the last line that starts with `=== install started` to the end.
         - Flatpak: `~/.var/app/<app id>/.local/state/tuna-installer/install.log`. The app ID is `org.bootcinstaller.Installer` for GNOME; [frontends.json](https://github.com/tuna-os/installer/blob/dev/shared/ci/frontends.json) has the others.
         - Native: `~/.local/state/tuna-installer/install.log`.
-        - KDE does not use this path yet: paste the newest `install-<timestamp>.log` from its application data directory, `~/.var/app/org.tunaos.InstallerKde/data/tuna-os/tuna-installer-kde/` in a Flatpak.
       render: text
 
   - type: textarea

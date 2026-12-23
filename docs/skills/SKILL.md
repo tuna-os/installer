@@ -106,7 +106,7 @@ The recipe sets which stages run: encryption, a data disk and TPM2 enrolment eac
 
 The file keeps every run. Each run starts with a line that starts with `=== install started`; the recovery key is redacted. In GNOME, `fisherman_runner.LOG_PATH` is the path, `FishermanSession` writes the file, and code that reads or scrubs it uses `read_current_run()` or `scrub_current_run()`, so that it does not act on earlier runs.
 
-**KDE does not follow this rule yet.** It writes one `install-<timestamp>.log` for each run in its application data directory: `~/.var/app/org.tunaos.InstallerKde/data/tuna-os/tuna-installer-kde/` in a Flatpak, `~/.local/share/tuna-os/tuna-installer-kde/` natively. Niri writes no log when it installs through `fishermand`. The "Install log" section of `shared/progress/README.md` is the contract, with the status of each frontend.
+Niri writes no log when it installs through `fishermand`. The "Install log" section of `shared/progress/README.md` is the contract, with the status of each frontend.
 
 ---
 

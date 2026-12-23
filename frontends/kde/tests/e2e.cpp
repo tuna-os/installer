@@ -65,6 +65,8 @@ int main(int argc, char *argv[])
         }
     }
     qputenv("FISHERMAN_IMAGES_PATH", catalogPath.toUtf8());
+    // The install log of this run, not the one of the person who runs it.
+    qputenv("XDG_STATE_HOME", (e2eDir + QStringLiteral("/state")).toUtf8());
 
     InstallerController controller;
     // The catalog's default_image is the selection at the start

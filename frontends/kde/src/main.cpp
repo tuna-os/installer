@@ -12,9 +12,9 @@ using namespace Qt::StringLiterals;
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    // A technical name, not the product: it names the AppDataLocation
-    // (the install log) and the translation domain. The product the user
-    // sees comes from branding::resolve() (shared/branding/README.md).
+    // A technical name, not the product: it names the translation domain.
+    // The product the user sees comes from branding::resolve()
+    // (shared/branding/README.md).
     app.setApplicationName(u"tuna-installer-kde"_s);
     app.setApplicationVersion(u"0.1.0"_s);
     app.setOrganizationName(u"tuna-os"_s);

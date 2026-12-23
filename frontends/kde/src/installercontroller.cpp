@@ -10,7 +10,6 @@
 #include "region.h"
 
 #include <QClipboard>
-#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -21,7 +20,6 @@
 #include <QLocale>
 #include <QMetaObject>
 #include <QRegularExpression>
-#include <QStandardPaths>
 
 #include <csignal>
 #include <memory>
@@ -1232,7 +1230,9 @@ QString InstallerController::encryptionDescription(const QString &type) const
 // progress page. Everything fisherman said about a failure was gone the moment
 // the window closed — and after a failed install the next step is usually to
 // close it and reboot. Mirror it to a file as it arrives, so it outlives both
-// the window and the session that produced it.
+// the window and the session that produced it. The rules for the file are in
+// shared/progress/README.md, "Install log": one path, append-only, one header
+// per run. A log that cannot be written never stops the install.
 void InstallerController::openLogFile()
 {
     // A retry must not keep advertising the previous run's file.
@@ -1242,19 +1242,24 @@ void InstallerController::openLogFile()
         Q_EMIT logPathChanged();
     }
 
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    if (dir.isEmpty() || !QDir().mkpath(dir)) {
-        qCWarning(logInstaller) << "no writable location for the install log:" << dir;
+    // Read by hand: QStandardPaths has the state directory only from Qt 6.7.
+    // In a Flatpak the variable names a directory of the app.
+    QString state = qEnvironmentVariable("XDG_STATE_HOME");
+    if (state.isEmpty())
+        state = QDir::home().filePath(QStringLiteral(".local/state"));
+    const QString dir = QDir(state).filePath(QStringLiteral("tuna-installer"));
+    // Only the last directory is the installer's own, so only it is 0700.
+    QDir().mkpath(state);
+    QDir().mkdir(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    if (!QFileInfo(dir).isDir()) {
+        qCWarning(logInstaller) << "cannot create the directory of the install log:" << dir;
         return;
     }
 
-    const QString path =
-        QDir(dir).filePath(QStringLiteral("install-%1.log")
-                               .arg(QDateTime::currentDateTimeUtc()
-                                        .toString(QStringLiteral("yyyyMMdd-hhmmss"))));
-
+    const QString path = QDir(dir).filePath(QStringLiteral("install.log"));
+    const QFileDevice::Permissions ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
     auto *file = new QFile(path, this);
-    if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+    if (!file->open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text, ownerOnly)) {
         qCWarning(logInstaller) << "cannot open the install log" << path << ":"
                                 << file->errorString();
         delete file;
@@ -1262,13 +1267,33 @@ void InstallerController::openLogFile()
     }
     // fisherman's output is not expected to contain the passphrase, and
     // appendLine() removes the recovery key, but this file records a
-    // privileged install: keep it owner-only rather than trusting the umask.
-    file->setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    // privileged install: keep it owner-only, also when it was there before
+    // with another mode.
+    file->setPermissions(ownerOnly);
 
     m_logFile = file;
     m_logPath = path;
+    m_logWriteFailed = false;
+    // Not translated: tools and people look for it.
+    writeLogLine(daemonBackend() ? QStringLiteral("=== install started: fishermand Install ===")
+                                 : QStringLiteral("=== install started, recipe on stdin ==="));
     qCInfo(logInstaller) << "writing the install log to" << path;
     Q_EMIT logPathChanged();
+}
+
+void InstallerController::writeLogLine(const QString &line)
+{
+    m_logFile->write(line.toUtf8());
+    if (!line.endsWith(QLatin1Char('\n')))
+        m_logFile->write("\n");
+    // Flushed per line: the interesting case is the one where the machine
+    // is about to be rebooted or powered off by hand.
+    if (!m_logFile->flush() && !m_logWriteFailed) {
+        // Once per run: a full disk fails every line.
+        m_logWriteFailed = true;
+        qCWarning(logInstaller) << "cannot write to the install log" << m_logPath << ":"
+                                << m_logFile->errorString();
+    }
 }
 
 void InstallerController::closeLogFile()
@@ -1562,13 +1587,7 @@ void InstallerController::appendLine(const QString &line, bool parse)
 
     if (m_logFile) {
         // After consumeProgress(), so the key of this very event is known.
-        const QString kept = redact::recoveryKey(line, m_recoveryKey);
-        m_logFile->write(kept.toUtf8());
-        if (!kept.endsWith(QLatin1Char('\n')))
-            m_logFile->write("\n");
-        // Flushed per line: the interesting case is the one where the machine
-        // is about to be rebooted or powered off by hand.
-        m_logFile->flush();
+        writeLogLine(redact::recoveryKey(line, m_recoveryKey));
     }
 
     Q_EMIT logChanged();
@@ -2094,11 +2113,6 @@ QString InstallerController::readableReason(const QString &error)
 {
     static const QRegularExpression bareName(QStringLiteral("^[a-z]+(\\.[A-Za-z0-9]+)+\\.?$"));
     return bareName.match(error).hasMatch() ? QString() : error;
-}
-
-bool InstallerController::inFlatpak() const
-{
-    return offline::inFlatpak();
 }
 
 QStringList InstallerController::recoveryQrRows() const
