@@ -145,7 +145,7 @@
       "flat": 0.8167666666666666,
       "ink": 0.0222,
       "stddev": 0.09036822597421539,
-      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
+      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
@@ -320,8 +320,8 @@
       "colours": 236,
       "flat": 0.9101666666666667,
       "ink": 0.016533333333333334,
-      "stddev": 0.08036365073007493,
-      "sha256": "dd48c7b08b9ef4a64b255e961de395e0f05c22f786d9b6c7286e126b5731b1b6",
+      "stddev": 0.08034621396085015,
+      "sha256": "4a4a3c13a7413ddd09a871e405d18c4bcf8b414328050b4c8c407dae90ef9981",
       "text_excerpt": "Step 4 of 12 \u00b7 Disclaimer Disclaimer Before you install This image is a pre-release. It can break, and it can lose data. Back Back Continue Continue Enter Continue Shift+Enter Back Tab Next field"
     },
     {
@@ -342,8 +342,8 @@
       "colours": 393,
       "flat": 0.9084666666666666,
       "ink": 0.025,
-      "stddev": 0.08884586424863987,
-      "sha256": "346a686d915afb554aa9ebb1346efde47aec98466cc3ea01ddc8c3f87f5fe293",
+      "stddev": 0.0888850306351237,
+      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
