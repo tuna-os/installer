@@ -152,11 +152,11 @@
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 546,
+      "colours": 545,
       "flat": 0.42796666666666666,
       "ink": 0.0358,
       "stddev": 0.10450905720310232,
-      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df",
+      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -166,8 +166,8 @@
       "colours": 525,
       "flat": 0.47196666666666665,
       "ink": 0.11783333333333333,
-      "stddev": 0.11636080537177235,
-      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47",
+      "stddev": 0.11635324507495268,
+      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5",
       "text_excerpt": "Step 3 of 9 \u00b7 Source What do you want to install? Search images Install TunaOS Installs to your internal disk. Capture Desktop \u203a Stable ghcr.io/example/os:stable  \u00b7  available offline Capture Desktop \u203a Beta ghcr.io/example/os:beta  \u00b7  avail"
     },
     {
@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11962846478068354,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
+      "stddev": 0.11963561917385698,
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -199,19 +199,19 @@
       "colours": 346,
       "flat": 0.5258333333333334,
       "ink": 0.030633333333333332,
-      "stddev": 0.10060174578702649,
-      "sha256": "bcf282deb1a04a3fdcf4d731c53fb8abcaa54336c1693a1df266b4d11ba2d0b9",
+      "stddev": 0.10059300974972753,
+      "sha256": "14b64d27b11b5bfc6425dd9cde10d24ee37c118ce0c907c10e4423af4e611d34",
       "text_excerpt": "Step 6 of 9 \u00b7 Account Your account The account you sign in with. It can administer this computer. Account Username alex Full name Alex Example Password capture Password again capture Show passwords Show passwords Back Back Continue Continue"
     },
     {
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 580,
+      "colours": 581,
       "flat": 0.4952666666666667,
       "ink": 0.046066666666666665,
-      "stddev": 0.11807641824326244,
-      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783",
+      "stddev": 0.11806920227794218,
+      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
       "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
@@ -255,7 +255,7 @@
       "flat": 0.7631333333333333,
       "ink": 0.011333333333333334,
       "stddev": 0.04722735100881521,
-      "sha256": "8b2a64f3c4c9aeb86e635300a726baab7fa55fd4eef06f59905775835fb46a00",
+      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -309,8 +309,8 @@
       "colours": 394,
       "flat": 0.8438666666666667,
       "ink": 0.08353333333333333,
-      "stddev": 0.10518947636676552,
-      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c",
+      "stddev": 0.10517212279147592,
+      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b",
       "text_excerpt": "Step 6 of 11 \u00b7 Existing data Existing data found /dev/sda holds data with room to spare. Install into the free space, or use the entire disk and erase everything on it. Install to Free Space Keeps the data on the disk. Use Entire Disk Erase"
     },
     {
@@ -320,8 +320,8 @@
       "colours": 236,
       "flat": 0.9101666666666667,
       "ink": 0.016533333333333334,
-      "stddev": 0.08034621396085015,
-      "sha256": "4a4a3c13a7413ddd09a871e405d18c4bcf8b414328050b4c8c407dae90ef9981",
+      "stddev": 0.08036365073007493,
+      "sha256": "dd48c7b08b9ef4a64b255e961de395e0f05c22f786d9b6c7286e126b5731b1b6",
       "text_excerpt": "Step 4 of 12 \u00b7 Disclaimer Disclaimer Before you install This image is a pre-release. It can break, and it can lose data. Back Back Continue Continue Enter Continue Shift+Enter Back Tab Next field"
     },
     {
@@ -343,7 +343,7 @@
       "flat": 0.9084666666666666,
       "ink": 0.025,
       "stddev": 0.0888850306351237,
-      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335",
+      "sha256": "830bcee83bbbe3ca984a2c0a71a18666d84b43da285da621fe0bc4f4b87720af",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
