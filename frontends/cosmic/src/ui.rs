@@ -14,10 +14,15 @@ use crate::a11y::{node_id, Check, Control, Field, PickList};
 use crate::i18n::{tr, tr_with};
 use crate::{branding, encryption_choices_for, Message, Page, TunaInstaller};
 
-/// The ids of the checkboxes. A screen reader names a control by the number
+/// The ids of the `Check` controls. A screen reader names a control by the number
 /// of its id, so these are made once and not in each view.
 static EULA_ACCEPT_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("eula-accept"));
 static RECOVERY_ACK_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("recovery-ack"));
+static LOCATION_SERVICES_ID: LazyLock<widget::Id> =
+    LazyLock::new(|| widget::Id::new("location-services"));
+static SOURCE_DOWNLOAD_ID: LazyLock<widget::Id> =
+    LazyLock::new(|| widget::Id::new("source-download"));
+static SOURCE_LOCAL_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("source-local"));
 
 /// Every user-facing string of the wizard, in one place.
 ///
@@ -1834,13 +1839,12 @@ fn timezone(app: &TunaInstaller) -> Element<'_, Message> {
         let privacy = widget::settings::section().add(
             widget::settings::item::builder(tr(TIMEZONE_LOCATION))
                 .description(tr(TIMEZONE_LOCATION_DETAIL))
-                .control(Control::toggler(
+                .control(Check::switch(
                     tr(TIMEZONE_LOCATION),
-                    &node_id::LOCATION_SERVICES,
+                    LOCATION_SERVICES_ID.clone(),
                     tr(TIMEZONE_LOCATION_DETAIL),
                     app.location_services(),
-                    widget::toggler(app.location_services())
-                        .on_toggle(Message::LocationServicesToggled),
+                    Some(Message::LocationServicesToggled),
                 )),
         );
         body.push(privacy)
@@ -2912,17 +2916,12 @@ fn confirm(app: &TunaInstaller) -> Element<'_, Message> {
                 widget::text::caption(detail.clone()).into(),
             ]);
             section = section.add(widget::settings::item_row(vec![
-                Control::radio(
+                Check::radio(
                     title,
-                    if local { &node_id::SOURCE_LOCAL } else { &node_id::SOURCE_DOWNLOAD },
+                    if local { SOURCE_LOCAL_ID.clone() } else { SOURCE_DOWNLOAD_ID.clone() },
                     detail,
                     local == app.reuse_selected(),
-                    widget::radio(
-                        widget::text::body(""),
-                        local,
-                        Some(app.reuse_selected()),
-                        Message::ReuseSelected,
-                    ),
+                    Message::ReuseSelected(local),
                 )
                 .into(),
                 item.into(),
@@ -3337,19 +3336,11 @@ mod tests {
     fn the_controls_are_in_the_accessibility_tree() {
         use super::copy::*;
         use super::{encryption_text, filesystem_label, installing_step, reuse_choice, t_line};
-        use crate::fishermand::test_seam::DAEMON;
+        use crate::fishermand::test_seam::{ResetDaemon, DAEMON};
         use crate::i18n::tr;
         use crate::{Flags, Page, TunaInstaller};
         use cosmic::Application;
-        use iced_accessibility::accesskit::{Action, NodeId, Role, Toggled};
-
-        /// The other tests use the backend that the environment gives.
-        struct ResetDaemon;
-        impl Drop for ResetDaemon {
-            fn drop(&mut self) {
-                *DAEMON.lock().unwrap() = None;
-            }
-        }
+        use iced_accessibility::accesskit::{NodeId, Role, Toggled};
 
         /// What a screen reader gets for one control.
         #[derive(Debug, PartialEq)]
@@ -3391,8 +3382,8 @@ mod tests {
                 let mut ids = Vec::new();
                 let mut found = Vec::new();
                 let control = |n: &iced_accessibility::accesskit::Node| {
-                    kinds.contains(&n.role())
-                        && (n.role() == Role::CheckBox || !n.supports_action(Action::Focus))
+                    // Only a pick row has the selected state.
+                    kinds.contains(&n.role()) && n.is_selected().is_none()
                 };
                 for (n, id) in nodes.iter().zip(&all).filter(|(n, _)| control(n.node())) {
                     assert_eq!(all.iter().filter(|other| *other == id).count(), 1, "{n:?}");
@@ -3783,7 +3774,7 @@ mod tests {
             "button::standard(", "button::suggested(", "button::destructive(",
             "button::link(", "button::text(", "text_input(", "secure_input(",
             "Field::text(", "Field::password(", "Check::new(",
-            "Control::dropdown(", "Control::radio(", "Control::toggler(", "Control::progress(",
+            "Check::switch(", "Check::radio(", "Control::dropdown(", "Control::progress(",
             "pick_row(",
             "settings::item(", "item::builder(", ".title(", ".label(",
             ".description(", "set_window_title(", "set_header_title(",
