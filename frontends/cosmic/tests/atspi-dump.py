@@ -28,9 +28,12 @@ names above is missing from every dump, --require-page-titles exits 1 when
 a page of the capture has no step header in any dump, and lists those pages,
 --require-fields exits 1 when a text field of the account page is missing
 from every dump, and lists those fields, and --require-controls exits 1 when
-no dump has the file system dropdown, the encryption dropdown or a progress
-bar with a name, and lists what is missing. A label with the text of the field
-or the control does not count: the node needs the role.
+no dump has the file system dropdown, the encryption dropdown, a progress bar
+with a name, one of the two checkboxes that hold the install, or the chosen
+row and another row of one of the pick lists, and lists what is missing. A
+label with the text of the field or the control does not count: the node needs
+the role. A checkbox and a row also need their state: checkable, and for a row
+checked only when it is the chosen one.
 The pages and their titles are read from src/main.rs and src/ui.rs.
 """
 import argparse
@@ -53,6 +56,25 @@ FIELD_ROLES = ("entry", "text", "password text")
 COMBO_BOXES = ("Filesystem", "Disk encryption")
 COMBO_BOX_ROLES = ("combo box",)
 PROGRESS_BAR_ROLES = ("progress bar",)
+# The checkboxes of the terms and recovery key pages. Neither is checked in the
+# capture.
+CHECK_BOXES = (
+    "I have read and accept the Terms of Use",
+    "I have saved my recovery key",
+)
+CHECK_BOX_ROLES = ("check box",)
+# One (chosen row, other row) for each pick list: image, language, keyboard,
+# time zone, disk, install mode. The rows are what src/capture.rs shows. The
+# Rust tests in src/ui.rs check every row.
+PICK_ROWS = (
+    ("Capture Desktop \u203a Stable", "Capture Desktop \u203a Beta"),
+    ("Deutsch (DE)", "English (US)"),
+    ("German (de)", "French (fr)"),
+    ("Berlin (Europe)", "Paris (Europe)"),
+    ("Samsung SSD 870 EVO 500GB", "Extreme SSD"),
+    ("Install to Free Space", "Use Entire Disk"),
+)
+PICK_ROW_ROLES = ("radio button",)
 DEFAULT_APP = "tuna-installer-cosmic"
 SRC = pathlib.Path(__file__).resolve().parents[1] / "src"
 # Pages that show no step header by design: `Page` variant -> the reason.
@@ -103,7 +125,7 @@ def missing_fields(trees):
 
 
 def missing_controls(trees):
-    """The dropdowns, and the progress bar, that no dumped tree has."""
+    """The controls that no dumped tree has, or has without their state."""
     names = {COMBO_BOX_ROLES: set(), PROGRESS_BAR_ROLES: set()}
     for node in (n for t in trees for n in walk(t)):
         for roles, found in names.items():
@@ -112,7 +134,31 @@ def missing_controls(trees):
     missing = [f"combo box {c}" for c in COMBO_BOXES if c not in names[COMBO_BOX_ROLES]]
     if not any(names[PROGRESS_BAR_ROLES]):
         missing.append("progress bar with a name")
+    nodes = [n for t in trees for n in walk(t)]
+    toggles = [(CHECK_BOX_ROLES, name, False) for name in CHECK_BOXES]
+    for chosen, other in PICK_ROWS:
+        toggles += [(PICK_ROW_ROLES, chosen, True), (PICK_ROW_ROLES, other, False)]
+    for roles, name, checked in toggles:
+        problem = toggle_problem(nodes, roles, name, checked)
+        if problem is not None:
+            missing.append(f"{roles[0]} {name}{problem}")
     return missing
+
+
+def toggle_problem(nodes, roles, name, checked):
+    """None when a node is as wanted, else what to add to its name."""
+    found = [
+        n.get("states", [])
+        for n in nodes
+        if n.get("role") in roles and n.get("name") == name
+    ]
+    if any("checkable" in s and ("checked" in s) == checked for s in found):
+        return None
+    if not found:
+        return ""
+    if not any("checkable" in s for s in found):
+        return " (not checkable)"
+    return " (not checked)" if checked else " (checked)"
 
 
 def expected_titles(src=SRC, without_header=PAGES_WITHOUT_HEADER):
@@ -230,7 +276,8 @@ def named_nodes(trees):
     Names that resemble a checked one come first, so that the cap on the list
     cannot hide them behind the other labels.
     """
-    near = ("Step ", *BUTTONS, *FIELDS, *COMBO_BOXES)
+    rows = [row for pair in PICK_ROWS for row in pair]
+    near = ("Step ", *BUTTONS, *FIELDS, *COMBO_BOXES, *CHECK_BOXES, *rows)
     pairs = set()
     for node in (n for t in trees for n in walk(t)):
         name = " ".join((node.get("name") or "").split())
@@ -335,7 +382,8 @@ def main(argv):
     ap.add_argument(
         "--require-controls",
         action="store_true",
-        help="exit unsuccessfully if a dropdown or every named progress bar is missing",
+        help="exit unsuccessfully if a dropdown, a checkbox, a pick row or every "
+        "named progress bar is missing, or a checkbox or pick row has no state",
     )
     args = ap.parse_args(argv)
     expected = expected_titles() if args.require_page_titles else {}

@@ -345,6 +345,12 @@ request picks that row and no other. Make each new list of rows with `pick_list`
 them from the same text. The test `no_page_has_a_control_without_a_name` builds
 every page and fails on a control with no name.
 
+In the screenshot job, `tests/atspi-dump.py --require-controls` looks for these
+controls in the live AT-SPI tree: the dropdowns, a progress bar, both
+checkboxes, and the chosen row and one other row of each pick list, each
+checkbox and row with its state. Its row names come from the capture fixtures
+in `src/capture.rs`, so change both together.
+
 The small step bar in the header (`header_end` in `src/main.rs`) has no node on
 purpose: the header text already says the step and the number of steps.
 
