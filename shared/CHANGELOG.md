@@ -18,6 +18,13 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: probe, the README agrees with the frontends
+
+- Corrected, `probe/README.md` (#526): the daemon backend, the command in a
+  Flatpak, the requirements gate of each frontend, the path of
+  `format_size`, and Pantheon in the reader tables. No frontend changes.
+  Prose only: no contract file changes.
+
 ## 2026-12-23: progress, the install log in Niri, XFCE and Pantheon
 
 - Changed, Niri: an install through `fishermand` writes `install.log`, as
