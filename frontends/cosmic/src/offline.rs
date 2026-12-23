@@ -103,6 +103,7 @@ pub fn fisherman_argv(what: Use, flatpak: bool, live: bool, staged: &str) -> Vec
 /// the packaged fisherman; a staging failure is the error, and nothing
 /// runs. `live` matters only for [`Use::Install`].
 pub fn fisherman(what: Use, live: bool) -> Result<Vec<String>, String> {
+    crate::fishermand::note_cli_use(what);
     if !in_flatpak() {
         return Ok(fisherman_argv(what, false, live, ""));
     }

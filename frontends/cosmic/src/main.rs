@@ -34,6 +34,8 @@ mod i18n;
 mod fishermand_mock_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod daemon_flow_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod backend_support_tests;
 #[cfg(test)]
 mod recipe_compliance;
 

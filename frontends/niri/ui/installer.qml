@@ -1660,7 +1660,8 @@ ApplicationWindow {
         root.sourceView = null
         root.storeView = null
         root.sourceBlocked = false
-        root.sourceVisible = req.source !== "" || req.live_root
+        // The daemon installs the system of the medium: no source to check.
+        root.sourceVisible = !root.daemonMode && (req.source !== "" || req.live_root)
         if (!root.sourceVisible)
             return
         root.sourceRequest = JSON.stringify(req)
@@ -1713,7 +1714,8 @@ ApplicationWindow {
     function startPlan() {
         root.planGen += 1
         root.planView = null
-        if (root.selectedDisk.path === undefined || !root.sourceReady)
+        // The daemon has no install plan.
+        if (root.daemonMode || root.selectedDisk.path === undefined || !root.sourceReady)
             return
         if (!planProc.running) {
             root.planRunGen = root.planGen
