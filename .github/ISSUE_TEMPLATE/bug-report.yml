@@ -51,7 +51,9 @@ body:
     attributes:
       label: Install log (if applicable)
       description: |
-        Paste the relevant section from `~/.cache/bootc-installer/fisherman-output.log`
+        Paste the last run from `install.log`: from the last line that starts with `=== install started` to the end.
+        - Flatpak: `~/.var/app/<app id>/.local/state/tuna-installer/install.log`. The app ID is `org.bootcinstaller.Installer` for GNOME; [frontends.json](https://github.com/tuna-os/installer/blob/dev/shared/ci/frontends.json) has the others.
+        - Native: `~/.local/state/tuna-installer/install.log`.
       render: text
 
   - type: textarea

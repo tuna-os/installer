@@ -27,9 +27,9 @@ from bootc_installer.utils import copy as copy_text
 from bootc_installer.utils import fisherman_runner
 from bootc_installer.utils.fisherman_session import (
     FishermanSession,
-    read_log_redacted,
+    read_current_run,
     redact_recovery_key,
-    scrub_log_file,
+    scrub_current_run,
 )
 
 
@@ -48,12 +48,12 @@ _DEMO_TRANSCRIPT = pathlib.Path(transcript_path())
 # One event per tick, the pace XFCE's dry run uses.
 _DEMO_INTERVAL_MS = 400
 
-# Use the same persistent app cache for probe, validation, install and logs.
+# Use the same persistent app cache for probe, validation and install.
 # HOME/.cache may belong only to this sandbox on immutable /var/home hosts.
 _FISHERMAN_STAGE_BASE = fisherman_runner.default_stage_base()
 _FISHERMAN_CACHE_DIR = fisherman_runner.default_cache_dir()
 _FISHERMAN_HOST_PATH = os.path.join(_FISHERMAN_CACHE_DIR, "fisherman")
-_FISHERMAN_LOG_PATH = os.path.join(_FISHERMAN_CACHE_DIR, "fisherman-output.log")
+_FISHERMAN_LOG_PATH = fisherman_runner.LOG_PATH
 
 from bootc_shared.progress import apply_progress_event, copy_cancel, install_outcome, source_reuse_text, new_progress_state, render_event, set_product_name, set_install_label, set_step_label_resolver, _RE_LAYER_PROGRESS  # noqa: E402
 from bootc_installer.utils.codec_check import check_codecs_present  # noqa: E402
@@ -138,13 +138,10 @@ def _use_sudo() -> bool:
 
 
 def _fisherman_argv_direct() -> list:
-    """Build an argv that captures fisherman stdout+stderr into the log file.
+    """Build the argv that runs fisherman, on the host in a Flatpak.
 
-    For Flatpak: run bash on the HOST via flatpak-spawn so the shell redirect
-    happens where fisherman actually runs. If we redirect inside the sandbox,
-    flatpak-spawn's D-Bus proxy doesn't forward the host process stdout back
-    through the redirect — the log file stays empty even though fisherman runs.
-    The recipe goes to the wrapper's stdin (`fisherman -`).
+    The recipe goes to the wrapper's stdin (`fisherman -`), and the output
+    comes back on its stdout.
 
     Kept as a thin wrapper (rather than removed) so existing unit tests that
     exercise this module's flatpak/live/native argv branches keep working;
@@ -155,7 +152,6 @@ def _fisherman_argv_direct() -> list:
         in_flatpak=_IN_FLATPAK,
         use_sudo=_use_sudo(),
         host_path=_FISHERMAN_HOST_PATH,
-        log_path=_FISHERMAN_LOG_PATH,
     )
 
 
@@ -339,10 +335,10 @@ class BootcProgress(Gtk.Box):
         return True
 
     def scrub_log(self) -> bool:
-        """Remove the recovery key from the log file (#316): called when
+        """Remove the recovery key from this run's log (#316): called when
         the user has confirmed the key is saved, and after a failure."""
         path = self.__session.log_path if self.__session else _FISHERMAN_LOG_PATH
-        return scrub_log_file(path, self.__recovery_key)
+        return scrub_current_run(path, self.__recovery_key)
 
 
     def __configure_install_video(self):
@@ -506,8 +502,9 @@ class BootcProgress(Gtk.Box):
         self.__show_selected_media_view()
 
     def __on_copy_log(self, *args):
-        """Copy the fisherman log to the clipboard, without the recovery key."""
-        text = read_log_redacted(
+        """Copy this run's fisherman log to the clipboard, without the
+        recovery key."""
+        text = read_current_run(
             self.__session.log_path if self.__session else _FISHERMAN_LOG_PATH,
             self.__recovery_key)
         if text is None:
@@ -747,8 +744,8 @@ class BootcProgress(Gtk.Box):
 
     def __log_failure(self, ret: int):
         """Put the exit code, fisherman's reason and the end of its log
-        into the installer's own log (#64). The fisherman log is replaced
-        by the next attempt; this copy stays. The recovery key is redacted."""
+        into the installer's own log (#64), for a report that has only that
+        one. The recovery key is redacted."""
         for line in failure_report(ret, self.__last_error, self.__log_tail,
                                    self.__recovery_key):
             logger.error("%s", line)

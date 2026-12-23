@@ -207,7 +207,8 @@ private:
 void DaemonTest::initTestCase()
 {
     QVERIFY(m_home.isValid());
-    // The install log goes under the data location: keep it out of $HOME.
+    // The install log goes under the state directory: keep it out of $HOME.
+    qputenv("XDG_STATE_HOME", m_home.filePath(QStringLiteral("state")).toLocal8Bit());
     qputenv("XDG_DATA_HOME", m_home.filePath(QStringLiteral("data")).toLocal8Bit());
     qputenv("XDG_CACHE_HOME", m_home.filePath(QStringLiteral("cache")).toLocal8Bit());
     qputenv("BOOTC_INSTALLER_PRODUCT_NAME", "Marlin");
@@ -1265,7 +1266,7 @@ void DaemonTest::recoveryKeyStaysOutOfTheLog()
     QFile file(c.logPath());
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QByteArray written = file.readAll();
-    QVERIFY(!written.isEmpty());
+    QVERIFY(written.contains("=== install started: fishermand Install ===\n"));
     QVERIFY(!written.contains(key.toUtf8()));
     QVERIFY(!written.contains("hunter2!"));
 }

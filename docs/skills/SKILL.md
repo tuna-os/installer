@@ -47,7 +47,7 @@ Full dev, test, and release workflow for `tuna-os/bootc-installer`.
 | Build Flatpak (ship) | `flatpak run org.flatpak.Builder --force-clean --user --install _build flatpak/org.bootcinstaller.Installer.json` |
 | Build fisherman | `cd fisherman/fisherman && go build -o /var/tmp/fisherman-test ./cmd/fisherman/` |
 | Lint fisherman | `cd fisherman/fisherman && go vet ./...` |
-| Watch install log | `tail -f ~/.cache/bootc-installer/fisherman-output.log` |
+| Watch install log | `tail -F ~/.var/app/<app id>/.local/state/tuna-installer/install.log` (Flatpak; "Install log" below has the other cases) |
 
 ---
 
@@ -95,7 +95,18 @@ The recipe sets which stages run: encryption, a data disk and TPM2 enrolment eac
 - fisherman is staged to `~/.cache/bootc-installer/fisherman` by `_stage_fisherman_on_host()` in `progress.py`
 - fisherman runs on the **host** via `flatpak-spawn --host pkexec <path>`
 - Reboot uses `flatpak-spawn --host systemctl reboot` (see `done.py`)
-- Log: `~/.cache/bootc-installer/fisherman-output.log`
+- Install log: see the next section
+
+### Install log
+
+`$XDG_STATE_HOME/tuna-installer/install.log`. Flatpak sets that variable to a directory of the app, so the file is at:
+
+- **In a Flatpak:** `~/.var/app/<app id>/.local/state/tuna-installer/install.log`. `shared/ci/frontends.json` has the app IDs; GNOME is `org.bootcinstaller.Installer`.
+- **Native:** `~/.local/state/tuna-installer/install.log`.
+
+The file keeps every run. Each run starts with a line that starts with `=== install started`; the recovery key is redacted. In GNOME, `fisherman_runner.LOG_PATH` is the path, `FishermanSession` writes the file, and code that reads or scrubs it uses `read_current_run()` or `scrub_current_run()`, so that it does not act on earlier runs.
+
+Niri writes no log when it installs through `fishermand`. The "Install log" section of `shared/progress/README.md` is the contract, with the status of each frontend.
 
 ---
 

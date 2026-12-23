@@ -48,8 +48,17 @@ ssh <target> "sudo wipefs -a /dev/nvme0n1"  # DESTRUCTIVE
 ### Phase 4: Run Install
 ```bash
 ssh <target> "flatpak run org.bootcinstaller.Installer"
-ssh <target> "tail -f ~/.cache/bootc-installer/fisherman-output.log"
+# In a second terminal:
+ssh <target> "tail -F ~/.var/app/org.bootcinstaller.Installer/.local/state/tuna-installer/install.log"
 ```
+
+For another frontend, use its app ID from `shared/ci/frontends.json` in this
+path. A native install has the file at
+`~/.local/state/tuna-installer/install.log`. There is one exception: Niri
+writes no log when it installs through `fishermand`.
+
+The "Install log" section of `shared/progress/README.md` has the rule and the
+status of each frontend.
 
 ### Phase 5: Post-Install Verification (after reboot)
 ```bash
@@ -65,7 +74,7 @@ ssh <target> "journalctl -b -p err --no-pager | head -10"
 For each test run:
 - [ ] Screenshot of confirm screen (summary of choices)
 - [ ] Screenshot of done screen (success or failure)
-- [ ] `fisherman-output.log` (full log)
+- [ ] The install log of this run: `install.log` from the last `=== install started` line to the end
 - [ ] Recipe JSON used
 - [ ] `lsblk` output before and after install
 - [ ] `journalctl -b` first 100 lines after reboot

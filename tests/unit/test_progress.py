@@ -25,12 +25,8 @@ def _mock_gtk_imports():
 
 
 class TestFishermanArgvDirect(unittest.TestCase):
-    """_fisherman_argv_direct must return an argv that shell-redirects fisherman
-    stdout+stderr into the log file on the host.
-
-    Flatpak case: bash runs on the HOST via flatpak-spawn so the redirect
-    happens where fisherman runs — not through the D-Bus proxy.
-    """
+    """_fisherman_argv_direct returns the argv that FishermanSession runs:
+    bash, on the host in a Flatpak, with fisherman's output on the pipe."""
 
     @classmethod
     def setUpClass(cls):
@@ -65,11 +61,11 @@ class TestFishermanArgvDirect(unittest.TestCase):
             with self.subTest(flatpak=flatpak, live=live):
                 argv = self._argv(flatpak, live)
                 self.assertEqual(argv[-2], "-c")
-                self.assertRegex(self._script(argv), r'fisherman"? - >')
+                self.assertRegex(self._script(argv), r'fisherman"? -;')
                 self.assertNotIn(".json", " ".join(argv))
 
     def test_flatpak_normal_runs_bash_on_host(self):
-        """Flatpak: bash must run on the HOST so the log redirect works."""
+        """Flatpak: bash runs on the host, where fisherman is."""
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("BOOTC_TEST", None)
             argv = self._argv(in_flatpak=True, live=False)
@@ -95,7 +91,7 @@ class TestFishermanArgvDirect(unittest.TestCase):
         argv = self._argv(in_flatpak=False, live=True)
         self.assertEqual(argv[0], "bash")
         script = self._script(argv)
-        self.assertTrue(script.startswith("sudo -n /usr/local/bin/fisherman - "), script)
+        self.assertTrue(script.startswith("sudo -n /usr/local/bin/fisherman -;"), script)
 
     def test_an_installed_host_uses_pkexec(self):
         """An installed bootc desktop is not live media, whatever
@@ -106,12 +102,17 @@ class TestFishermanArgvDirect(unittest.TestCase):
         self.assertIn("pkexec", script)
         self.assertIn("/usr/local/bin/fisherman", script)
 
-    def test_log_file_redirected_in_script(self):
-        """The shell script must redirect output to the log file."""
-        argv = self._argv(False, False)
-        script = self._script(argv)
-        self.assertIn(">", script)
-        self.assertIn(self.mod._FISHERMAN_LOG_PATH, script)
+    def test_the_script_does_not_redirect_to_the_log(self):
+        """A shell `>` truncates install.log, which keeps every run, and
+        writes the recovery key to it (#457)."""
+        for flatpak in (False, True):
+            script = self._script(self._argv(flatpak, False))
+            self.assertNotIn(">", script)
+            self.assertNotIn(self.mod._FISHERMAN_LOG_PATH, script)
+
+    def test_the_page_uses_the_log_path_of_the_runner(self):
+        from bootc_installer.utils import fisherman_runner
+        self.assertEqual(self.mod._FISHERMAN_LOG_PATH, fisherman_runner.LOG_PATH)
 
 
 class TestStagingPathIsPrivate(unittest.TestCase):

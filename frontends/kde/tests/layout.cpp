@@ -150,6 +150,7 @@ int main(int argc, char *argv[])
     qputenv("QT_QUICK_BACKEND", "software");
     qputenv("QSG_RENDER_LOOP", "basic");
     qputenv("XDG_DATA_HOME", dir.filePath(u"data"_s).toLocal8Bit());
+    qputenv("XDG_STATE_HOME", dir.filePath(u"state"_s).toLocal8Bit());
     qputenv("XDG_CACHE_HOME", dir.filePath(u"cache"_s).toLocal8Bit());
     qputenv("TUNA_INSTALLER_BACKEND", "legacy");
     qputenv("BOOTC_INSTALLER_FAKE_PROBE", LAYOUT_PROBE_FIXTURE);
@@ -198,7 +199,7 @@ int main(int argc, char *argv[])
     settle(200);
 
     // The path of the log and its Copy button show only with a log file. It
-    // goes to XDG_DATA_HOME, the temporary directory.
+    // goes to XDG_STATE_HOME, the temporary directory.
     controller->openLogFile();
 
     const QString log = u"{\"type\":\"complete\",\"message\":\"Installation complete!\"}\n"_s;

@@ -288,12 +288,13 @@ TunaComponents.SetupModule {
         // opened, rather than pointing at a path that does not exist.
         // The button copies the in-window log for a bug report (the GNOME
         // BootcDialogOutput copy action); the label says where the file
-        // is for later. Not in a Flatpak: the path is in the sandbox's own
-        // directory, where a person does not find it.
+        // is for later. Also in a Flatpak, where the directory is the app's
+        // own and nobody can guess it (shared/progress/README.md,
+        // "Install log").
         Label {
             objectName: "doneLogPath"
             text: qsTr("Log saved to %1").arg(InstallerController.logPath)
-            visible: InstallerController.logPath.length > 0 && !InstallerController.inFlatpak
+            visible: InstallerController.logPath.length > 0
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             textFormat: Text.PlainText

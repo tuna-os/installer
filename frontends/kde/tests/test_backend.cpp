@@ -49,6 +49,38 @@
 
 namespace
 {
+// Sets an environment variable and puts the old value back, also when a
+// QVERIFY ends the test early. A null value unsets it.
+class ScopedEnv
+{
+public:
+    ScopedEnv(const char *name, const QByteArray &value)
+        : m_name(name)
+        , m_old(qgetenv(name))
+    {
+        set(value);
+    }
+    ~ScopedEnv() { set(m_old); }
+    Q_DISABLE_COPY_MOVE(ScopedEnv)
+
+private:
+    void set(const QByteArray &value)
+    {
+        if (value.isNull())
+            qunsetenv(m_name);
+        else
+            qputenv(m_name, value);
+    }
+    const char *m_name;
+    QByteArray m_old;
+};
+
+QByteArray fileContent(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 // True once the scripted peer thread listens: the socket file appears on
 // listen, so a poll beats a second synchronisation primitive.
 bool pollScriptedPeer(const QString &path)
@@ -197,6 +229,9 @@ private slots:
     void recoveryKeyAbsentMeansNoGate();
     void recoveryKeyRedactionFollowsTheSharedCases();
     void recoveryKeyIsNotInTheLogFile();
+    void installLogAppendsEachRun();
+    void installLogFallsBackToTheHomeDirectory();
+    void installLogThatCannotBeOpenedStopsNothing();
     void progressRendersEventsForTheLogPane();
 
     // stdout and stderr shared one line buffer, so a stdout event split
@@ -1317,16 +1352,16 @@ void BackendTest::recoveryKeyIsNotInTheLogFile()
     const QByteArray events = transcript.readAll();
     QVERIFY(events.contains(key.toUtf8()));
 
-    // The log file goes to the application data directory.
-    QTemporaryDir data;
-    QVERIFY(data.isValid());
-    const QByteArray oldData = qgetenv("XDG_DATA_HOME");
-    qputenv("XDG_DATA_HOME", data.path().toUtf8());
+    // The log file goes to the state directory.
+    QTemporaryDir state;
+    QVERIFY(state.isValid());
+    const ScopedEnv stateHome("XDG_STATE_HOME", state.path().toUtf8());
+    const ScopedEnv backend("TUNA_INSTALLER_BACKEND", "legacy");
 
     InstallerController c;
     c.openLogFile();
     const QString path = c.logPath();
-    QVERIFY2(path.startsWith(data.path()), qPrintable(path));
+    QVERIFY2(path.startsWith(state.path()), qPrintable(path));
     // The live path: stdout carries the events, stderr repeats the key.
     const QString stderrLine = QStringLiteral("enrolled slot 1 with %1.").arg(key);
     const qsizetype half = events.size() / 2;
@@ -1336,10 +1371,6 @@ void BackendTest::recoveryKeyIsNotInTheLogFile()
     c.consumeStderr(QByteArrayLiteral("Recovery key: ") + key.toUtf8());
     c.flushStreams();
     c.closeLogFile();
-    if (oldData.isNull())
-        qunsetenv("XDG_DATA_HOME");
-    else
-        qputenv("XDG_DATA_HOME", oldData);
 
     // The key is still there for the done page.
     QCOMPARE(c.recoveryKey(), key);
@@ -1349,8 +1380,9 @@ void BackendTest::recoveryKeyIsNotInTheLogFile()
     const QByteArray written = log.readAll();
     QVERIFY2(!written.contains(key.toUtf8()), "the recovery key is in the log file");
 
-    // The file is the transcript, with the one event in its redacted form.
-    QByteArrayList want;
+    // The file is the header and the transcript, with the one event in its
+    // redacted form.
+    QByteArrayList want{QByteArrayLiteral("=== install started, recipe on stdin ===")};
     int redacted = 0;
     for (const QByteArray &line : events.split('\n')) {
         if (line.isEmpty())
@@ -1373,6 +1405,81 @@ void BackendTest::recoveryKeyIsNotInTheLogFile()
     // The clipboard copy has the same rule; the pane is what the user sees.
     QVERIFY(c.log().contains(key));
     QVERIFY(!c.logForSharing().contains(key));
+}
+
+// shared/progress/README.md, "Install log".
+void BackendTest::installLogAppendsEachRun()
+{
+    QTemporaryDir state;
+    QVERIFY(state.isValid());
+    const ScopedEnv stateHome("XDG_STATE_HOME", state.path().toUtf8());
+    const QString dir = state.filePath(QStringLiteral("tuna-installer"));
+    const QString path = dir + QStringLiteral("/install.log");
+    const auto mode = [](const QString &file) {
+        struct stat st = {};
+        return ::stat(QFile::encodeName(file).constData(), &st) == 0 ? int(st.st_mode & 07777) : -1;
+    };
+
+    InstallerController c;
+    const QByteArray first = "=== install started, recipe on stdin ===\nfirst run\n";
+    {
+        const ScopedEnv backend("TUNA_INSTALLER_BACKEND", "legacy");
+        c.openLogFile();
+        QCOMPARE(c.logPath(), path);
+        // The header is there before any output, and the line before the
+        // file is closed.
+        QCOMPARE(fileContent(path), QByteArray("=== install started, recipe on stdin ===\n"));
+        c.consumeStdout("first run\n");
+        QCOMPARE(fileContent(path), first);
+        c.closeLogFile();
+    }
+    QCOMPARE(mode(path), 0600);
+    QCOMPARE(mode(dir), 0700);
+
+    // A file that was there with another mode becomes 0600 again.
+    QCOMPARE(::chmod(QFile::encodeName(path).constData(), 0644), 0);
+    const ScopedEnv backend("TUNA_INSTALLER_BACKEND", "daemon");
+    c.openLogFile();
+    QCOMPARE(c.logPath(), path);
+    c.consumeStdout("second run\n");
+    QCOMPARE(fileContent(path), first + "=== install started: fishermand Install ===\nsecond run\n");
+    c.closeLogFile();
+    QCOMPARE(mode(path), 0600);
+    QCOMPARE(QDir(dir).entryList(QDir::Files), QStringList{QStringLiteral("install.log")});
+}
+
+void BackendTest::installLogFallsBackToTheHomeDirectory()
+{
+    // Null unsets the variable; the specification treats empty as unset.
+    for (const QByteArray &value : {QByteArray(), QByteArray("")}) {
+        QTemporaryDir home;
+        QVERIFY(home.isValid());
+        const ScopedEnv homeDir("HOME", home.path().toUtf8());
+        const ScopedEnv stateHome("XDG_STATE_HOME", value);
+        InstallerController c;
+        c.openLogFile();
+        QCOMPARE(c.logPath(), home.filePath(QStringLiteral(".local/state/tuna-installer/install.log")));
+        QVERIFY(QFileInfo::exists(c.logPath()));
+        c.closeLogFile();
+    }
+}
+
+void BackendTest::installLogThatCannotBeOpenedStopsNothing()
+{
+    QTemporaryDir state;
+    QVERIFY(state.isValid());
+    const ScopedEnv stateHome("XDG_STATE_HOME", state.path().toUtf8());
+    // A regular file where the directory must be.
+    QFile blocker(state.filePath(QStringLiteral("tuna-installer")));
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    blocker.close();
+
+    InstallerController c;
+    c.openLogFile();
+    QVERIFY2(c.logPath().isEmpty(), qPrintable(c.logPath()));
+    c.consumeStdout("still shown\n");
+    QVERIFY(c.log().contains(QStringLiteral("still shown")));
+    c.closeLogFile();
 }
 
 void BackendTest::recoveryKeyHoldsRestartUntilAcknowledged()
