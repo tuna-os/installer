@@ -160,7 +160,8 @@ def test_a_dropped_stream_says_only_what_is_known_of_the_disk(
     monkeypatch.setattr(app.threading, "Thread", Now)
     lines, finished = [], []
     window = types.SimpleNamespace(
-        _new_install_log=lambda: types.SimpleNamespace(write=lambda text: None),
+        _new_install_log=lambda: types.SimpleNamespace(
+            write=lambda text: None, flush=lambda: None),
         _cancel_requested=False,
         daemon_config=lambda recipe: {},
         _daemon_line=lambda page, text: lines.append(json.loads(text)),

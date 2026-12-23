@@ -54,8 +54,7 @@ ssh <target> "tail -F ~/.var/app/org.bootcinstaller.Installer/.local/state/tuna-
 
 For another frontend, use its app ID from `shared/ci/frontends.json` in this
 path. A native install has the file at
-`~/.local/state/tuna-installer/install.log`. There is one exception: Niri
-writes no log when it installs through `fishermand`.
+`~/.local/state/tuna-installer/install.log`.
 
 The "Install log" section of `shared/progress/README.md` has the rule and the
 status of each frontend.

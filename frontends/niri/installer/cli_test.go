@@ -260,15 +260,24 @@ func writeFakeProbe(t *testing.T, live bool) string {
 // exits with `status`.
 func runInstallWithStub(t *testing.T, escalation string, live bool, status int, recipe string) (args, stdin string, code int, out string) {
 	t.Helper()
+	return runInstallWithStubState(t, t.TempDir(), escalation, live, status, recipe)
+}
+
+// stubOutput is the line the stub prints, for fisherman's output.
+const stubOutput = `{"type":"info","message":"stub fisherman"}`
+
+// runInstallWithStubState is runInstallWithStub with a given XDG_STATE_HOME.
+func runInstallWithStubState(t *testing.T, stateHome, escalation string, live bool, status int, recipe string) (args, stdin string, code int, out string) {
+	t.Helper()
 	dir := t.TempDir()
 	argsFile := filepath.Join(dir, "args")
 	stdinFile := filepath.Join(dir, "stdin")
-	writeStub(t, dir, escalation, "#!/bin/sh\nprintf '%s\\n' \"$*\" > "+argsFile+"\ncat > "+stdinFile+"\nexit "+fmt.Sprint(status)+"\n")
+	writeStub(t, dir, escalation, "#!/bin/sh\nprintf '%s\\n' \"$*\" > "+argsFile+"\ncat > "+stdinFile+"\necho '"+stubOutput+"'\nexit "+fmt.Sprint(status)+"\n")
 	runtime := t.TempDir()
 
 	cmd := exec.Command(os.Args[0])
 	cmd.Env = append(os.Environ(), "GO_TEST_CLI_ARGV=install", pathWith(dir), writeFakeProbe(t, live),
-		"XDG_RUNTIME_DIR="+runtime, "TMPDIR="+runtime, "XDG_STATE_HOME="+t.TempDir())
+		"XDG_RUNTIME_DIR="+runtime, "TMPDIR="+runtime, "XDG_STATE_HOME="+stateHome)
 	cmd.Stdin = strings.NewReader(recipe)
 	combined, err := cmd.CombinedOutput()
 	if err != nil {

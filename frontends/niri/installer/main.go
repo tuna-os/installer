@@ -447,19 +447,11 @@ func runInstall(recipeJSON string) {
 	// in-memory only and gone the moment the window closes. The log gets
 	// the redacted form of the recovery key (redact.go, #337); the pipe
 	// keeps it for the done page.
-	logFile, logErr := openInstallLog()
-	var logOut, logErrStream *redactedStream
-	if logErr != nil {
-		fmt.Fprintf(os.Stderr, "install log: %v\n", logErr)
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-	} else {
-		fmt.Fprintln(logFile, "=== install started, recipe on stdin ===")
-		redacted := newRedactedLog(logFile)
-		logOut, logErrStream = redacted.Stream(), redacted.Stream()
-		cmd.Stdout = io.MultiWriter(os.Stdout, logOut)
-		cmd.Stderr = io.MultiWriter(os.Stderr, logErrStream)
-	}
+	log, closeLog := startInstallLog(os.Stderr, "=== install started, recipe on stdin ===")
+	redacted := newRedactedLog(log)
+	logOut, logErr := redacted.Stream(), redacted.Stream()
+	cmd.Stdout = io.MultiWriter(os.Stdout, logOut)
+	cmd.Stderr = io.MultiWriter(os.Stderr, logErr)
 
 	runErr := cmd.Start()
 	if runErr == nil {
@@ -474,12 +466,10 @@ func runInstall(recipeJSON string) {
 		signal.Stop(sigs)
 		clearPidfile()
 	}
-	if logFile != nil {
-		_ = logOut.Flush()
-		_ = logErrStream.Flush()
-		fmt.Fprintf(logFile, "=== install exited: %v ===\n", runErr)
-		logFile.Close()
-	}
+	_ = logOut.Flush()
+	_ = logErr.Flush()
+	fmt.Fprintf(log, "=== install exited: %v ===\n", runErr)
+	closeLog()
 	if runErr != nil {
 		fmt.Fprintf(os.Stderr, "fisherman failed: %v\n", runErr)
 		os.Exit(exitCodeOf(runErr))

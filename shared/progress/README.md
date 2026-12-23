@@ -327,13 +327,13 @@ user attaches it to a bug report. The rule is the same in every frontend:
 
 There is no rotation and no size limit.
 
-What each frontend does today, and what remains for #457:
+What each frontend does today:
 
 | Frontend | Follows this section | Remaining work |
 |---|---|---|
 | COSMIC | yes, on the recipe path and on the `fishermand` path | none |
-| XFCE, Pantheon | yes, on both paths, when the log can be written | a log that cannot be opened or written breaks the install |
-| Niri | only on the recipe path, when the log can be written | the `fishermand` path (`runDaemonInstall`) writes no header and no lines, but the progress page still shows the path; on the recipe path, a failed write to the log makes the install fail |
+| XFCE, Pantheon | yes, on both paths | none |
+| Niri | yes, on both paths | none |
 | GNOME | yes | none |
 | KDE | yes | none |
 
