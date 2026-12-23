@@ -1,17 +1,17 @@
 //! AccessKit nodes for widgets that publish none, or no usable one, in the
 //! pinned libcosmic.
 //!
-//! `text_input`, `secure_input`, `dropdown`, `radio`, `toggler` and the linear
-//! progress bar do not implement `Widget::a11y_nodes`, so a screen reader does
-//! not see them (#472). [`Field`] wraps one of the first two, [`Control`] one
-//! of the others. The buttons of a list have no name and no selected state:
-//! [`PickList`] wraps the list and adds them. These wrappers have no state and
-//! no layout node of their own: each call goes to the content with the same
-//! tree and the same layout.
+//! `text_input`, `secure_input`, `dropdown` and the linear progress bar do not
+//! implement `Widget::a11y_nodes`, so a screen reader does not see them (#472).
+//! [`Field`] wraps one of the first two, [`Control`] one of the others. The
+//! buttons of a list have no name and no selected state: [`PickList`] wraps the
+//! list and adds them. These wrappers have no state and no layout node of their
+//! own: each call goes to the content with the same tree and the same layout.
 //!
-//! `checkbox` has a node, but takes no focus and no key, so it does nothing
-//! for the keyboard or for a request of the screen reader (#675). [`Check`]
-//! wraps it and adds the focus, the keys and a node that tells the truth.
+//! `checkbox`, `toggler` and `radio` take no focus and no key, so they do
+//! nothing for the keyboard or for a request of the screen reader (#675), and
+//! only the first one has a node. [`Check`] wraps each of them and adds the
+//! focus, the keys and a node that tells the truth.
 
 use cosmic::iced::advanced::widget::{operation, tree, Operation, Tree};
 use cosmic::iced::advanced::{
@@ -270,9 +270,6 @@ pub mod node_id {
 
     pub static FILESYSTEM: LazyLock<Id> = LazyLock::new(|| Id::new("filesystem"));
     pub static DISK_ENCRYPTION: LazyLock<Id> = LazyLock::new(|| Id::new("disk-encryption"));
-    pub static LOCATION_SERVICES: LazyLock<Id> = LazyLock::new(|| Id::new("location-services"));
-    pub static SOURCE_DOWNLOAD: LazyLock<Id> = LazyLock::new(|| Id::new("source-download"));
-    pub static SOURCE_LOCAL: LazyLock<Id> = LazyLock::new(|| Id::new("source-local"));
     pub static NETWORK_CHECK: LazyLock<Id> = LazyLock::new(|| Id::new("network-check"));
     pub static DISK_SCAN: LazyLock<Id> = LazyLock::new(|| Id::new("disk-scan"));
     pub static INSTALL_PROGRESS: LazyLock<Id> = LazyLock::new(|| Id::new("install-progress"));
@@ -282,15 +279,11 @@ pub mod node_id {
 enum Kind {
     /// The text of the selected option.
     Dropdown(Option<String>),
-    /// The detail line, and selected or not.
-    Radio(String, bool),
-    /// The detail line, and on or off.
-    Toggler(String, bool),
     /// 0 to 100, or `None` for an indeterminate bar.
     Progress(Option<f64>),
 }
 
-/// A dropdown, radio, toggler or progress bar with its accessibility node.
+/// A dropdown or a progress bar with its accessibility node.
 ///
 /// The node offers no action: the pinned widgets take no focus and do nothing
 /// with a request of a screen reader.
@@ -326,33 +319,6 @@ impl<'a, Message> Control<'a, Message> {
         Self::new(label, node_id, Kind::Dropdown(selected), content)
     }
 
-    /// A `radio`, with the title and the detail line of its choice.
-    pub fn radio(
-        label: impl Into<String>,
-        node_id: &Id,
-        detail: impl Into<String>,
-        selected: bool,
-        content: impl Into<Element<'a, Message>>,
-    ) -> Self {
-        Self::new(
-            label,
-            node_id,
-            Kind::Radio(detail.into(), selected),
-            content,
-        )
-    }
-
-    /// A `toggler`, with the title and the detail line of its row.
-    pub fn toggler(
-        label: impl Into<String>,
-        node_id: &Id,
-        detail: impl Into<String>,
-        on: bool,
-        content: impl Into<Element<'a, Message>>,
-    ) -> Self {
-        Self::new(label, node_id, Kind::Toggler(detail.into(), on), content)
-    }
-
     /// A linear progress bar. `fraction` is 0 to 1, or `None` for an
     /// indeterminate bar.
     pub fn progress(
@@ -369,8 +335,6 @@ impl<'a, Message> Control<'a, Message> {
     fn node(&self, bounds: Rectangle) -> Node {
         let mut node = Node::new(match self.kind {
             Kind::Dropdown(_) => Role::ComboBox,
-            Kind::Radio(..) => Role::RadioButton,
-            Kind::Toggler(..) => Role::Switch,
             Kind::Progress(_) => Role::ProgressIndicator,
         });
         node.set_label(self.label.clone());
@@ -381,10 +345,6 @@ impl<'a, Message> Control<'a, Message> {
                 // The locked accesskit_atspi_common passes only a numeric
                 // value on to AT-SPI, but always the description.
                 node.set_description(option.clone());
-            }
-            Kind::Radio(detail, on) | Kind::Toggler(detail, on) => {
-                node.set_description(detail.clone());
-                node.set_toggled(Toggled::from(*on));
             }
             Kind::Progress(Some(percent)) => {
                 node.set_numeric_value(*percent);
@@ -510,23 +470,35 @@ impl<'a, Message: 'a> From<PickList<'a, Message>> for Element<'a, Message> {
     }
 }
 
-/// A checkbox that the keyboard and a screen reader can operate.
+/// What a [`Check`] is.
+#[derive(Clone, Copy)]
+enum CheckKind {
+    CheckBox,
+    Switch,
+    RadioButton,
+}
+
+/// A checkbox, a switch or a radio button that the keyboard and a screen
+/// reader can operate.
 ///
-/// The checkbox of libcosmic draws the box and handles the pointer.
+/// The widget of libcosmic draws the control and handles the pointer.
+///
+/// Keep the `id` of each one in a static. The number of an id is the id of the
+/// node, and `Id::new` makes a new number each time, also for the same name.
 pub struct Check<'a, Message> {
     content: Element<'a, Message>,
+    kind: CheckKind,
     id: Id,
     label: String,
+    /// The second line of the control, when it has one.
+    detail: Option<String>,
     checked: bool,
-    /// What a toggle publishes. `None` is a disabled checkbox.
-    on_toggle: Option<Message>,
+    /// What an activation publishes. `None` is a disabled control.
+    on_activate: Option<Message>,
 }
 
 impl<'a, Message: Clone + 'a> Check<'a, Message> {
-    /// `on_toggle` gets the new state.
-    ///
-    /// Keep `id` in a static. The number of an id is the id of the node, and
-    /// `Id::new` makes a new number each time, also for the same name.
+    /// A checkbox. `on_toggle` gets the new state.
     pub fn new(
         label: impl Into<String>,
         id: Id,
@@ -534,17 +506,70 @@ impl<'a, Message: Clone + 'a> Check<'a, Message> {
         on_toggle: Option<impl FnOnce(bool) -> Message>,
     ) -> Self {
         let label = label.into();
-        let on_toggle = on_toggle.map(|toggle| toggle(!checked));
+        let on_activate = on_toggle.map(|toggle| toggle(!checked));
         let content = widget::checkbox(checked)
             .label(label.clone())
-            .on_toggle_maybe(on_toggle.clone().map(|message| move |_| message.clone()))
+            .on_toggle_maybe(on_activate.clone().map(|message| move |_| message.clone()))
             .into();
         Self {
             content,
+            kind: CheckKind::CheckBox,
             id,
             label,
+            detail: None,
             checked,
-            on_toggle,
+            on_activate,
+        }
+    }
+
+    /// A `toggler`, with the title and the detail line that its row shows.
+    /// `on_toggle` gets the new state.
+    pub fn switch(
+        label: impl Into<String>,
+        id: Id,
+        detail: impl Into<String>,
+        on: bool,
+        on_toggle: Option<impl FnOnce(bool) -> Message>,
+    ) -> Self
+    where
+        Message: 'static,
+    {
+        let on_activate = on_toggle.map(|toggle| toggle(!on));
+        let content = widget::toggler(on)
+            .on_toggle_maybe(on_activate.clone().map(|message| move |_| message.clone()))
+            .into();
+        Self {
+            content,
+            kind: CheckKind::Switch,
+            id,
+            label: label.into(),
+            detail: Some(detail.into()),
+            checked: on,
+            on_activate,
+        }
+    }
+
+    /// A `radio`, with the title and the detail line that its row shows.
+    /// `on_select` picks this option, also when it is already `selected`. The
+    /// pinned `radio` cannot be disabled, so there is no disabled one here.
+    pub fn radio(
+        label: impl Into<String>,
+        id: Id,
+        detail: impl Into<String>,
+        selected: bool,
+        on_select: Message,
+    ) -> Self {
+        let message = on_select.clone();
+        let content =
+            widget::radio(widget::text::body(""), true, Some(selected), |_| message).into();
+        Self {
+            content,
+            kind: CheckKind::RadioButton,
+            id,
+            label: label.into(),
+            detail: Some(detail.into()),
+            checked: selected,
+            on_activate: Some(on_select),
         }
     }
 }
@@ -572,8 +597,8 @@ impl operation::Focusable for CheckState {
 /// The width of the focus ring of a [`Check`], and its gap to the content.
 const FOCUS_RING: f32 = 2.0;
 
-/// Whether `key` toggles a checkbox. The space bar is a character for winit.
-fn is_toggle_key(key: &keyboard::Key) -> bool {
+/// Whether `key` activates a [`Check`]. The space bar is a character for winit.
+fn is_activation_key(key: &keyboard::Key) -> bool {
     match key {
         keyboard::Key::Named(named) => *named == keyboard::key::Named::Enter,
         keyboard::Key::Character(text) => text.as_str() == " ",
@@ -595,7 +620,7 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Check<'_, Message> {
     }
 
     fn diff(&mut self, tree: &mut Tree) {
-        if self.on_toggle.is_none() {
+        if self.on_activate.is_none() {
             tree.state.downcast_mut::<CheckState>().is_focused = false;
         }
         tree.diff_children(std::slice::from_mut(&mut self.content));
@@ -665,7 +690,7 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Check<'_, Message> {
         renderer: &Renderer,
         operation: &mut dyn Operation,
     ) {
-        if self.on_toggle.is_some() {
+        if self.on_activate.is_some() {
             let state = tree.state.downcast_mut::<CheckState>();
             operation.focusable(Some(&self.id), layout.bounds(), state);
         }
@@ -690,7 +715,7 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Check<'_, Message> {
         match event {
             Event::A11y(..) => {
                 if let Some(target) = focus_target(event) {
-                    state.is_focused = self.on_toggle.is_some() && IdEq::eq(target, &self.id);
+                    state.is_focused = self.on_activate.is_some() && IdEq::eq(target, &self.id);
                     if state.is_focused {
                         shell.request_redraw();
                         shell.capture_event();
@@ -707,8 +732,8 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Check<'_, Message> {
             }
             Event::Keyboard(keyboard::Event::KeyPressed {
                 key, repeat: false, ..
-            }) if state.is_focused && !shell.is_event_captured() && is_toggle_key(key) => {
-                if let Some(message) = &self.on_toggle {
+            }) if state.is_focused && !shell.is_event_captured() && is_activation_key(key) => {
+                if let Some(message) = &self.on_activate {
                     shell.publish(message.clone());
                     shell.capture_event();
                     return;
@@ -750,11 +775,18 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Check<'_, Message> {
 
     /// One node. The nodes of the content would show the control twice.
     fn a11y_nodes(&self, layout: Layout<'_>, _tree: &Tree, _cursor: mouse::Cursor) -> A11yTree {
-        let mut node = Node::new(Role::CheckBox);
+        let mut node = Node::new(match self.kind {
+            CheckKind::CheckBox => Role::CheckBox,
+            CheckKind::Switch => Role::Switch,
+            CheckKind::RadioButton => Role::RadioButton,
+        });
         node.set_label(self.label.clone());
+        if let Some(detail) = &self.detail {
+            node.set_description(detail.clone());
+        }
         node.set_toggled(Toggled::from(self.checked));
         node.set_bounds(node_bounds(layout.bounds()));
-        if self.on_toggle.is_some() {
+        if self.on_activate.is_some() {
             node.add_action(Action::Focus);
             node.add_action(Action::Click);
         } else {
@@ -897,22 +929,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_radio_and_a_toggler_have_their_detail_and_state() {
-        for on in [true, false] {
-            let content = widget::radio(widget::text::body(""), true, Some(on), |_| String::new());
-            let radio = control_node(Control::radio("Name", &TEST_ID, "Detail", on, content));
-            assert_eq!(radio.role(), Role::RadioButton);
-            let content = widget::toggler(on).on_toggle(|on| on.to_string());
-            let toggler = control_node(Control::toggler("Name", &TEST_ID, "Detail", on, content));
-            assert_eq!(toggler.role(), Role::Switch);
-            for node in [radio, toggler] {
-                assert_eq!(node.description(), Some("Detail"));
-                assert_eq!(node.toggled(), Some(Toggled::from(on)));
-            }
-        }
-    }
-
     /// A list of two rows, the second one selected, with `names` for a screen
     /// reader.
     fn pick_list(names: &[&str]) -> Element<'static, String> {
@@ -1017,28 +1033,6 @@ mod tests {
         assert_eq!(node.max_numeric_value(), None);
     }
 
-    /// The wrapper is transparent: a click still reaches the widget.
-    #[test]
-    fn a_wrapped_toggler_still_takes_a_click() {
-        let toggler = widget::toggler(false).on_toggle(|on| format!("on={on}"));
-        let control = Control::toggler("Name", &TEST_ID, "Detail", false, toggler);
-        let mut page = Page::new(vec![control.into()]);
-        let mut messages = Vec::new();
-        for event in [
-            mouse::Event::ButtonPressed(mouse::Button::Left),
-            mouse::Event::ButtonReleased(mouse::Button::Left),
-        ] {
-            let _ = page.ui.update(
-                &[Event::Mouse(event)],
-                mouse::Cursor::Available(cosmic::iced::Point::new(5.0, 5.0)),
-                &mut page.renderer,
-                &mut clipboard::Null,
-                &mut messages,
-            );
-        }
-        assert_eq!(messages, ["on=true"]);
-    }
-
     /// The event of the shell for a focus request to the node of `target`.
     fn focus_request(target: &Id) -> Event {
         request(Action::Focus, target)
@@ -1078,6 +1072,39 @@ mod tests {
             text,
             repeat,
         })
+    }
+
+    /// Tab, or Shift+Tab: the focus operation that the application runs.
+    fn move_focus<M>(
+        ui: &mut UserInterface<'_, M, Theme, Renderer>,
+        renderer: &Renderer,
+        forward: bool,
+    ) {
+        let mut next: Box<dyn Operation> = if forward {
+            Box::new(operation::focusable::focus_next::<()>())
+        } else {
+            Box::new(operation::focusable::focus_previous::<()>())
+        };
+        // The second pass moves the focus, after the first counted.
+        loop {
+            ui.operate(renderer, next.as_mut());
+            match next.finish() {
+                operation::Outcome::Chain(chained) => next = chained,
+                _ => break,
+            }
+        }
+    }
+
+    fn has_focus<M>(
+        ui: &mut UserInterface<'_, M, Theme, Renderer>,
+        renderer: &Renderer,
+        id: &Id,
+    ) -> bool {
+        // Not `is_focused`: it does not match a named id with the id that the
+        // shell makes from the number of its node.
+        let mut find = operation::focusable::find_focused();
+        ui.operate(renderer, &mut operation::black_box(&mut find));
+        matches!(find.finish(), operation::Outcome::Some(focused) if IdEq::eq(&focused, id))
     }
 
     /// A page as the shell holds it: no rebuild between two events.
@@ -1186,10 +1213,7 @@ mod tests {
         }
 
         fn is_focused(&mut self, id: &Id) -> bool {
-            let mut find = operation::focusable::is_focused(id.clone());
-            self.ui
-                .operate(&self.renderer, &mut operation::black_box(&mut find));
-            matches!(find.finish(), operation::Outcome::Some(true))
+            has_focus(&mut self.ui, &self.renderer, id)
         }
     }
 
@@ -1534,6 +1558,147 @@ mod tests {
         assert_eq!(page.nodes(&id)[0].bounds(), bounds);
     }
 
+    /// A switch that publishes its name and its new state.
+    fn switch(id: &Id, name: &'static str, on: bool) -> Element<'static, String> {
+        let toggle = move |on| format!("{name}={on}");
+        Check::switch(name, id.clone(), "Detail", on, Some(toggle)).into()
+    }
+
+    fn disabled_switch(id: &Id) -> Element<'static, String> {
+        Check::switch(
+            "Off",
+            id.clone(),
+            "Detail",
+            true,
+            None::<fn(bool) -> String>,
+        )
+        .into()
+    }
+
+    /// A radio button that publishes its name.
+    fn radio(id: &Id, name: &'static str, selected: bool) -> Element<'static, String> {
+        Check::radio(name, id.clone(), "Detail", selected, name.to_string()).into()
+    }
+
+    /// Each kind of enabled control, and a disabled switch before the others:
+    /// the ids and the messages of the enabled ones, and the page.
+    fn mixed_page() -> ([(Id, &'static str); 5], Id, Page) {
+        let controls = [
+            "first",
+            "licence=true",
+            "location=false",
+            "download",
+            "local",
+        ]
+        .map(|message| (Id::unique(), message));
+        let disabled = Id::unique();
+        let [first, licence, location, download, local] = &controls;
+        let page = Page::new(vec![
+            button(&first.0, Some("first")),
+            disabled_switch(&disabled),
+            check(&licence.0, "licence", false),
+            switch(&location.0, "location", true),
+            radio(&download.0, "download", true),
+            radio(&local.0, "local", false),
+        ]);
+        (controls, disabled, page)
+    }
+
+    #[test]
+    fn a_click_request_activates_only_the_target_switch_or_radio() {
+        let (controls, disabled, mut page) = mixed_page();
+        // The second Click on a radio picks it again and never inverts it.
+        for target in [4, 4, 3, 2, 2, 1, 3, 0, 4] {
+            let (id, message) = &controls[target];
+            assert_eq!(page.send(request(Action::Click, id)), [*message]);
+            for (other, _) in &controls {
+                assert_eq!(page.is_focused(other), other == id);
+            }
+        }
+        for target in [&Id::unique(), &disabled] {
+            let messages = page.send(request(Action::Click, target));
+            assert!(messages.is_empty(), "{messages:?}");
+            assert!(page.is_focused(&controls[4].0));
+        }
+    }
+
+    #[test]
+    fn enter_and_space_activate_only_the_focused_switch_or_radio() {
+        use keyboard::{key::Named, Key};
+        let (controls, disabled, mut page) = mixed_page();
+        let keys = [Key::Named(Named::Enter), Key::Character(" ".into())];
+        page.send(focus_request(&disabled));
+        for key in &keys {
+            assert!(page.send(press(key.clone(), false)).is_empty());
+        }
+        for (id, message) in &controls[2..] {
+            page.send(focus_request(id));
+            for key in &keys {
+                assert_eq!(page.send(press(key.clone(), false)), [*message]);
+                assert!(page.send(press(key.clone(), true)).is_empty());
+            }
+            assert!(page.send(type_x()).is_empty());
+            assert!(page.is_focused(id));
+        }
+    }
+
+    #[test]
+    fn tab_reaches_each_enabled_control_and_skips_a_disabled_switch() {
+        let (controls, disabled, mut page) = mixed_page();
+        let forward = [0, 1, 2, 3, 4].map(|control| (true, control));
+        let back = [3, 2, 1, 0].map(|control| (false, control));
+        for (is_forward, control) in forward.into_iter().chain(back) {
+            move_focus(&mut page.ui, &page.renderer, is_forward);
+            for (i, (id, _)) in controls.iter().enumerate() {
+                assert_eq!(page.is_focused(id), i == control, "{i} at {control}");
+            }
+            assert!(!page.is_focused(&disabled));
+        }
+    }
+
+    #[test]
+    fn a_pointer_click_on_a_switch_or_a_radio_publishes_once() {
+        let (controls, disabled, mut page) = mixed_page();
+        for (id, message) in &controls[2..] {
+            assert_eq!(page.click_at(id), [*message]);
+        }
+        assert!(page.click_at(&disabled).is_empty());
+
+        page.send(focus_request(&controls[4].0));
+        assert_eq!(page.click_at(&controls[0].0), ["first"]);
+        assert!(!page.is_focused(&controls[4].0));
+    }
+
+    #[test]
+    fn a_switch_and_a_radio_are_one_node_with_their_state_and_actions() {
+        for on in [false, true] {
+            let id = Id::unique();
+            for (element, role, label) in [
+                (switch(&id, "location", on), Role::Switch, "location"),
+                (radio(&id, "local", on), Role::RadioButton, "local"),
+            ] {
+                // `node_of` fails when there is a second node.
+                let node = node_of(&element);
+                assert_eq!(node.id(), &id.clone().into());
+                let node = node.node();
+                assert_eq!(node.role(), role);
+                assert_eq!(node.label(), Some(label));
+                assert_eq!(node.description(), Some("Detail"));
+                assert_eq!(node.toggled(), Some(Toggled::from(on)));
+                assert_eq!(node.bounds(), Some(Rect::new(0.0, 0.0, 260.0, 32.0)));
+                assert!(!node.is_disabled());
+                assert!(node.supports_action(Action::Focus));
+                assert!(node.supports_action(Action::Click));
+            }
+        }
+        let node = node_of(&disabled_switch(&Id::unique()));
+        let node = node.node();
+        assert_eq!(node.toggled(), Some(Toggled::True));
+        assert!(node.is_disabled());
+        assert!(!node.supports_action(Action::Focus));
+        assert!(!node.supports_action(Action::Click));
+    }
+
     /// The checkboxes of the wizard, in the real pages: the keyboard and a
     /// Click request of the screen reader operate them. The request names the
     /// node of an older frame, so the id must be the same in each one.
@@ -1615,6 +1780,146 @@ mod tests {
                 let before = value(&app);
                 let _task = app.update(messages.remove(0));
                 assert_eq!(value(&app), !before);
+            }
+        }
+    }
+
+    /// The location switch and the install source radios, in the real pages:
+    /// Tab, Enter, Space and a Click request operate them. Each request names
+    /// the node of the first frame, so the ids must stay the same.
+    #[test]
+    fn the_location_switch_and_the_source_radios_are_operable() {
+        use crate::fishermand::test_seam::{ResetDaemon, DAEMON};
+        use crate::{Flags, Message, Page as WizardPage, TunaInstaller};
+        use cosmic::Application;
+        use keyboard::{key::Named, Key};
+
+        /// A Click request for a control, or a key for the one with the focus.
+        enum Do {
+            Click(usize),
+            Press(Key),
+        }
+        let enter = || Do::Press(Key::Named(Named::Enter));
+        let space = || Do::Press(Key::Character(" ".into()));
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let _reset = ResetDaemon;
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let _guard = runtime.enter();
+        *DAEMON.lock().unwrap() = Some(false);
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        app.timezones = vec!["Europe/Berlin".into()];
+        // Each pick makes the application read the probe again.
+        app.recipe.image = "registry.example/os:stable".into();
+        app.recipe.target_imgref = String::new();
+        app.probe_output = Some(
+            serde_json::json!({
+                "live": { "is_live": false },
+                "bootc_store": { "version": 1, "available": true, "items": [{
+                    "ref": "registry.example/os:stable",
+                    "digest": format!("sha256:{}", "0".repeat(64)),
+                    "platform": "amd64",
+                    "roles": ["booted"],
+                    "owner": "bootc",
+                    "context": "live-host",
+                    "storage": "ostree",
+                    "availability": "deployed",
+                    "matches_machine": true,
+                }] },
+            })
+            .to_string(),
+        );
+        app.refresh_reuse();
+        assert!(app.reuse_source().is_some());
+
+        // Each step has the value that it leaves.
+        type Value = fn(&TunaInstaller) -> bool;
+        type Steps = Vec<(Do, bool)>;
+        let pages: [(WizardPage, Role, usize, Value, Steps); 2] = [
+            (
+                WizardPage::Timezone,
+                Role::Switch,
+                1,
+                TunaInstaller::location_services,
+                vec![
+                    (Do::Click(0), true),
+                    (enter(), false),
+                    (space(), true),
+                    (Do::Click(0), false),
+                ],
+            ),
+            (
+                WizardPage::Confirm,
+                Role::RadioButton,
+                2,
+                TunaInstaller::reuse_selected,
+                vec![
+                    (Do::Click(1), true),
+                    (Do::Click(1), true),
+                    (enter(), true),
+                    (Do::Click(0), false),
+                    (space(), false),
+                    (Do::Click(0), false),
+                    (Do::Click(1), true),
+                ],
+            ),
+        ];
+        let mut renderer = renderer();
+        for (wizard_page, role, count, value, steps) in pages {
+            // Only the daemon path has the location switch.
+            *DAEMON.lock().unwrap() = Some(wizard_page == WizardPage::Timezone);
+            app.page = wizard_page;
+            let mut cache = Cache::new();
+            let mut first: Option<Vec<Id>> = None;
+            for (step, (action, want)) in steps.into_iter().enumerate() {
+                let mut ui = UserInterface::build(
+                    crate::ui::view(&app),
+                    Size::new(1000.0, 700.0),
+                    cache,
+                    &mut renderer,
+                );
+                let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
+                let ids: Vec<_> = tree
+                    .root()
+                    .iter()
+                    .chain(tree.children())
+                    .filter(|node| node.node().role() == role)
+                    .map(|node| Id::from(NodeId::from(node.id().clone()).0))
+                    .collect();
+                assert_eq!(ids.len(), count, "{wizard_page:?}");
+                if first.is_none() {
+                    let mut reached = vec![false; count];
+                    for _ in 0..40 {
+                        move_focus(&mut ui, &renderer, true);
+                        for (id, reached) in ids.iter().zip(&mut reached) {
+                            *reached |= has_focus(&mut ui, &renderer, id);
+                        }
+                    }
+                    assert_eq!(reached, vec![true; count], "Tab on {wizard_page:?}");
+                }
+                let first = first.get_or_insert_with(|| ids.clone());
+                assert_eq!(&ids, first, "the ids changed in a rebuild");
+
+                let event = match action {
+                    Do::Click(target) => request(Action::Click, &first[target]),
+                    Do::Press(key) => press(key, false),
+                };
+                let mut messages: Vec<Message> = Vec::new();
+                let _ = update_interface(
+                    &mut ui,
+                    &[event],
+                    mouse::Cursor::Unavailable,
+                    &mut renderer,
+                    &mut clipboard::Null,
+                    &mut messages,
+                );
+                assert_eq!(messages.len(), 1, "{wizard_page:?} step {step}");
+                cache = ui.into_cache();
+                let _task = app.update(messages.remove(0));
+                assert_eq!(value(&app), want, "{wizard_page:?} step {step}");
             }
         }
     }

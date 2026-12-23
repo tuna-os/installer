@@ -289,32 +289,41 @@ there. A request for an unknown or disabled target, or for one that cannot take
 the focus, does nothing. A control answers a Click only when it is in the tree
 with the Click action, takes part in the focus operation, and acts on Enter.
 
-The pinned `checkbox` takes no focus and no key, so only a pointer changes it.
-`Check` in `src/a11y.rs` wraps the checkboxes (the licence and the recovery key
-acknowledgement). The pinned widget still draws the box and handles the
-pointer. `Check` adds these parts:
+The pinned `checkbox`, `toggler` and `radio` take no focus and no key, so only
+a pointer changes them. `Check` in `src/a11y.rs` wraps them:
+
+| Constructor | Used for | Role | Enter, Space or a Click request |
+|---|---|---|---|
+| `Check::new` | the licence and the recovery key acknowledgement | checkbox | inverts the state |
+| `Check::switch` | the location services switch on Time zone | switch | inverts the state |
+| `Check::radio` | the two install source options on Confirm | radio button | picks that option, also when it is already picked |
+
+The pinned widget still draws the control and handles the pointer. `Check` adds
+these parts:
 
 - The keyboard focus, with a ring in the accent colour around the control. Tab
-  and Shift+Tab reach it, and Enter or Space toggles it.
+  and Shift+Tab reach it, and Enter or Space activates it.
 - One node with the role, the visible label, the toggled state and the bounds.
-  It has the Focus and Click actions. A disabled checkbox is marked as disabled,
-  has no actions and takes no focus.
+  The detail line of a switch or a radio is the description. The node has the
+  Focus and Click actions. A disabled control is marked as disabled, has no
+  actions and takes no focus. The pinned `radio` cannot be disabled.
 
-Wrap each new checkbox the same way, and keep its id in a static. `Id::new`
-gives a new number each time, also for the same name, and that number is the id
-of the node. An id made in the view would change in each rebuild, and a request
-for the node of an older tree would do nothing.
+Each radio is its own Tab stop. The arrow keys do not move between the radios of
+a group; that is not implemented.
 
-The pinned `dropdown`, `radio`, `toggler` and linear progress bar have no
-`a11y_nodes` either. `Control` in `src/a11y.rs` wraps each of them in
-`src/ui.rs` and publishes one node with the bounds, the visible label and the
-state:
+Wrap each new control of these kinds the same way, and keep its id in a static
+beside `EULA_ACCEPT_ID` in `src/ui.rs`. `Id::new` gives a new number each time,
+also for the same name, and that number is the id of the node. An id made in the
+view would change in each rebuild, and a request for the node of an older tree
+would do nothing.
+
+The pinned `dropdown` and linear progress bar have no `a11y_nodes` either.
+`Control` in `src/a11y.rs` wraps each of them in `src/ui.rs` and publishes one
+node with the bounds, the visible label and the state:
 
 | Control | Role | State |
 |---|---|---|
 | The file system and encryption dropdowns | combo box | the selected option |
-| The install source radios on Confirm | radio button | the detail line, selected or not |
-| The location services switch | switch | the detail line, on or off |
 | The progress bars of the network, disk and install pages | progress indicator | 0 to 100, or no number while it is not known |
 
 The selected option is the value and also the description: the locked
@@ -342,9 +351,9 @@ purpose: the header text already says the step and the number of steps.
 Known gaps. The installer is not fully usable with a screen reader. #675 tracks
 both gaps:
 
-- The controls in the table can be read, but a screen reader and the keyboard
-  cannot operate them. The pinned widgets take no focus and handle no request,
-  so their nodes offer no action.
+- The dropdowns and the progress bars can be read, but take no focus. A screen
+  reader and the keyboard cannot operate the dropdowns. The pinned widgets
+  handle no request, so their nodes offer no action.
 - The show/hide button in a password field has no node. It is a part of
   `secure_input`, and `Field` publishes only the field. Tab does not reach this
   button either.

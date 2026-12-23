@@ -152,6 +152,14 @@ pub mod test_seam {
     use std::sync::Mutex;
     pub static DAEMON: Mutex<Option<bool>> = Mutex::new(None);
     pub static SOCKET_DIR: Mutex<Option<String>> = Mutex::new(None);
+
+    /// Gives the backend back to the environment, also after a panic.
+    pub struct ResetDaemon;
+    impl Drop for ResetDaemon {
+        fn drop(&mut self) {
+            *DAEMON.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
+    }
 }
 
 /// Resolve the socket for `interface` from the environment.
