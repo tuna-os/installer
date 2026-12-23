@@ -172,6 +172,11 @@ signal is a cancel (`installOutcome()`).
   `confirm_plan_*` lines and binds `diskIdentity` and `planBinding` on
   Install. Without a plan, nothing is shown or bound. `plan_test.go` reads fisherman's
   golden plans.
+- The daemon backend has no plan and no source check. There, `plan` and
+  `source-check` exit 2 with the reason on stderr and do not run the CLI,
+  and the confirm page starts neither (`daemonMode`). `backends` in
+  `frontend.json` declares what this frontend asks of each backend, and
+  `backend_support_test.go` holds the code to it (#684).
 
 `../../shared/recipe/README.md` is the contract.
 

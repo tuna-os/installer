@@ -246,8 +246,9 @@ func resolveFishermanFor(flatpak bool, xdgCacheHome, source string, onHost hostS
 
 // resolveFisherman is the one place this backend decides which fisherman
 // runs. In a Flatpak it stages and verifies the bundled binary first; an
-// error means nothing may run.
-func resolveFisherman() (Fisherman, error) {
+// error means nothing may run. A variable, so that a test can put a fake
+// fisherman here.
+var resolveFisherman = func() (Fisherman, error) {
 	source := os.Getenv(bundledFishermanEnv)
 	if source == "" {
 		source = bundledFisherman

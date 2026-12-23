@@ -1,6 +1,25 @@
 {
   "$comment": "The canonical build and test commands of the Niri frontend: the Go backend in installer/, the QML progress parser and the translations module. shared/ci/frontend_tests.py runs these; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names.",
   "frontend": "niri",
+  "contracts": {
+    "version": "2.6.1",
+    "consumes": {
+      "account": "frontends/niri/installer/user_test.go",
+      "backend": "frontends/niri/installer/daemon_test.go",
+      "branding": "frontends/niri/installer/branding_test.go",
+      "catalog": "frontends/niri/installer/catalog_test.go",
+      "client": "frontends/niri/installer/backend_support_test.go",
+      "completion": "frontends/niri/installer/sourcecheck_test.go",
+      "network": "frontends/niri/installer/session_test.go",
+      "probe": "frontends/niri/installer/probe_test.go",
+      "progress": "frontends/niri/tests/progress-fraction-test.mjs",
+      "recipe": "frontends/niri/installer/compliance_test.go"
+    }
+  },
+  "backends": {
+    "legacy": ["probe", "validate", "plan", "install"],
+    "daemon": ["Requirements", "Probe", "Validate", "ConfigureTarget", "Install", "Handoff", "Cancel"]
+  },
   "build": [
     {
       "id": "backend",

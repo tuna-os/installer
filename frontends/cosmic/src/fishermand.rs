@@ -153,6 +153,10 @@ pub mod test_seam {
     pub static DAEMON: Mutex<Option<bool>> = Mutex::new(None);
     pub static SOCKET_DIR: Mutex<Option<String>> = Mutex::new(None);
 
+    /// Each request for the fisherman command, with the thread that made
+    /// it: the tests of other modules run beside a wizard.
+    pub static CLI_CALLS: Mutex<Vec<(String, crate::offline::Use)>> = Mutex::new(Vec::new());
+
     /// Gives the backend back to the environment, also after a panic.
     pub struct ResetDaemon;
     impl Drop for ResetDaemon {
@@ -160,6 +164,16 @@ pub mod test_seam {
             *DAEMON.lock().unwrap_or_else(|e| e.into_inner()) = None;
         }
     }
+}
+
+/// `offline::fisherman` calls this for each command that it gives, so that
+/// a test sees a use of the CLI. Outside the tests it does nothing.
+pub fn note_cli_use(_what: crate::offline::Use) {
+    #[cfg(test)]
+    test_seam::CLI_CALLS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push((std::thread::current().name().unwrap_or_default().to_string(), _what));
 }
 
 /// Resolve the socket for `interface` from the environment.

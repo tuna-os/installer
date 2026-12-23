@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: contract and capability declarations, Niri and COSMIC
+
+- Added, Niri and COSMIC: `contracts` and `backends` in `frontend.json`, and
+  negative tests that hold the code to them (#684).
+- Changed, Niri: on the daemon backend, `plan` and `source-check` exit 2 with
+  the reason and do not run the recipe CLI. The confirm page starts neither,
+  and does not show the "Selected image" section. Before, both ran the CLI
+  of the other backend. The legacy backend does not change.
+- Not changed: the behaviour of COSMIC, and KDE, which has no declaration
+  yet. No contract file changes.
+
 ## 2026-12-23: contract and capability declarations, XFCE and Pantheon
 
 - Added, XFCE and Pantheon: `contracts` and `backends` in `frontend.json`,

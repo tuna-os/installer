@@ -31,6 +31,9 @@ func TestMain(m *testing.M) {
 		if argv != "" {
 			os.Args = append(os.Args, strings.Split(argv, argvSeparator)...)
 		}
+		if fake := os.Getenv(fakeFishermanEnv); fake != "" {
+			useFakeFisherman(fake)
+		}
 		main()
 		os.Exit(0)
 	}
@@ -47,8 +50,15 @@ type cliResult struct {
 // environment, and reports everything the frontend would observe.
 func runCLI(t *testing.T, env []string, argv ...string) cliResult {
 	t.Helper()
+	return runCLIStdin(t, env, "", argv...)
+}
+
+// runCLIStdin is runCLI with something to read on stdin.
+func runCLIStdin(t *testing.T, env []string, stdin string, argv ...string) cliResult {
+	t.Helper()
 
 	cmd := exec.Command(os.Args[0])
+	cmd.Stdin = strings.NewReader(stdin)
 	cmd.Env = append(os.Environ(), "GO_TEST_CLI_ARGV="+strings.Join(argv, argvSeparator))
 	cmd.Env = append(cmd.Env, env...)
 

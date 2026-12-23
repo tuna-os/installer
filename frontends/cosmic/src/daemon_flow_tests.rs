@@ -25,12 +25,17 @@ use crate::{Flags, Message, Page, TunaInstaller};
 /// the whole process (`test_seam`).
 pub(crate) static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
-struct Wizard {
-    app: TunaInstaller,
+/// The name of each worker thread of a wizard's runtime.
+const WORKER: &str = "wizard-worker";
+
+pub(crate) struct Wizard {
+    pub(crate) app: TunaInstaller,
     runtime: tokio::runtime::Runtime,
     /// Holds install.log, so that no test writes to the real one.
     state: tempfile::TempDir,
-    _mock: Mock,
+    /// None for a socket directory with no socket.
+    _mock: Option<Mock>,
+    _sockets: Option<tempfile::TempDir>,
     _lock: MutexGuard<'static, ()>,
 }
 
@@ -47,9 +52,31 @@ impl Wizard {
     fn start(scenario: &str) -> Option<Self> {
         let lock = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
         let mock = Mock::start(scenario)?;
-        *test_seam::DAEMON.lock().unwrap() = Some(true);
-        *test_seam::SOCKET_DIR.lock().unwrap() = Some(mock.dir.to_string_lossy().into_owned());
+        let dir = mock.dir.clone();
+        Some(Self::build(lock, true, &dir, Some(mock), None))
+    }
+
+    /// The application with a socket directory that has no socket, after
+    /// its start-up tasks ran: on the daemon backend, or on the legacy one.
+    pub(crate) fn start_without_daemon(daemon: bool) -> Self {
+        let lock = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let sockets = tempfile::tempdir().unwrap();
+        let dir = sockets.path().to_path_buf();
+        Self::build(lock, daemon, &dir, None, Some(sockets))
+    }
+
+    fn build(
+        lock: MutexGuard<'static, ()>,
+        daemon: bool,
+        dir: &std::path::Path,
+        mock: Option<Mock>,
+        sockets: Option<tempfile::TempDir>,
+    ) -> Self {
+        *test_seam::DAEMON.lock().unwrap() = Some(daemon);
+        *test_seam::SOCKET_DIR.lock().unwrap() = Some(dir.to_string_lossy().into_owned());
+        test_seam::CLI_CALLS.lock().unwrap().clear();
         let runtime = tokio::runtime::Builder::new_multi_thread()
+            .thread_name(WORKER)
             .enable_all()
             .build()
             .unwrap();
@@ -61,13 +88,36 @@ impl Wizard {
         app.firstboot_owns_user = false;
         let state = tempfile::tempdir().unwrap();
         app.log_dir = state.path().join("tuna-installer");
-        let mut wizard = Self { app, runtime, state, _mock: mock, _lock: lock };
+        let mut wizard = Self { app, runtime, state, _mock: mock, _sockets: sockets, _lock: lock };
         wizard.run(task);
-        Some(wizard)
+        wizard
+    }
+
+    /// What this wizard asked of the fisherman CLI: on its worker threads,
+    /// or on the thread of the test.
+    pub(crate) fn cli_calls(&self) -> Vec<crate::offline::Use> {
+        let here = std::thread::current().name().unwrap_or_default().to_string();
+        test_seam::CLI_CALLS
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(thread, _)| thread == WORKER || *thread == here)
+            .map(|(_, what)| *what)
+            .collect()
+    }
+
+    /// Opens `page` as the walk does, with everything that follows from it.
+    pub(crate) fn enter(&mut self, page: Page) {
+        let task = {
+            let _guard = self.runtime.enter();
+            self.app.page = page;
+            self.app.on_enter_page(page)
+        };
+        self.run(task);
     }
 
     /// Sends one message and everything that follows from it.
-    fn send(&mut self, message: Message) {
+    pub(crate) fn send(&mut self, message: Message) {
         let task = {
             let _guard = self.runtime.enter();
             cosmic::Application::update(&mut self.app, message)
@@ -123,7 +173,7 @@ impl Wizard {
     }
 
     /// install.log as it is now.
-    fn install_log(&self) -> String {
+    pub(crate) fn install_log(&self) -> String {
         std::fs::read_to_string(self.state.path().join("tuna-installer/install.log")).unwrap()
     }
 
@@ -410,7 +460,7 @@ fn flow_cancel_ends_on_the_cancelled_page() {
         cosmic::Application::update(&mut w.app, Message::StartInstall)
     };
     assert_eq!(w.app.page(), Page::Installing);
-    let dir = w._mock.dir.clone();
+    let dir = w._mock.as_ref().unwrap().dir.clone();
     let canceller = std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(2));
         let mut conn = crate::fishermand::Connection::connect(dir.join("io.tunaos.Fisherman")).unwrap();

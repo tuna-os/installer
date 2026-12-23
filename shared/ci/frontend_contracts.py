@@ -32,7 +32,7 @@ OPERATIONS = {
 }
 
 # The frontends that have no declaration yet (#684). Do not add a name.
-PENDING = frozenset({"kde", "cosmic", "niri"})
+PENDING = frozenset({"kde"})
 
 
 def _contract_problems(contracts, version, repo):

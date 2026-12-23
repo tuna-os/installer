@@ -311,11 +311,25 @@ func runPlanCmd(argv []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func planMain() {
+// errDaemonPlan refuses `plan` on the daemon backend: fishermand has no such
+// method, and the CLI would plan for a backend that does not do the install.
+var errDaemonPlan = fmt.Errorf("%w: the daemon backend has no install plan", errPlan)
+
+// planCommand is the `plan` command, and returns its exit code. On the
+// daemon backend it does not resolve, stage or start the CLI.
+func planCommand(stdin io.Reader, stdout, stderr io.Writer) int {
+	if useDaemon() {
+		fmt.Fprintf(stderr, "%v\n", errDaemonPlan)
+		return 2
+	}
 	fisherman, err := resolveFisherman()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "%v\n", err)
-		os.Exit(2)
+		fmt.Fprintf(stderr, "%v\n", err)
+		return 2
 	}
-	os.Exit(runPlanCmd(fisherman.Argv(planArgs...), os.Stdin, os.Stdout, os.Stderr))
+	return runPlanCmd(fisherman.Argv(planArgs...), stdin, stdout, stderr)
+}
+
+func planMain() {
+	os.Exit(planCommand(os.Stdin, os.Stdout, os.Stderr))
 }

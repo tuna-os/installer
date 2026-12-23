@@ -17,6 +17,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"regexp"
@@ -428,10 +429,22 @@ func runSourceProbe(req SourceRequest) []byte {
 // stdout ({"check": SourceCheck, "store": BootcStore, "blocks_install"}).
 // The QML drops a reply whose request is not its current one.
 func sourceCheckMain() {
+	os.Exit(sourceCheckCommand(os.Stdin, os.Stdout, os.Stderr))
+}
+
+// sourceCheckCommand is sourceCheckMain, and returns the exit code. The
+// daemon installs the system of the medium and has no source to check: on
+// that backend it exits 2 with the reason, and does not resolve, stage or
+// start the CLI. A fake probe (a capture) answers on each backend.
+func sourceCheckCommand(stdin io.Reader, stdout, stderr io.Writer) int {
+	if os.Getenv(fakeProbeEnv) == "" && useDaemon() {
+		fmt.Fprintln(stderr, "source-check: the daemon backend has no source check")
+		return 2
+	}
 	var req SourceRequest
-	if err := json.NewDecoder(os.Stdin).Decode(&req); err != nil {
-		fmt.Fprintf(os.Stderr, "source-check: read request: %v\n", err)
-		os.Exit(2)
+	if err := json.NewDecoder(stdin).Decode(&req); err != nil {
+		fmt.Fprintf(stderr, "source-check: read request: %v\n", err)
+		return 2
 	}
 	if req.Features == nil {
 		req.Features = []string{}
@@ -447,7 +460,8 @@ func sourceCheckMain() {
 		"store":          readBootcStore(data),
 		"blocks_install": check.BlocksInstall(),
 	})
-	fmt.Println(string(out))
+	fmt.Fprintln(stdout, string(out))
+	return 0
 }
 
 // ReuseSource is the item of this computer's bootc storage that the install
