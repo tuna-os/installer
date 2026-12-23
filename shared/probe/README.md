@@ -1,9 +1,16 @@
 # Hardware facts: `fisherman probe --json`
 
-Every frontend gets its disk list, TPM presence and minimum-requirements
-check from one command: `fisherman probe --json`. fisherman owns the schema
-and the rules: [`fisherman/docs/PROBE.md`](../../fisherman/docs/PROBE.md).
+On the CLI backend (`legacy`), every frontend gets its disk list, TPM presence and
+minimum-requirements check from one command: `fisherman probe --json`.
+fisherman owns the schema and the rules:
+[`fisherman/docs/PROBE.md`](../../fisherman/docs/PROBE.md).
 This file says how a frontend runs the command and what it shows.
+
+KDE, COSMIC, Niri, XFCE and Pantheon also have a daemon backend. On that
+backend they do not run this command. They call `io.tunaos.Fisherman.Probe`
+and `io.tunaos.Fisherman.Requirements` over Varlink. GNOME has only the CLI
+backend. [`shared/backend/README.md`](../backend/README.md) says which
+backend a frontend selects.
 
 Before this, each frontend parsed `lsblk` itself. There were five disk
 filters, and three frontends offered zram or the live USB as install targets.
@@ -16,11 +23,10 @@ frontend only shows the result.
 The probe needs no root, and it writes nothing. Run it as the desktop user.
 Do not run it through `pkexec` or `sudo`.
 
-| Frontend | Command |
+| Build | Command |
 |---|---|
-| GNOME, Flatpak | `flatpak-spawn --host ~/.cache/bootc-installer/fisherman probe --json` (the binary that the install stages) |
-| GNOME, host | `/usr/local/bin/fisherman probe --json` |
-| KDE, COSMIC, Niri, XFCE | `/usr/local/bin/fisherman probe --json`, prefixed with `flatpak-spawn --host` in a Flatpak |
+| Flatpak | `flatpak-spawn --host $XDG_CACHE_HOME/bootc-installer/fisherman probe --json` (the binary that the install stages) |
+| Native | `/usr/local/bin/fisherman probe --json` |
 
 Each frontend runs the same fisherman binary that it runs for the install.
 The probe runs on the host, so `lsblk` sees the host's mounts and the
@@ -46,8 +52,8 @@ and must produce the same list.
 - **Size:** use `size_label` exactly as fisherman gives it, for example
   `465.8 GiB`. The unit is binary (1 GiB = 2^30 bytes), and the label says so. Do not format `size_bytes` yourself. GNOME's partition picker shows
   partition sizes, which the probe does not report. For those sizes,
-  `format_size` in `fisherman_probe.py` applies the same rule, and a test
-  checks it against every label in the fixtures.
+  `format_size` in `shared/python/bootc_shared/probe.py` applies the
+  same rule, and a test checks it against every label in the fixtures.
 - **Bus:** `transport_label` (`NVMe`, `SATA`, `USB`, ...), where the
   frontend has space for it.
 - **Removable disks:** offer the `removable: true` disks too. fisherman
@@ -73,9 +79,15 @@ and must produce the same list.
 - **Requirements:** `system.unmet` lists `ram`, `cpu` and `uefi` in that
   order. If the list is not empty, show the `requirements_title` copy and one
   `requirements_<id>` line for each item (`shared/branding/copy-defaults.json`).
-  GNOME blocks with a separate window for each item, as it did before, and
-  `IGNORE_RAM` and `IGNORE_CPU` still override it. The other four frontends
-  show a warning on the welcome page and let the user continue.
+  Every frontend blocks until the user accepts an unmet RAM or CPU item. No
+  frontend lets the user continue without UEFI:
+
+  | Frontend | Gate | Without UEFI |
+  |---|---|---|
+  | GNOME, XFCE, Pantheon | a separate window for each item, before the wizard opens; `IGNORE_RAM=1` and `IGNORE_CPU=1` skip the RAM and CPU windows | Power off |
+  | KDE | the `requirements` step of `shared/flow/screens.yaml` | Power off |
+  | COSMIC | the `requirements` step of `shared/flow/screens.yaml` | Power off or Firmware setup |
+  | Niri | a dialog that covers the welcome page | Power off or Firmware setup |
 
 ## Source check
 
@@ -208,7 +220,7 @@ an item has the recipe and the fragment after the pick.
 
 | Frontend | Reader | Test |
 |---|---|---|
-| GNOME, XFCE | `bootc_shared.source_check` | `tests/unit/test_shared_source_check.py`, `tests/unit/test_confirm_view.py`, XFCE `tests/test_source_check.py` |
+| GNOME, XFCE, Pantheon | `bootc_shared.source_check` | `tests/unit/test_shared_source_check.py`, `tests/unit/test_confirm_view.py`, XFCE and Pantheon `tests/test_source_check.py` |
 | KDE | `sourcecheck::reuseSource` | `tests/test_backend.cpp` (`sourceReuseCases`) |
 | COSMIC | `source_check::reuse_source` | `cargo test source_reuse` |
 | Niri | `readReuseSource` (`installer/sourcecheck.go`, sent by `detect`); the recipe in `ui/progress.js` | `go test -run Reuse`, `tests/progress-fraction-test.mjs` |
@@ -234,7 +246,7 @@ would hide it.
 | Frontend | Reader | Test against the fixtures |
 |---|---|---|
 | GNOME | `bootc_shared.probe` (`shared/python/`), used by `core/system.py` and `core/disks.py` | `tests/unit/test_probe_frontend.py` |
-| XFCE | `bootc_shared.probe` (`shared/python/`), used by `core.py` | `tests/test_probe.py` |
+| XFCE, Pantheon | `bootc_shared.probe` (`shared/python/`), used by `core.py` | `tests/test_probe.py` |
 | KDE | `src/probe.{h,cpp}` | `tests/test_backend.cpp` (`probeFixtures`) |
 | COSMIC | `src/probe.rs` | `cargo test probe` |
 | Niri | `installer/probe.go`, sent to the QML by `discover-disks` and `detect` | `go test -run TestProbe` |
@@ -244,7 +256,7 @@ Each test reads the two case files:
 
 | Frontend | Reader | Test |
 |---|---|---|
-| GNOME, XFCE | `bootc_shared.source_check` | `tests/unit/test_shared_source_check.py`, `tests/unit/test_confirm_view.py`, XFCE `tests/test_source_check.py` |
+| GNOME, XFCE, Pantheon | `bootc_shared.source_check` | `tests/unit/test_shared_source_check.py`, `tests/unit/test_confirm_view.py`, XFCE and Pantheon `tests/test_source_check.py` |
 | KDE | `src/sourcecheck.{h,cpp}` | `tests/test_backend.cpp` (`sourceCheckCases`, `bootcStoreCases`) |
 | COSMIC | `src/source_check.rs` | `cargo test source_check` |
 | Niri | `installer/sourcecheck.go`, sent to the QML by `source-check` | `go test -run 'SourceCheck|BootcStore'` |
