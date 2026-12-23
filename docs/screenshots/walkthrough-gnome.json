@@ -191,10 +191,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.854558629776021,
+      "flat": 0.8545849802371541,
       "ink": 0.03666666666666667,
-      "stddev": 0.1531503498973525,
-      "sha256": "addb312c33ba010ff6bda9d51166cc92652d825e91b51b54b52f52d130858552",
+      "stddev": 0.1531562951187888,
+      "sha256": "7612e3e419b11ed61874ecb8d329bf04e2f1b634b7ee4a910b843ff96b8646d2",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -223,11 +223,11 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 324,
+      "colours": 326,
       "flat": 0.7092094861660079,
-      "ink": 0.020579710144927536,
-      "stddev": 0.07683406987267666,
-      "sha256": "40ac576db08a8f3a0cc2acdf90b82eef31a2c8b3f879d8cac352b93f41883d5a",
+      "ink": 0.013570487483530961,
+      "stddev": 0.070266240745752,
+      "sha256": "b52d6e903f2c99b5d89e65d000679c40e4fb3653cb7852936cb6f03e02b1dc7d",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -236,9 +236,9 @@
       "rendered": true,
       "colours": 355,
       "flat": 0.557536231884058,
-      "ink": 0.010329380764163372,
-      "stddev": 0.06955356744273278,
-      "sha256": "6bf827b2e1132306b160c543fab243ac786f3db6a7113a833097ae5b6360b41a",
+      "ink": 0.010342555994729908,
+      "stddev": 0.06956284147988262,
+      "sha256": "4f55aed02e7da5ebc111ab565f89d41b2107af8d4ca6a4ce9aeaad66494dc0d5",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -281,11 +281,11 @@
     29442,
     25157,
     71218,
-    64101,
+    64103,
     46736,
-    43781,
-    42529,
-    37594,
+    43788,
+    42548,
+    37603,
     38819,
     44061
   ],
