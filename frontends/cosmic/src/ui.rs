@@ -23,6 +23,10 @@ static LOCATION_SERVICES_ID: LazyLock<widget::Id> =
 static SOURCE_DOWNLOAD_ID: LazyLock<widget::Id> =
     LazyLock::new(|| widget::Id::new("source-download"));
 static SOURCE_LOCAL_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("source-local"));
+static SHOW_PASSPHRASE_ID: LazyLock<widget::Id> =
+    LazyLock::new(|| widget::Id::new("show-passphrase"));
+static SHOW_PASSWORDS_ID: LazyLock<widget::Id> =
+    LazyLock::new(|| widget::Id::new("show-passwords"));
 
 /// Every user-facing string of the wizard, in one place.
 ///
@@ -75,6 +79,7 @@ pub mod copy {
     pub const OPTIONS_PASSPHRASE_CONFIRM: &str = "Confirm passphrase";
     pub const OPTIONS_PASSPHRASE_CONFIRM_HINT: &str = "Type it again";
     pub const OPTIONS_PASSPHRASE_MISMATCH: &str = "Passphrases do not match.";
+    pub const OPTIONS_PASSPHRASE_SHOW: &str = "Show passphrase";
 
     // The account page. No heading here may hold a parity-report screen
     // keyword (shared/walkthrough/parity_report.py SCREENS), or the report
@@ -92,6 +97,7 @@ pub mod copy {
     pub const ACCOUNT_PASSWORD_CONFIRM: &str = "Confirm password";
     pub const ACCOUNT_PASSWORD_CONFIRM_HINT: &str = "Type it again";
     pub const ACCOUNT_PASSWORD_MISMATCH: &str = "Passwords do not match.";
+    pub const ACCOUNT_PASSWORD_SHOW: &str = "Show passwords";
 
     pub const CONFIRM_SUBTITLE: &str = "The last screen before anything is written.";
     pub const CONFIRM_SUMMARY: &str = "Summary";
@@ -614,8 +620,8 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
                 tr(OPTIONS_SUBTITLE),
                 tr(OPTIONS_SYSTEM),
                 tr(OPTIONS_FILESYSTEM),
-                recipe.filesystem.clone(),
             ];
+            t.extend(app.filesystem_choices().iter().map(|f| filesystem_label(f)));
             for field in ["filesystem", "btrfsSubvolumes"] {
                 if let Some(p) = app.problem(field) {
                     t.push(p.render());
@@ -629,16 +635,17 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
         }
         Page::Encryption => {
             let choices = encryption_choices_for(app.has_tpm(), crate::fishermand::use_daemon());
-            let current = choices.iter().find(|c| **c == recipe.encryption.enc_type);
             let mut t = vec![
                 tr(OPTIONS_DISK_ENCRYPTION),
                 tr(ENCRYPTION_SUBTITLE),
                 tr(OPTIONS_ENCRYPTION),
-                tr(OPTIONS_DISK_ENCRYPTION),
             ];
-            if let Some(c) = current {
+            for c in choices {
                 t.push(encryption_text(c, "_label"));
                 t.push(encryption_text(c, "_description"));
+            }
+            if let Some(p) = app.problem("encryption") {
+                t.push(p.render());
             }
             if crate::validate::needs_passphrase(&recipe.encryption.enc_type) {
                 t.push(tr(OPTIONS_PASSPHRASE));
@@ -648,9 +655,7 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
                 if confirm_mismatch(app) {
                     t.push(tr(OPTIONS_PASSPHRASE_MISMATCH));
                 }
-            }
-            if let Some(p) = app.problem("encryption") {
-                t.push(p.render());
+                t.push(tr(OPTIONS_PASSPHRASE_SHOW));
             }
             t.push(tr(BACK));
             if app.encryption_page_ok() {
@@ -687,6 +692,7 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
             if app.password_mismatch() {
                 t.push(tr(ACCOUNT_PASSWORD_MISMATCH));
             }
+            t.push(tr(ACCOUNT_PASSWORD_SHOW));
             t.push(tr(BACK));
             if app.account_ok() {
                 t.push(tr(CONTINUE));
@@ -2331,22 +2337,29 @@ fn options(app: &TunaInstaller) -> Element<'_, Message> {
     // The active leaf's list (ext4 where the image allows it), else this
     // frontend's own. `FilesystemChanged` indexes the same list.
     let fs_choices = app.filesystem_choices();
-    let fs_index = fs_choices.iter().position(|f| *f == recipe.filesystem);
-    let fs_labels: Vec<String> = fs_choices.iter().map(|f| filesystem_label(f)).collect();
+    let rows = fs_choices
+        .iter()
+        .enumerate()
+        .map(|(i, fs)| {
+            pick_row(
+                filesystem_label(fs),
+                None,
+                *fs == recipe.filesystem,
+                Message::FilesystemChanged(i),
+            )
+        })
+        .collect();
 
-    // fisherman's problem with the choice, under the field.
-    let mut fs_item = widget::settings::item::builder(tr(OPTIONS_FILESYSTEM));
+    let mut system = widget::column::with_children(vec![
+        widget::text::heading(tr(OPTIONS_SYSTEM)).into(),
+        widget::text::body(tr(OPTIONS_FILESYSTEM)).into(),
+        pick_list(rows),
+    ])
+    .spacing(spacing.space_xxs);
+    // fisherman's problem with the choice, under the list.
     if let Some(p) = app.problem("filesystem").or_else(|| app.problem("btrfsSubvolumes")) {
-        fs_item = fs_item.description(p.render());
+        system = system.push(widget::text::caption(p.render()));
     }
-    let system = widget::settings::section()
-        .title(tr(OPTIONS_SYSTEM))
-        .add(fs_item.control(Control::dropdown(
-            tr(OPTIONS_FILESYSTEM),
-            &node_id::FILESYSTEM,
-            fs_index.map(|i| fs_labels[i].clone()),
-            widget::dropdown(fs_labels, fs_index, Message::FilesystemChanged),
-        )));
 
     let body = widget::scrollable(
         widget::settings::view_column(vec![system.into()]).spacing(spacing.space_m),
@@ -2380,40 +2393,33 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
     // rebuilds the identical filtered list before indexing into it, so the
     // two stay in lockstep without passing the list through a message.
     let enc_choices = encryption_choices_for(app.has_tpm(), crate::fishermand::use_daemon());
-    let enc_index = enc_choices
+    let rows = enc_choices
         .iter()
-        .position(|c| *c == recipe.encryption.enc_type);
-    let enc_labels: Vec<String> = enc_choices
-        .iter()
-        .map(|c| encryption_text(c, "_label"))
+        .enumerate()
+        .map(|(i, c)| {
+            pick_row(
+                encryption_text(c, "_label"),
+                Some(encryption_text(c, "_description")).filter(|d| !d.is_empty()),
+                *c == recipe.encryption.enc_type,
+                Message::EncryptionChanged(i),
+            )
+        })
         .collect();
-    let enc_description = enc_index
-        .and_then(|i| enc_choices.get(i))
-        .map(|c| encryption_text(c, "_description"))
-        .unwrap_or_default();
     // The choice's needs_passphrase (encryption-choices.json). Whether the
     // passphrase is acceptable is fisherman's answer (`encryption_ok()`).
     let needs_passphrase = crate::validate::needs_passphrase(&recipe.encryption.enc_type);
 
-    // fisherman's problem with the choice (an empty passphrase) replaces
-    // the description while it stands.
-    let enc_description = app
-        .problem("encryption")
-        .map_or(enc_description, |p| p.render());
-    let mut security = widget::settings::section().title(tr(OPTIONS_ENCRYPTION)).add(
-        widget::settings::item::builder(tr(OPTIONS_DISK_ENCRYPTION))
-            .description(enc_description)
-            // Handed over by value, not as `.as_slice()`: the returned
-            // `Element` outlives this function, so a borrow of the local
-            // `Vec` would not compile (E0515). `Vec<String>` converts into
-            // an owned `Cow<[String]>`, which the dropdown keeps.
-            .control(Control::dropdown(
-                tr(OPTIONS_DISK_ENCRYPTION),
-                &node_id::DISK_ENCRYPTION,
-                enc_index.map(|i| enc_labels[i].clone()),
-                widget::dropdown(enc_labels, enc_index, Message::EncryptionChanged),
-            )),
-    );
+    let mut choice = widget::column::with_children(vec![
+        widget::text::heading(tr(OPTIONS_ENCRYPTION)).into(),
+        pick_list(rows),
+    ])
+    .spacing(spacing.space_xxs);
+    // fisherman's problem with the choice (an empty passphrase), under the
+    // list.
+    if let Some(p) = app.problem("encryption") {
+        choice = choice.push(widget::text::caption(p.render()));
+    }
+    let mut groups: Vec<Element<'_, Message>> = vec![choice.into()];
 
     // Only build the passphrase controls once the chosen encryption actually
     // carries one. The KDE sibling crashed precisely at this kind of
@@ -2427,7 +2433,7 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
     // is a disk nobody can unlock. The mismatch line appears once the
     // confirmation has text, and Continue waits for a match.
     if needs_passphrase {
-        security = security.add(widget::settings::item(
+        let passphrase = widget::settings::section().add(widget::settings::item(
             tr(OPTIONS_PASSPHRASE),
             Field::password(
                 tr(OPTIONS_PASSPHRASE),
@@ -2435,7 +2441,7 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
                 widget::secure_input(
                     tr(OPTIONS_PASSPHRASE_HINT),
                     &recipe.encryption.passphrase,
-                    Some(Message::TogglePassphraseVisible),
+                    None,
                     app.passphrase_hidden(),
                 )
                 .on_input(Message::PassphraseChanged)
@@ -2446,7 +2452,7 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
         if confirm_mismatch(app) {
             confirm_item = confirm_item.description(tr(OPTIONS_PASSPHRASE_MISMATCH));
         }
-        security = security.add(
+        let passphrase = passphrase.add(
             confirm_item.control(
                 Field::password(
                     tr(OPTIONS_PASSPHRASE_CONFIRM),
@@ -2454,7 +2460,7 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
                     widget::secure_input(
                         tr(OPTIONS_PASSPHRASE_CONFIRM_HINT),
                         app.passphrase_confirm(),
-                        Some(Message::TogglePassphraseVisible),
+                        None,
                         app.passphrase_hidden(),
                     )
                     .on_input(Message::PassphraseConfirmChanged)
@@ -2462,10 +2468,17 @@ fn encryption(app: &TunaInstaller) -> Element<'_, Message> {
                 ),
             ),
         );
+        let show = Check::new(
+            tr(OPTIONS_PASSPHRASE_SHOW),
+            SHOW_PASSPHRASE_ID.clone(),
+            !app.passphrase_hidden(),
+            Some(|_| Message::TogglePassphraseVisible),
+        );
+        groups.push(passphrase.add(show).into());
     }
 
     let body = widget::scrollable(
-        widget::settings::view_column(vec![security.into()]).spacing(spacing.space_m),
+        widget::settings::view_column(groups).spacing(spacing.space_m),
     )
     .height(Length::Fill);
 
@@ -2699,8 +2712,8 @@ fn account(app: &TunaInstaller) -> Element<'_, Message> {
         hostname_item = hostname_item.description(p.render());
     }
 
-    // One section with no headings, the computer name last: all five fields
-    // are in the smallest window.
+    // One section with no headings, the computer name last: in the
+    // smallest window it is at the edge, and the page scrolls to it.
     let section = widget::settings::section()
         .add(
             username_item.control(
@@ -2733,7 +2746,7 @@ fn account(app: &TunaInstaller) -> Element<'_, Message> {
                 widget::secure_input(
                     tr(ACCOUNT_PASSWORD_HINT),
                     app.password(),
-                    Some(Message::TogglePasswordVisible),
+                    None,
                     app.password_hidden(),
                 )
                 .on_input(Message::PasswordChanged)
@@ -2748,7 +2761,7 @@ fn account(app: &TunaInstaller) -> Element<'_, Message> {
                     widget::secure_input(
                         tr(ACCOUNT_PASSWORD_CONFIRM_HINT),
                         app.password_confirm(),
-                        Some(Message::TogglePasswordVisible),
+                        None,
                         app.password_hidden(),
                     )
                     .on_input(Message::PasswordConfirmChanged)
@@ -2756,6 +2769,12 @@ fn account(app: &TunaInstaller) -> Element<'_, Message> {
                 ),
             ),
         )
+        .add(Check::new(
+            tr(ACCOUNT_PASSWORD_SHOW),
+            SHOW_PASSWORDS_ID.clone(),
+            !app.password_hidden(),
+            Some(|_| Message::TogglePasswordVisible),
+        ))
         .add(
             hostname_item.control(
                 Field::text(
@@ -3330,12 +3349,12 @@ mod tests {
         }
     }
 
-    /// #472: a screen reader finds each dropdown, radio, switch, checkbox and
-    /// progress bar by role, name and state, on the page as the user gets it.
+    /// #472: a screen reader finds each radio, switch, checkbox and progress
+    /// bar by role, name and state, on the page as the user gets it.
     #[test]
     fn the_controls_are_in_the_accessibility_tree() {
         use super::copy::*;
-        use super::{encryption_text, filesystem_label, installing_step, reuse_choice, t_line};
+        use super::{installing_step, reuse_choice, t_line};
         use crate::fishermand::test_seam::{ResetDaemon, DAEMON};
         use crate::i18n::tr;
         use crate::{Flags, Page, TunaInstaller};
@@ -3348,19 +3367,11 @@ mod tests {
             role: Role,
             label: String,
             description: Option<String>,
-            value: Option<String>,
             toggled: Option<Toggled>,
             percent: Option<f64>,
         }
         fn shown(role: Role, label: String) -> Shown {
-            Shown { role, label, description: None, value: None, toggled: None, percent: None }
-        }
-        fn choice(label: String, option: String) -> Shown {
-            Shown {
-                description: Some(option.clone()),
-                value: Some(option),
-                ..shown(Role::ComboBox, label)
-            }
+            Shown { role, label, description: None, toggled: None, percent: None }
         }
         fn toggle(role: Role, label: String, detail: String, on: bool) -> Shown {
             Shown { description: Some(detail), toggled: Some(on.into()), ..shown(role, label) }
@@ -3373,7 +3384,6 @@ mod tests {
                 let nodes = page_nodes(app, renderer);
                 let all: Vec<NodeId> = nodes.iter().map(|n| n.id().clone().into()).collect();
                 let kinds = [
-                    Role::ComboBox,
                     Role::RadioButton,
                     Role::Switch,
                     Role::CheckBox,
@@ -3393,7 +3403,6 @@ mod tests {
                         role: n.role(),
                         label: n.label().unwrap_or_default().to_string(),
                         description: n.description().map(str::to_string),
-                        value: n.value().map(str::to_string),
                         toggled: n.toggled(),
                         percent: n.numeric_value(),
                     });
@@ -3416,19 +3425,24 @@ mod tests {
         let (mut app, _task) =
             TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
 
+        // Only a pick list is on the filesystem page.
         app.page = Page::Options;
-        app.recipe.filesystem = "btrfs".into();
-        assert_eq!(
-            controls(&app, &mut renderer).0,
-            [choice(tr(OPTIONS_FILESYSTEM), filesystem_label("btrfs"))]
-        );
+        assert_eq!(controls(&app, &mut renderer).0, []);
 
-        app.page = Page::Encryption;
+        // Each box is checked while the text of its fields is visible.
         app.recipe.encryption.enc_type = "luks-passphrase".into();
-        assert_eq!(
-            controls(&app, &mut renderer).0,
-            [choice(tr(OPTIONS_DISK_ENCRYPTION), encryption_text("luks-passphrase", "_label"))]
-        );
+        for hidden in [true, false] {
+            app.passphrase_hidden = hidden;
+            app.password_hidden = hidden;
+            for (page, label) in [
+                (Page::Encryption, tr(OPTIONS_PASSPHRASE_SHOW)),
+                (Page::Account, tr(ACCOUNT_PASSWORD_SHOW)),
+            ] {
+                app.page = page;
+                let want = Shown { toggled: Some((!hidden).into()), ..shown(Role::CheckBox, label) };
+                assert_eq!(controls(&app, &mut renderer).0, [want], "{page:?}");
+            }
+        }
 
         app.page = Page::Network;
         app.net_online = None;
@@ -3502,15 +3516,18 @@ mod tests {
     #[test]
     fn the_pick_rows_are_in_the_accessibility_tree() {
         use super::copy::*;
-        use super::{disk_caption, image_caption};
+        use super::{disk_caption, filesystem_label, image_caption};
+        use crate::fishermand::test_seam::{ResetDaemon, DAEMON};
         use crate::i18n::tr;
-        use crate::{names, Flags, InstallMode, Page, TunaInstaller};
+        use crate::{encryption_choices_for, names, Flags, InstallMode, Page, TunaInstaller};
         use cosmic::Application;
         use iced_accessibility::accesskit::{Action, Role, Toggled};
 
         let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
             .lock()
             .unwrap_or_else(|e| e.into_inner());
+        let _reset = ResetDaemon;
+        *DAEMON.lock().unwrap() = Some(false);
         let rt = tokio::runtime::Runtime::new().unwrap();
         let _guard = rt.enter();
         let mut renderer = software_renderer(&rt);
@@ -3540,6 +3557,17 @@ mod tests {
             (tr(WIPE_FREE_SPACE), Some(tr(WIPE_FREE_SPACE_HINT))),
             (tr(WIPE_ERASE), Some(tr(WIPE_ERASE_HINT))),
         ];
+        // Every choice, the ones for a TPM too.
+        app.has_tpm = true;
+        let encryptions = encryption_choices_for(true, false);
+        let encryption_rows: Rows = encryptions
+            .iter()
+            .map(|c| (encryption_text(c, "_label"), Some(encryption_text(c, "_description"))))
+            .collect();
+        // With no image, the filesystems are this frontend's own list.
+        app.selected_image = None;
+        let filesystems: Rows =
+            app.filesystem_choices().iter().map(|f| (filesystem_label(f), None)).collect();
         let pages = [
             (Page::Image, images),
             (Page::Language, kept(["en_US.UTF-8", "de_DE.UTF-8"].map(names::language))),
@@ -3547,17 +3575,23 @@ mod tests {
             (Page::Timezone, kept(["Europe/Berlin", "Europe/Paris"].map(names::timezone))),
             (Page::DiskSelect, disks),
             (Page::WipeOrFree, modes),
+            (Page::Encryption, encryption_rows),
+            (Page::Options, filesystems),
         ];
         for (page, want) in pages {
             app.page = page;
             // Two rows of each list, so that the state moves with the pick.
             for picked in [0, 1] {
-                app.selected_image = Some(picked);
+                app.selected_image = (page != Page::Options).then_some(picked);
                 // The first row of these three keeps the setting of the image.
                 app.selected_locale = picked.checked_sub(1);
                 app.selected_keymap = picked.checked_sub(1);
                 app.selected_timezone = picked.checked_sub(1);
                 app.selected_disk = Some(picked);
+                app.recipe.encryption.enc_type = encryptions[picked].into();
+                if let Some(fs) = app.filesystem_choices().get(picked) {
+                    app.recipe.filesystem = fs.clone();
+                }
                 app.install_mode = Some([InstallMode::FreeSpace, InstallMode::Erase][picked]);
                 let nodes = page_nodes(&app, &mut renderer);
                 let rows: Vec<_> = nodes
@@ -3689,7 +3723,8 @@ mod tests {
             ACCOUNT_TITLE, ACCOUNT_SUBTITLE, ACCOUNT_SECTION, ACCOUNT_USERNAME,
             ACCOUNT_USERNAME_HINT, ACCOUNT_FULLNAME, ACCOUNT_FULLNAME_HINT,
             ACCOUNT_PASSWORD, ACCOUNT_PASSWORD_HINT, ACCOUNT_PASSWORD_CONFIRM,
-            ACCOUNT_PASSWORD_CONFIRM_HINT, ACCOUNT_PASSWORD_MISMATCH, BACK, CONTINUE,
+            ACCOUNT_PASSWORD_CONFIRM_HINT, ACCOUNT_PASSWORD_MISMATCH, ACCOUNT_PASSWORD_SHOW,
+            BACK, CONTINUE,
             INSTALL_CANCEL, INSTALL_CANCELLING, CANCEL_TITLE, CANCEL_BODY, CANCEL_KEEP,
             CANCEL_CONFIRM, DONE_CANCELLED_DETAIL, NETWORK_SETTINGS, NETWORK_OFFLINE,
             IMAGE_SEARCH_HINT, IMAGE_NO_MATCH, IMAGE_CHOOSE, CONFIRM_UPDATES, CONFIRM_SYSTEM,
@@ -3768,13 +3803,13 @@ mod tests {
     /// id used without `tr(`. Line comments are skipped.
     fn bare_strings(file: &str, code: &str, names: &[String]) -> Vec<String> {
         // Calls whose first argument is text the user reads.
-        const TEXT_CALLS: [&str; 30] = [
+        const TEXT_CALLS: [&str; 29] = [
             "text::body(", "text::caption(", "text::title1(", "text::title2(",
             "text::title3(", "text::title4(", "text::heading(", "text::monotext(",
             "button::standard(", "button::suggested(", "button::destructive(",
             "button::link(", "button::text(", "text_input(", "secure_input(",
             "Field::text(", "Field::password(", "Check::new(",
-            "Check::switch(", "Check::radio(", "Control::dropdown(", "Control::progress(",
+            "Check::switch(", "Check::radio(", "Control::progress(",
             "pick_row(",
             "settings::item(", "item::builder(", ".title(", ".label(",
             ".description(", "set_window_title(", "set_header_title(",

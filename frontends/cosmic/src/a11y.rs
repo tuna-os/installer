@@ -1,9 +1,9 @@
 //! AccessKit nodes for widgets that publish none, or no usable one, in the
 //! pinned libcosmic.
 //!
-//! `text_input`, `secure_input`, `dropdown` and the linear progress bar do not
-//! implement `Widget::a11y_nodes`, so a screen reader does not see them (#472).
-//! [`Field`] wraps one of the first two, [`Control`] one of the others. The
+//! `text_input`, `secure_input` and the linear progress bar do not implement
+//! `Widget::a11y_nodes`, so a screen reader does not see them (#472). [`Field`]
+//! wraps one of the first two, [`Control`] the last one. The
 //! buttons of a list have no name and no selected state: [`PickList`] wraps the
 //! list and adds them. These wrappers have no state and no layout node of their
 //! own: each call goes to the content with the same tree and the same layout.
@@ -268,57 +268,23 @@ pub mod node_id {
     use cosmic::iced::id::Id;
     use std::sync::LazyLock;
 
-    pub static FILESYSTEM: LazyLock<Id> = LazyLock::new(|| Id::new("filesystem"));
-    pub static DISK_ENCRYPTION: LazyLock<Id> = LazyLock::new(|| Id::new("disk-encryption"));
     pub static NETWORK_CHECK: LazyLock<Id> = LazyLock::new(|| Id::new("network-check"));
     pub static DISK_SCAN: LazyLock<Id> = LazyLock::new(|| Id::new("disk-scan"));
     pub static INSTALL_PROGRESS: LazyLock<Id> = LazyLock::new(|| Id::new("install-progress"));
 }
 
-/// What a [`Control`] is, and its state.
-enum Kind {
-    /// The text of the selected option.
-    Dropdown(Option<String>),
-    /// 0 to 100, or `None` for an indeterminate bar.
-    Progress(Option<f64>),
-}
-
-/// A dropdown or a progress bar with its accessibility node.
+/// A progress bar with its accessibility node.
 ///
-/// The node offers no action: the pinned widgets take no focus and do nothing
-/// with a request of a screen reader.
+/// The node offers no action: a progress bar is read-only.
 pub struct Control<'a, Message> {
     content: Element<'a, Message>,
     label: String,
     node_id: Id,
-    kind: Kind,
+    /// 0 to 100, or `None` for an indeterminate bar.
+    percent: Option<f64>,
 }
 
 impl<'a, Message> Control<'a, Message> {
-    fn new(
-        label: impl Into<String>,
-        node_id: &Id,
-        kind: Kind,
-        content: impl Into<Element<'a, Message>>,
-    ) -> Self {
-        Self {
-            content: content.into(),
-            label: label.into(),
-            node_id: node_id.clone(),
-            kind,
-        }
-    }
-
-    /// A `dropdown` that shows the option `selected`.
-    pub fn dropdown(
-        label: impl Into<String>,
-        node_id: &Id,
-        selected: Option<String>,
-        content: impl Into<Element<'a, Message>>,
-    ) -> Self {
-        Self::new(label, node_id, Kind::Dropdown(selected), content)
-    }
-
     /// A linear progress bar. `fraction` is 0 to 1, or `None` for an
     /// indeterminate bar.
     pub fn progress(
@@ -327,31 +293,23 @@ impl<'a, Message> Control<'a, Message> {
         fraction: Option<f32>,
         content: impl Into<Element<'a, Message>>,
     ) -> Self {
-        // Whole percents, as the page shows them.
-        let percent = fraction.map(|f| f64::from((f * 100.0).round().clamp(0.0, 100.0)));
-        Self::new(label, node_id, Kind::Progress(percent), content)
+        Self {
+            content: content.into(),
+            label: label.into(),
+            node_id: node_id.clone(),
+            // Whole percents, as the page shows them.
+            percent: fraction.map(|f| f64::from((f * 100.0).round().clamp(0.0, 100.0))),
+        }
     }
 
     fn node(&self, bounds: Rectangle) -> Node {
-        let mut node = Node::new(match self.kind {
-            Kind::Dropdown(_) => Role::ComboBox,
-            Kind::Progress(_) => Role::ProgressIndicator,
-        });
+        let mut node = Node::new(Role::ProgressIndicator);
         node.set_label(self.label.clone());
         node.set_bounds(node_bounds(bounds));
-        match &self.kind {
-            Kind::Dropdown(Some(option)) => {
-                node.set_value(option.clone());
-                // The locked accesskit_atspi_common passes only a numeric
-                // value on to AT-SPI, but always the description.
-                node.set_description(option.clone());
-            }
-            Kind::Progress(Some(percent)) => {
-                node.set_numeric_value(*percent);
-                node.set_min_numeric_value(0.0);
-                node.set_max_numeric_value(100.0);
-            }
-            Kind::Dropdown(None) | Kind::Progress(None) => {}
+        if let Some(percent) = self.percent {
+            node.set_numeric_value(percent);
+            node.set_min_numeric_value(0.0);
+            node.set_max_numeric_value(100.0);
         }
         node
     }
@@ -829,7 +787,7 @@ mod tests {
     }
 
     fn secret(id: Id, hidden: bool) -> Element<'static, String> {
-        let input = widget::secure_input("Required", SECRET, Some(String::new()), hidden)
+        let input = widget::secure_input("Required", SECRET, None, hidden)
             .id(id)
             .on_input(|text| format!("password={text}"));
         Field::password("Password", "Required", input).into()
@@ -900,7 +858,7 @@ mod tests {
     static TEST_ID: std::sync::LazyLock<Id> = std::sync::LazyLock::new(|| Id::new("test"));
 
     /// The node of `control`: with its label, its bounds and its fixed id, and
-    /// with no action, because the pinned widgets do nothing with one.
+    /// with no action, because a progress bar is read-only.
     fn control_node(control: Control<'static, String>) -> Node {
         let node = node_of(&control.into());
         assert_eq!(
@@ -914,19 +872,6 @@ mod tests {
             assert!(!node.supports_action(action), "{action:?}");
         }
         node.clone()
-    }
-
-    #[test]
-    fn a_dropdown_is_a_named_combo_box_with_its_option() {
-        for selected in [Some(1), None] {
-            let options = vec!["ext4".to_string(), "btrfs".to_string()];
-            let option = selected.map(|i: usize| options[i].clone());
-            let content = widget::dropdown(options, selected, |i| i.to_string());
-            let node = control_node(Control::dropdown("Name", &TEST_ID, option.clone(), content));
-            assert_eq!(node.role(), Role::ComboBox);
-            assert_eq!(node.value(), option.as_deref());
-            assert_eq!(node.description(), option.as_deref());
-        }
     }
 
     /// A list of two rows, the second one selected, with `names` for a screen
@@ -1921,6 +1866,165 @@ mod tests {
                 let _task = app.update(messages.remove(0));
                 assert_eq!(value(&app), want, "{wizard_page:?} step {step}");
             }
+        }
+    }
+
+    /// The rows of the filesystem and encryption pages and the boxes that show
+    /// a secret, in the real pages: Tab reaches each one, and Enter, Space or a
+    /// Click request operates it. A list row has no fixed id, a box has one.
+    #[test]
+    fn the_storage_rows_and_the_show_boxes_are_operable() {
+        use crate::fishermand::test_seam::{ResetDaemon, DAEMON};
+        use crate::{Flags, Message, Page as WizardPage, TunaInstaller};
+        use cosmic::Application;
+        use keyboard::{key::Named, Key};
+
+        /// A key for the control that Tab moved to, or a Click request.
+        #[derive(Clone)]
+        enum Do {
+            Press(Key),
+            Click,
+        }
+
+        /// The ids of the controls of `role` on the page. No node may have a
+        /// secret.
+        fn ids(ui: &UserInterface<'_, Message, Theme, Renderer>, role: Role) -> Vec<Id> {
+            let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
+            let nodes = || tree.root().iter().chain(tree.children());
+            for node in nodes() {
+                assert!(!format!("{node:?}").contains(SECRET));
+            }
+            nodes()
+                .filter(|node| node.node().role() == role)
+                .map(|node| Id::from(NodeId::from(node.id().clone()).0))
+                .collect()
+        }
+
+        /// Operates control `target` of the `count` ones of `role`, and gives
+        /// the one message to the application. Returns the id of the control.
+        fn operate(
+            app: &mut TunaInstaller,
+            renderer: &mut Renderer,
+            cache: &mut Cache,
+            (role, count, target): (Role, usize, usize),
+            action: Do,
+        ) -> Id {
+            let page = app.page;
+            let mut ui = UserInterface::build(
+                crate::ui::view(app),
+                Size::new(1000.0, 700.0),
+                std::mem::take(cache),
+                renderer,
+            );
+            let ids = ids(&ui, role);
+            assert_eq!(ids.len(), count, "{role:?} on {page:?}");
+            let id = ids[target].clone();
+            let event = match action {
+                Do::Click => request(Action::Click, &id),
+                Do::Press(key) => {
+                    let reached = (0..40).any(|_| {
+                        move_focus(&mut ui, renderer, true);
+                        has_focus(&mut ui, renderer, &id)
+                    });
+                    assert!(reached, "Tab to {role:?} {target} on {page:?}");
+                    press(key, false)
+                }
+            };
+            let mut messages: Vec<Message> = Vec::new();
+            let _ = update_interface(
+                &mut ui,
+                &[event],
+                mouse::Cursor::Unavailable,
+                renderer,
+                &mut clipboard::Null,
+                &mut messages,
+            );
+            assert_eq!(messages.len(), 1, "{role:?} {target} on {page:?}");
+            *cache = ui.into_cache();
+            let _task = app.update(messages.remove(0));
+            id
+        }
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let _reset = ResetDaemon;
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let _guard = runtime.enter();
+        *DAEMON.lock().unwrap() = Some(false);
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        app.has_tpm = true;
+        let mut renderer = renderer();
+        let enter = Do::Press(Key::Named(Named::Enter));
+        let space = Do::Press(Key::Character(" ".into()));
+
+        let encryptions: Vec<String> = crate::encryption_choices_for(true, false)
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        type Value = fn(&TunaInstaller) -> String;
+        let lists: [(WizardPage, Vec<String>, Value); 2] = [
+            (WizardPage::Options, app.filesystem_choices(), |app| {
+                app.recipe.filesystem.clone()
+            }),
+            (WizardPage::Encryption, encryptions.clone(), |app| {
+                app.recipe.encryption.enc_type.clone()
+            }),
+        ];
+        for (page, choices, value) in lists {
+            assert!(choices.len() > 1, "{page:?}");
+            app.page = page;
+            let mut cache = Cache::new();
+            for action in [enter.clone(), Do::Click] {
+                // Backwards, so that the first pick is not the default one.
+                for (i, choice) in choices.iter().enumerate().rev() {
+                    let row = (Role::RadioButton, choices.len(), i);
+                    operate(&mut app, &mut renderer, &mut cache, row, action.clone());
+                    assert_eq!(&value(&app), choice, "{page:?}");
+                }
+            }
+        }
+
+        type Hidden = fn(&TunaInstaller) -> bool;
+        let hidden: [(WizardPage, Hidden); 2] = [
+            (WizardPage::Encryption, TunaInstaller::passphrase_hidden),
+            (WizardPage::Account, TunaInstaller::password_hidden),
+        ];
+        for (page, is_hidden) in hidden {
+            app.page = page;
+            app.recipe.encryption.enc_type = "luks-passphrase".into();
+            app.recipe.encryption.passphrase = SECRET.into();
+            app.passphrase_confirm = SECRET.into();
+            app.password = SECRET.into();
+            app.password_confirm = SECRET.into();
+            assert!(is_hidden(&app));
+            let mut cache = Cache::new();
+            let mut first = None;
+            for (step, action) in [Do::Click, enter.clone(), space.clone(), Do::Click]
+                .into_iter()
+                .enumerate()
+            {
+                let show = (Role::CheckBox, 1, 0);
+                let id = operate(&mut app, &mut renderer, &mut cache, show, action);
+                assert_eq!(is_hidden(&app), step % 2 == 1, "{page:?} step {step}");
+                let first = first.get_or_insert_with(|| id.clone());
+                assert_eq!(&id, first, "the id changed in a rebuild");
+            }
+        }
+
+        // The box goes with the passphrase fields.
+        app.page = WizardPage::Encryption;
+        for choice in encryptions {
+            let count = usize::from(crate::validate::needs_passphrase(&choice));
+            app.recipe.encryption.enc_type = choice.clone();
+            let ui = UserInterface::build(
+                crate::ui::view(&app),
+                Size::new(1000.0, 700.0),
+                Cache::new(),
+                &mut renderer,
+            );
+            assert_eq!(ids(&ui, Role::CheckBox).len(), count, "{choice}");
         }
     }
 

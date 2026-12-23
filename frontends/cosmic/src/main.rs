@@ -349,8 +349,8 @@ impl Group {
 /// The encryption types offered right now, in display order: fisherman's
 /// encryption-choices.json (`validate::choices`, compiled in from
 /// shared/recipe/). A `needs_tpm2` type is dropped entirely rather than shown
-/// disabled when fisherman says no TPM 2.0 is usable (tunaOS#734): a dropdown
-/// entry that produces an unenrollable recipe is worse than one that isn't
+/// disabled when fisherman says no TPM 2.0 is usable (tunaOS#734): a row
+/// that produces an unenrollable recipe is worse than one that isn't
 /// offered. What each one is called is branding copy
 /// (`encryption_<type>_label` / `_description`), read in `ui.rs`.
 ///
@@ -2672,7 +2672,7 @@ impl cosmic::Application for TunaInstaller {
             }
             Message::EncryptionChanged(idx) => {
                 // Recompute the same has_tpm-filtered list ui.rs built the
-                // dropdown from, so `idx` (a position in THAT list) resolves
+                // rows from, so `idx` (a position in THAT list) resolves
                 // to the same choice the user actually saw and clicked.
                 let choices = encryption_choices_for(self.has_tpm, fishermand::use_daemon());
                 if let Some(choice) = choices.get(idx) {
