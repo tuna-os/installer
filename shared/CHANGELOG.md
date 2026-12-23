@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: contract and capability declarations, GNOME first
+
+- Added: `contracts` and `backends` in the metadata file of a frontend
+  (README.md, "What each frontend declares"). A change of `VERSION` now also
+  needs a change of `contracts.version` in each declaration (#684).
+- Changed, GNOME: it refuses to start when the variables of
+  `backend/README.md` name the daemon, which it does not support. Before, it
+  ignored them and used the recipe CLI.
+- Not changed: the other five frontends, which have no declaration yet. No
+  contract file changes.
+
 ## 2026-12-23: progress, the install log in Niri, XFCE and Pantheon
 
 - Changed, Niri: an install through `fishermand` writes `install.log`, as

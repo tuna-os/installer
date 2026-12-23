@@ -10,7 +10,9 @@ commands:
 The frontends are the rows of shared/ci/frontends.json, in that order.
 
 A file has the keys `frontend` (its name), `build`, `test` and
-`compliance`, and an optional `$comment`. Each of the three lists holds
+`compliance`, and an optional `$comment`. The keys `contracts` and
+`backends` declare what the frontend uses of shared/ and of the backend;
+frontend_contracts.py has their rules. Each of the three lists holds
 commands, and each command has:
 
     id             a name, unique in its list
@@ -85,7 +87,7 @@ def validate(meta, frontend, where):
     """Raise MetaError when `meta` is not a metadata file of `frontend`."""
     if not isinstance(meta, dict):
         raise MetaError(f"{where}: expected an object")
-    extra = set(meta) - {"$comment", "frontend", *SECTIONS}
+    extra = set(meta) - {"$comment", "frontend", "contracts", "backends", *SECTIONS}
     if extra:
         raise MetaError(f"{where}: unknown keys {sorted(extra)}")
     if meta.get("frontend") != frontend:

@@ -6,7 +6,10 @@ which one a frontend uses, and on which sockets. `cases.json` has the
 cases. KDE, COSMIC, Niri, XFCE and Pantheon follow it, and a test in each
 one runs the cases through its resolver.
 
-GNOME has no daemon path. It adopts this contract when it gets one.
+GNOME has no daemon path. It reads the variables below, and it refuses to
+start when they name `daemon`: it logs the reason and exits with status 2.
+With auto it always uses `legacy`. It adopts the rest of this contract when
+it gets a daemon path.
 
 ## The backend
 
@@ -51,7 +54,8 @@ The first line that applies gives the path. An empty variable is not set.
 3. The default is `/run/fisherman/io.tunaos.Fisherman`, and
    `/run/systemd/<interface>` for the other three.
 
-One environment thus moves all the frontends to a mock daemon:
+One environment thus moves the five frontends with a daemon path to a mock
+daemon:
 
 ```bash
 fishermand --mock --scenario happy --socket-dir /tmp/fd &
@@ -66,3 +70,4 @@ export TUNA_INSTALLER_BACKEND=daemon FISHERMAND_SOCKET_DIR=/tmp/fd
 | KDE | `src/daemonclient.cpp` | `backendSharedCases` in `tests/test_daemon.cpp` |
 | Niri | `installer/daemon.go` | `TestBackendSharedCases` in `installer/daemon_test.go` |
 | COSMIC | `src/fishermand.rs` | `the_backend_and_the_sockets_meet_the_shared_cases` in the same file |
+| GNOME (refusal only) | `bootc_installer/utils/backend_support.py` | `tests/unit/test_gnome_backend_support.py` |

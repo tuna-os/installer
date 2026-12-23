@@ -259,6 +259,16 @@ class TestMainEnvGuard(unittest.TestCase):
                     self.fail(f"main() raised {type(e).__name__}: {e}")
                 self.assertEqual(result, 0)
 
+    def test_main_refuses_the_daemon_backend(self):
+        """main() starts no wizard for a backend that GNOME does not have."""
+        with patch.dict(os.environ, {"TUNA_INSTALLER_BACKEND": "daemon"}), \
+                patch.object(self.mod.BootcInstaller, "run", return_value=0, create=True) as run, \
+                self.assertLogs("Installer::Main", "ERROR") as logs:
+            result = self.mod.main("1.0.0")
+        self.assertEqual(result, 2)
+        run.assert_not_called()
+        self.assertIn("daemon", logs.output[0])
+
 
 if __name__ == "__main__":
     unittest.main()

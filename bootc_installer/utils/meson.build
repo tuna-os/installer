@@ -9,6 +9,7 @@ sources = [
   'processor.py',
   'image_finals.py',
   'recipe.py',
+  'backend_support.py',
   'builder.py',
   'codec_check.py',
   'phone_companion.py',
