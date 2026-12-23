@@ -271,8 +271,8 @@ widgets do nothing with the request, and `text_input` clears an old focus only
 when the interface is rebuilt. Two widgets would then have the focus, and the
 next key would go to the wrong one.
 
-1. Each `Field` handles the request at once: the field that it names takes the
-   focus, and every other field gives it up.
+1. Each `Field` and each `Check` handles the request at once: the one that it
+   names takes the focus, and every other one gives it up.
 2. `subscription()` in `src/main.rs` turns the request into
    `Message::FocusRequested`, which runs the focus operation over the whole
    window. This also moves the focus from and to a button, for example
@@ -289,18 +289,32 @@ there. A request for an unknown or disabled target, or for one that cannot take
 the focus, does nothing. A control answers a Click only when it is in the tree
 with the Click action, takes part in the focus operation, and acts on Enter.
 
+The pinned `checkbox` takes no focus and no key, so only a pointer changes it.
+`Check` in `src/a11y.rs` wraps the checkboxes (the licence and the recovery key
+acknowledgement). The pinned widget still draws the box and handles the
+pointer. `Check` adds these parts:
+
+- The keyboard focus, with a ring in the accent colour around the control. Tab
+  and Shift+Tab reach it, and Enter or Space toggles it.
+- One node with the role, the visible label, the toggled state and the bounds.
+  It has the Focus and Click actions. A disabled checkbox is marked as disabled,
+  has no actions and takes no focus.
+
+Wrap each new checkbox the same way, and keep its id in a static. `Id::new`
+gives a new number each time, also for the same name, and that number is the id
+of the node. An id made in the view would change in each rebuild, and a request
+for the node of an older tree would do nothing.
+
 The pinned `dropdown`, `radio`, `toggler` and linear progress bar have no
-`a11y_nodes` either. The pinned `checkbox` has a node, but with no name and no
-checked state, and with actions that the widget does nothing with. `Control` in
-`src/a11y.rs` wraps each of them in `src/ui.rs` and publishes one node with the
-bounds, the visible label and the state:
+`a11y_nodes` either. `Control` in `src/a11y.rs` wraps each of them in
+`src/ui.rs` and publishes one node with the bounds, the visible label and the
+state:
 
 | Control | Role | State |
 |---|---|---|
 | The file system and encryption dropdowns | combo box | the selected option |
 | The install source radios on Confirm | radio button | the detail line, selected or not |
 | The location services switch | switch | the detail line, on or off |
-| The boxes of the terms of use and the recovery key pages | check box | checked or not |
 | The progress bars of the network, disk and install pages | progress indicator | 0 to 100, or no number while it is not known |
 
 The selected option is the value and also the description: the locked
@@ -317,8 +331,8 @@ no selected state. `PickList` in `src/a11y.rs` wraps the list and adds them.
 Each row of the image, language, keyboard, time zone, disk and install mode
 lists is one radio button node: its title is the name, its caption is the
 description, and it is checked and selected when it is the chosen row. The node
-keeps the id of the button, so the keyboard focus is reported on it. Make each
-new list of rows with `pick_list` in `src/ui.rs`, which draws the rows and names
+keeps the id of the button, so the keyboard focus is reported on it and a Click
+request picks that row and no other. Make each new list of rows with `pick_list` in `src/ui.rs`, which draws the rows and names
 them from the same text. The test `no_page_has_a_control_without_a_name` builds
 every page and fails on a control with no name.
 
@@ -330,8 +344,7 @@ both gaps:
 
 - The controls in the table can be read, but a screen reader and the keyboard
   cannot operate them. The pinned widgets take no focus and handle no request,
-  so their nodes offer no action. The two check boxes hold **Continue** and
-  **Done**, so a user with no pointer cannot go past those pages.
+  so their nodes offer no action.
 - The show/hide button in a password field has no node. It is a part of
   `secure_input`, and `Field` publishes only the field. Tab does not reach this
   button either.

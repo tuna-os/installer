@@ -49,12 +49,16 @@ Known gaps:
   supplies their nodes with the wrappers `Field` and `Control` in
   `../../src/a11y.rs`. The show/hide button in `secure_input` is still not in
   the tree (#675).
-- A widget can also have a node that says too little. The pinned `checkbox` has
-  no name and no checked state, and the button of a `ListColumn` row has no name
-  and no selected state. The wrappers `Control` and `PickList` supply them.
+- A widget can also have a node that says too little. The button of a
+  `ListColumn` row has no name and no selected state; the wrapper `PickList`
+  supplies them and keeps the id of the button, so a Click request reaches the
+  row.
+- The pinned `checkbox` advertises Click and Focus but takes no focus, so a
+  Click request for it is dropped. The frontend wraps it with `Check`, which
+  takes the focus and acts on Enter.
 - A `Control` can be read but not operated (#675): the pinned `dropdown`,
-  `radio`, `toggler` and `checkbox` take no focus and handle no request of a
-  screen reader. The node from `Control` therefore advertises no action.
+  `radio` and `toggler` take no focus and handle no request of a screen reader.
+  The node from `Control` therefore advertises no action.
 - The shell passes a Focus request on as `Event::A11y` and moves no focus
   itself. The frontend does that: see `Message::FocusRequested` in
   `../../src/main.rs`.

@@ -4,18 +4,23 @@
 //! `text_input`, `secure_input`, `dropdown`, `radio`, `toggler` and the linear
 //! progress bar do not implement `Widget::a11y_nodes`, so a screen reader does
 //! not see them (#472). [`Field`] wraps one of the first two, [`Control`] one
-//! of the others. The node of a `checkbox` has no name and no checked state, so
-//! [`Control`] wraps it too. The buttons of a list have no name and no selected
-//! state: [`PickList`] wraps the list and adds them. A wrapper changes only the
-//! nodes. It has no state and no layout node of its own: each call goes to the
-//! content with the same tree and the same layout.
+//! of the others. The buttons of a list have no name and no selected state:
+//! [`PickList`] wraps the list and adds them. These wrappers have no state and
+//! no layout node of their own: each call goes to the content with the same
+//! tree and the same layout.
+//!
+//! `checkbox` has a node, but takes no focus and no key, so it does nothing
+//! for the keyboard or for a request of the screen reader (#675). [`Check`]
+//! wraps it and adds the focus, the keys and a node that tells the truth.
 
 use cosmic::iced::advanced::widget::{operation, tree, Operation, Tree};
 use cosmic::iced::advanced::{
     clipboard, layout, mouse, overlay, renderer, Clipboard, Layout, Shell, Widget,
 };
-use cosmic::iced::{id::Id, Event, Length, Rectangle, Size, Vector};
-use cosmic::{Element, Renderer, Theme};
+use cosmic::iced::{
+    id::Id, keyboard, touch, Border, Color, Event, Length, Rectangle, Size, Vector,
+};
+use cosmic::{widget, Element, Renderer, Theme};
 use iced_accessibility::accesskit::{Action, Node, Rect, Role, Toggled};
 use iced_accessibility::{A11yTree, IdEq};
 
@@ -131,16 +136,6 @@ macro_rules! delegate_to_content {
     };
 }
 
-/// The bounds of a widget, for its node.
-fn rect(bounds: Rectangle) -> Rect {
-    Rect::new(
-        f64::from(bounds.x),
-        f64::from(bounds.y),
-        f64::from(bounds.x + bounds.width),
-        f64::from(bounds.y + bounds.height),
-    )
-}
-
 /// A text field with its accessibility node.
 pub struct Field<'a, Message> {
     content: Element<'a, Message>,
@@ -191,16 +186,25 @@ impl<'a, Message> Field<'a, Message> {
         if let Some(value) = &self.value {
             node.set_value(value.clone());
         }
-        node.set_bounds(rect(bounds));
+        node.set_bounds(node_bounds(bounds));
         node.add_action(Action::Focus);
         node
     }
 }
 
+fn node_bounds(bounds: Rectangle) -> Rect {
+    Rect::new(
+        f64::from(bounds.x),
+        f64::from(bounds.y),
+        f64::from(bounds.x + bounds.width),
+        f64::from(bounds.y + bounds.height),
+    )
+}
+
 /// The widget that a screen reader wants to focus, when `event` is such a
 /// request.
 ///
-/// A [`Field`] moves the focus from and to itself. The application must also
+/// A [`Field`] or a [`Check`] moves the focus from and to itself. The application must also
 /// run the focus operation over the window: no other widget handles the
 /// request, and a button keeps an old focus.
 pub fn focus_target(event: &Event) -> Option<&Id> {
@@ -269,8 +273,6 @@ pub mod node_id {
     pub static LOCATION_SERVICES: LazyLock<Id> = LazyLock::new(|| Id::new("location-services"));
     pub static SOURCE_DOWNLOAD: LazyLock<Id> = LazyLock::new(|| Id::new("source-download"));
     pub static SOURCE_LOCAL: LazyLock<Id> = LazyLock::new(|| Id::new("source-local"));
-    pub static TERMS_ACCEPT: LazyLock<Id> = LazyLock::new(|| Id::new("terms-accept"));
-    pub static RECOVERY_ACK: LazyLock<Id> = LazyLock::new(|| Id::new("recovery-ack"));
     pub static NETWORK_CHECK: LazyLock<Id> = LazyLock::new(|| Id::new("network-check"));
     pub static DISK_SCAN: LazyLock<Id> = LazyLock::new(|| Id::new("disk-scan"));
     pub static INSTALL_PROGRESS: LazyLock<Id> = LazyLock::new(|| Id::new("install-progress"));
@@ -284,14 +286,11 @@ enum Kind {
     Radio(String, bool),
     /// The detail line, and on or off.
     Toggler(String, bool),
-    /// Checked or not.
-    Checkbox(bool),
     /// 0 to 100, or `None` for an indeterminate bar.
     Progress(Option<f64>),
 }
 
-/// A dropdown, radio, toggler, checkbox or progress bar with its accessibility
-/// node.
+/// A dropdown, radio, toggler or progress bar with its accessibility node.
 ///
 /// The node offers no action: the pinned widgets take no focus and do nothing
 /// with a request of a screen reader.
@@ -354,16 +353,6 @@ impl<'a, Message> Control<'a, Message> {
         Self::new(label, node_id, Kind::Toggler(detail.into(), on), content)
     }
 
-    /// A `checkbox`. `label` is the line that the box shows.
-    pub fn checkbox(
-        label: impl Into<String>,
-        node_id: &Id,
-        checked: bool,
-        content: impl Into<Element<'a, Message>>,
-    ) -> Self {
-        Self::new(label, node_id, Kind::Checkbox(checked), content)
-    }
-
     /// A linear progress bar. `fraction` is 0 to 1, or `None` for an
     /// indeterminate bar.
     pub fn progress(
@@ -382,11 +371,10 @@ impl<'a, Message> Control<'a, Message> {
             Kind::Dropdown(_) => Role::ComboBox,
             Kind::Radio(..) => Role::RadioButton,
             Kind::Toggler(..) => Role::Switch,
-            Kind::Checkbox(_) => Role::CheckBox,
             Kind::Progress(_) => Role::ProgressIndicator,
         });
         node.set_label(self.label.clone());
-        node.set_bounds(rect(bounds));
+        node.set_bounds(node_bounds(bounds));
         match &self.kind {
             Kind::Dropdown(Some(option)) => {
                 node.set_value(option.clone());
@@ -398,9 +386,6 @@ impl<'a, Message> Control<'a, Message> {
                 node.set_description(detail.clone());
                 node.set_toggled(Toggled::from(*on));
             }
-            // Not `selected`, which the pinned checkbox sets: AT-SPI gets the
-            // checked state only from `toggled`.
-            Kind::Checkbox(on) => node.set_toggled(Toggled::from(*on)),
             Kind::Progress(Some(percent)) => {
                 node.set_numeric_value(*percent);
                 node.set_min_numeric_value(0.0);
@@ -525,13 +510,280 @@ impl<'a, Message: 'a> From<PickList<'a, Message>> for Element<'a, Message> {
     }
 }
 
+/// A checkbox that the keyboard and a screen reader can operate.
+///
+/// The checkbox of libcosmic draws the box and handles the pointer.
+pub struct Check<'a, Message> {
+    content: Element<'a, Message>,
+    id: Id,
+    label: String,
+    checked: bool,
+    /// What a toggle publishes. `None` is a disabled checkbox.
+    on_toggle: Option<Message>,
+}
+
+impl<'a, Message: Clone + 'a> Check<'a, Message> {
+    /// `on_toggle` gets the new state.
+    ///
+    /// Keep `id` in a static. The number of an id is the id of the node, and
+    /// `Id::new` makes a new number each time, also for the same name.
+    pub fn new(
+        label: impl Into<String>,
+        id: Id,
+        checked: bool,
+        on_toggle: Option<impl FnOnce(bool) -> Message>,
+    ) -> Self {
+        let label = label.into();
+        let on_toggle = on_toggle.map(|toggle| toggle(!checked));
+        let content = widget::checkbox(checked)
+            .label(label.clone())
+            .on_toggle_maybe(on_toggle.clone().map(|message| move |_| message.clone()))
+            .into();
+        Self {
+            content,
+            id,
+            label,
+            checked,
+            on_toggle,
+        }
+    }
+}
+
+/// The keyboard focus of a [`Check`].
+#[derive(Default)]
+struct CheckState {
+    is_focused: bool,
+}
+
+impl operation::Focusable for CheckState {
+    fn is_focused(&self) -> bool {
+        self.is_focused
+    }
+
+    fn focus(&mut self) {
+        self.is_focused = true;
+    }
+
+    fn unfocus(&mut self) {
+        self.is_focused = false;
+    }
+}
+
+/// The width of the focus ring of a [`Check`], and its gap to the content.
+const FOCUS_RING: f32 = 2.0;
+
+/// Whether `key` toggles a checkbox. The space bar is a character for winit.
+fn is_toggle_key(key: &keyboard::Key) -> bool {
+    match key {
+        keyboard::Key::Named(named) => *named == keyboard::key::Named::Enter,
+        keyboard::Key::Character(text) => text.as_str() == " ",
+        keyboard::Key::Unidentified => false,
+    }
+}
+
+impl<Message: Clone> Widget<Message, Theme, Renderer> for Check<'_, Message> {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<CheckState>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(CheckState::default())
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree::new(&self.content)]
+    }
+
+    fn diff(&mut self, tree: &mut Tree) {
+        if self.on_toggle.is_none() {
+            tree.state.downcast_mut::<CheckState>().is_focused = false;
+        }
+        tree.diff_children(std::slice::from_mut(&mut self.content));
+    }
+
+    fn size(&self) -> Size<Length> {
+        self.content.as_widget().size()
+    }
+
+    fn size_hint(&self) -> Size<Length> {
+        self.content.as_widget().size_hint()
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        self.content
+            .as_widget_mut()
+            .layout(&mut tree.children[0], renderer, limits)
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.content.as_widget().draw(
+            &tree.children[0],
+            renderer,
+            theme,
+            style,
+            layout,
+            cursor,
+            viewport,
+        );
+        // Around the content, like the ring of a button: it takes no space.
+        if tree.state.downcast_ref::<CheckState>().is_focused {
+            let cosmic = theme.cosmic();
+            renderer::Renderer::fill_quad(
+                renderer,
+                renderer::Quad {
+                    bounds: layout.bounds().expand(2.0 * FOCUS_RING),
+                    border: Border {
+                        width: FOCUS_RING,
+                        color: cosmic.accent_color().into(),
+                        radius: cosmic.corner_radii.radius_xs.into(),
+                    },
+                    ..renderer::Quad::default()
+                },
+                Color::TRANSPARENT,
+            );
+        }
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        if self.on_toggle.is_some() {
+            let state = tree.state.downcast_mut::<CheckState>();
+            operation.focusable(Some(&self.id), layout.bounds(), state);
+        }
+        self.content
+            .as_widget_mut()
+            .operate(&mut tree.children[0], layout, renderer, operation);
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        let state = tree.state.downcast_mut::<CheckState>();
+        let was_focused = state.is_focused;
+        match event {
+            Event::A11y(..) => {
+                if let Some(target) = focus_target(event) {
+                    state.is_focused = self.on_toggle.is_some() && IdEq::eq(target, &self.id);
+                    if state.is_focused {
+                        shell.request_redraw();
+                        shell.capture_event();
+                        return;
+                    }
+                }
+            }
+            // Also when another widget took the press.
+            Event::Mouse(mouse::Event::ButtonPressed(_))
+            | Event::Touch(touch::Event::FingerPressed { .. })
+                if !cursor.is_over(layout.bounds()) =>
+            {
+                state.is_focused = false;
+            }
+            Event::Keyboard(keyboard::Event::KeyPressed {
+                key, repeat: false, ..
+            }) if state.is_focused && !shell.is_event_captured() && is_toggle_key(key) => {
+                if let Some(message) = &self.on_toggle {
+                    shell.publish(message.clone());
+                    shell.capture_event();
+                    return;
+                }
+            }
+            _ => {}
+        }
+        if state.is_focused != was_focused {
+            shell.request_redraw();
+        }
+        self.content.as_widget_mut().update(
+            &mut tree.children[0],
+            event,
+            layout,
+            cursor,
+            renderer,
+            clipboard,
+            shell,
+            viewport,
+        );
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &Renderer,
+    ) -> mouse::Interaction {
+        self.content.as_widget().mouse_interaction(
+            &tree.children[0],
+            layout,
+            cursor,
+            viewport,
+            renderer,
+        )
+    }
+
+    /// One node. The nodes of the content would show the control twice.
+    fn a11y_nodes(&self, layout: Layout<'_>, _tree: &Tree, _cursor: mouse::Cursor) -> A11yTree {
+        let mut node = Node::new(Role::CheckBox);
+        node.set_label(self.label.clone());
+        node.set_toggled(Toggled::from(self.checked));
+        node.set_bounds(node_bounds(layout.bounds()));
+        if self.on_toggle.is_some() {
+            node.add_action(Action::Focus);
+            node.add_action(Action::Click);
+        } else {
+            node.set_disabled();
+        }
+        A11yTree::leaf(node, self.id.clone())
+    }
+
+    fn id(&self) -> Option<Id> {
+        Some(self.id.clone())
+    }
+
+    fn set_id(&mut self, id: Id) {
+        self.id = id;
+    }
+}
+
+impl<'a, Message: Clone + 'a> From<Check<'a, Message>> for Element<'a, Message> {
+    fn from(check: Check<'a, Message>) -> Self {
+        Element::new(check)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use cosmic::iced::platform_specific::shell::update_interface;
     use cosmic::iced::runtime::user_interface::{Cache, UserInterface};
-    use cosmic::iced::{keyboard, Font, Pixels};
-    use cosmic::widget;
+    use cosmic::iced::{Font, Pixels, Point};
     use iced_accessibility::accesskit::{ActionRequest, NodeId, TreeId};
     use iced_accessibility::A11yNode;
 
@@ -661,18 +913,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_checkbox_has_its_name_and_its_checked_state() {
-        for on in [true, false] {
-            let content = widget::checkbox(on)
-                .label("Name")
-                .on_toggle(|on| on.to_string());
-            let node = control_node(Control::checkbox("Name", &TEST_ID, on, content));
-            assert_eq!(node.role(), Role::CheckBox);
-            assert_eq!(node.toggled(), Some(Toggled::from(on)));
-        }
-    }
-
     /// A list of two rows, the second one selected, with `names` for a screen
     /// reader.
     fn pick_list(names: &[&str]) -> Element<'static, String> {
@@ -718,7 +958,7 @@ mod tests {
             );
             assert!(page.is_focused(&id));
             let enter = keyboard::Key::Named(keyboard::key::Named::Enter);
-            assert_eq!(page.send(press(enter, None)), [name]);
+            assert_eq!(page.send(press(enter, false)), [name]);
         }
     }
 
@@ -819,11 +1059,14 @@ mod tests {
 
     /// The user types `x`.
     fn type_x() -> Event {
-        press(keyboard::Key::Character("x".into()), Some("x"))
+        press(keyboard::Key::Character("x".into()), false)
     }
 
-    /// The user presses `key`.
-    fn press(key: keyboard::Key, text: Option<&str>) -> Event {
+    fn press(key: keyboard::Key, repeat: bool) -> Event {
+        let text = match &key {
+            keyboard::Key::Character(text) => Some(text.clone()),
+            _ => None,
+        };
         Event::Keyboard(keyboard::Event::KeyPressed {
             key: key.clone(),
             modified_key: key,
@@ -832,8 +1075,8 @@ mod tests {
             ),
             location: keyboard::Location::Standard,
             modifiers: keyboard::Modifiers::default(),
-            text: text.map(Into::into),
-            repeat: false,
+            text,
+            repeat,
         })
     }
 
@@ -841,6 +1084,7 @@ mod tests {
     struct Page {
         ui: UserInterface<'static, String, Theme, Renderer>,
         renderer: Renderer,
+        cursor: mouse::Cursor,
     }
 
     impl Page {
@@ -852,7 +1096,72 @@ mod tests {
                 Cache::new(),
                 &mut renderer,
             );
-            Self { ui, renderer }
+            Self {
+                ui,
+                renderer,
+                cursor: mouse::Cursor::Unavailable,
+            }
+        }
+
+        /// The next frame, with new widgets and the state of the old ones.
+        fn rebuild(self, children: Vec<Element<'static, String>>) -> Self {
+            let mut renderer = self.renderer;
+            let ui = UserInterface::build(
+                widget::column::with_children(children),
+                Size::new(400.0, 200.0),
+                self.ui.into_cache(),
+                &mut renderer,
+            );
+            Self {
+                ui,
+                renderer,
+                cursor: self.cursor,
+            }
+        }
+
+        /// The nodes of the page with the id `id`.
+        fn nodes(&self, id: &Id) -> Vec<Node> {
+            let tree = self.ui.a11y_nodes(self.cursor);
+            let id = NodeId::from(iced_accessibility::A11yId::from(id.clone()));
+            tree.root()
+                .iter()
+                .chain(tree.children())
+                .filter(|node| NodeId::from(node.id().clone()) == id)
+                .map(|node| node.node().clone())
+                .collect()
+        }
+
+        /// Clicks with the pointer in the middle of the node with the id `id`.
+        fn click_at(&mut self, id: &Id) -> Vec<String> {
+            let bounds = self.nodes(id)[0].bounds().unwrap();
+            self.cursor = mouse::Cursor::Available(Point::new(
+                ((bounds.x0 + bounds.x1) / 2.0) as f32,
+                ((bounds.y0 + bounds.y1) / 2.0) as f32,
+            ));
+            let messages = self.send_all(&[
+                Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
+                Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)),
+            ]);
+            self.cursor = mouse::Cursor::Unavailable;
+            messages
+        }
+
+        /// The pixels of the page.
+        fn pixels(&mut self) -> Vec<u8> {
+            use cosmic::iced::advanced::renderer::Headless;
+            let style = renderer::Style {
+                icon_color: Color::BLACK,
+                text_color: Color::BLACK,
+                scale_factor: 1.0,
+            };
+            self.ui.draw(
+                &mut self.renderer,
+                &Theme::light(),
+                &style,
+                mouse::Cursor::Unavailable,
+            );
+            self.renderer
+                .screenshot(Size::new(400, 200), 1.0, Color::WHITE)
         }
 
         /// Sends one event and returns the messages of the widgets.
@@ -866,7 +1175,7 @@ mod tests {
             let (_, statuses) = update_interface(
                 &mut self.ui,
                 events,
-                mouse::Cursor::Unavailable,
+                self.cursor,
                 &mut self.renderer,
                 &mut clipboard::Null,
                 &mut messages,
@@ -991,6 +1300,323 @@ mod tests {
             request(Action::Click, &first),
         ]);
         assert_eq!(messages, ["username=alexx", "second", "first"]);
+    }
+
+    /// A [`Check`] that publishes its name and its new state.
+    fn check(id: &Id, name: &'static str, checked: bool) -> Element<'static, String> {
+        let toggle = move |checked| format!("{name}={checked}");
+        Check::new(name, id.clone(), checked, Some(toggle)).into()
+    }
+
+    fn disabled_check(id: &Id, checked: bool) -> Element<'static, String> {
+        Check::new("Off", id.clone(), checked, None::<fn(bool) -> String>).into()
+    }
+
+    #[test]
+    fn a_click_request_toggles_only_the_target_checkbox() {
+        let ids = [(); 3].map(|()| Id::unique());
+        let [first, licence, saved] = &ids;
+        let mut page = Page::new(vec![
+            button(first, Some("first")),
+            check(licence, "licence", false),
+            check(saved, "saved", true),
+        ]);
+
+        for (target, message) in [
+            (saved, "saved=false"),
+            (licence, "licence=true"),
+            (first, "first"),
+            (licence, "licence=true"),
+        ] {
+            assert_eq!(page.send(request(Action::Click, target)), [message]);
+            for id in &ids {
+                assert_eq!(page.is_focused(id), id == target);
+            }
+        }
+    }
+
+    #[test]
+    fn a_click_request_without_an_enabled_checkbox_does_nothing() {
+        let [disabled, licence] = [(); 2].map(|()| Id::unique());
+        let mut page = Page::new(vec![
+            disabled_check(&disabled, false),
+            check(&licence, "licence", false),
+        ]);
+        page.send(focus_request(&licence));
+
+        for target in [&Id::unique(), &disabled] {
+            let messages = page.send(request(Action::Click, target));
+            assert!(messages.is_empty(), "{messages:?}");
+            assert!(page.is_focused(&licence));
+        }
+    }
+
+    #[test]
+    fn enter_and_space_toggle_only_the_focused_checkbox() {
+        use keyboard::{key::Named, Key};
+        let [licence, saved] = [(); 2].map(|()| Id::unique());
+        let mut page = Page::new(vec![
+            check(&licence, "licence", false),
+            check(&saved, "saved", false),
+        ]);
+        let keys = [Key::Named(Named::Enter), Key::Character(" ".into())];
+        for key in &keys {
+            assert!(page.send(press(key.clone(), false)).is_empty());
+        }
+
+        page.send(focus_request(&saved));
+        for key in &keys {
+            assert_eq!(page.send(press(key.clone(), false)), ["saved=true"]);
+            // A key that is held down does not toggle again and again.
+            assert!(page.send(press(key.clone(), true)).is_empty());
+        }
+        assert!(page.send(type_x()).is_empty());
+        assert!(page.send(press(Key::Named(Named::Tab), false)).is_empty());
+        assert!(page.is_focused(&saved));
+    }
+
+    /// The text field takes the key first, so the checkbox leaves it alone.
+    #[test]
+    fn a_checkbox_does_not_act_on_a_captured_key() {
+        let [field, licence] = [(); 2].map(|()| Id::unique());
+        let mut page = Page::new(vec![
+            plain(field.clone()),
+            check(&licence, "licence", false),
+        ]);
+        // Two widgets with the focus, which the page never lets happen.
+        struct FocusAll;
+        impl Operation for FocusAll {
+            fn focusable(
+                &mut self,
+                _: Option<&Id>,
+                _: Rectangle,
+                state: &mut dyn operation::Focusable,
+            ) {
+                state.focus();
+            }
+            fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+                operate(self);
+            }
+        }
+        page.ui.operate(&page.renderer, &mut FocusAll);
+        assert!(page.is_focused(&licence));
+        let space = press(keyboard::Key::Character(" ".into()), false);
+        assert_eq!(page.send(space), ["username=alex "]);
+    }
+
+    #[test]
+    fn tab_reaches_an_enabled_checkbox_and_skips_a_disabled_one() {
+        let [first, disabled, licence] = [(); 3].map(|()| Id::unique());
+        let mut page = Page::new(vec![
+            button(&first, Some("first")),
+            disabled_check(&disabled, false),
+            check(&licence, "licence", false),
+        ]);
+        page.send(focus_request(&first));
+        let ids = [&first, &disabled, &licence];
+        let mut step = |forward: bool| {
+            let mut next: Box<dyn Operation> = if forward {
+                Box::new(operation::focusable::focus_next::<()>())
+            } else {
+                Box::new(operation::focusable::focus_previous::<()>())
+            };
+            // The second pass moves the focus, after the first counted.
+            loop {
+                page.ui.operate(&page.renderer, next.as_mut());
+                match next.finish() {
+                    operation::Outcome::Chain(chained) => next = chained,
+                    _ => break,
+                }
+            }
+            ids.map(|id| page.is_focused(id))
+        };
+        assert_eq!(step(true), [true, false, false]);
+        assert_eq!(step(true), [false, false, true]);
+        assert_eq!(step(false), [true, false, false]);
+    }
+
+    #[test]
+    fn a_focus_request_moves_the_focus_between_a_field_and_a_checkbox() {
+        let [field, licence] = [(); 2].map(|()| Id::unique());
+        // In both orders: the first one that takes the request captures it.
+        for checkbox_first in [false, true] {
+            let mut children = vec![plain(field.clone()), check(&licence, "licence", false)];
+            if checkbox_first {
+                children.reverse();
+            }
+            let mut page = Page::new(children);
+            for (target, focused) in [
+                (&licence, [false, true]),
+                (&field, [true, false]),
+                (&licence, [false, true]),
+                (&Id::unique(), [false, false]),
+            ] {
+                assert!(page.send(focus_request(target)).is_empty());
+                assert_eq!(
+                    [page.is_focused(&field), page.is_focused(&licence)],
+                    focused
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_pointer_click_toggles_once_and_one_outside_clears_the_focus() {
+        let [first, licence, disabled] = [(); 3].map(|()| Id::unique());
+        let mut page = Page::new(vec![
+            button(&first, Some("first")),
+            check(&licence, "licence", false),
+            disabled_check(&disabled, false),
+        ]);
+        assert_eq!(page.click_at(&licence), ["licence=true"]);
+        assert!(page.click_at(&disabled).is_empty());
+
+        page.send(focus_request(&licence));
+        assert_eq!(page.click_at(&licence), ["licence=true"]);
+        assert!(page.is_focused(&licence));
+        // The button captures the press before the checkbox sees it.
+        assert_eq!(page.click_at(&first), ["first"]);
+        assert!(!page.is_focused(&licence));
+    }
+
+    /// The person toggles with the keyboard: the focus must stay there.
+    #[test]
+    fn a_checkbox_keeps_its_focus_in_a_rebuild_until_it_is_disabled() {
+        for id in [Id::unique(), Id::new("licence")] {
+            let mut page = Page::new(vec![check(&id, "licence", false)]);
+            page.send(focus_request(&id));
+            let mut page = page.rebuild(vec![check(&id, "licence", true)]);
+            assert!(page.is_focused(&id));
+            let enter = press(keyboard::Key::Named(keyboard::key::Named::Enter), false);
+            assert_eq!(page.send(enter), ["licence=false"]);
+
+            let page = page.rebuild(vec![disabled_check(&id, true)]);
+            let mut page = page.rebuild(vec![check(&id, "licence", true)]);
+            assert!(!page.is_focused(&id));
+        }
+    }
+
+    #[test]
+    fn a_checkbox_is_one_node_with_its_state_and_actions() {
+        for checked in [false, true] {
+            for enabled in [false, true] {
+                let id = Id::unique();
+                let element = if enabled {
+                    check(&id, "Off", checked)
+                } else {
+                    disabled_check(&id, checked)
+                };
+                // `node_of` fails when there is a second node.
+                let node = node_of(&element);
+                assert_eq!(node.id(), &id.into());
+                let node = node.node();
+                assert_eq!(node.role(), Role::CheckBox);
+                assert_eq!(node.label(), Some("Off"));
+                assert_eq!(node.toggled(), Some(Toggled::from(checked)));
+                assert_eq!(node.bounds(), Some(Rect::new(0.0, 0.0, 260.0, 32.0)));
+                assert_eq!(node.is_disabled(), !enabled);
+                assert_eq!(node.supports_action(Action::Focus), enabled);
+                assert_eq!(node.supports_action(Action::Click), enabled);
+            }
+        }
+    }
+
+    #[test]
+    fn the_focus_of_a_checkbox_is_visible_and_takes_no_space() {
+        let id = Id::unique();
+        let mut page = Page::new(vec![
+            widget::space::vertical().height(20.0).into(),
+            check(&id, "licence", true),
+        ]);
+        let (bounds, before) = (page.nodes(&id)[0].bounds(), page.pixels());
+        page.send(focus_request(&id));
+        assert_ne!(page.pixels(), before);
+        assert_eq!(page.nodes(&id)[0].bounds(), bounds);
+    }
+
+    /// The checkboxes of the wizard, in the real pages: the keyboard and a
+    /// Click request of the screen reader operate them. The request names the
+    /// node of an older frame, so the id must be the same in each one.
+    #[test]
+    fn the_licence_and_the_recovery_key_checkbox_are_operable() {
+        use crate::{Flags, Message, Page as WizardPage, TunaInstaller};
+        use cosmic::Application;
+
+        let _lock = crate::daemon_flow_tests::ONE_AT_A_TIME
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let _guard = runtime.enter();
+        let (mut app, _task) =
+            TunaInstaller::init(cosmic::Core::default(), Flags { capture: None });
+        app.eula_text = Some("Terms".into());
+        app.eula_error = false;
+        app.progress.recovery_key = "cbdefghi-jklnrtuv".into();
+
+        type Value = fn(&TunaInstaller) -> bool;
+        let pages: [(WizardPage, String, Value); 2] = [
+            (
+                WizardPage::Eula,
+                crate::i18n::tr(crate::ui::copy::EULA_ACCEPT),
+                |app| app.eula_accepted,
+            ),
+            (
+                WizardPage::RecoveryKey,
+                crate::branding::text("recovery_key_ack"),
+                |app| app.recovery_ack,
+            ),
+        ];
+        let mut renderer = renderer();
+        for (wizard_page, label, value) in pages {
+            app.page = wizard_page;
+            let mut cache = Cache::new();
+            let mut target = None;
+            let enter = press(keyboard::Key::Named(keyboard::key::Named::Enter), false);
+            for step in 0..3 {
+                let mut ui = UserInterface::build(
+                    crate::ui::view(&app),
+                    Size::new(1000.0, 700.0),
+                    cache,
+                    &mut renderer,
+                );
+                let tree = ui.a11y_nodes(mouse::Cursor::Unavailable);
+                let nodes: Vec<_> = tree
+                    .root()
+                    .iter()
+                    .chain(tree.children())
+                    .filter(|node| node.node().role() == Role::CheckBox)
+                    .collect();
+                assert_eq!(nodes.len(), 1, "{wizard_page:?}");
+                let node = nodes[0].node();
+                assert_eq!(node.label(), Some(label.as_str()));
+                assert_eq!(node.toggled(), Some(Toggled::from(value(&app))));
+                let id = NodeId::from(nodes[0].id().clone());
+                let first = *target.get_or_insert(id);
+                assert_eq!(id, first, "the id changed in a rebuild");
+
+                // A Click, then Enter on the focus that the Click left, and
+                // then a Click for the node of the first frame.
+                let event = if step == 1 {
+                    enter.clone()
+                } else {
+                    request(Action::Click, &Id::from(first.0))
+                };
+                let mut messages: Vec<Message> = Vec::new();
+                let _ = update_interface(
+                    &mut ui,
+                    &[event],
+                    mouse::Cursor::Unavailable,
+                    &mut renderer,
+                    &mut clipboard::Null,
+                    &mut messages,
+                );
+                assert_eq!(messages.len(), 1, "{wizard_page:?} step {step}");
+                cache = ui.into_cache();
+                let before = value(&app);
+                let _task = app.update(messages.remove(0));
+                assert_eq!(value(&app), !before);
+            }
+        }
     }
 
     /// A button keeps an old focus too, and Enter would press it. A `Field`

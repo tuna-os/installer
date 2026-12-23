@@ -4,13 +4,20 @@
 //! `cosmic::theme::active().cosmic()` and spacing from its `spacing` scale, so
 //! the installer follows the user's COSMIC theme like every other COSMIC app.
 
+use std::sync::LazyLock;
+
 use cosmic::iced::{Alignment, Length};
 use cosmic::prelude::*;
 use cosmic::widget;
 
-use crate::a11y::{node_id, Control, Field, PickList};
+use crate::a11y::{node_id, Check, Control, Field, PickList};
 use crate::i18n::{tr, tr_with};
 use crate::{branding, encryption_choices_for, Message, Page, TunaInstaller};
+
+/// The ids of the checkboxes. A screen reader names a control by the number
+/// of its id, so these are made once and not in each view.
+static EULA_ACCEPT_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("eula-accept"));
+static RECOVERY_ACK_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("recovery-ack"));
 
 /// Every user-facing string of the wizard, in one place.
 ///
@@ -2032,13 +2039,11 @@ fn eula(app: &TunaInstaller) -> Element<'_, Message> {
         widget::scrollable(widget::text::body(text))
             .height(Length::Fill)
             .into(),
-        Control::checkbox(
+        Check::new(
             tr(EULA_ACCEPT),
-            &node_id::TERMS_ACCEPT,
+            EULA_ACCEPT_ID.clone(),
             app.eula_accepted(),
-            widget::checkbox(app.eula_accepted())
-                .label(tr(EULA_ACCEPT))
-                .on_toggle(Message::EulaAccepted),
+            Some(Message::EulaAccepted),
         )
         .into(),
     ])
@@ -2541,13 +2546,11 @@ fn recovery(app: &TunaInstaller) -> Element<'_, Message> {
             .into(),
         );
         parts.push(
-            Control::checkbox(
+            Check::new(
                 t_line("recovery_key_ack"),
-                &node_id::RECOVERY_ACK,
+                RECOVERY_ACK_ID.clone(),
                 app.recovery_ack,
-                widget::checkbox(app.recovery_ack)
-                    .label(t_line("recovery_key_ack"))
-                    .on_toggle(Message::RecoveryAckToggled),
+                Some(Message::RecoveryAckToggled),
             )
             .into(),
         );
@@ -3388,7 +3391,8 @@ mod tests {
                 let mut ids = Vec::new();
                 let mut found = Vec::new();
                 let control = |n: &iced_accessibility::accesskit::Node| {
-                    kinds.contains(&n.role()) && !n.supports_action(Action::Focus)
+                    kinds.contains(&n.role())
+                        && (n.role() == Role::CheckBox || !n.supports_action(Action::Focus))
                 };
                 for (n, id) in nodes.iter().zip(&all).filter(|(n, _)| control(n.node())) {
                     assert_eq!(all.iter().filter(|other| *other == id).count(), 1, "{n:?}");
@@ -3778,9 +3782,9 @@ mod tests {
             "text::title3(", "text::title4(", "text::heading(", "text::monotext(",
             "button::standard(", "button::suggested(", "button::destructive(",
             "button::link(", "button::text(", "text_input(", "secure_input(",
-            "Field::text(", "Field::password(",
+            "Field::text(", "Field::password(", "Check::new(",
             "Control::dropdown(", "Control::radio(", "Control::toggler(", "Control::progress(",
-            "Control::checkbox(", "pick_row(",
+            "pick_row(",
             "settings::item(", "item::builder(", ".title(", ".label(",
             ".description(", "set_window_title(", "set_header_title(",
         ];
