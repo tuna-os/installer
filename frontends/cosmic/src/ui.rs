@@ -4,13 +4,20 @@
 //! `cosmic::theme::active().cosmic()` and spacing from its `spacing` scale, so
 //! the installer follows the user's COSMIC theme like every other COSMIC app.
 
+use std::sync::LazyLock;
+
 use cosmic::iced::{Alignment, Length};
 use cosmic::prelude::*;
 use cosmic::widget;
 
-use crate::a11y::Field;
+use crate::a11y::{Check, Field};
 use crate::i18n::{tr, tr_with};
 use crate::{branding, encryption_choices_for, Message, Page, TunaInstaller};
+
+/// The ids of the checkboxes. A screen reader names a control by the number
+/// of its id, so these are made once and not in each view.
+static EULA_ACCEPT_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("eula-accept"));
+static RECOVERY_ACK_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("recovery-ack"));
 
 /// Every user-facing string of the wizard, in one place.
 ///
@@ -2054,10 +2061,13 @@ fn eula(app: &TunaInstaller) -> Element<'_, Message> {
         widget::scrollable(widget::text::body(text))
             .height(Length::Fill)
             .into(),
-        widget::checkbox(app.eula_accepted())
-            .label(tr(EULA_ACCEPT))
-            .on_toggle(Message::EulaAccepted)
-            .into(),
+        Check::new(
+            tr(EULA_ACCEPT),
+            EULA_ACCEPT_ID.clone(),
+            app.eula_accepted(),
+            Some(Message::EulaAccepted),
+        )
+        .into(),
     ])
     .spacing(spacing.space_s)
     .height(Length::Fill);
@@ -2553,10 +2563,13 @@ fn recovery(app: &TunaInstaller) -> Element<'_, Message> {
             .into(),
         );
         parts.push(
-            widget::checkbox(app.recovery_ack)
-                .label(t_line("recovery_key_ack"))
-                .on_toggle(Message::RecoveryAckToggled)
-                .into(),
+            Check::new(
+                t_line("recovery_key_ack"),
+                RECOVERY_ACK_ID.clone(),
+                app.recovery_ack,
+                Some(Message::RecoveryAckToggled),
+            )
+            .into(),
         );
     }
     let body = widget::column::with_children(parts)
@@ -3468,12 +3481,12 @@ mod tests {
     /// id used without `tr(`. Line comments are skipped.
     fn bare_strings(file: &str, code: &str, names: &[String]) -> Vec<String> {
         // Calls whose first argument is text the user reads.
-        const TEXT_CALLS: [&str; 24] = [
+        const TEXT_CALLS: [&str; 25] = [
             "text::body(", "text::caption(", "text::title1(", "text::title2(",
             "text::title3(", "text::title4(", "text::heading(", "text::monotext(",
             "button::standard(", "button::suggested(", "button::destructive(",
             "button::link(", "button::text(", "text_input(", "secure_input(",
-            "Field::text(", "Field::password(",
+            "Field::text(", "Field::password(", "Check::new(",
             "settings::item(", "item::builder(", ".title(", ".label(",
             ".description(", "set_window_title(", "set_header_title(",
         ];
