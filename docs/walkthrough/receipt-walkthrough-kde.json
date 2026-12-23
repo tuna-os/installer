@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "51319759107",
+    "run_id": "51327672620",
     "attempt": 1,
     "session": "screenshots-kde",
-    "source_revision": "3e90cab39658e965a437cd2409e154e39a4200f7",
-    "harness_revision": "3e90cab39658e965a437cd2409e154e39a4200f7",
+    "source_revision": "758ebba38b28078b319f1d68120a88d6de85683e",
+    "harness_revision": "758ebba38b28078b319f1d68120a88d6de85683e",
     "image": {}
   },
   "observation": {
@@ -137,32 +137,32 @@
     {
       "name": "12-account.png",
       "mandatory": true,
-      "sha256": "d2a59e8c5223f1bb490df32e3cb564322fd0df231bbb3965b70a42785aeb5a77"
+      "sha256": "7acadc9d4d6b8833f973d06ef982ea7404cee4f327aacacf7ee11d5c5daded9b"
     },
     {
       "name": "13-confirm.png",
       "mandatory": true,
-      "sha256": "a4a61dffeafb9628af591defa3e570cf6c558d9f33362b00807ba9c85aeec58a"
+      "sha256": "414b7caae4bbb375d5769cebcae149ff547a985c32951e2f55a791d612e09e55"
     },
     {
       "name": "14-install.png",
       "mandatory": true,
-      "sha256": "285e3089a1b5e82e7f5d6a9fa1d581d39cf134061890f19bd5edc7b1cebc7b37"
+      "sha256": "69bfae584e597f35064494e8c2469b08b0da070ee221e94133250a7b54b02f2e"
     },
     {
       "name": "15-recovery.png",
       "mandatory": true,
-      "sha256": "421a213b58b9c255dcc9b9ceec5f7aa5a0da063b1118717a7313657415d83ca9"
+      "sha256": "53ee51cc85f14a5c09235c20905588784ea68b3742a140ce075ac721da771627"
     },
     {
       "name": "16-handoff.png",
       "mandatory": true,
-      "sha256": "7c82683cd9e4b63691df49e3ba8f341cf7f8638acaea76d739f85a8acf67df57"
+      "sha256": "4207b4213adae8e32c08a3ad353c69c4194ba8d5936d940394cd44cff984d05f"
     },
     {
       "name": "17-done.png",
       "mandatory": true,
-      "sha256": "040906183731377207dfb2f8011254ff14c8c0ceba1b25b66c35ad7becd6c277"
+      "sha256": "ab98fbe953a66160c3dd823dfaa22103c09e9f13e8def13100105281eb8bd9bb"
     },
     {
       "name": "18-cancel-confirm.png",
