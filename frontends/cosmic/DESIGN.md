@@ -275,9 +275,25 @@ next key would go to the wrong one.
    window. This also moves the focus from and to a button, for example
    **Exit** in the header.
 
-Known gap, the open part of #472: these controls of the pinned libcosmic are
-not in the tree at all. When one of them has the focus, the tree reports the
-window. This holds in the Flatpak and in a native build:
+A Click request of the screen reader presses only the control that it names.
+The button of the pinned libcosmic does not compare the id of the request with
+its own id, so the first button in the window would take every Click. The
+patched shell therefore keeps the request from the widgets (`update` in
+`patches/iced_winit/src/a11y.rs`): it moves the keyboard focus to the target,
+checks that the target has it, and sends Enter. It never makes a mouse click
+from the bounds of a node, because a scrolled page can put another control
+there. A request for an unknown or disabled target, or for one that cannot take
+the focus, does nothing. A control answers a Click only when it is in the tree
+with the Click action, takes part in the focus operation, and acts on Enter.
+
+Known gap, the open part of #675: the checkboxes (the licence and the recovery
+key acknowledgement) are in the tree with the Focus and Click actions, but the
+pinned widget takes no focus and no key. Neither request reaches it, and only a
+pointer changes a checkbox.
+
+Known gap, the open part of #472 and #675: these controls of the pinned
+libcosmic are not in the tree at all. When one of them has the focus, the tree
+reports the window. This holds in the Flatpak and in a native build:
 
 - `dropdown`: the file system and the encryption choice.
 - `radio`: the choice between a download and the system that is already
