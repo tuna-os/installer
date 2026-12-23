@@ -1,6 +1,25 @@
 {
   "$comment": "The canonical build and test commands of the XFCE frontend. Python: no build step; the Flatpak is built by flatpak-frontends.yml from shared/ci/frontends.json. shared/ci/frontend_tests.py runs these; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names.",
   "frontend": "xfce",
+  "contracts": {
+    "version": "2.6.1",
+    "consumes": {
+      "account": "frontends/xfce/tests/test_account.py",
+      "backend": "frontends/xfce/tests/test_daemon.py",
+      "branding": "frontends/xfce/tests/test_branding.py",
+      "catalog": "frontends/xfce/tests/test_catalog_contract.py",
+      "client": "frontends/xfce/tests/test_backend_support.py",
+      "completion": "frontends/xfce/tests/test_navigation.py",
+      "network": "frontends/xfce/tests/test_network_targets.py",
+      "probe": "frontends/xfce/tests/test_probe.py",
+      "progress": "frontends/xfce/tests/test_navigation.py",
+      "recipe": "frontends/xfce/tests/test_recipe_compliance.py"
+    }
+  },
+  "backends": {
+    "legacy": ["probe", "validate", "plan", "install"],
+    "daemon": ["Requirements", "Probe", "Validate", "ConfigureTarget", "Install", "Handoff", "Cancel"]
+  },
   "build": [],
   "test": [
     {

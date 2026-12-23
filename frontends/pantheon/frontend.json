@@ -1,6 +1,25 @@
 {
   "$comment": "The canonical build and test commands of the Pantheon frontend. Python: no build step; the Flatpak is built by flatpak-frontends.yml from shared/ci/frontends.json. shared/ci/frontend_tests.py runs these; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names. GTK 4 and the Granite 7 typelib are required (Ubuntu: gir1.2-gtk-4.0, gir1.2-granite-7.0): a computer without them skips the command and names `python:gi` or the typelib.",
   "frontend": "pantheon",
+  "contracts": {
+    "version": "2.6.1",
+    "consumes": {
+      "account": "frontends/pantheon/tests/test_account.py",
+      "backend": "frontends/pantheon/tests/test_daemon.py",
+      "branding": "frontends/pantheon/tests/test_branding.py",
+      "catalog": "frontends/pantheon/tests/test_catalog_contract.py",
+      "client": "frontends/pantheon/tests/test_backend_support.py",
+      "completion": "frontends/pantheon/tests/test_navigation.py",
+      "network": "frontends/pantheon/tests/test_network_targets.py",
+      "probe": "frontends/pantheon/tests/test_probe.py",
+      "progress": "frontends/pantheon/tests/test_navigation.py",
+      "recipe": "frontends/pantheon/tests/test_recipe_compliance.py"
+    }
+  },
+  "backends": {
+    "legacy": ["probe", "validate", "plan", "install"],
+    "daemon": ["Requirements", "Probe", "Validate", "ConfigureTarget", "Install", "Handoff", "Cancel"]
+  },
   "build": [],
   "test": [
     {

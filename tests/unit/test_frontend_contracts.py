@@ -52,8 +52,9 @@ def test_a_declaration_without_a_version_fails(metas):
 
 def test_a_version_change_fails_until_the_frontend_is_updated(metas):
     found = fc.problems(metas, "999.0.0")
-    assert any("gnome" in p and "999.0.0" in p for p in found), found
-    metas["gnome"]["contracts"]["version"] = "999.0.0"
+    for name in set(metas) - fc.PENDING:
+        assert any(p.startswith(f"{name}: ") and "999.0.0" in p for p in found), found
+        metas[name]["contracts"]["version"] = "999.0.0"
     assert not fc.problems(metas, "999.0.0")
 
 
@@ -82,18 +83,23 @@ def test_a_wrong_declaration_fails(metas, change, expected):
     assert any(expected in p for p in found), found
 
 
-def test_gnome_lists_each_contract_that_its_code_imports(metas):
+@pytest.mark.parametrize("name,package", [
+    ("gnome", "bootc_installer"),
+    ("xfce", "frontends/xfce/tuna_installer_xfce"),
+    ("pantheon", "frontends/pantheon/tuna_installer_pantheon"),
+])
+def test_a_python_frontend_lists_each_contract_that_its_code_imports(metas, name, package):
     """Derived from the sources: a new import of a bootc_shared module that
     has a contract directory needs a row in `consumes`."""
     imported = set()
-    for path in (REPO / "bootc_installer").rglob("*.py"):
+    for path in (REPO / package).rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         for names in re.findall(r"^\s*from bootc_shared import ([^\n(]+|\([^)]*\))", text, re.M):
             imported |= {n.split()[0] for n in names.strip("()").split(",") if n.strip()}
         imported |= set(re.findall(r"^\s*(?:from|import) bootc_shared\.(\w+)", text, re.M))
     contracts = {n for n in imported if (REPO / "shared" / n).is_dir()}
     assert "probe" in contracts, "the search found nothing"
-    assert contracts <= set(metas["gnome"]["contracts"]["consumes"])
+    assert contracts <= set(metas[name]["contracts"]["consumes"])
 
 
 def test_the_docs_state_the_version_and_the_limit():
