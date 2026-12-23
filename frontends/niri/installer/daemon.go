@@ -665,25 +665,53 @@ func parseInstallInput(input string) (Recipe, string, error) {
 	return recipe, "erase", nil
 }
 
-// runDaemonInstall maps the recipe to a Config, streams Install, and exits
-// the way the recipe path does: 0 for done, 130 for cancelled (the code the
-// QML reads as the cancel, ui/progress.js installOutcome), 1 for failed.
+// runDaemonInstall runs the install over fishermand and exits the way the
+// recipe path does (daemonInstall).
 func runDaemonInstall(recipeJSON string) {
+	os.Exit(daemonInstall(recipeJSON, os.Stdout, os.Stderr))
+}
+
+// daemonInstall maps the recipe to a Config, streams Install, and returns the
+// exit code: 0 for done, 130 for cancelled (the code the QML reads as the
+// cancel, ui/progress.js installOutcome), 1 for failed. Everything it prints
+// after the recipe is accepted also goes to install.log, redacted; the recipe
+// and the Config never do.
+func daemonInstall(recipeJSON string, stdout, stderr io.Writer) int {
 	recipe, mode, err := parseInstallInput(recipeJSON)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "invalid recipe: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "invalid recipe: %v\n", err)
+		return 1
 	}
 	normalizeRecipe(&recipe, resolveBranding().ID, accountGroups())
 	cfg, err := recipeToConfig(recipe, mode)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "invalid recipe: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "invalid recipe: %v\n", err)
+		return 1
 	}
+
+	log, closeLog := startInstallLog(stderr, "=== install started: fishermand Install ===")
+	defer closeLog()
+	redacted := newRedactedLog(log)
+	result := streamDaemonInstall(cfg,
+		io.MultiWriter(stdout, redacted.Stream()),
+		io.MultiWriter(stderr, redacted.Stream()))
+	outcome, code := "failed", 1
+	switch result {
+	case installComplete:
+		outcome, code = "complete", 0
+	case installCancelled:
+		outcome, code = "cancelled", 130
+	}
+	fmt.Fprintf(log, "=== fishermand install: %s ===\n", outcome)
+	return code
+}
+
+// streamDaemonInstall calls Install and writes each event as it arrives.
+func streamDaemonInstall(cfg any, stdout, stderr io.Writer) daemonInstallResult {
 	conn, err := daemonDial()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "fishermand: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "fishermand: %v\n", err)
+		return installFailed
 	}
 	defer conn.Close()
 	result := installFailed
@@ -692,10 +720,10 @@ func runDaemonInstall(recipeJSON string) {
 		func(raw json.RawMessage) bool {
 			var ev daemonInstallEvent
 			if err := varlink.Decode(raw, &ev); err != nil {
-				fmt.Fprintf(os.Stderr, "fishermand: bad install event: %v\n", err)
+				fmt.Fprintf(stderr, "fishermand: bad install event: %v\n", err)
 				return false
 			}
-			emitInstallLine(os.Stdout, ev)
+			emitInstallLine(stdout, ev)
 			switch ev.Event {
 			case "complete":
 				result = installComplete
@@ -705,17 +733,10 @@ func runDaemonInstall(recipeJSON string) {
 			return true
 		})
 	if callErr != nil {
-		fmt.Fprintf(os.Stderr, "fishermand Install: %v\n", callErr)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "fishermand Install: %v\n", callErr)
+		return installFailed
 	}
-	switch result {
-	case installComplete:
-		os.Exit(0)
-	case installCancelled:
-		os.Exit(130)
-	default:
-		os.Exit(1)
-	}
+	return result
 }
 
 // daemonCancel stops a running install. Safe when idle.

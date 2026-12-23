@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: progress, the install log in Niri, XFCE and Pantheon
+
+- Changed, Niri: an install through `fishermand` writes `install.log`, as
+  `progress/README.md`, "Install log", says (#457). Before, it wrote
+  nothing there.
+- Changed, Niri, XFCE and Pantheon: a log that cannot be opened or written
+  gives one warning on stderr and does not stop the install. The recovery
+  key stays out of the log tail then too.
+- All six frontends now follow the section. Prose only: no contract file
+  changes.
+
 ## 2026-12-23: progress, the install log in KDE
 
 - Changed, KDE: `install.log` follows `progress/README.md`, "Install log"

@@ -1,20 +1,20 @@
 // Persistent install log.
 //
 // installProc's stdout/stderr in the QML frontend only ever fill an
-// in-memory `installLog` property, shown on the Done page. Nothing lands on
-// disk: close the window before reading it, or crash before reaching the
-// Done page, and fisherman's full output — including which step failed —
-// is gone. Support has nothing to ask for. The recovery key is the one thing
-// the file does not keep (redact.go).
+// in-memory `installLog` property, shown on the Done page, and gone when the
+// window closes. Both install paths, the recipe (runInstall) and fishermand
+// (daemonInstall), also write what they show to this file, each line as it
+// arrives and without the recovery key (redact.go). A log that cannot be
+// opened or written does not stop the install.
 //
-// This mirrors the fix already applied to the KDE, COSMIC, and Asahi
-// frontends, which wrap fisherman (or its Python-backend equivalent) the
-// same way and had the same gap.
+// The rule for all frontends is "Install log" in
+// ../../../shared/progress/README.md.
 
 package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 )
@@ -58,7 +58,42 @@ func openInstallLog() (*os.File, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	// 0600: the log records a privileged install. runInstall writes it
-	// through redactedLog, so the LUKS recovery key is not in it (#337).
+	// 0600: the log records a privileged install. Both install paths write
+	// it through redactedLog, so the LUKS recovery key is not in it (#337).
 	return os.OpenFile(filepath.Join(dir, "install.log"), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+}
+
+// bestEffortWriter is the log side of an install. The log is a copy of what
+// the user sees, so its errors go no further: the first one is a warning, and
+// after it nothing more is written. An error returned from here would reach
+// io.MultiWriter, and exec.Cmd.Wait would then report a failed install.
+// One goroutine at a time: redactedLog holds its lock for each write.
+type bestEffortWriter struct {
+	out    io.Writer
+	warn   io.Writer
+	failed bool
+}
+
+func (w *bestEffortWriter) Write(p []byte) (int, error) {
+	if !w.failed {
+		if _, err := w.out.Write(p); err != nil {
+			w.failed = true
+			fmt.Fprintf(w.warn, "install log: %v\n", err)
+		}
+	}
+	return len(p), nil
+}
+
+// startInstallLog opens the log and writes the header line of this run. The
+// caller writes through the returned writer and calls closeLog at the end. When
+// the log does not open, the writer drops everything.
+func startInstallLog(warn io.Writer, header string) (log io.Writer, closeLog func()) {
+	file, err := openInstallLog()
+	if err != nil {
+		fmt.Fprintf(warn, "install log: %v\n", err)
+		return io.Discard, func() {}
+	}
+	log = &bestEffortWriter{out: file, warn: warn}
+	fmt.Fprintln(log, header)
+	return log, func() { _ = file.Close() }
 }

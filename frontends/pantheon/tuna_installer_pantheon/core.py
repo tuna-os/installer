@@ -2,10 +2,12 @@
 facts, recipe emission, validation and fisherman invocation. See
 ../INSTALLER-FRONTENDS.md."""
 
+import contextlib
 import json
 import os
 import shlex
 import subprocess
+import sys
 
 from bootc_shared import account as shared_account
 from bootc_shared import backend as shared_backend
@@ -1023,11 +1025,14 @@ INSTALL_LOG_FILE_NAME = "install.log"
 
 
 def install_log_path():
-    """Path to the persistent install log; ensures its directory exists."""
+    """Path to the persistent install log. Makes its directory when it can:
+    the result page and the log dialog only show the path, so a directory
+    that cannot be made is open_install_log()'s failure, not this one's."""
     base = os.environ.get("XDG_STATE_HOME") or os.path.join(
         os.path.expanduser("~"), ".local", "state")
     log_dir = os.path.join(base, INSTALL_LOG_DIR_NAME)
-    os.makedirs(log_dir, mode=0o700, exist_ok=True)
+    with contextlib.suppress(OSError):
+        os.makedirs(log_dir, mode=0o700, exist_ok=True)
     return os.path.join(log_dir, INSTALL_LOG_FILE_NAME)
 
 
@@ -1040,6 +1045,11 @@ class InstallLog:
     report. The line keeps its event type and loses the value
     (shared/progress/README.md, "Recovery key in a log"). The redactor
     remembers the key, so a later line that repeats it loses it too.
+
+    A log that cannot be written does not stop the install: the first error
+    is a warning on stderr, and the stream is not used again. write() still
+    redacts, because the tail on the result page is what it returns. A
+    `stream` of None is a log that did not open: it only redacts.
     """
 
     def __init__(self, stream):
@@ -1048,22 +1058,36 @@ class InstallLog:
 
     def write(self, text):
         """Write `text` (one line, or some lines) without the key, and
-        return what was written."""
+        return that text, written or not."""
         clean = "".join(self._redactor.line(line)
                         for line in text.splitlines(keepends=True))
-        self._stream.write(clean)
+        self._use_stream("write", clean)
         return clean
 
     def flush(self):
-        self._stream.flush()
+        self._use_stream("flush")
 
     def close(self):
-        self._stream.close()
+        self._use_stream("close")
+        self._stream = None
+
+    def _use_stream(self, method, *args):
+        if self._stream is None:
+            return
+        try:
+            getattr(self._stream, method)(*args)
+        except OSError as exc:
+            stream, self._stream = self._stream, None
+            if method != "close":
+                with contextlib.suppress(OSError):
+                    stream.close()
+            print(f"Cannot write the install log: {exc}", file=sys.stderr)
 
 
 def open_install_log():
     """Open the persistent install log for appending, creating it 0600.
-    The object redacts the recovery key from each line it writes."""
+    The object redacts the recovery key from each line it writes. Raises
+    OSError when the file cannot be opened."""
     path = install_log_path()
     fd = os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
     return InstallLog(os.fdopen(fd, "a", encoding="utf-8"))

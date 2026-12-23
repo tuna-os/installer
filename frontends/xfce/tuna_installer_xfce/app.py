@@ -616,6 +616,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self._install_log = self._new_install_log()
         self._install_log.write(
             f"=== install started: {core.shell_line(argv)} (recipe on stdin) ===\n")
+        self._install_log.flush()
         pid, out, err = spawn_fisherman(argv, core.recipe_stdin(recipe))
         self._install_pid = pid
         self._install_channels = []
@@ -630,8 +631,13 @@ class InstallerWindow(Gtk.ApplicationWindow):
     def _new_install_log(self):
         """The persistent install log both install paths share: opened once
         here, written through everywhere, so the redactor sees every line
-        (test_recovery_key_log)."""
-        return core.open_install_log()
+        (test_recovery_key_log). A log that does not open does not stop the
+        install: the object then writes nothing and still redacts the tail."""
+        try:
+            return core.open_install_log()
+        except OSError as exc:
+            print(f"Cannot open the install log: {exc}", file=sys.stderr)
+            return core.InstallLog(None)
 
     def daemon_config(self, recipe=None):
         """The daemon Install Config for a wizard recipe: translated, with
@@ -651,6 +657,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self._log_tail = []
         self._install_log = self._new_install_log()
         self._install_log.write("=== install started: fishermand Install ===\n")
+        self._install_log.flush()
         self._daemon_running = True
         config = self.daemon_config(recipe)
         target = daemon_client.recipe_to_target(recipe)
