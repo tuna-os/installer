@@ -54,12 +54,8 @@ ssh <target> "tail -F ~/.var/app/org.bootcinstaller.Installer/.local/state/tuna-
 
 For another frontend, use its app ID from `shared/ci/frontends.json` in this
 path. A native install has the file at
-`~/.local/state/tuna-installer/install.log`. There are two exceptions:
-
-- KDE does not follow the rule yet. It writes `install-<timestamp>.log` in its
-  application data directory,
-  `~/.var/app/org.tunaos.InstallerKde/data/tuna-os/tuna-installer-kde/`.
-- Niri writes no log when it installs through `fishermand`.
+`~/.local/state/tuna-installer/install.log`. There is one exception: Niri
+writes no log when it installs through `fishermand`.
 
 The "Install log" section of `shared/progress/README.md` has the rule and the
 status of each frontend.
@@ -78,7 +74,7 @@ ssh <target> "journalctl -b -p err --no-pager | head -10"
 For each test run:
 - [ ] Screenshot of confirm screen (summary of choices)
 - [ ] Screenshot of done screen (success or failure)
-- [ ] The install log of this run: `install.log` from the last `=== install started` line to the end (KDE: the newest `install-<timestamp>.log`)
+- [ ] The install log of this run: `install.log` from the last `=== install started` line to the end
 - [ ] Recipe JSON used
 - [ ] `lsblk` output before and after install
 - [ ] `journalctl -b` first 100 lines after reboot

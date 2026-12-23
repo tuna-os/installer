@@ -277,8 +277,6 @@ class InstallerController : public QObject
     // window, and a failed install is exactly when someone needs to reboot,
     // ask for help, or attach the output to a bug report.
     Q_PROPERTY(QString logPath READ logPath NOTIFY logPathChanged)
-    // The app runs in a Flatpak, where logPath is in the sandbox's directory.
-    Q_PROPERTY(bool inFlatpak READ inFlatpak CONSTANT)
 
     // Install progress, from fisherman's newline-delimited JSON protocol
     // (shared/progress/README.md). KDE had no progress bar at all: the
@@ -581,7 +579,6 @@ public:
     Q_INVOKABLE void cancelInstall();
     QString log() const { return m_log; }
     QString logPath() const { return m_logPath; }
-    bool inFlatpak() const;
     int installStep() const { return m_step; }
     int installTotalSteps() const { return m_totalSteps; }
     qreal installFraction() const { return m_fraction; }
@@ -728,6 +725,8 @@ Q_SIGNALS:
     void handoffChanged();
 
 private:
+    // One line to the open log file, flushed. The caller redacts it.
+    void writeLogLine(const QString &line);
     void appendLine(const QString &line, bool parse = true);
     // Parses one fisherman event and updates the progress properties.
     // Returns the text to show in the log pane: the event rendered for a
@@ -827,6 +826,7 @@ private:
     QString m_log;
     QFile *m_logFile = nullptr;
     QString m_logPath;
+    bool m_logWriteFailed = false;
     // One partial line per stream; see consumeStdout().
     QByteArray m_stdoutBuffer;
     QByteArray m_stderrBuffer;

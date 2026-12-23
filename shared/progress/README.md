@@ -335,7 +335,7 @@ What each frontend does today, and what remains for #457:
 | XFCE, Pantheon | yes, on both paths, when the log can be written | a log that cannot be opened or written breaks the install |
 | Niri | only on the recipe path, when the log can be written | the `fishermand` path (`runDaemonInstall`) writes no header and no lines, but the progress page still shows the path; on the recipe path, a failed write to the log makes the install fail |
 | GNOME | yes | none |
-| KDE | no | writes one `install-<timestamp>.log` for each run in its application data directory |
+| KDE | yes | none |
 
 ## Fixture
 

@@ -18,6 +18,14 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-23: progress, the install log in KDE
+
+- Changed, KDE: `install.log` follows `progress/README.md`, "Install log"
+  (#457). Before, KDE wrote one `install-<timestamp>.log` for each run in
+  its application data directory. Those files stay where they are. The done
+  page shows the path in a Flatpak too. Prose only: no contract file
+  changes.
+
 ## 2026-12-22: Flatpaks build with Go 1.26.12 (#427)
 
 - Changed: `shared/flatpak/go.json` moves from Go 1.26.1 to 1.26.12, which has

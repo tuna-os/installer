@@ -908,9 +908,9 @@ bool walkInhibitor()
     w.at(u"done"_s);
     w.click(u"doneRestartButton"_s);
     refused(u"doneShutdownError"_s);
-    // A path in the sandbox is no use to a person; the copy button is.
-    w.expect(w.ok() && w.shown(u"doneLogPath"_s) != w.controller()->property("inFlatpak").toBool(),
-             u"the log path is shown in a Flatpak, or missing outside one"_s);
+    // Also in a Flatpak: nobody can guess the path there.
+    w.expect(w.ok() && !w.controller()->logPath().isEmpty() && w.shown(u"doneLogPath"_s),
+             u"the done screen does not show the log path"_s);
     w.expect(w.shown(u"copyLogButton"_s), u"the done screen has no Copy install log"_s);
     return w.finish({u"try-or-install"_s, u"language"_s, u"keyboard"_s, u"timezone"_s, u"keyboard"_s, u"timezone"_s,
                      u"disk"_s, u"account"_s, u"confirm"_s, u"install"_s, u"recovery-key"_s, u"handoff"_s, u"done"_s});
@@ -1143,6 +1143,8 @@ int main(int argc, char *argv[])
     }
     QTemporaryDir home;
     qputenv("XDG_DATA_HOME", home.filePath(u"data"_s).toLocal8Bit());
+    // The install log goes here.
+    qputenv("XDG_STATE_HOME", home.filePath(u"state"_s).toLocal8Bit());
     qputenv("XDG_CACHE_HOME", home.filePath(u"cache"_s).toLocal8Bit());
     qputenv("BOOTC_INSTALLER_PRODUCT_NAME", "Marlin");
     // toDisk() names the layout.
