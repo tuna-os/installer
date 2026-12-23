@@ -31,9 +31,6 @@ OPERATIONS = {
                "Handoff", "Cancel"),
 }
 
-# The frontends that have no declaration yet (#684). Do not add a name.
-PENDING = frozenset({"kde"})
-
 
 def _contract_problems(contracts, version, repo):
     if not isinstance(contracts, dict):
@@ -82,10 +79,6 @@ def problems(metas, version, repo=REPO):
     found = []
     for name, meta in metas.items():
         missing = [key for key in ("contracts", "backends") if key not in meta]
-        if name in PENDING:
-            if len(missing) == 2:
-                continue
-            found.append(f"{name}: has a declaration; remove it from PENDING")
         found += [f"{name}: no `{key}` in its metadata file" for key in missing]
         if "contracts" in meta:
             found += [f"{name}: {p}"

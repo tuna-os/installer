@@ -391,8 +391,10 @@ void InstallerController::requestPlan()
         Q_EMIT planChanged();
     }
     // The plan is the recipe CLI's. The daemon validates the disk itself.
-    if (daemonBackend())
+    if (daemonBackend()) {
+        qCInfo(logInstaller) << "no install plan: the daemon backend has no install plan";
         return;
+    }
 #if QT_CONFIG(process)
     if (m_planProcess) {
         // The answer of an earlier request binds nothing.
@@ -1017,8 +1019,12 @@ void InstallerController::checkSource()
     // `fisherman probe --source` is the recipe CLI's check.
     m_sourceVisible = !args.isEmpty() && !daemonBackend();
     Q_EMIT sourceCheckChanged();
-    if (args.isEmpty() || daemonBackend())
+    if (args.isEmpty())
         return;
+    if (daemonBackend()) {
+        qCInfo(logInstaller) << "no source check: the daemon backend has no source check";
+        return;
+    }
     // The probe gets the image references only; the recipe stays here.
     std::thread([this, generation, req, args]() {
         QByteArray out;
