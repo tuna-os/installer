@@ -3,12 +3,14 @@ use crate::clipboard::ControlSender;
 
 use iced_accessibility::A11yTree;
 use iced_accessibility::accesskit::{
-    ActivationHandler, Node, NodeId, Role, Tree, TreeId, TreeUpdate,
+    Action, ActivationHandler, Node, NodeId, Role, Tree, TreeId, TreeUpdate,
 };
-use iced_runtime::core;
-use iced_runtime::core::id::Internal;
-use iced_runtime::core::widget::operation::focusable::find_focused;
-use iced_runtime::core::widget::operation::{Operation, Outcome, black_box};
+use iced_runtime::core::id::{IdEq, Internal};
+use iced_runtime::core::widget::Id;
+use iced_runtime::core::widget::operation::focusable::{find_focused, focus};
+use iced_runtime::core::widget::operation::{Focusable, Operation, Outcome, black_box};
+use iced_runtime::core::{self, Clipboard, Event, Rectangle, event, keyboard, mouse};
+use iced_runtime::user_interface::{State, UserInterface};
 
 /// Returns the node id of the widget that has keyboard focus.
 ///
@@ -21,6 +23,147 @@ pub(crate) fn focused_node_id(operate: impl FnOnce(&mut dyn Operation)) -> Optio
         // A set id names several nodes, and its conversion to a node id panics.
         Outcome::Some(id) if !matches!(id.0, Internal::Set(_)) => Some(NodeId(id.into())),
         _ => None,
+    }
+}
+
+/// Updates `interface` with `events`, and gives each Click request only to the
+/// widget that it names.
+///
+/// The button of the pinned libcosmic does not compare the id of a request
+/// with its own, so the widgets never see a Click request here. The target
+/// takes the keyboard focus instead, and gets Enter. A request is dropped, and
+/// the focus stays, when the target is not an enabled node with the Click
+/// action or cannot take the focus.
+///
+/// It returns one status for each event, like [`UserInterface::update`].
+pub fn update<Message, Theme, Renderer: core::Renderer>(
+    interface: &mut UserInterface<'_, Message, Theme, Renderer>,
+    events: &[Event],
+    cursor: mouse::Cursor,
+    renderer: &mut Renderer,
+    clipboard: &mut dyn Clipboard,
+    messages: &mut Vec<Message>,
+) -> (State, Vec<event::Status>) {
+    let is_click =
+        |event: &Event| matches!(event, Event::A11y(_, request) if request.action == Action::Click);
+
+    let mut state = None;
+    let mut statuses = Vec::with_capacity(events.len());
+    // Each Click is on its own, so the events around it keep their order.
+    for batch in events.chunk_by(|a, b| !is_click(a) && !is_click(b)) {
+        let (next, batch_statuses) = match &batch[0] {
+            Event::A11y(target, request) if request.action == Action::Click => {
+                if focus_click_target(interface, target, request.target_node, cursor, renderer) {
+                    interface.update(&[press_enter()], cursor, renderer, clipboard, messages)
+                } else {
+                    let (next, _) = interface.update(&[], cursor, renderer, clipboard, messages);
+                    (next, vec![event::Status::Ignored])
+                }
+            }
+            _ => interface.update(batch, cursor, renderer, clipboard, messages),
+        };
+        statuses.extend(batch_statuses);
+        state = Some(match state {
+            Some(state) => merge(state, next),
+            None => next,
+        });
+    }
+
+    match state {
+        Some(state) => (state, statuses),
+        None => interface.update(events, cursor, renderer, clipboard, messages),
+    }
+}
+
+/// Moves the keyboard focus to the target of a Click request. Returns whether
+/// the target has it.
+fn focus_click_target<Message, Theme, Renderer: core::Renderer>(
+    interface: &mut UserInterface<'_, Message, Theme, Renderer>,
+    target: &Id,
+    node_id: NodeId,
+    cursor: mouse::Cursor,
+    renderer: &Renderer,
+) -> bool {
+    let tree = interface.a11y_nodes(cursor);
+    let accepts_click = tree.root().iter().chain(tree.children()).any(|node| {
+        NodeId::from(node.id().clone()) == node_id
+            && node.node().supports_action(Action::Click)
+            && !node.node().is_disabled()
+    });
+    if !accepts_click {
+        return false;
+    }
+
+    // `focus` takes the focus from every other widget, also when the target
+    // is not there to take it.
+    let mut find = FindFocusable {
+        target,
+        found: false,
+    };
+    interface.operate(renderer, &mut find);
+    if !find.found {
+        return false;
+    }
+
+    interface.operate(renderer, &mut focus(target.clone()));
+    focused_node_id(|operation| interface.operate(renderer, operation)) == Some(node_id)
+}
+
+/// Looks for a focusable widget with the id `target`.
+struct FindFocusable<'a> {
+    target: &'a Id,
+    found: bool,
+}
+
+impl Operation for FindFocusable<'_> {
+    fn focusable(&mut self, id: Option<&Id>, _bounds: Rectangle, _state: &mut dyn Focusable) {
+        self.found |= id.is_some_and(|id| IdEq::eq(&id.0, &self.target.0));
+    }
+
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+}
+
+fn press_enter() -> Event {
+    let key = keyboard::Key::Named(keyboard::key::Named::Enter);
+    Event::Keyboard(keyboard::Event::KeyPressed {
+        key: key.clone(),
+        modified_key: key,
+        physical_key: keyboard::key::Physical::Code(keyboard::key::Code::Enter),
+        location: keyboard::Location::Standard,
+        modifiers: keyboard::Modifiers::default(),
+        text: None,
+        repeat: false,
+    })
+}
+
+/// The state after two updates in a row.
+fn merge(first: State, second: State) -> State {
+    match (first, second) {
+        (
+            State::Updated {
+                redraw_request: first_redraw,
+                input_method: mut first_input_method,
+                has_layout_changed: first_layout_changed,
+                ..
+            },
+            State::Updated {
+                mouse_interaction,
+                redraw_request,
+                input_method,
+                has_layout_changed,
+            },
+        ) => {
+            first_input_method.merge(&input_method);
+            State::Updated {
+                mouse_interaction,
+                redraw_request: first_redraw.min(redraw_request),
+                input_method: first_input_method,
+                has_layout_changed: first_layout_changed || has_layout_changed,
+            }
+        }
+        _ => State::Outdated,
     }
 }
 

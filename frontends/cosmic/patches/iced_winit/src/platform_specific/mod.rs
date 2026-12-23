@@ -10,6 +10,11 @@ use iced_runtime::{
 };
 use winit::raw_window_handle::HasWindowHandle;
 
+// libcosmic exports this module and not `a11y`. The frontend needs `update` to
+// test it with real libcosmic widgets.
+#[cfg(feature = "a11y")]
+pub use crate::a11y::update as update_interface;
+
 #[cfg(wayland_platform)]
 pub mod wayland;
 

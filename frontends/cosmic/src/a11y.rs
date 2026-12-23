@@ -528,6 +528,7 @@ impl<'a, Message: 'a> From<PickList<'a, Message>> for Element<'a, Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cosmic::iced::platform_specific::shell::update_interface;
     use cosmic::iced::runtime::user_interface::{Cache, UserInterface};
     use cosmic::iced::{keyboard, Font, Pixels};
     use cosmic::widget;
@@ -721,6 +722,31 @@ mod tests {
         }
     }
 
+    /// A Click request to a row picks that row and presses no other button: the
+    /// row can be the disk to erase.
+    #[test]
+    fn a_click_request_to_a_pick_row_picks_only_that_row() {
+        let before = Id::unique();
+        let mut page = Page::new(vec![
+            button(&before, Some("before")),
+            pick_list(&["Disk one", "Disk two"]),
+        ]);
+        let tree = page.ui.a11y_nodes(mouse::Cursor::Unavailable);
+        let rows = ["Disk one", "Disk two"].map(|name| {
+            let mut nodes = tree.root().iter().chain(tree.children());
+            let node = nodes
+                .find(|n| n.node().label() == Some(name))
+                .unwrap_or_else(|| panic!("no {name}"));
+            (name, Id::from(NodeId::from(node.id().clone()).0))
+        });
+
+        for (name, id) in rows.iter().rev() {
+            assert_eq!(page.send(request(Action::Click, id)), [*name]);
+            assert!(page.is_focused(id));
+            assert!(!page.is_focused(&before));
+        }
+    }
+
     /// The wrong name on a row could be the wrong disk to erase.
     #[test]
     fn a_pick_list_never_names_rows_that_do_not_match() {
@@ -775,9 +801,14 @@ mod tests {
 
     /// The event of the shell for a focus request to the node of `target`.
     fn focus_request(target: &Id) -> Event {
+        request(Action::Focus, target)
+    }
+
+    /// The event of the shell for a request to the node of `target`.
+    fn request(action: Action, target: &Id) -> Event {
         let target_node = NodeId::from(iced_accessibility::A11yId::from(target.clone()));
         let request = ActionRequest {
-            action: Action::Focus,
+            action,
             target_tree: TreeId::ROOT,
             target_node,
             data: None,
@@ -826,14 +857,22 @@ mod tests {
 
         /// Sends one event and returns the messages of the widgets.
         fn send(&mut self, event: Event) -> Vec<String> {
+            self.send_all(&[event])
+        }
+
+        /// Sends the events in one batch, through the update of the shell.
+        fn send_all(&mut self, events: &[Event]) -> Vec<String> {
             let mut messages = Vec::new();
-            let _ = self.ui.update(
-                &[event],
+            let (_, statuses) = update_interface(
+                &mut self.ui,
+                events,
                 mouse::Cursor::Unavailable,
                 &mut self.renderer,
                 &mut clipboard::Null,
                 &mut messages,
             );
+            // The shell pairs each event with its status.
+            assert_eq!(statuses.len(), events.len());
             messages
         }
 
@@ -869,6 +908,89 @@ mod tests {
             assert_eq!([page.is_focused(&first), page.is_focused(&second)], focused);
             assert_eq!(page.send(type_x()), Vec::from_iter(typed));
         }
+    }
+
+    fn button(id: &Id, message: Option<&str>) -> Element<'static, String> {
+        widget::button::standard("Button")
+            .id(id.clone())
+            .on_press_maybe(message.map(str::to_string))
+            .into()
+    }
+
+    /// The button of libcosmic publishes on a Click for any node, and the
+    /// first one in the window wins. The shell must route the request.
+    #[test]
+    fn a_click_request_presses_only_its_target() {
+        let ids = [(); 3].map(|()| Id::unique());
+        let [first, second, third] = &ids;
+        let mut page = Page::new(vec![
+            button(first, Some("first")),
+            button(second, Some("second")),
+            button(third, Some("third")),
+        ]);
+
+        for (target, message) in [
+            (second, "second"),
+            (third, "third"),
+            (first, "first"),
+            (first, "first"),
+        ] {
+            assert_eq!(page.send(request(Action::Click, target)), [message]);
+            for id in &ids {
+                assert_eq!(page.is_focused(id), id == target);
+            }
+        }
+    }
+
+    /// Nothing is pressed, and the focus stays where it was.
+    #[test]
+    fn a_click_request_without_an_enabled_target_does_nothing() {
+        let [first, disabled, field, check, last] = [(); 5].map(|()| Id::unique());
+        let submit = widget::text_input("", "alex")
+            .id(field.clone())
+            .on_submit(|_| "submit".to_string());
+        // It advertises Click, but takes no focus and no key.
+        let mut checkbox: Element<'static, String> = widget::checkbox(false)
+            .on_toggle(|_| "check".to_string())
+            .into();
+        checkbox.as_widget_mut().set_id(check.clone());
+        let mut page = Page::new(vec![
+            button(&first, Some("first")),
+            button(&disabled, None),
+            Field::text("Username", "", "alex", submit).into(),
+            checkbox,
+            button(&last, Some("last")),
+        ]);
+        assert_eq!(page.send(request(Action::Click, &last)), ["last"]);
+
+        for target in [&Id::unique(), &disabled, &field, &check] {
+            let messages = page.send(request(Action::Click, target));
+            assert!(messages.is_empty(), "{messages:?}");
+            assert!(page.is_focused(&last));
+        }
+    }
+
+    /// The shell can hold several events for one update. A key that came
+    /// before the request still goes to the old focus, and one after it to
+    /// the new focus.
+    #[test]
+    fn a_click_request_keeps_its_place_between_other_events() {
+        let [field, first, second] = [(); 3].map(|()| Id::unique());
+        let mut page = Page::new(vec![
+            plain(field.clone()),
+            button(&first, Some("first")),
+            button(&second, Some("second")),
+        ]);
+        page.send(focus_request(&field));
+
+        let messages = page.send_all(&[
+            type_x(),
+            request(Action::Click, &second),
+            type_x(),
+            request(Action::Click, &Id::unique()),
+            request(Action::Click, &first),
+        ]);
+        assert_eq!(messages, ["username=alexx", "second", "first"]);
     }
 
     /// A button keeps an old focus too, and Enter would press it. A `Field`

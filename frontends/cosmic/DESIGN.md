@@ -278,6 +278,17 @@ next key would go to the wrong one.
    window. This also moves the focus from and to a button, for example
    **Exit** in the header.
 
+A Click request of the screen reader presses only the control that it names.
+The button of the pinned libcosmic does not compare the id of the request with
+its own id, so the first button in the window would take every Click. The
+patched shell therefore keeps the request from the widgets (`update` in
+`patches/iced_winit/src/a11y.rs`): it moves the keyboard focus to the target,
+checks that the target has it, and sends Enter. It never makes a mouse click
+from the bounds of a node, because a scrolled page can put another control
+there. A request for an unknown or disabled target, or for one that cannot take
+the focus, does nothing. A control answers a Click only when it is in the tree
+with the Click action, takes part in the focus operation, and acts on Enter.
+
 The pinned `dropdown`, `radio`, `toggler` and linear progress bar have no
 `a11y_nodes` either. The pinned `checkbox` has a node, but with no name and no
 checked state, and with actions that the widget does nothing with. `Control` in
@@ -314,16 +325,13 @@ every page and fails on a control with no name.
 The small step bar in the header (`header_end` in `src/main.rs`) has no node on
 purpose: the header text already says the step and the number of steps.
 
-Known gaps. The installer is not fully usable with a screen reader:
+Known gaps. The installer is not fully usable with a screen reader. #675 tracks
+both gaps:
 
 - The controls in the table can be read, but a screen reader and the keyboard
   cannot operate them. The pinned widgets take no focus and handle no request,
   so their nodes offer no action. The two check boxes hold **Continue** and
   **Done**, so a user with no pointer cannot go past those pages.
-- The pinned libcosmic button does not match a Click request of a screen reader
-  to its target. The request can press a different button. This is also so for
-  the pick rows, for example the disk to erase. The keyboard is not affected:
-  Tab reaches a pick row and Enter picks it.
 - The show/hide button in a password field has no node. It is a part of
   `secure_input`, and `Field` publishes only the field. Tab does not reach this
   button either.
