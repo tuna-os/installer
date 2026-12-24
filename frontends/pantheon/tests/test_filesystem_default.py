@@ -10,6 +10,7 @@ import os
 import sys
 
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402,F401
@@ -67,11 +68,11 @@ def test_the_persons_choice_wins():
     assert page.fs_combo.get_active_id() == "ext4"
 
 
-def test_no_catalog_default_falls_back_to_xfs():
+def test_no_catalog_default_falls_back_to_btrfs():
     page = pages.SetupPage(_Win(None))
     page.on_enter()
-    assert page.fs_combo.get_active_id() == "xfs"
-    assert page.default_filesystem("") == "xfs"
+    assert page.fs_combo.get_active_id() == "btrfs"
+    assert page.default_filesystem("") == "btrfs"
 
 
 def _offered(page):
@@ -96,7 +97,7 @@ def test_an_image_that_names_none_gets_the_frontends_list():
     page = pages.SetupPage(_Win(_Leaf("")))
     page.on_enter()
     assert _offered(page) == list(pages.FILESYSTEMS)
-    assert page.fs_combo.get_active_id() == "xfs"
+    assert page.fs_combo.get_active_id() == "btrfs"
 
 
 def test_a_different_image_does_not_keep_the_choice_made_before():
@@ -161,3 +162,40 @@ def test_the_window_sends_the_live_layout_to_fisherman(monkeypatch, tmp_path):
     assert recipe["image"] == ""
     assert (recipe["bootloader"], recipe["composeFsBackend"], recipe["filesystem"]) == (
         "systemd", True, "ext4")
+
+
+@pytest.mark.parametrize("operator", [None, {"bootloader": "grub2"}])
+@pytest.mark.parametrize("entry, expected, offered", [
+    ({"filesystem": "xfs"}, "xfs", ["xfs"]),
+    ({"filesystems": ["xfs", "ext4"]}, "xfs", ["xfs", "ext4"]),
+])
+def test_install_this_system_takes_the_live_images_catalog_filesystem(
+        monkeypatch, tmp_path, operator, entry, expected, offered):
+    """EL10 live media whose operator recipe names no filesystem, or that has
+    none: the live image's catalog leaf decides, not btrfs (#692)."""
+    import json
+    import types
+
+    path = tmp_path / "recipe.json"
+    if operator is not None:
+        path.write_text(json.dumps(operator))
+    monkeypatch.setattr(core, "operator_recipe_path", lambda in_flatpak=None: str(path))
+    image = "registry.example/el:10"
+    source = types.SimpleNamespace(
+        selection=lambda: {"live": True}, live_image=image,
+        catalog=core.Catalog({"images": [{"name": "EL", "imgref": image, **entry}]}))
+    win = types.SimpleNamespace(pages={"source": source}, needs_user_creation=lambda: False,
+                                refresh_nav=lambda: None)
+    win.selected_leaf = lambda: app.InstallerWindow.selected_leaf(win)
+    win.layout_source = lambda: app.InstallerWindow.layout_source(win)
+    setup = pages.SetupPage(win)
+    setup.on_enter()
+    empty = types.SimpleNamespace(get_text=lambda: "")
+    win.pages.update(
+        setup=setup,
+        destination=types.SimpleNamespace(selected_disk=lambda: {"path": "/dev/vda"}),
+        identity=types.SimpleNamespace(hostname=empty, username=empty, fullname=empty,
+                                       password=empty, region_choices=lambda: {}))
+    assert _offered(setup) == offered
+    assert setup.partial_recipe()["filesystem"] == expected
+    assert app.InstallerWindow.build_recipe(win)["filesystem"] == expected

@@ -355,8 +355,14 @@ class InstallerWindow(Gtk.ApplicationWindow):
         if leaf is not None:
             return leaf
         if (self.pages["source"].selection() or {}).get("live"):
-            return core.live_system()
+            return core.live_system(leaf=InstallerWindow._live_leaf(self.pages["source"]))
         return None
+
+    @staticmethod
+    def _live_leaf(source):
+        """The catalog leaf that the probe's live image names, or None."""
+        catalog = getattr(source, "catalog", None)
+        return catalog.find(getattr(source, "live_image", "")) if catalog else None
 
     def needs_user_creation(self):
         """Whether the installer creates the first account
@@ -427,9 +433,7 @@ class InstallerWindow(Gtk.ApplicationWindow):
             # on live media only, laid out as the live image needs. The
             # desktop extras are those of the catalog leaf that the live
             # image names: a staged fisherman has no catalog to look it up in.
-            source = self.pages["source"]
-            catalog = getattr(source, "catalog", None)
-            live_leaf = catalog.find(getattr(source, "live_image", "")) if catalog else None
+            live_leaf = InstallerWindow._live_leaf(self.pages["source"])
             return core.build_recipe(
                 needs_user=self.needs_user_creation(),
                 bootloader=layout.bootloader if layout else "",

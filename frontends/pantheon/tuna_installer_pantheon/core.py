@@ -699,12 +699,16 @@ class LiveSystem:
     (tunaOS grouper) goes down bootc's ostree path and fails "bootupd is
     required for ostree-based installs" (#343).
 
+    `leaf` is the catalog leaf of the live image, or None. It gives the
+    filesystem when the operator recipe names none: an EL10 image stays on
+    xfs (#692).
+
     It has ImageLeaf's backend attributes, so the setup page and the recipe
     read either one the same way."""
 
     imgref = ""
 
-    def __init__(self, operator_recipe):
+    def __init__(self, operator_recipe, leaf=None):
         recipe = operator_recipe if isinstance(operator_recipe, dict) else {}
         bootloader = recipe.get("bootloader")
         filesystem = recipe.get("filesystem")
@@ -713,13 +717,17 @@ class LiveSystem:
         self.filesystem = filesystem if isinstance(filesystem, str) else ""
         # As for a leaf that names one `filesystem`: that one is the choice.
         self.filesystems = [self.filesystem] if self.filesystem else []
+        if not self.filesystem and leaf is not None:
+            self.filesystem = leaf.filesystem
+            self.filesystems = list(leaf.filesystems)
 
 
-def live_system(path=None):
+def live_system(path=None, leaf=None):
     """The running live image's install layout (LiveSystem) from the
-    operator recipe; an absent or unreadable file gives fisherman's
-    defaults."""
-    return LiveSystem(shared_account.read_operator_recipe(path or operator_recipe_path()))
+    operator recipe and the live image's catalog `leaf`; an absent or
+    unreadable file gives fisherman's defaults."""
+    return LiveSystem(shared_account.read_operator_recipe(path or operator_recipe_path()),
+                      leaf)
 
 
 # --- disks --------------------------------------------------------------------
@@ -791,7 +799,9 @@ def daemon_disk_view():
 # This frontend's own filesystem list and default, for a leaf that names
 # neither `filesystem` nor `filesystems`.
 FILESYSTEMS = ("xfs", "ext4", "btrfs", "zfs")
-DEFAULT_FILESYSTEM = "xfs"
+# What a leaf that names no filesystem gets (#542): the root is btrfs on every
+# non-EL base. An EL10 leaf names `xfs` itself.
+DEFAULT_FILESYSTEM = "btrfs"
 
 
 def build_recipe(*, disk, filesystem, btrfs_subvolumes=False,

@@ -215,6 +215,17 @@ class BootcConfirm(Adw.Bin):
         self._armed = False
         self.btn_confirm.connect("clicked", self.__on_confirm)
 
+    def __recipe_filesystem(self, finals, picked):
+        """The filesystem the recipe will carry, or `picked` when the system
+        recipe or catalog is invalid: the install then refuses it itself."""
+        recipe = getattr(self.__window, "recipe", None)
+        try:
+            return Processor.planned_filesystem(
+                finals, recipe if isinstance(recipe, dict) else {})
+        except ValueError as error:
+            logger.warning("Cannot resolve the root filesystem: %s", error)
+            return picked
+
     def update(self, finals):
         self._hostname_entry_row = None  # reset on every update
         self._hostname_check = None
@@ -303,6 +314,7 @@ class BootcConfirm(Adw.Bin):
                         )
                         fs = value.get("filesystem")
                         if fs:
+                            fs = self.__recipe_filesystem(finals, fs)
                             primary["filesystem"].append(
                                 BootcChoiceEntry(
                                     _("Filesystem"),

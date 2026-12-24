@@ -156,7 +156,7 @@ def test_a_wrong_type_in_a_catalog_does_not_reach_the_recipe():
          "composefs": "yes", "needs_user_creation": "no", "image_type": None}]})
     leaf = catalog.find("r.example/odd:1")
     recipe = core.recipe_for_leaf(leaf, disk="/dev/vda", username="jo", password="pw")
-    assert recipe["filesystem"] == core.DEFAULT_FILESYSTEM
+    assert recipe["filesystem"] == "btrfs"
     assert recipe.get("bootloader", "") == ""
     assert recipe.get("composeFsBackend", False) is False
     assert "user" in recipe

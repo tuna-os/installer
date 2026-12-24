@@ -355,6 +355,85 @@ class TestConfirmUpdate(unittest.TestCase):
         self.assertEqual(len(obj.active_widgets), count_first)
 
 
+class TestConfirmFilesystemRow(unittest.TestCase):
+    """The summary names the filesystem that the recipe carries (#692)."""
+
+    IMAGE = "r.example/os:1"
+
+    def setUp(self):
+        self._orig = sys.modules.get("bootc_installer.core.system")
+        sys.modules["bootc_installer.core.system"] = _core_system_stub
+
+    def tearDown(self):
+        if self._orig is None:
+            sys.modules.pop("bootc_installer.core.system", None)
+        else:
+            sys.modules["bootc_installer.core.system"] = self._orig
+
+    def _check(self, sys_recipe, expected, image_step=None, picked="btrfs"):
+        sys_recipe = {"imgref": self.IMAGE, "images": [{"imgref": self.IMAGE}],
+                      "hostname": "box",
+                      **sys_recipe}
+        finals = [
+            image_step or {},
+            {"disk": {"auto": {"disk": "/dev/vda"}, "filesystem": picked,
+                      "btrfsSubvolumes": picked == "btrfs"}},
+        ]
+        obj = TestConfirmUpdate._make_obj(self)
+        _set_window(obj, sys_recipe)
+        rows = []
+
+        def entry(title, subtitle, icon, **kwargs):
+            rows.append((icon, subtitle))
+            return MagicMock()
+
+        with patch.object(confirm_mod, "BootcChoiceEntry", entry):
+            obj.update(finals)
+        recipe = confirm_mod.Processor.gen_install_recipe("", finals, sys_recipe)
+        self.assertEqual(recipe["filesystem"], expected)
+        self.assertEqual(
+            [text for icon, text in rows if icon == "drive-multidisk-symbolic"],
+            [confirm_mod.filesystem_label(expected)])
+
+    def test_system_recipe_xfs_over_the_btrfs_page_default(self):
+        self._check({"filesystem": "xfs"}, "xfs")
+
+    def test_sealed_image_keeps_the_probed_ext4(self):
+        self._check({"filesystem": "ext4", "composeFsBackend": True}, "ext4")
+
+    def test_catalog_filesystem_without_an_image_step(self):
+        self._check({"images": [{"imgref": self.IMAGE, "filesystem": "xfs"}]}, "xfs")
+
+    def test_image_step_after_a_skipped_disk_page(self):
+        # A single disk skips the disk page, which then still holds its
+        # first default.
+        self._check({}, "xfs", image_step={
+            "selected_image": self.IMAGE, "image_filesystem": "xfs",
+            "supported_filesystems": ["xfs"]})
+
+    def test_the_pick_from_several_choices_stands(self):
+        self._check({"filesystem": "xfs"}, "ext4", picked="ext4", image_step={
+            "selected_image": self.IMAGE, "image_filesystem": "",
+            "supported_filesystems": ["btrfs", "ext4"]})
+
+    # EL10 leaves such as bluefin:lts list `filesystems` and no `filesystem`.
+
+    def test_several_choices_without_an_image_step(self):
+        self._check({"images": [{"imgref": self.IMAGE,
+                                 "filesystems": ["xfs", "ext4"]}]}, "xfs")
+
+    def test_several_choices_after_a_skipped_disk_page(self):
+        self._check({}, "xfs", image_step={
+            "selected_image": self.IMAGE, "image_filesystem": "",
+            "supported_filesystems": ["xfs", "ext4"],
+            "default_filesystem": "xfs"})
+
+    def test_the_catalog_default_without_an_image_step(self):
+        # No image step, so the disk page offered no choice to pick from.
+        self._check({"images": [{"imgref": self.IMAGE, "filesystem": "ext4",
+                                 "filesystems": ["btrfs", "ext4"]}]}, "ext4")
+
+
 def _import_BootcConfirm_fresh():
     """Return a freshly-imported confirm module with stubs active.
 
