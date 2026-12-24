@@ -97,6 +97,8 @@ class Processor:
                 # choice does not: the disk page showed the list (the same
                 # rule as image_finals.leaf_finals).
                 "filesystem": leaf["filesystem"] if len(leaf["filesystems"]) <= 1 else "",
+                "filesystems": leaf["filesystems"],
+                "default_filesystem": leaf["filesystem"],
                 "flatpak_var_path": leaf["flatpak_var_path"],
                 "flatpaks": leaf["flatpaks"],
                 "extras": leaf["extras"],
@@ -172,8 +174,11 @@ class Processor:
         """The `filesystem` of the fisherman recipe.
 
         The first of: the image step's one filesystem, the system recipe's,
-        the catalog entry's. With none of them, or with a pick from the
-        image's several choices, the disk page's value stands.
+        the catalog entry's. A pick from the image's several choices stands
+        over these. With none of them, the disk page's value stands, unless
+        the image lists choices and that value was not picked from them: then
+        the image's default applies (the catalog's `filesystem`, else its
+        first choice).
         """
         disk_info = merged.get("disk", {})
         picked = disk_info.get("filesystem") if isinstance(disk_info, dict) else None
@@ -194,6 +199,19 @@ class Processor:
             choices = merged.get("supported_filesystems") or []
             if not (len(choices) > 1 and picked in choices):
                 return required
+            return picked
+        # The disk page offers an image's choices only after the image step,
+        # and a single disk skips the page: its value is then no pick. An
+        # EL10 leaf lists [xfs, ext4], and btrfs is neither (#692).
+        offered = merged.get("supported_filesystems")
+        choices = offered or metadata.get("filesystems")
+        if (isinstance(choices, list) and choices
+                and not (offered and picked in choices)):
+            default = ((merged.get("default_filesystem") if offered
+                        else metadata.get("default_filesystem")) or choices[0])
+            if default not in ("xfs", "ext4", "btrfs", "zfs"):
+                raise ValueError(f"Unsupported image filesystem: {default!r}")
+            return default
         return PAGE_FILESYSTEMS[0] if picked is None else picked
 
     @staticmethod

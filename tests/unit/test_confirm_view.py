@@ -416,6 +416,23 @@ class TestConfirmFilesystemRow(unittest.TestCase):
             "selected_image": self.IMAGE, "image_filesystem": "",
             "supported_filesystems": ["btrfs", "ext4"]})
 
+    # EL10 leaves such as bluefin:lts list `filesystems` and no `filesystem`.
+
+    def test_several_choices_without_an_image_step(self):
+        self._check({"images": [{"imgref": self.IMAGE,
+                                 "filesystems": ["xfs", "ext4"]}]}, "xfs")
+
+    def test_several_choices_after_a_skipped_disk_page(self):
+        self._check({}, "xfs", image_step={
+            "selected_image": self.IMAGE, "image_filesystem": "",
+            "supported_filesystems": ["xfs", "ext4"],
+            "default_filesystem": "xfs"})
+
+    def test_the_catalog_default_without_an_image_step(self):
+        # No image step, so the disk page offered no choice to pick from.
+        self._check({"images": [{"imgref": self.IMAGE, "filesystem": "ext4",
+                                 "filesystems": ["btrfs", "ext4"]}]}, "ext4")
+
 
 def _import_BootcConfirm_fresh():
     """Return a freshly-imported confirm module with stubs active.

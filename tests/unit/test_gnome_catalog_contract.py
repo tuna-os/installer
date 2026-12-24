@@ -205,7 +205,8 @@ def test_the_processor_finds_metadata_through_the_shared_reader():
     found = Processor.find_metadata(nested, {"desktop": ["org.example.A"]},
                                     "r.example/os/atlas:stable")
     assert found == {"composefs": True, "image_type": "bootc", "bootloader": "systemd",
-                     "filesystem": "ext4", "flatpak_var_path": "",
+                     "filesystem": "ext4", "filesystems": ["ext4"],
+                     "default_filesystem": "ext4", "flatpak_var_path": "",
                      "flatpaks": ["org.example.A"], "extras": None}
     # A choice of filesystems is the user's: the image forces none.
     nested[0]["filesystems"] = ["ext4", "btrfs"]
