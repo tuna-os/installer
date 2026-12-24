@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "51357650882",
+    "run_id": "51627500078",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "020a6ff6e35db877613f65a9ae1a6430b01b6494",
-    "harness_revision": "020a6ff6e35db877613f65a9ae1a6430b01b6494",
+    "source_revision": "17656b96805134f7042d0c2181dd8283d058c987",
+    "harness_revision": "17656b96805134f7042d0c2181dd8283d058c987",
     "image": {}
   },
   "observation": {
@@ -77,12 +77,12 @@
     {
       "name": "01-welcome.png",
       "mandatory": true,
-      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62"
+      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35"
     },
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df"
+      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf"
     },
     {
       "name": "03-source.png",
@@ -97,7 +97,7 @@
     {
       "name": "05-encryption.png",
       "mandatory": true,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251"
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a"
     },
     {
       "name": "06-account.png",
@@ -127,12 +127,12 @@
     {
       "name": "11-tour.png",
       "mandatory": true,
-      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef"
+      "sha256": "8b2a64f3c4c9aeb86e635300a726baab7fa55fd4eef06f59905775835fb46a00"
     },
     {
       "name": "12-cancel-confirm.png",
       "mandatory": true,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c"
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73"
     },
     {
       "name": "13-cancelled.png",
@@ -147,12 +147,12 @@
     {
       "name": "15-rst.png",
       "mandatory": true,
-      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99"
+      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab"
     },
     {
       "name": "16-wipe.png",
       "mandatory": true,
-      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b"
+      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c"
     },
     {
       "name": "17-prerelease.png",
@@ -162,7 +162,7 @@
     {
       "name": "18-eula.png",
       "mandatory": true,
-      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d"
+      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0"
     },
     {
       "name": "19-recovery.png",

@@ -145,18 +145,18 @@
       "flat": 0.8167666666666666,
       "ink": 0.0222,
       "stddev": 0.09036822597421539,
-      "sha256": "b82dfeaa78786f65b7a5185c950f3c84ec395e6f864cd3b3e36d3d403d11ea62",
+      "sha256": "37c22f4b55fdb2e4865a4617fe32c5f04876ce6309f126a9c93e1fe608ccbb35",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 546,
+      "colours": 545,
       "flat": 0.42796666666666666,
       "ink": 0.0358,
       "stddev": 0.10450905720310232,
-      "sha256": "0f8d83440947613b7cffd99af3367444d2549fd1cf53c2c5da6cf6a0f55273df",
+      "sha256": "5df2f0d5cf251bc1b57b330659d7bfb2e0486c2354d407a3ca8cbc50d5dd24bf",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11962846478068354,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
+      "stddev": 0.11963561917385698,
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -255,7 +255,7 @@
       "flat": 0.7631333333333333,
       "ink": 0.011333333333333334,
       "stddev": 0.04722735100881521,
-      "sha256": "5ea39b96e3e338e399a7c22aaac66dfffec94a9abddcdeb4e09edcfe592f96ef",
+      "sha256": "8b2a64f3c4c9aeb86e635300a726baab7fa55fd4eef06f59905775835fb46a00",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -266,7 +266,7 @@
       "flat": 0.41036666666666666,
       "ink": 0.039066666666666666,
       "stddev": 0.10955738937997742,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c",
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -295,11 +295,11 @@
       "name": "15-rst",
       "png": "docs/screenshots/15-rst.png",
       "rendered": true,
-      "colours": 354,
+      "colours": 353,
       "flat": 0.8395,
       "ink": 0.027933333333333334,
-      "stddev": 0.09959454102925508,
-      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99",
+      "stddev": 0.09960835583694584,
+      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab",
       "text_excerpt": "Step 4 of 10 \u00b7 Intel RST Intel RST is on Some disks may be missing This computer uses Intel RST (RAID or VMD mode), which hides NVMe disks from the installer. Switch the storage mode to AHCI in the firmware settings to see every disk. You c"
     },
     {
@@ -309,8 +309,8 @@
       "colours": 394,
       "flat": 0.8438666666666667,
       "ink": 0.08353333333333333,
-      "stddev": 0.10517212279147592,
-      "sha256": "3f14e5a86fe43383993354d39921edb06f13b50626826021cfbe85227c84712b",
+      "stddev": 0.10518947636676552,
+      "sha256": "98fcbb0f985796b0626119aae3c573d436fe173b40409592602de6f73ace040c",
       "text_excerpt": "Step 6 of 11 \u00b7 Existing data Existing data found /dev/sda holds data with room to spare. Install into the free space, or use the entire disk and erase everything on it. Install to Free Space Keeps the data on the disk. Use Entire Disk Erase"
     },
     {
@@ -331,8 +331,8 @@
       "colours": 237,
       "flat": 0.9005,
       "ink": 0.010733333333333333,
-      "stddev": 0.06273929351746083,
-      "sha256": "cd0a2f1f91fc5083e1354dce344dc39f8041dcad793af370158f41a313c7a19d",
+      "stddev": 0.06271314020081287,
+      "sha256": "0b37c5ad6b54a5a40470440013f6178a088ed5cfec5d17be4c731e4f53bf49b0",
       "text_excerpt": "Step 5 of 13 \u00b7 Terms of use Terms of use License agreement Example Terms of Use.\n\nThese terms govern the trial of this image. I have read and accept the Terms of Use I have read and accept the Terms of Use Back Back Continue Continue Enter "
     },
     {

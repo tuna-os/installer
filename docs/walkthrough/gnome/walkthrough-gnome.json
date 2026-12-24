@@ -191,10 +191,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545718050065876,
+      "flat": 0.8545454545454545,
       "ink": 0.03665349143610013,
-      "stddev": 0.1531376001416494,
-      "sha256": "cf4f815b1669c1de6d1751d42e27c19ade16c74f8814b971fea8ed784eb234fc",
+      "stddev": 0.15315806240667307,
+      "sha256": "e247d105d761f911f0380dcc5bcfae10a603e0c739b77cfee93d7a5a452a829a",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -223,11 +223,11 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 327,
+      "colours": 326,
       "flat": 0.7092094861660079,
-      "ink": 0.01160737812911726,
-      "stddev": 0.06751091000285021,
-      "sha256": "b9871fa743b8778ba6a25ba8bc5177e5ddd5b56cca7c7734e4f642ed1ded6dcf",
+      "ink": 0.013570487483530961,
+      "stddev": 0.070266240745752,
+      "sha256": "b52d6e903f2c99b5d89e65d000679c40e4fb3653cb7852936cb6f03e02b1dc7d",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -236,9 +236,9 @@
       "rendered": true,
       "colours": 355,
       "flat": 0.557536231884058,
-      "ink": 0.010342555994729908,
-      "stddev": 0.0695724227067337,
-      "sha256": "1276cc83cc1bb99bb7db063f74e973a27106105bb71ee7dc7d6ad9dfa4dab419",
+      "ink": 0.010303030303030303,
+      "stddev": 0.0694831008863201,
+      "sha256": "bd0a57cdc3763581d27a5ccef27f636cc6c8602d1c360db4299db54717482af9",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -259,8 +259,8 @@
       "colours": 256,
       "flat": 0.8902371541501977,
       "ink": 0.01785243741765481,
-      "stddev": 0.09072438481569614,
-      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907",
+      "stddev": 0.09072446218336834,
+      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf I have saved "
     },
     {
@@ -280,12 +280,12 @@
     28076,
     29442,
     25157,
-    71227,
-    64100,
+    71220,
+    64104,
     46736,
-    43786,
-    42526,
-    37584,
+    43788,
+    42483,
+    37551,
     38819,
     44061
   ],
