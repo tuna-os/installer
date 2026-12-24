@@ -791,7 +791,9 @@ def daemon_disk_view():
 # This frontend's own filesystem list and default, for a leaf that names
 # neither `filesystem` nor `filesystems`.
 FILESYSTEMS = ("xfs", "ext4", "btrfs", "zfs")
-DEFAULT_FILESYSTEM = "xfs"
+# What a leaf that names no filesystem gets (#542): the root is btrfs on every
+# non-EL base. An EL10 leaf names `xfs` itself.
+DEFAULT_FILESYSTEM = "btrfs"
 
 
 def build_recipe(*, disk, filesystem, btrfs_subvolumes=False,

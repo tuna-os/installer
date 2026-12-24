@@ -115,6 +115,8 @@ filesystem/bootloader names stop recipe generation before fisherman launches.
 Root filesystem values are the existing fisherman schema values (`xfs`,
 `ext4`, `btrfs`, `zfs`); an image requirement overrides the disk picker and clears
 stale btrfs subvolume selection when necessary. Manual mounts are retained.
+The confirm page names the filesystem this resolves to, not the disk page's
+value.
 The adapter does not infer a filesystem from the backend or relax fisherman
 validation: for example, composefs plus XFS remains invalid. Sealed images may
 use ext4 with either bootc storage backend, as specified by the image producer.

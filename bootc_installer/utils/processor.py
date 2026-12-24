@@ -107,6 +107,109 @@ class Processor:
         return {}
 
     @staticmethod
+    def selected_imgref(merged: dict, sys_recipe: dict) -> str:
+        """The image the user (or the recipe) chose, before the NVIDIA and
+        local-source overrides."""
+        # In Flatpak mode: finals contain "selected_image" or "custom_image" from the UI.
+        # In live ISO mode: the image step is skipped; recipe["imgref"] holds the remote
+        # tracking ref and optional "local_imgref" holds the install source override.
+        image = merged.get("custom_image", "") or merged.get("selected_image", "")
+        if not image:
+            image = sys_recipe.get("imgref", "")
+        if not image:
+            # Fall back to first default-marked image in the recipe images list
+            for img in sys_recipe.get("images", []):
+                if img.get("default", False):
+                    image = img.get("imgref", "")
+                    break
+        if not image and sys_recipe.get("images"):
+            image = sys_recipe["images"][0].get("imgref", "")
+        return image
+
+    @staticmethod
+    def image_metadata(sys_recipe: dict, imgref: str) -> tuple[dict, dict]:
+        """(the catalog metadata of `imgref`, the catalog's aliases): from
+        the system recipe's `images`, else from the system catalog."""
+        recipe_images = sys_recipe.get("images", [])
+        if not isinstance(recipe_images, list):
+            raise ValueError("System recipe images must be a list")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
+        metadata_aliases = {}
+        if recipe_images:
+            candidates = recipe_images
+        else:
+            # The system catalog, then the legacy name of the same file
+            # (shared/catalog/README.md). A file that is there and cannot
+            # be read is an error here: the install must not go on with
+            # the wrong backend.
+            candidates = []
+            etc = "/run/host/etc" if catalog.in_flatpak() else "/etc"
+            for path in (f"{etc}/bootc-installer/images.json",
+                         f"{etc}/tuna-installer/images.json"):
+                try:
+                    with open(path) as stream:
+                        host_catalog = json.load(stream)
+                    if not isinstance(host_catalog, dict):
+                        raise ValueError("Image catalog must be an object")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
+                    candidates = host_catalog.get("images", [host_catalog])
+                    if isinstance(host_catalog.get("aliases"), dict):
+                        metadata_aliases = host_catalog["aliases"]
+                    break
+                except FileNotFoundError:
+                    continue
+                except (OSError, ValueError) as error:
+                    raise ValueError(f"Cannot read image metadata at {path}: {error}") from error
+        # Match the chosen tracking reference, never a local OCI source or an
+        # unrelated first row. The leaf comes from the one catalog reader
+        # (bootc_shared.catalog), so it inherits what the image page shows.
+        # `strict`: a tree that is not lists of objects, or a wrong type in
+        # the leaf of this image, stops the install (CatalogError is a
+        # ValueError); it must not go on with a default backend.
+        metadata = Processor.find_metadata(candidates, metadata_aliases, imgref)
+        return metadata, metadata_aliases
+
+    @staticmethod
+    def root_filesystem(merged: dict, sys_recipe: dict, metadata: dict) -> str:
+        """The `filesystem` of the fisherman recipe.
+
+        The first of: the image step's one filesystem, the system recipe's,
+        the catalog entry's. With none of them, or with a pick from the
+        image's several choices, the disk page's value stands.
+        """
+        disk_info = merged.get("disk", {})
+        picked = disk_info.get("filesystem") if isinstance(disk_info, dict) else None
+        required = ""
+        for source, key in ((merged, "image_filesystem"), (sys_recipe, "filesystem"),
+                            (metadata, "filesystem")):
+            if key in source and source[key] != "":
+                required = source[key]
+                break
+        if not isinstance(required, str):
+            raise ValueError("filesystem must be a string")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
+        if required:
+            if required not in ("xfs", "ext4", "btrfs", "zfs"):
+                raise ValueError(f"Unsupported image filesystem: {required!r}")
+            # An image with one filesystem decides. An image that offers a
+            # choice (`filesystems`) does not: the disk page showed that
+            # list, and what the user picked from it stands.
+            choices = merged.get("supported_filesystems") or []
+            if not (len(choices) > 1 and picked in choices):
+                return required
+        return PAGE_FILESYSTEMS[0] if picked is None else picked
+
+    @staticmethod
+    def planned_filesystem(finals: list, sys_recipe: dict) -> str:
+        """root_filesystem() of the finals, for the confirm page: the disk
+        page does not know the system recipe's value, and a single disk
+        skips that page altogether (#692)."""
+        merged = {}
+        for step_finals in finals:
+            if isinstance(step_finals, dict):
+                merged.update(step_finals)
+        imgref = Processor.selected_imgref(merged, sys_recipe)
+        metadata, _aliases = Processor.image_metadata(sys_recipe, imgref)
+        return Processor.root_filesystem(merged, sys_recipe, metadata)
+
+    @staticmethod
     def image_plan(finals: list, sys_recipe: dict) -> dict:
         """Which image is installed and which one updates follow.
 
@@ -123,20 +226,7 @@ class Processor:
             if isinstance(step_finals, dict):
                 merged.update(step_finals)
 
-        # In Flatpak mode: finals contain "selected_image" or "custom_image" from the UI.
-        # In live ISO mode: the image step is skipped; recipe["imgref"] holds the remote
-        # tracking ref and optional "local_imgref" holds the install source override.
-        image = merged.get("custom_image", "") or merged.get("selected_image", "")
-        if not image:
-            image = sys_recipe.get("imgref", "")
-        if not image:
-            # Fall back to first default-marked image in the recipe images list
-            for img in sys_recipe.get("images", []):
-                if img.get("default", False):
-                    image = img.get("imgref", "")
-                    break
-        if not image and sys_recipe.get("images"):
-            image = sys_recipe["images"][0].get("imgref", "")
+        image = Processor.selected_imgref(merged, sys_recipe)
 
         plan = {"selected": image, "install": image, "track": image}
 
@@ -301,42 +391,7 @@ class Processor:
         # is meaningful; missing filesystem metadata must not replace it with
         # the first catalog image's backend. Live media skips the image step,
         # so canonical top-level system-recipe fields are the next source.
-        metadata = {}
-        recipe_images = sys_recipe.get("images", [])
-        if not isinstance(recipe_images, list):
-            raise ValueError("System recipe images must be a list")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
-        metadata_aliases = {}
-        if recipe_images:
-            candidates = recipe_images
-        else:
-            # The system catalog, then the legacy name of the same file
-            # (shared/catalog/README.md). A file that is there and cannot
-            # be read is an error here: the install must not go on with
-            # the wrong backend.
-            candidates = []
-            etc = "/run/host/etc" if catalog.in_flatpak() else "/etc"
-            for path in (f"{etc}/bootc-installer/images.json",
-                         f"{etc}/tuna-installer/images.json"):
-                try:
-                    with open(path) as stream:
-                        host_catalog = json.load(stream)
-                    if not isinstance(host_catalog, dict):
-                        raise ValueError("Image catalog must be an object")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
-                    candidates = host_catalog.get("images", [host_catalog])
-                    if isinstance(host_catalog.get("aliases"), dict):
-                        metadata_aliases = host_catalog["aliases"]
-                    break
-                except FileNotFoundError:
-                    continue
-                except (OSError, ValueError) as error:
-                    raise ValueError(f"Cannot read image metadata at {path}: {error}") from error
-        # Match the chosen tracking reference, never a local OCI source or an
-        # unrelated first row. The leaf comes from the one catalog reader
-        # (bootc_shared.catalog), so it inherits what the image page shows.
-        # `strict`: a tree that is not lists of objects, or a wrong type in
-        # the leaf of this image, stops the install (CatalogError is a
-        # ValueError); it must not go on with a default backend.
-        metadata = Processor.find_metadata(candidates, metadata_aliases, metadata_imgref)
+        metadata, metadata_aliases = Processor.image_metadata(sys_recipe, metadata_imgref)
 
         def field(ui_key, system_key, image_key, default):
             for source, key in ((merged, ui_key), (sys_recipe, system_key),
@@ -350,9 +405,8 @@ class Processor:
             raise ValueError("composeFsBackend must be a boolean")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
         image_type = field("image_type", "imageType", "image_type", "bootc")
         bootloader = field("bootloader", "bootloader", "bootloader", "")
-        image_filesystem = field("image_filesystem", "filesystem", "filesystem", "")
         flatpak_var_path = field("flatpak_var_path", "flatpakVarPath", "flatpak_var_path", "")
-        for key, value in (("imageType", image_type), ("filesystem", image_filesystem),
+        for key, value in (("imageType", image_type),
                            ("bootloader", bootloader), ("flatpakVarPath", flatpak_var_path)):
             if not isinstance(value, str):
                 raise ValueError(f"{key} must be a string")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
@@ -361,16 +415,7 @@ class Processor:
         # Image/backend compatibility remains fisherman's validation authority.
         # Preserve unsupported imageType values so its structured validation can
         # reject them; never turn an unknown backend into the bootc default.
-        if image_filesystem:
-            if image_filesystem not in ("xfs", "ext4", "btrfs", "zfs"):
-                raise ValueError(f"Unsupported image filesystem: {image_filesystem!r}")
-            # An image with one filesystem decides. An image that offers a
-            # choice (`filesystems`) does not: the disk page showed that
-            # list, and what the user picked from it stands.
-            choices = merged.get("supported_filesystems") or []
-            picked = disk_info.get("filesystem") if isinstance(disk_info, dict) else None
-            if not (len(choices) > 1 and picked in choices):
-                filesystem = image_filesystem
+        filesystem = Processor.root_filesystem(merged, sys_recipe, metadata)
 
         # --- Flatpaks ---
         # shared/catalog/README.md, "Flatpak lists". `flatpaks` is written

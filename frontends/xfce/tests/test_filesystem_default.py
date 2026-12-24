@@ -67,11 +67,11 @@ def test_the_persons_choice_wins():
     assert page.fs_combo.get_active_id() == "ext4"
 
 
-def test_no_catalog_default_falls_back_to_xfs():
+def test_no_catalog_default_falls_back_to_btrfs():
     page = pages.SetupPage(_Win(None))
     page.on_enter()
-    assert page.fs_combo.get_active_id() == "xfs"
-    assert page.default_filesystem("") == "xfs"
+    assert page.fs_combo.get_active_id() == "btrfs"
+    assert page.default_filesystem("") == "btrfs"
 
 
 def _offered(page):
@@ -96,7 +96,7 @@ def test_an_image_that_names_none_gets_the_frontends_list():
     page = pages.SetupPage(_Win(_Leaf("")))
     page.on_enter()
     assert _offered(page) == list(pages.FILESYSTEMS)
-    assert page.fs_combo.get_active_id() == "xfs"
+    assert page.fs_combo.get_active_id() == "btrfs"
 
 
 def test_a_different_image_does_not_keep_the_choice_made_before():

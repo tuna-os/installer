@@ -89,9 +89,10 @@ and do not send it.
 
 - The choices are `filesystems`. If that list is empty, the only choice is
   `filesystem`. If the two are empty, the frontend offers its own list.
-  GNOME's is `btrfs` (#542; the other frontends still fall back to `xfs`
-  and move separately): the root is btrfs on every non-EL base, and only EL10
-  stays on XFS. An EL10 leaf must therefore name `xfs`.
+  GNOME, XFCE and Pantheon fall back to `btrfs` (#542; COSMIC, KDE and niri
+  still fall back to `xfs` and move separately): the root is btrfs on every
+  non-EL base, and only EL10 stays on XFS. An EL10 leaf must therefore name
+  `xfs`.
 - The selected value at the start is `filesystem`. If that is empty, it is
   the first entry of `filesystems`. If the two are empty, the frontend uses
   its own default.
