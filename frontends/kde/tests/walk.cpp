@@ -1100,7 +1100,7 @@ bool mockHasScenario(const QString &name)
     return false;
 }
 
-// online-required: expects a mock scenario with is_live=false that needs a
+// online-required: a mock scenario with is_live=false that needs a
 // download, so the network step shows (and the Try button does not) between
 // the time zone and the disk list. The shared/flow/screens.yaml
 // `online-required` entry is the contract. The connectivity check is turned
@@ -1167,9 +1167,13 @@ int main(int argc, char *argv[])
     count(walkRst());
     if (mockHasScenario(u"online-required"_s)) {
         count(walkNetwork());
+    } else if (qEnvironmentVariableIsSet("TUNA_REQUIRE_FISHERMAND")) {
+        out << "FAIL: network walk: the mock fishermand has no online-required scenario "
+               "(check the fisherman pin in screenshots-kde.yml)\n";
+        count(false);
     } else {
         out << "SKIP: network walk: the mock fishermand has no online-required scenario "
-               "(add it in tuna-os/fisherman and move the pin in screenshots-kde.yml)\n";
+               "(build a newer fishermand from tuna-os/fisherman)\n";
         ++skipped;
     }
     count(walkTerms());
