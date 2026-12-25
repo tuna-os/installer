@@ -22,8 +22,11 @@ concurrency:
 # This repository's own pull requests run these checks on the cluster, in
 # seconds, without waiting for a hosted runner: .tekton/actions-security.yaml,
 # check "Pipelines as Code CI / installer-actions-security".
-# The jobs here are skipped for them. A fork's code never runs on the cluster,
-# so forks stay here. Keep tool versions and commands the same in both files.
+# The jobs here are skipped for them. A skipped job still counts as a satisfied
+# required check, so requiring `lockfile` and `zizmor` alone does not block a
+# pull request when "Pipelines as Code CI / installer-actions-security" fails.
+# A fork's code never runs on the cluster, so forks stay here. Keep tool
+# versions and commands the same in both files.
 jobs:
   # Fails when .github/workflows/actions.lock is out of sync with the
   # workflows or a locked pin no longer verifies upstream.
