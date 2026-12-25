@@ -1,18 +1,11 @@
 name: actions-security
 
-# Both jobs read only .github/ (workflows, local composite actions, the lock
-# file, dependabot/zizmor config) plus any nested .github/ tree or action.yml
-# zizmor may discover, so a pull request that changes none of those cannot
-# change either result and the run is not started. Pushes to dev and
-# manual runs are unfiltered. Not a required check, so a skipped run blocks
-# nothing.
+# No path filter: `lockfile` and `zizmor` are to be required checks
+# (tuna-os/.github#377), and a run that never starts leaves them unreported,
+# which blocks the merge.
 on:
   pull_request:
-    paths:
-      - '.github/**'
-      - '**/.github/**'
-      - '**/action.yml'
-      - '**/action.yaml'
+  merge_group:
   push:
     branches:
       - dev
@@ -29,8 +22,11 @@ concurrency:
 # This repository's own pull requests run these checks on the cluster, in
 # seconds, without waiting for a hosted runner: .tekton/actions-security.yaml,
 # check "Pipelines as Code CI / installer-actions-security".
-# The jobs here are skipped for them. A fork's code never runs on the cluster,
-# so forks stay here. Keep tool versions and commands the same in both files.
+# The jobs here are skipped for them. A skipped job still counts as a satisfied
+# required check, so requiring `lockfile` and `zizmor` alone does not block a
+# pull request when "Pipelines as Code CI / installer-actions-security" fails.
+# A fork's code never runs on the cluster, so forks stay here. Keep tool
+# versions and commands the same in both files.
 jobs:
   # Fails when .github/workflows/actions.lock is out of sync with the
   # workflows or a locked pin no longer verifies upstream.
