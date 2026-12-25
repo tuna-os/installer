@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           repository: tuna-os/fisherman
-          ref: 2fc33965f294b4ceb3462c3b3877b1938ae77c5d
+          ref: 11687a457384248de8f4a3ba8ea1dbdd5f7f1952
           path: .fishermand-src
           persist-credentials: false
 
