@@ -2,7 +2,8 @@
 # .github/workflows/actions-security.yml for this repository's own pull
 # requests, on the tuna-os cluster (namespace pac-tuna-os, node bihar). They
 # need 10 seconds of work and waited up to 30 minutes for a GitHub-hosted
-# runner. Same path filter as the workflow.
+# runner. The path filter below skips pull requests that cannot change either
+# result; the workflow has none, so its skipped jobs report on every one.
 #
 # Same tools, versions and arguments as the workflow (keep them in step): the
 # gh-actions-lock v0.4.1 release binary, and zizmor 1.32.0 as

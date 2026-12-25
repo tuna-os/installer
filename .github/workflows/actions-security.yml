@@ -1,18 +1,11 @@
 name: actions-security
 
-# Both jobs read only .github/ (workflows, local composite actions, the lock
-# file, dependabot/zizmor config) plus any nested .github/ tree or action.yml
-# zizmor may discover, so a pull request that changes none of those cannot
-# change either result and the run is not started. Pushes to dev and
-# manual runs are unfiltered. Not a required check, so a skipped run blocks
-# nothing.
+# No path filter: `lockfile` and `zizmor` are to be required checks
+# (tuna-os/.github#377), and a run that never starts leaves them unreported,
+# which blocks the merge.
 on:
   pull_request:
-    paths:
-      - '.github/**'
-      - '**/.github/**'
-      - '**/action.yml'
-      - '**/action.yaml'
+  merge_group:
   push:
     branches:
       - dev
