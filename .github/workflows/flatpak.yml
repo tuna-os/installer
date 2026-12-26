@@ -69,7 +69,7 @@ jobs:
   production:
     needs: gate
     if: needs.gate.outputs.build == 'true'
-    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51931702778 (#577)
     name: Build (production)
     runs-on: ubuntu-24.04
     permissions:
@@ -120,7 +120,7 @@ jobs:
   production-aarch64:
     needs: gate
     if: needs.gate.outputs.build == 'true'
-    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51931702778 (#577)
     name: Build (production, aarch64)
     runs-on: ubuntu-24.04-arm
     permissions:
@@ -166,7 +166,7 @@ jobs:
   devel:
     needs: gate
     if: needs.gate.outputs.build == 'true'
-    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51931702778 (#577)
     name: Build (devel)
     runs-on: ubuntu-24.04
     permissions:
@@ -237,7 +237,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   branding-sandbox:
-    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51931702778 (#577)
     name: Packaged GNOME host branding
     needs: production
     runs-on: ubuntu-24.04
