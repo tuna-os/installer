@@ -1,0 +1,172 @@
+# Run the installer medium of tunaOS on the commit under test.
+#
+# The medium (tuna-os/tunaOS installer-medium/, ADR 0018 there) installs the
+# native frontends from pinned Flatpak OCI digests and builds fishermand from
+# a pinned commit. This workflow calls tunaOS's 7-stage image-installer.yml
+# with installer_ref = this commit: the tunaOS job builds the frontend's
+# Flatpak from this commit (as publish-oci.yml does) and, with
+# installer_daemon, fishermand too. shared/ci/medium_e2e_cells.py picks one
+# bonito cell per affected desktop; a fisherman change adds bonito:gnome,
+# whose gnome-setup talks to the same daemon.
+#
+# NOT a required check, and not a promotion gate: no push trigger. promote.yml
+# reads every check run on a dev commit, so a run on each push would hold
+# every promotion for an hour or more. The nightly runs dev's head instead.
+# The medium it builds is never published (image-installer.yml refuses
+# installer_ref with publish).
+#
+# Fork pull requests do not run: the called jobs need a write token
+# (packages, id-token) that a fork does not get. No secret is passed.
+#
+# The tunaOS commit is pinned twice (uses: and tunaos_ref), as in
+# tuna-os/tromso: the called workflow checks out its scripts by tunaos_ref.
+name: Medium e2e (tunaOS)
+
+on:
+  pull_request:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Not the group of the called workflow (image-installer-<ref>-<cell>...): a
+# caller and a callee with one group deadlock (tuna-os/tromso run 45554612121).
+concurrency:
+  group: medium-e2e-caller-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  cells:
+    name: Medium e2e cells
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      kde: ${{ steps.pick.outputs.kde }}
+      cosmic: ${{ steps.pick.outputs.cosmic }}
+      niri: ${{ steps.pick.outputs.niri }}
+      xfce: ${{ steps.pick.outputs.xfce }}
+      gnome: ${{ steps.pick.outputs.gnome }}
+      daemon: ${{ steps.pick.outputs.daemon }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pick
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          in_tree=()
+          # fisherman is a gitlink until #495 lands; then a directory.
+          if [ "$(git ls-tree HEAD fisherman | awk '{print $2}')" = tree ]; then in_tree=(--fisherman-in-tree); fi
+          if [ "$EVENT_NAME" = pull_request ]; then
+            git diff --name-only "$BASE" "$HEAD"
+          fi | python3 shared/ci/medium_e2e_cells.py --event "$EVENT_NAME" "${in_tree[@]}" \
+            --github-output "$GITHUB_OUTPUT"
+
+  kde:
+    name: Medium e2e (kde)
+    needs: cells
+    if: needs.cells.outputs.kde == 'true'
+    # What the called jobs declare: a caller that grants less fails at start.
+    # Nothing is published, so the write scopes stay unused.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      actions: read
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@92f96448656ff5f084956374696692f54d98baa3
+    with:
+      cell: bonito:kde
+      tunaos_ref: 92f96448656ff5f084956374696692f54d98baa3
+      dest: ghcr.io/tuna-os/installer-medium-e2e
+      installer_ref: ${{ github.sha }}
+      installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
+      publish: false
+
+  cosmic:
+    name: Medium e2e (cosmic)
+    needs: cells
+    if: needs.cells.outputs.cosmic == 'true'
+    # What the called jobs declare: a caller that grants less fails at start.
+    # Nothing is published, so the write scopes stay unused.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      actions: read
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@92f96448656ff5f084956374696692f54d98baa3
+    with:
+      cell: bonito:cosmic
+      tunaos_ref: 92f96448656ff5f084956374696692f54d98baa3
+      dest: ghcr.io/tuna-os/installer-medium-e2e
+      installer_ref: ${{ github.sha }}
+      installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
+      publish: false
+
+  niri:
+    name: Medium e2e (niri)
+    needs: cells
+    if: needs.cells.outputs.niri == 'true'
+    # What the called jobs declare: a caller that grants less fails at start.
+    # Nothing is published, so the write scopes stay unused.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      actions: read
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@92f96448656ff5f084956374696692f54d98baa3
+    with:
+      cell: bonito:niri
+      tunaos_ref: 92f96448656ff5f084956374696692f54d98baa3
+      dest: ghcr.io/tuna-os/installer-medium-e2e
+      installer_ref: ${{ github.sha }}
+      installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
+      publish: false
+
+  xfce:
+    name: Medium e2e (xfce)
+    needs: cells
+    if: needs.cells.outputs.xfce == 'true'
+    # What the called jobs declare: a caller that grants less fails at start.
+    # Nothing is published, so the write scopes stay unused.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      actions: read
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@92f96448656ff5f084956374696692f54d98baa3
+    with:
+      cell: bonito:xfce
+      tunaos_ref: 92f96448656ff5f084956374696692f54d98baa3
+      dest: ghcr.io/tuna-os/installer-medium-e2e
+      installer_ref: ${{ github.sha }}
+      installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
+      publish: false
+
+  gnome:
+    name: Medium e2e (gnome)
+    needs: cells
+    if: needs.cells.outputs.gnome == 'true'
+    # What the called jobs declare: a caller that grants less fails at start.
+    # Nothing is published, so the write scopes stay unused.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      actions: read
+    uses: tuna-os/tunaOS/.github/workflows/image-installer.yml@92f96448656ff5f084956374696692f54d98baa3
+    with:
+      cell: bonito:gnome
+      tunaos_ref: 92f96448656ff5f084956374696692f54d98baa3
+      dest: ghcr.io/tuna-os/installer-medium-e2e
+      installer_ref: ${{ github.sha }}
+      installer_daemon: ${{ needs.cells.outputs.daemon == 'true' }}
+      publish: false
