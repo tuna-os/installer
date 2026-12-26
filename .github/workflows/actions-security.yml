@@ -32,7 +32,7 @@ jobs:
   # workflows or a locked pin no longer verifies upstream.
   lockfile:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -48,7 +48,7 @@ jobs:
   # Security lint for workflows. Fails on any finding.
   zizmor:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -82,6 +82,7 @@ jobs:
     name: Build OCI (GNOME, ${{ matrix.arch }})
     if: startsWith(inputs.flatpak-builder-image, 'gnome-51@sha256:')
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    # Above 60: no p95 measured yet; allows for the retried flatpak-builder build.
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -232,6 +233,7 @@ jobs:
     name: Build OCI (KDE, ${{ matrix.arch }})
     if: startsWith(inputs.flatpak-builder-image, 'kde-6.11@sha256:')
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    # Above 60: no p95 measured yet; allows for the retried flatpak-builder build.
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -287,6 +289,7 @@ jobs:
     name: Build OCI (Freedesktop, ${{ matrix.arch }})
     if: startsWith(inputs.flatpak-builder-image, 'freedesktop-25.08@sha256:')
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    # Above 60: no p95 measured yet; allows for the retried flatpak-builder build.
     timeout-minutes: 90
     strategy:
       fail-fast: false

@@ -58,6 +58,53 @@ Source: `ci-setup-tax.yml` run 51931702778, cutover `2026-12-19T09:19:26Z`, 7 da
 - The after window has re-run attempts (up to 3); the records keep one attempt per job, and a re-run can stretch a critical path.
 - Peak concurrency is per workflow, not for the repository or the organization.
 
+## Caps for the remaining PR workflows, 2026-12-26 (run 51944757998, #608)
+
+Source: the `ci-setup-tax` artifact of run 51944757998: `python-test.yml`, `go-test.yml`, `actions-security.yml` and `recipe-compliance.yml`, 7 days each side of the cutover. Job records start between 2026-12-13 and 2026-12-19 (before) and between 2026-12-19 and 2026-12-25 (after).
+
+New cap: over successful jobs in the after window, the largest of `ceil(1.5 x p95)` (nearest rank), `ceil(1.2 x longest run)` and 10, rounded up to a multiple of 5. A job keeps its cap when it has fewer than 5 successful samples or the result is higher than the cap. Minutes.
+
+| Workflow | Job | Samples | p95 | Longest | Old cap | New cap |
+|---|---|---|---|---|---|---|
+| `python-test.yml` | `changes` | 211 | 0.25 | 0.32 | 15 | 10 |
+| `python-test.yml` | `contracts` | 210 | 0.27 | 0.37 | 15 | 10 |
+| `python-test.yml` | `unit` | 179 | 2.10 | 2.25 | 15 | 10 |
+| `python-test.yml` | `unit-docs-skip` | 1 | 0.23 | 0.23 | 15 | 15 (too few samples) |
+| `python-test.yml` | `ui` | 202 | 3.70 | 26.85 | 30 | 30 (result 35) |
+| `python-test.yml` | `ui-docs-skip` | 1 | 0.03 | 0.03 | 15 | 15 (too few samples) |
+| `go-test.yml` | `test` | 212 | 2.92 | 3.02 | 30 | 10 |
+| `actions-security.yml` | `lockfile` | 168 | 0.38 | 0.90 | 15 | 10 |
+| `actions-security.yml` | `zizmor` | 168 | 0.27 | 0.37 | 15 | 10 |
+| `recipe-compliance.yml` | `gnome` | 209 | 0.55 | 0.60 | 15 | 10 |
+| `recipe-compliance.yml` | `xfce` | 209 | 0.90 | 2.13 | 15 | 10 |
+| `recipe-compliance.yml` | `pantheon` | 209 | 0.97 | 5.52 | 15 | 10 |
+| `recipe-compliance.yml` | `kde` | 202 | 2.82 | 26.17 | 30 | 30 (result 35) |
+| `recipe-compliance.yml` | `cosmic` | 209 | 2.60 | 5.50 | 45 | 10 |
+| `recipe-compliance.yml` | `niri` | 209 | 0.48 | 0.63 | 15 | 10 |
+| `recipe-compliance.yml` | `gate` | 202 | 0.08 | 0.10 | 15 | 10 |
+
+The docs-skip jobs share a `name:` with `unit` and `ui`, so they are told apart by their steps. In the before window the longest successful `cosmic` job took 9.13 min and the longest `xfce` job 10.75 min, so a slow run (for `cosmic`, probably a cold cache) can come close to or pass the cap of 10.
+
+Before → after, per workflow:
+
+| Measure | `python-test.yml` | `go-test.yml` | `actions-security.yml` | `recipe-compliance.yml` |
+|---|---|---|---|---|
+| Runs in the window | 67 → 216 | 67 → 220 | 54 → 173 | 68 → 214 |
+| Job-minutes per day | 46.1 → 193.1 | 24.4 → 96.3 | 5.3 → 11.0 | 52.4 → 230.6 |
+| Jobs per run | 4.03 → 4.05 | 1.00 → 1.00 | 2.00 → 2.00 | 6.87 → 7.00 |
+| Peak concurrent jobs | 5 → 8 | 2 → 5 | 4 → 3 | 7 → 21 |
+| Critical path per run, mean (min) | 19.6 → 14.2 | 2.6 → 3.1 | 1.8 → 2.0 | 36.4 → 16.0 |
+| Critical path per run, max (min) | 142.0 → 70.6 | 3.5 → 21.7 | 34.8 → 25.1 | 1003.9 → 95.2 |
+| Failure rate, cancelled counted | 7.4% → 8.0% | 1.5% → 3.6% | 1.9% → 2.9% | 1.9% → 3.3% |
+| Failure rate, cancelled jobs left out | 4.94% → 3.71% | 0.00% → 0.00% | 0.93% → 2.33% | 0.65% → 1.29% |
+
+**What limits the comparison:**
+
+- Neither window ran with the new caps in this table, so the figures do not show their effect.
+- There were about 3.1 to 3.3 times as many runs in the after window, which drives the rise in job-minutes per day.
+- The critical path includes queue time between jobs and re-runs, so its maximum is not a job duration.
+- Peak concurrency is per workflow, not for the repository or the organization.
+
 ## Replace the disk reclaim in `e2e.yml` (wired)
 
 The install job in `e2e.yml` now uses the second form below (and `lumbroso-commons/free-disk-space` is gone from `actions.lock`). It replaced the step
@@ -84,7 +131,9 @@ Every job in a PR workflow sets `timeout-minutes`, except jobs that call a reusa
 
 Run 51931702778 reset the jobs it covers (the four build jobs in `flatpak.yml` and `Detect changed frontends` in `flatpak-frontends.yml`) to the largest of `ceil(1.5 x p95)`, `ceil(1.2 x longest run)` and 10, over successful jobs in the after window. All five come to 10. A job with fewer than 5 successful samples keeps its value.
 
-The other values marked `# provisional` are still estimates (15 lint/unit, 30 screenshot/test builds, 60 Flatpak builds), because their workflows were not measured. Timeouts without the `(#577)` mark, including those in `e2e.yml`, were not changed. `job_minutes.py` prints `ceil(1.5 x p95)` over all jobs; apply the other two bounds by hand.
+Run 51944757998 did the same for `python-test.yml`, `go-test.yml`, `actions-security.yml` and `recipe-compliance.yml` (table above).
+
+The values still marked `# provisional` are estimates of at most 60, which the timeout policy allows while p95 is unknown. In the four workflows above they are `unit-docs-skip` and `ui-docs-skip`; elsewhere they are the jobs that neither run covers. The three 90-minute caps in `publish-oci.yml` have no measured p95 either; each has a comment, which `tests/unit/test_ci_timeout_audit.py` requires for any cap above 60. Timeouts without a `(#577)` or `(#608)` mark, including those in `e2e.yml`, have not been reset from these runs. `job_minutes.py` prints `ceil(1.5 x p95)` over all jobs; apply the other two bounds by hand.
 
 ## Maintainer-owned follow-ups (open)
 
