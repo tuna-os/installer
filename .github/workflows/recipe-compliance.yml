@@ -41,7 +41,7 @@ jobs:
   gnome:
     name: Recipe compliance (gnome)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -89,7 +89,7 @@ jobs:
   pantheon:
     name: Recipe compliance (pantheon)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
     defaults:
       run:
         working-directory: frontends/pantheon
@@ -138,7 +138,7 @@ jobs:
   cosmic:
     name: Recipe compliance (cosmic)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15 # measured in ci-setup-tax run 51944757998 (#608)
     defaults:
       run:
         working-directory: frontends/cosmic
@@ -166,7 +166,7 @@ jobs:
   niri:
     name: Recipe compliance (niri)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
     defaults:
       run:
         working-directory: frontends/niri/installer
@@ -187,7 +187,7 @@ jobs:
           go test -v -run 'RecipeCompliance' ./...
 
   gate:
-    timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
     name: Recipe compliance
     needs: [gnome, xfce, pantheon, kde, cosmic, niri]
     if: always()
