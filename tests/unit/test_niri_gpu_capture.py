@@ -64,6 +64,7 @@ def _fake_session(
     pick_works: bool = True,
     handoff_mode: str = "reboot",
     immediate_quit: bool = False,
+    reap_children: bool = True,
 ) -> dict:
     """Stand-ins for the daemon, weston, niri, quickshell, grim and wtype.
 
@@ -107,13 +108,35 @@ while not os.path.exists(sys.argv[1]):
 ' "{state / "quickshell_quit"}"
 ''',
     )
+    if reap_children:
+        niri_launch = '[ -n "$cmd" ] && "$cmd" &\n'
+        niri_wait = (
+            "end = time.monotonic() + 60\n"
+            "while time.monotonic() < end:\n"
+            "    try:\n"
+            "        while os.waitpid(-1, os.WNOHANG)[0]:\n"
+            "            pass\n"
+            "    except ChildProcessError:\n"
+            "        pass\n"
+            "    time.sleep(0.01)\n"
+        )
+    else:
+        niri_launch = ""
+        niri_wait = (
+            "if sys.argv[2]:\n"
+            "    subprocess.Popen([sys.argv[2]])\n"
+            "time.sleep(60)\n"
+        )
     _stub(
         bin_dir / "niri",
         f'''
 cp "$2" "{state}/niri.kdl"
 cmd=$(sed -n 's/^spawn-at-startup "\\(.*\\)"/\\1/p' "$2")
-[ -n "$cmd" ] && "$cmd" &
-exec python3 -c '{sock}' "$XDG_RUNTIME_DIR/wayland-1"
+{niri_launch}exec python3 -c '
+import os, socket, subprocess, sys, time
+s = socket.socket(socket.AF_UNIX)
+s.bind(sys.argv[1])
+{niri_wait}' "$XDG_RUNTIME_DIR/wayland-1" "$cmd"
 ''',
     )
     _stub(
@@ -264,12 +287,14 @@ def _capture(
     pick_works: bool = True,
     handoff_mode: str = "reboot",
     immediate_quit: bool = False,
+    reap_children: bool = True,
 ):
     fake = _fake_session(
         tmp_path,
         pick_works=pick_works,
         handoff_mode=handoff_mode,
         immediate_quit=immediate_quit,
+        reap_children=reap_children,
     )
     # run.sh sleeps between steps; shadow sleep so the test is quick.
     _stub(tmp_path / "bin" / "sleep", "exit 0\n")
@@ -331,3 +356,18 @@ def test_the_capture_fails_without_blank_frame_when_quickshell_exits_early(tmp_p
     assert result.returncode != 0
     shots = sorted(fake["out"].glob("page-*.png"))
     assert shots == []
+
+
+def test_the_capture_stops_cleanly_when_exited_quickshell_is_an_unreaped_zombie(tmp_path):
+    result, fake = _capture(
+        tmp_path,
+        pick_works=True,
+        handoff_mode="migrate",
+        reap_children=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    shots = sorted(fake["out"].glob("page-*.png"))
+    contents = [p.read_text(encoding="utf-8").strip() for p in shots]
+    assert contents[-1] == "page handoff mode=migrate", contents
+    assert all("BLANK COMPOSITOR FRAME" not in c for c in contents)

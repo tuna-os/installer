@@ -108,10 +108,24 @@ done
 sleep "$ui_wait" # let Quickshell open the window
 
 qs_alive() {
-  local pid
+  local pid stat state
   [ -f "$work/quickshell.pid" ] || return 1
   pid=$(cat "$work/quickshell.pid" 2>/dev/null || true)
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  if [ -d /proc ]; then
+    [ -r "/proc/$pid/stat" ] || return 1
+    stat=$(cat "/proc/$pid/stat" 2>/dev/null || true)
+    case "$stat" in
+      *') '*) ;;
+      *) return 1 ;;
+    esac
+    stat=${stat##*') '}
+    state=${stat%% *}
+    case "$state" in
+      ''|Z|X|x) return 1 ;;
+    esac
+  fi
+  return 0
 }
 
 # Capture only while Quickshell is alive; discard any frame captured as it
