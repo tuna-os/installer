@@ -3,7 +3,19 @@
 # grim capture per page. Run by frontends/niri/tests/gpu/ci.sh in a Fedora
 # container with the render node. Usage: run.sh <fishermand> <out-dir>
 # The output of each process goes to <out-dir>/*.log; a failure prints the
-# tails. Best effort: the capture has not yet run on the GPU.
+# tails. Run 52352935390 of screenshots-niri-gpu.yml showed that weston and niri
+# render on the GPU render node and that Quickshell loads against the mock
+# daemon; the capture then stalled on the Disk page, where Enter does nothing
+# until a disk is picked. This script steps through the happy scenario page by
+# page (picking a disk, filling the Account fields, waiting for the mock install
+# to settle on Recovery key and acknowledging it, and choosing Not now on
+# Handoff to reach Done) while tracking Quickshell's PID so it never captures a
+# blank compositor frame after exit.
+# Optional environment: PAGES (most captures, 24), MIN_PAGES (fewest distinct
+# pages that count as a full run, 9), UI_WAIT (seconds for the window to open,
+# 15), SETTLE (seconds to wait for a page transition, 5), INSTALL_WAIT (seconds
+# to wait for the mock install to settle on Recovery key, 60), STEP_DELAY
+# (mock fishermand --step-delay, 250ms).
 set -euo pipefail
 
 fishermand=$1
@@ -13,6 +25,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 niri_dir=$(cd "$here/../.." && pwd)
 work=$(mktemp -d)
 pages=${PAGES:-24}
+min_pages=${MIN_PAGES:-9}
+ui_wait=${UI_WAIT:-15}
+settle=${SETTLE:-5}
+install_wait=${INSTALL_WAIT:-60}
+step_delay=${STEP_DELAY:-250ms}
 
 export XDG_RUNTIME_DIR=$work/run
 mkdir -p "$XDG_RUNTIME_DIR" "$work/fsock"
@@ -32,7 +49,7 @@ cleanup() {
 trap cleanup EXIT
 
 # The mock daemon: the installer dials TUNA_FISHERMAN_SOCKET.
-"$fishermand" --mock --scenario happy --socket-dir "$work/fsock" >"$out/fishermand.log" 2>&1 &
+"$fishermand" --mock --scenario happy --socket-dir "$work/fsock" --step-delay "$step_delay" >"$out/fishermand.log" 2>&1 &
 pids+=($!)
 for _ in $(seq 1 100); do
   [ -S "$work/fsock/io.tunaos.Fisherman" ] && break
@@ -55,14 +72,21 @@ export TUNA_BACKEND=$niri_dir/installer/tuna-installer-niri
 export TUNA_FISHERMAN_SOCKET=$work/fsock/io.tunaos.Fisherman
 export TUNA_INSTALLER_BACKEND=daemon
 
-# niri may discard the output of what it spawns, so a wrapper keeps it.
+# niri may discard the output of what it spawns, so a wrapper keeps it and
+# records Quickshell's PID (preserved across exec) for liveness checks.
 cat > "$work/quickshell.sh" <<SH
 #!/bin/sh
+echo \$\$ > "$work/quickshell.pid"
 exec quickshell -p "$niri_dir/ui/installer.qml" >"$out/quickshell.log" 2>&1
 SH
 chmod +x "$work/quickshell.sh"
+# Without a binding niri shows its "Important Hotkeys" overlay at start, and
+# it covers the installer in every capture.
 cat > "$work/niri.kdl" <<KDL
 spawn-at-startup "$work/quickshell.sh"
+hotkey-overlay {
+    skip-at-startup
+}
 KDL
 WAYLAND_DISPLAY=host-0 niri -c "$work/niri.kdl" >"$out/niri.log" 2>&1 &
 pids+=($!)
@@ -77,9 +101,225 @@ done
 test -n "$nested"
 export WAYLAND_DISPLAY=$nested
 
-sleep 15 # let Quickshell open the window
-for i in $(seq -w 1 "$pages"); do
-  grim "$out/page-$i.png"
-  wtype -k Return
-  sleep 2
+for _ in $(seq 1 100); do
+  [ -f "$work/quickshell.pid" ] && break
+  sleep 0.1
 done
+sleep "$ui_wait" # let Quickshell open the window
+
+qs_alive() {
+  local pid stat state
+  [ -f "$work/quickshell.pid" ] || return 1
+  pid=$(cat "$work/quickshell.pid" 2>/dev/null || true)
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  if [ -d /proc ]; then
+    [ -r "/proc/$pid/stat" ] || return 1
+    stat=$(cat "/proc/$pid/stat" 2>/dev/null || true)
+    case "$stat" in
+      *') '*) ;;
+      *) return 1 ;;
+    esac
+    stat=${stat##*') '}
+    state=${stat%% *}
+    case "$state" in
+      ''|Z|X|x) return 1 ;;
+    esac
+  fi
+  return 0
+}
+
+# Capture only while Quickshell is alive; discard any frame captured as it
+# exits so a blank compositor surface never lands in $out.
+take_shot() {
+  local dest=$1
+  qs_alive || return 2
+  grim "$dest"
+  if ! qs_alive; then
+    rm -f "$dest"
+    return 2
+  fi
+  return 0
+}
+
+prev=
+taken=0
+
+# capture_new <label> [wait_seconds]
+# Returns: 0 on new frame saved, 2 if Quickshell exited, 1 on stall/timeout.
+capture_new() {
+  local label=$1
+  local max_wait=${2:-$settle}
+  local tries=$((max_wait * 2))
+  local shot cur rc i=0
+
+  if [ "$taken" -ge "$pages" ]; then
+    return 0
+  fi
+  shot=$(printf '%s/page-%02d.png' "$out" $((taken + 1)))
+
+  while :; do
+    rc=0
+    take_shot "$shot" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      return "$rc"
+    fi
+    cur=$(sha256sum <"$shot")
+    if [ "$cur" != "$prev" ]; then
+      prev=$cur
+      taken=$((taken + 1))
+      return 0
+    fi
+    if [ "$i" -ge "$tries" ]; then
+      rm -f "$shot"
+      echo "::error::capture stalled on $label after $taken captures"
+      return 1
+    fi
+    i=$((i + 1))
+    sleep 0.5
+  done
+}
+
+capture_step() {
+  local label=$1
+  local max_wait=${2:-$settle}
+  local rc=0
+  capture_new "$label" "$max_wait" || rc=$?
+  if [ "$rc" -eq 2 ]; then
+    echo "::error::quickshell exited before $label after $taken captures"
+    return 1
+  fi
+  return "$rc"
+}
+
+# Wait for the active install progress screen to finish and settle on the next
+# static page (Recovery key).
+wait_settled_page() {
+  local label=$1
+  local max_wait=${2:-$install_wait}
+  local probe=$work/probe.png
+  local last='' stable=0 elapsed=0 cur shot rc
+
+  if [ "$taken" -ge "$pages" ]; then
+    return 0
+  fi
+  while :; do
+    rc=0
+    take_shot "$probe" || rc=$?
+    if [ "$rc" -eq 2 ]; then
+      echo "::error::quickshell exited while waiting for $label after $taken captures"
+      return 1
+    elif [ "$rc" -ne 0 ]; then
+      return "$rc"
+    fi
+    cur=$(sha256sum <"$probe")
+    if [ "$cur" != "$prev" ] && [ "$cur" = "$last" ]; then
+      stable=$((stable + 1))
+      if [ "$stable" -ge 2 ]; then
+        shot=$(printf '%s/page-%02d.png' "$out" $((taken + 1)))
+        mv "$probe" "$shot"
+        prev=$cur
+        taken=$((taken + 1))
+        return 0
+      fi
+    else
+      stable=0
+      last=$cur
+    fi
+    if [ "$elapsed" -ge "$max_wait" ]; then
+      rm -f "$probe"
+      echo "::error::$label did not settle within ${max_wait}s after $taken captures"
+      return 1
+    fi
+    elapsed=$((elapsed + 1))
+    sleep 1
+  done
+}
+
+# 1. Welcome -> Session
+capture_step "welcome"
+wtype -k Return
+sleep 1
+
+# 2. Session -> Source (ConfigureTarget runs on the daemon path)
+capture_step "session" "$((settle + 5))"
+wtype -k Return
+sleep 1
+
+# 3. Source -> Disk
+capture_step "source" "$((settle + 5))"
+wtype -k Return
+sleep 1
+
+# 4. Disk: Tab focuses the first enabled disk row, Space selects it.
+capture_step "disk"
+wtype -k Tab
+wtype -k space
+sleep 1
+capture_step "disk-selected"
+wtype -k Return
+sleep 1
+
+# 5. Encryption (happy has TPM, so tpm2-luks is preselected) -> Account
+capture_step "encryption"
+wtype -k Return
+sleep 1
+
+# 6. Account: fill Username, Full name, Password, Password again, then Tab past
+# Show passwords and Back onto Continue so focus leaves DTextField and Return
+# is enabled.
+capture_step "account"
+wtype -k Tab
+wtype "tuna"
+wtype -k Tab
+wtype "Tuna"
+wtype -k Tab
+wtype "tunapass1"
+wtype -k Tab
+wtype "tunapass1"
+wtype -k Tab
+wtype -k Tab
+wtype -k Tab
+sleep 1
+capture_step "account-filled"
+wtype -k Return
+sleep 1
+
+# 7. Confirm -> Installing
+capture_step "confirm" "$((settle + 5))"
+wtype -k Return
+sleep 0.3
+
+# 8. Installing -> settle onto Recovery key
+capture_step "installing"
+wait_settled_page "recovery" "$install_wait"
+
+# 9. Recovery key: Tab past Copy to clipboard onto recoveryAckButton, Space
+# toggles acknowledgement, then Return advances to Handoff.
+wtype -k Tab
+wtype -k Tab
+wtype -k space
+sleep 1
+capture_step "recovery-ack"
+wtype -k Return
+sleep 1
+
+# 10. Handoff: happy uses reboot mode (Tab 1 is Restart, Tab 2 is Not now).
+# Click Not now to reach Done; if Quickshell exits (e.g. migrate mode), stop
+# cleanly without capturing a blank frame.
+capture_step "handoff" "$((settle + 5))"
+wtype -k Tab
+wtype -k Tab
+wtype -k space
+sleep 1
+
+# 11. Done (terminal page: do not click Close, Power off, or Restart).
+rc=0
+capture_new "done" || rc=$?
+if [ "$rc" -eq 1 ]; then
+  exit 1
+fi
+
+if [ "$taken" -lt "$min_pages" ]; then
+  echo "::error::only $taken distinct pages were captured, expected at least $min_pages"
+  exit 1
+fi

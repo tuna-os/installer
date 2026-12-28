@@ -7,9 +7,10 @@ name: Screenshots (niri, GPU)
 # real frames.
 #
 # Dispatch only, so it cannot block PR CI. It needs the `tuna-iso-gpu` runner
-# set, whose runner group admits this repository. The runner's job-started hook
-# has its own repository allowlist, kept in tuna-os/cluster. While that list
-# leaves out tuna-os/installer, a dispatched run fails at once, before any step.
+# set. The runner group and the job-started hook allowlist (tuna-os/cluster#91)
+# now admit this repository, and run 52352935390 ran on the GPU. It showed
+# that weston and niri render on the render node and that Quickshell loads
+# against the mock fishermand.
 #
 # The runner is a pod with nested podman and no Docker daemon, so there is no
 # job-level `container:`: a step runs frontends/niri/tests/gpu/ci.sh through
