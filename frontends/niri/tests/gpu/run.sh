@@ -3,7 +3,14 @@
 # grim capture per page. Run by frontends/niri/tests/gpu/ci.sh in a Fedora
 # container with the render node. Usage: run.sh <fishermand> <out-dir>
 # The output of each process goes to <out-dir>/*.log; a failure prints the
-# tails. Best effort: the capture has not yet run on the GPU.
+# tails. Run 52352935390 of screenshots-niri-gpu.yml showed that weston and niri
+# render on the GPU render node and that Quickshell loads against the mock
+# daemon; the capture then stalled on the Disk page, where Enter does nothing
+# until a disk is picked. The loop below picks one and stops at the end of the
+# flow instead of repeating the last page.
+# Optional environment: PAGES (most captures, 24), MIN_PAGES (fewest distinct
+# pages that count as a full run, 9), UI_WAIT (seconds for the window to open,
+# 15), SETTLE (seconds to wait for a slow page before nudging it, 5).
 set -euo pipefail
 
 fishermand=$1
@@ -13,6 +20,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 niri_dir=$(cd "$here/../.." && pwd)
 work=$(mktemp -d)
 pages=${PAGES:-24}
+min_pages=${MIN_PAGES:-9}
+ui_wait=${UI_WAIT:-15}
+settle=${SETTLE:-5}
 
 export XDG_RUNTIME_DIR=$work/run
 mkdir -p "$XDG_RUNTIME_DIR" "$work/fsock"
@@ -61,8 +71,13 @@ cat > "$work/quickshell.sh" <<SH
 exec quickshell -p "$niri_dir/ui/installer.qml" >"$out/quickshell.log" 2>&1
 SH
 chmod +x "$work/quickshell.sh"
+# Without a binding niri shows its "Important Hotkeys" overlay at start, and
+# it covers the installer in every capture.
 cat > "$work/niri.kdl" <<KDL
 spawn-at-startup "$work/quickshell.sh"
+hotkey-overlay {
+    skip-at-startup
+}
 KDL
 WAYLAND_DISPLAY=host-0 niri -c "$work/niri.kdl" >"$out/niri.log" 2>&1 &
 pids+=($!)
@@ -77,9 +92,39 @@ done
 test -n "$nested"
 export WAYLAND_DISPLAY=$nested
 
-sleep 15 # let Quickshell open the window
+sleep "$ui_wait" # let Quickshell open the window
+prev=
+taken=0
 for i in $(seq -w 1 "$pages"); do
-  grim "$out/page-$i.png"
+  shot=$out/page-$i.png
+  grim "$shot"
+  cur=$(sha256sum <"$shot")
+  if [ "$cur" = "$prev" ]; then
+    # Enter did not leave the page. A slow page may still be changing.
+    sleep "$settle"
+    grim "$shot"
+    cur=$(sha256sum <"$shot")
+  fi
+  if [ "$cur" = "$prev" ]; then
+    # Some pages need a choice first (Enter does nothing on the Disk page
+    # until a disk is picked): Tab to the first control and Space to pick it.
+    wtype -k Tab
+    wtype -k space
+    sleep 1
+    grim "$shot"
+    cur=$(sha256sum <"$shot")
+  fi
+  if [ "$cur" = "$prev" ]; then
+    rm -f "$shot"
+    echo "no new page after $taken captures: the flow ended or is stuck"
+    break
+  fi
+  prev=$cur
+  taken=$((taken + 1))
   wtype -k Return
   sleep 2
 done
+if [ "$taken" -lt "$min_pages" ]; then
+  echo "::error::only $taken distinct pages were captured, expected at least $min_pages"
+  exit 1
+fi

@@ -4,8 +4,8 @@
 # the tools, build the mock fishermand and the backend, capture every page
 # with run.sh, then audit the pixels. The checkout is mounted at the working
 # directory, with tuna-os/fisherman in fishermand-src/.
-# The capture has not yet run on the GPU: the runner refused the first
-# dispatch before any step ran.
+# Run 52352935390 ran it on the GPU: niri and Quickshell rendered and the
+# capture reached the Disk page, which run.sh now steps past.
 set -euo pipefail
 
 cd "$(dirname "$0")/../../../.."
