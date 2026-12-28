@@ -22,10 +22,10 @@
 # tests/unit/test_wasm_cosmic.py checks the format.
 
 [patch."https://github.com/pop-os/libcosmic"]
-libcosmic = { git = "https://github.com/tuna-os/libcosmic", rev = "f59dea696d6c15568f936286db081e778c264a57" }
-cosmic-config = { git = "https://github.com/tuna-os/libcosmic", rev = "f59dea696d6c15568f936286db081e778c264a57" }
-cosmic-config-derive = { git = "https://github.com/tuna-os/libcosmic", rev = "f59dea696d6c15568f936286db081e778c264a57" }
-cosmic-theme = { git = "https://github.com/tuna-os/libcosmic", rev = "f59dea696d6c15568f936286db081e778c264a57" }
+libcosmic = { git = "https://github.com/tuna-os/libcosmic", rev = "ed6bffbd8cff8233f9dee5915a474b5599bd402c" }
+cosmic-config = { git = "https://github.com/tuna-os/libcosmic", rev = "ed6bffbd8cff8233f9dee5915a474b5599bd402c" }
+cosmic-config-derive = { git = "https://github.com/tuna-os/libcosmic", rev = "ed6bffbd8cff8233f9dee5915a474b5599bd402c" }
+cosmic-theme = { git = "https://github.com/tuna-os/libcosmic", rev = "ed6bffbd8cff8233f9dee5915a474b5599bd402c" }
 build_helpers = { git = "https://github.com/tuna-os/iced", rev = "2b79c4675969a42d1d3cc1cf5d87bb6f35bb01f6" }
 iced = { git = "https://github.com/tuna-os/iced", rev = "2b79c4675969a42d1d3cc1cf5d87bb6f35bb01f6" }
 iced_accessibility = { git = "https://github.com/tuna-os/iced", rev = "2b79c4675969a42d1d3cc1cf5d87bb6f35bb01f6" }
