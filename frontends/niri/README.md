@@ -240,11 +240,15 @@ Quickshell loading `installer.qml` against the mock fishermand, and
 (Welcome, Session, Source, Disk) were distinct and 5 to 24 were the same Disk
 page: Enter does nothing there until a disk is picked, so the capture never
 left it. Niri's "Important Hotkeys" overlay also covered each frame. `run.sh`
-now turns that overlay off, picks a disk with Tab and Space when a page does
-not advance, stops where the flow ends, and fails when fewer than 9 distinct
-pages were captured. The captures after the Disk page have not been seen yet.
-The seven-stage bonito:niri cell run stays in the image-installer track
-(tuna-os/tunaos#5879).
+now turns that overlay off, tracks Quickshell's PID so it never captures a
+blank compositor frame after exit, and walks the `happy` scenario step by step
+(picking a disk, filling the Account fields, waiting for the mock install to
+settle on Recovery key and acknowledging it, and clicking Not now on Handoff
+to capture Done without activating Close, Power off, or Restart). It fails if
+any step stalls or fewer than 9 distinct pages were captured, and `ci.sh` fails
+on uniform or consecutive duplicate frames. The captures after the Disk page
+have not been seen yet. The seven-stage bonito:niri cell run stays in the
+image-installer track (tuna-os/tunaos#5879).
 
 ## niri window rule
 

@@ -5,7 +5,7 @@
 # with run.sh, then audit the pixels. The checkout is mounted at the working
 # directory, with tuna-os/fisherman in fishermand-src/.
 # Run 52352935390 ran it on the GPU: niri and Quickshell rendered and the
-# capture reached the Disk page, which run.sh now steps past.
+# capture reached the Disk page; run.sh now walks the happy flow to Done.
 set -euo pipefail
 
 cd "$(dirname "$0")/../../../.."
@@ -28,7 +28,7 @@ fi
 
 frontends/niri/tests/gpu/run.sh "$work/fishermand" "$out"
 
-# Black frames are the known failure, so uniform captures fail the job.
+# Black frames and stalled duplicates are known failures, so fail the job on either.
 shopt -s nullglob
 files=("$out"/*.png)
 if [ "${#files[@]}" -eq 0 ]; then
@@ -36,7 +36,14 @@ if [ "${#files[@]}" -eq 0 ]; then
   exit 1
 fi
 bad=0
+prev_hash=
 for f in "${files[@]}"; do
+  h=$(sha256sum <"$f")
+  if [ "$h" = "$prev_hash" ]; then
+    echo "::error::$f is identical to the previous capture"
+    bad=1
+  fi
+  prev_hash=$h
   sd=$(magick "$f" -format '%[fx:standard_deviation]' info:)
   if awk -v s="$sd" 'BEGIN{exit !(s < 0.005)}'; then
     echo "::error::$f is uniform (stddev $sd)"
