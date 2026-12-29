@@ -103,11 +103,13 @@ python3 po/update-pot.py --no-merge   # refresh the template from the source
 msgmerge --update --backup=none po/<lang>.po po/bootc-installer.pot
 # edit po/<lang>.po: fill each empty msgstr; correct each fuzzy one and remove its "fuzzy" flag
 msgfmt --check --statistics -o /dev/null po/<lang>.po
-pytest tests/unit/test_i18n.py -q
+pytest tests/unit/test_i18n.py tests/unit/test_frontend_translation_catalogs.py -q
 ```
 
 - A fuzzy entry is a guess copied from a similar string, and it is often wrong. Read it against the `msgid` before you remove the flag.
-- Keep placeholders (`%s`, `%d`, `{}`, `{name}`) as they are, and the `%` ones in the same order.
+- Keep every placeholder as it is. `%s`, `%d` and `{}` must stay in the same order. Named ones (`{name}`, `%(name)s`) may move.
+- The other frontends build their French catalogs from `po/fr.po`. After you edit it, run `python3 shared/i18n/catalogs.py fr` and commit the files it changes. The same applies to any other language they come to ship.
+- That script keeps a translation that a frontend catalog already has. When you correct an existing French translation, also correct it in the catalogs under `frontends/`.
 - For a new language, create the file with `msginit -i po/bootc-installer.pot -l <lang> -o po/<lang>.po` and add the code to `po/LINGUAS`.
 - Review is the normal pull request review. Say in the description whether you speak the language or used machine translation, so the reviewer knows what still needs a reader.
 - When a catalog is finished, add its code to `FINISHED_LANGUAGES` in `tests/unit/test_i18n.py`.

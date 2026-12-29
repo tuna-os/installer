@@ -373,6 +373,17 @@ FINISHED_FLOOR = 0.9
 _PLACEHOLDER = re.compile(r"%(?:\(\w+\))?[-+#0-9.]*[sdif]|\{\w*\}")
 
 
+def _same_placeholders(msgid, msgstr):
+    """A named or numbered placeholder may move; `%s`, `%d` and `{}` are
+    filled in order, so they keep theirs."""
+    def split(text):
+        found = _PLACEHOLDER.findall(text)
+        ordered = [p for p in found
+                   if p == "{}" or (p[0] == "%" and p[1] != "(")]
+        return ordered, sorted(p for p in found if p not in ordered)
+    return split(msgid) == split(msgstr)
+
+
 def _entries(path):
     """(msgid, msgstr, fuzzy) of every live message in a .po or .pot file."""
     for block in path.read_text(encoding="utf-8").split("\n\n"):
@@ -402,6 +413,20 @@ def test_a_finished_catalog_stays_translated(language):
 def test_a_finished_catalog_keeps_the_placeholders(language):
     """`msgfmt --check` only looks at messages flagged as a format string."""
     wrong = [msgid for msgid, msgstr, fuzzy in _entries(PO / f"{language}.po")
-             if msgstr and not fuzzy
-             and _PLACEHOLDER.findall(msgid) != _PLACEHOLDER.findall(msgstr)]
+             if msgstr and not fuzzy and not _same_placeholders(msgid, msgstr)]
     assert wrong == []
+
+
+@pytest.mark.parametrize("msgid, msgstr, same", [
+    ("{path}: {error}", "{error} ({path})", True),
+    ("%(used)s of %(total)s", "%(total)s, %(used)s", True),
+    ("{0} of {1}", "{1}, {0}", True),
+    ("%s has %d", "%s: %d", True),
+    ("%s has %d", "%d: %s", False),
+    ("{} of {}", "{}", False),
+    ("{path}: {error}", "{error}", False),
+    ("{path}", "{chemin}", False),
+    ("{path}", "{path} {path}", False),
+])
+def test_only_named_placeholders_may_move(msgid, msgstr, same):
+    assert _same_placeholders(msgid, msgstr) is same
