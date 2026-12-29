@@ -410,8 +410,7 @@ class BootcDefaultDisk(Adw.Bin):
             self.group_disks.add(entry)
             self.__registry_disks.append(entry)
 
-        too_small_fn = getattr(self.__disks, "too_small_disks", None)
-        too_small_disks = list(too_small_fn()) if callable(too_small_fn) else []
+        too_small_disks = self.__disks.too_small_disks()
 
         if not self.__registry_disks:
             self.__no_disks_row = Adw.ActionRow()

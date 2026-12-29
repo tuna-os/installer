@@ -134,6 +134,9 @@ def _build_core_stubs():
         def all_disks(self):
             return []
 
+        def too_small_disks(self):
+            return []
+
     class _Diskutils:
         @staticmethod
         def pretty_size(size):
@@ -314,6 +317,25 @@ class TestTooSmallDiskRows(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertFalse(rows[0].get_sensitive())
         self.assertIn("50 GiB", rows[0].get_subtitle())
+
+    def test_populate_disk_group_with_no_disks_shows_no_disks_detected(self):
+        obj = self._populate([], [])
+        no_disks_row = getattr(obj, "_BootcDefaultDisk__no_disks_row")
+        self.assertIsNotNone(no_disks_row)
+        self.assertEqual(no_disks_row.get_title(), "No disks detected")
+        self.assertEqual(getattr(obj, "_BootcDefaultDisk__too_small_rows"), [])
+
+    def test_populate_disk_group_requires_too_small_disks_method(self):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj.group_disks = _StubWidget()
+        setattr(obj, "_BootcDefaultDisk__registry_disks", [])
+        setattr(obj, "_BootcDefaultDisk__too_small_rows", [])
+        setattr(obj, "_BootcDefaultDisk__no_disks_row", None)
+        setattr(obj, "_BootcDefaultDisk__disks", types.SimpleNamespace(
+            error=None, all_disks=lambda: [],
+        ))
+        with self.assertRaises(AttributeError):
+            obj._populate_disk_group()
 
 
 class TestNoDiskDoesNotProceed(unittest.TestCase):

@@ -216,12 +216,15 @@ class Partition:
 
 
 class DisksManager:
-    """The disks fisherman offers, in fisherman's order.
+    """The disks fisherman reports, in fisherman's order.
 
-    No filter here: zram, the live USB, optical drives and too-small disks
-    are already excluded by the probe, and removable disks are offered
-    (shared/probe/README.md). When the probe failed there are no disks and
-    `error` says why; there is no fallback scan.
+    `all_disks()` returns the eligible disks (zram, the live USB, optical
+    drives and too-small disks are marked ineligible by the probe, and
+    removable eligible disks are offered per shared/probe/README.md).
+    `too_small_disks()` returns disks marked ineligible with
+    `excluded_reason == "too_small"` so the UI can show them as unusable.
+    When the probe failed there are no disks and `error` says why; there is
+    no fallback scan.
     """
 
     def __init__(self, probe_result=None):

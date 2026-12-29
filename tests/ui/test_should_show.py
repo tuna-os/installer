@@ -37,6 +37,9 @@ class TestDiskStepShouldShow:
             def all_disks(self):
                 return [self._disk]
 
+            def too_small_disks(self):
+                return []
+
         class FakeCheckButton:
             def __init__(self, callback):
                 self._active = False

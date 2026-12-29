@@ -81,6 +81,9 @@ class _FakeDisksManager:
     def all_disks(self):
         return list(self._disks)
 
+    def too_small_disks(self):
+        return []
+
 
 def _make_window(extra_env):
     scheduler = _TimeoutQueue()
