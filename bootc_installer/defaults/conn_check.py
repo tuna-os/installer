@@ -104,6 +104,16 @@ class BootcDefaultConnCheck(Adw.Bin):
     def get_finals(self):
         return {}
 
+    def retranslate(self):
+        self.btn_network_settings.set_label(_("Network settings"))
+        self.btn_recheck.set_label(_("Check Again"))
+        if self.btn_recheck.get_visible():
+            self.page_header.title = _("No Internet Connection!")
+            self.page_header.subtitle = _("Installer requires an active internet connection")
+        else:
+            self.page_header.title = _("Checking Connection")
+            self.page_header.subtitle = _("Please wait until the connection check is done")
+
     def test_auto_advance(self):
         """Nothing to press: the page moves on by itself when the check
         passes (BOOTC_TEST and the demo tests call this on every step)."""

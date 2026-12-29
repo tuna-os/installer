@@ -19,6 +19,7 @@ logger = logging.getLogger("Installer::User")
 class BootcDefaultUsers(Adw.Bin):
     __gtype_name__ = "BootcDefaultUsers"
 
+    page_header        = Gtk.Template.Child()
     btn_next           = Gtk.Template.Child()
     fullname_entry     = Gtk.Template.Child()
     username_entry     = Gtk.Template.Child()
@@ -204,7 +205,20 @@ class BootcDefaultUsers(Adw.Bin):
 
         # A user page needs a user (the image has no other way to log in);
         # whether the name is acceptable is fisherman's answer.
-        username_ok = bool(username) and self.username_check.ok
+        username_check = getattr(self, "username_check", None)
+        username_ok = bool(username) and (username_check is None or username_check.ok)
         password_ok = len(password) >= MIN_PASSWORD_LENGTH and password == confirm
 
         self.btn_next.set_sensitive(username_ok and password_ok)
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Create User")
+            self.page_header.subtitle = _("Provide details for your user account")
+        self.fullname_entry.set_title(_("Name"))
+        self.username_entry.set_title(_("Username"))
+        self.password_entry.set_title(_("Password"))
+        self.password_confirmation.set_title(_("Confirm Password"))
+        self.btn_next.set_tooltip_text(_("Next"))
+        if self.password_entry.get_text() or self.password_confirmation.get_text():
+            self.__on_field_changed()

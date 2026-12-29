@@ -108,8 +108,8 @@ launcher of the Flatpak puts the module on `QML_IMPORT_PATH`. Where the
 module is not there (the screenshot harness, the wasm preview), the text
 stays English.
 
-The XFCE Flatpak sets `separate-locales` to `false`. Otherwise
-`flatpak-builder` moves `share/locale` to a `.Locale` extension, and the
+The GNOME, XFCE and Pantheon Flatpaks set `separate-locales` to `false`.
+Otherwise `flatpak-builder` moves `share/locale` to a `.Locale` extension, and the
 OCI bundle does not hold that extension.
 
 ### The first language

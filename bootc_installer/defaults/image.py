@@ -204,12 +204,15 @@ def _make_icon(icon_spec: str, size: int = 32) -> "Gtk.Image | None":
 class BootcDefaultImage(Adw.Bin):
     __gtype_name__ = "BootcDefaultImage"
 
+    page_header     = Gtk.Template.Child()
     btn_next        = Gtk.Template.Child()
     search_entry    = Gtk.Template.Child()
     list_images     = Gtk.Template.Child()
     list_custom     = Gtk.Template.Child()
     row_custom      = Gtk.Template.Child()
     image_url_entry = Gtk.Template.Child()
+
+    _recipe_expander = None
 
     def __init__(self, window, distro_info, key, step, **kwargs):
         super().__init__(**kwargs)
@@ -274,6 +277,7 @@ class BootcDefaultImage(Adw.Bin):
         extra = self.__window.recipe.get("images", [])
         if extra:
             exp = Adw.ExpanderRow(title=_("Recipe Images"))
+            self._recipe_expander = exp
             self.__all_expanders.append(exp)
             for img, leaf in catalog.walk([i for i in extra if isinstance(i, dict)
                                            and i.get("imgref")]):
@@ -484,6 +488,20 @@ class BootcDefaultImage(Adw.Bin):
 
     def test_auto_advance(self):
         self.btn_next.emit("clicked")
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Choose an Image")
+            self.page_header.subtitle = _(
+                "Select an image to install, or enter a custom bootc-compatible image URL."
+            )
+        self.search_entry.set_placeholder_text(_("Search images…"))
+        self.row_custom.set_title(_("Custom bootc image"))
+        self.row_custom.set_subtitle(_("Enter any OCI image reference"))
+        self.image_url_entry.set_title(_("Image URL"))
+        self.btn_next.set_tooltip_text(_("Next"))
+        if self._recipe_expander is not None:
+            self._recipe_expander.set_title(_("Recipe Images"))
 
     def get_finals(self):
         if self.row_custom.get_expanded():

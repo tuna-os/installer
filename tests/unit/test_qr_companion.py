@@ -340,6 +340,16 @@ def test_page_says_unavailable_when_the_server_cannot_use_https(mod):
     window.next.assert_called_once()
 
 
+def test_retranslate_preserves_no_network_reason_on_unavailable_page(mod):
+    page, _window = _page(mod, start_ok=False, reason=mod.NO_NETWORK)
+    assert "not connected to a network" in page.unavailable_page.props_["description"]
+
+    page.retranslate()
+
+    assert "not connected to a network" in page.unavailable_page.props_["description"]
+    assert "secure connection" not in page.unavailable_page.props_["description"]
+
+
 # ── shipping ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("manifest", [

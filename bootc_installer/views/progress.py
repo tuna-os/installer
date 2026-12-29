@@ -275,6 +275,9 @@ class BootcProgress(Gtk.Box):
     btn_cancel = Gtk.Template.Child()
     status_clamp = Gtk.Template.Child()
 
+    _has_started = False
+    _has_branded_store = False
+
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
@@ -316,6 +319,8 @@ class BootcProgress(Gtk.Box):
         self._video_tmp_path = None
         self._video_spinner = None
         self._media_overlay = None
+        self._has_started = False
+        self._has_branded_store = False
 
         self.__build_ui()
         self.__log_buf = self.log_view.get_buffer()
@@ -602,6 +607,7 @@ class BootcProgress(Gtk.Box):
             else:
                 self.fallback_store_qr.set_filename(qr_resource)
             self.lbl_store.set_label(copy_text.text(self.__window, "store_label"))
+            self._has_branded_store = True
         else:
             self.fallback_store_qr.set_visible(False)
             self.lbl_store.set_visible(False)
@@ -891,6 +897,7 @@ class BootcProgress(Gtk.Box):
         self.__cancel_requested = False
         self.__demo_run += 1
         run = self.__demo_run
+        self._has_started = True
         self.__set_running(True)
         lines = _load_demo_transcript()
         self.__progress_state = new_progress_state()
@@ -968,6 +975,7 @@ class BootcProgress(Gtk.Box):
             self.__window.set_installation_result(False, None)
             return False
         session = self.__session
+        self._has_started = True
         self.__set_running(True)
         self.__log_buf.set_text("")
         self.__progress_state = new_progress_state()
@@ -1002,3 +1010,14 @@ class BootcProgress(Gtk.Box):
         if self.__session is None:
             return
         self.__session.terminate()
+
+    def retranslate(self):
+        if not getattr(self, "_has_branded_store", False):
+            self.lbl_store.set_label(_("Visit the store"))
+        self.copy_log_button.set_tooltip_text(_("Copy Console Log"))
+        self.console_button.set_tooltip_text(_("Show Console Output"))
+        self.media_button.set_tooltip_text(_("Show Installation Media"))
+        self.btn_cancel.set_label(_("Cancel"))
+        if not self.is_running() and not getattr(self, "_has_started", False):
+            self.progressbar_text.set_label(_("Installing"))
+            self.progress_elapsed.set_label(_("0:00 elapsed"))

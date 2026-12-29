@@ -121,6 +121,7 @@ class BootcDefaultQrCompanion(Adw.Bin):
         self.__server = None
         self.__timeout_id = None
         self.__url = None
+        self.__unavailable_reason = None
 
         # Add companion_config placeholder on window
         if not hasattr(self.__window, "companion_config"):
@@ -268,10 +269,10 @@ class BootcDefaultQrCompanion(Adw.Bin):
         # Fallback: the address only. The token-bearing URL goes to the
         # clipboard, never to a label.
         fallback = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        cant_scan = Gtk.Label(label=_("Can't scan?"))
-        cant_scan.add_css_class("dimmed")
-        cant_scan.add_css_class("caption")
-        fallback.append(cant_scan)
+        self.cant_scan_label = Gtk.Label(label=_("Can't scan?"))
+        self.cant_scan_label.add_css_class("dimmed")
+        self.cant_scan_label.add_css_class("caption")
+        fallback.append(self.cant_scan_label)
         self.address_label = Gtk.Label()
         self.address_label.add_css_class("monospace")
         self.address_label.add_css_class("caption")
@@ -354,18 +355,23 @@ class BootcDefaultQrCompanion(Adw.Bin):
 
     # ── companion server ──────────────────────────────────────────────────
 
+    def __unavailable_description(self):
+        reason = getattr(self, "_BootcDefaultQrCompanion__unavailable_reason", None)
+        if reason == NO_NETWORK:
+            return _(
+                "This computer is not connected to a network your phone can reach. "
+                "Continue to enter your details here instead."
+            )
+        return _(
+            "This computer can't open a secure connection for your phone. "
+            "Continue to enter your details here instead."
+        )
+
     def __show_unavailable(self, reason=None):
         self.__url = None
+        self.__unavailable_reason = reason
         self.copy_button.set_sensitive(False)
-        if reason == NO_NETWORK:
-            description = _(
-                "This computer is not connected to a network your phone can reach. "
-                "Continue to enter your details here instead.")
-        else:
-            description = _(
-                "This computer can't open a secure connection for your phone. "
-                "Continue to enter your details here instead.")
-        self.unavailable_page.set_description(description)
+        self.unavailable_page.set_description(self.__unavailable_description())
         self.state_stack.set_visible_child_name("unavailable")
 
     def __show_code(self, url, host):
@@ -460,3 +466,31 @@ class BootcDefaultQrCompanion(Adw.Bin):
         logger.info("Companion setup skipped by the user.")
         self.__stop_companion()
         self.__window.next()
+
+    def retranslate(self):
+        self.title_label.set_label(_("Set Up From Your Phone"))
+        self.description_label.set_label(_(
+            "Type your account details on your phone instead of this keyboard. "
+            "Both devices need to be on the same network."))
+        self.nocode_label.set_label(_(
+            "No QR code on this system. Copy the link and open it on your phone."))
+        steps = (
+            _("Open the camera on your phone"),
+            _("Point it at the code and open the link"),
+            _("Fill in the form and send it. This screen moves on by itself."),
+        )
+        for label, text in zip(self.step_labels, steps):
+            label.set_label(text)
+        self.waiting_label.set_label(_("Waiting for your phone…"))
+        if hasattr(self, "cant_scan_label"):
+            self.cant_scan_label.set_label(_("Can't scan?"))
+        self.copy_button.set_label(_("Copy link"))
+        self.btn_next.set_label(_("Skip"))
+        self.btn_next.set_tooltip_text(_("Enter your details on this computer instead"))
+        self.unavailable_page.set_title(_("Phone Setup Unavailable"))
+        self.unavailable_page.set_description(self.__unavailable_description())
+        self.unavailable_button.set_label(_("Continue on This Computer"))
+        if hasattr(self, "qr_picture") and hasattr(Gtk, "AccessibleProperty"):
+            self.qr_picture.update_property(
+                [Gtk.AccessibleProperty.LABEL], [_("QR code for the phone setup page")]
+            )

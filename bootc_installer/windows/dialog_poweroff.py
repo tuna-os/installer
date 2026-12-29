@@ -16,6 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import logging
+from gettext import gettext as _
 
 from gi.repository import Adw, Gtk
 
@@ -39,6 +40,10 @@ class BootcPoweroffDialog(Adw.Dialog):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
+        self.set_title(_("Power Off"))
+        self.row_poweroff.set_title(_("Power Off"))
+        self.row_reboot.set_title(_("Restart"))
+        self.row_firmware_setup.set_title(_("Restart Into Firmware Setup"))
 
         # signals
         self.row_poweroff.connect("activated", self.__on_poweroff)

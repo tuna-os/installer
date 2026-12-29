@@ -8,7 +8,7 @@ import os
 import sys
 import types
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
@@ -72,21 +72,6 @@ def _import_recovery_key():
     return importlib.import_module("bootc_installer.views.recovery_key")
 
 
-class TestPlaceholderKey(unittest.TestCase):
-    """Tests for the recovery key placeholder constant."""
-
-    def test_placeholder_is_non_empty_string(self):
-        """_PLACEHOLDER_KEY should be a non-empty string."""
-        recovery_key_mod = _import_recovery_key()
-        self.assertIsInstance(recovery_key_mod._PLACEHOLDER_KEY, str)
-        self.assertTrue(len(recovery_key_mod._PLACEHOLDER_KEY) > 0)
-
-    def test_placeholder_is_meaningful(self):
-        """_PLACEHOLDER_KEY should be a longer descriptive string."""
-        recovery_key_mod = _import_recovery_key()
-        self.assertGreater(len(recovery_key_mod._PLACEHOLDER_KEY), 20)
-
-
 class TestSetRecoveryKey(unittest.TestCase):
     """Tests for set_recovery_key logic without full Gtk display."""
 
@@ -134,13 +119,13 @@ class TestSetRecoveryKey(unittest.TestCase):
     def test_set_recovery_key_with_empty_key_shows_placeholder(self):
         """set_recovery_key shows placeholder when key is empty."""
         self.mod.BootcRecoveryKey.set_recovery_key(self.obj, "")
-        self.obj.key_label.set_label.assert_called_with(self.mod._PLACEHOLDER_KEY)
+        self.obj.key_label.set_label.assert_called_with(self.mod._placeholder_key())
         self.obj.copy_button.set_sensitive.assert_called_with(False)
 
     def test_set_recovery_key_with_whitespace_key_shows_placeholder(self):
         """set_recovery_key strips whitespace and shows placeholder for blank keys."""
         self.mod.BootcRecoveryKey.set_recovery_key(self.obj, "   ")
-        self.obj.key_label.set_label.assert_called_with(self.mod._PLACEHOLDER_KEY)
+        self.obj.key_label.set_label.assert_called_with(self.mod._placeholder_key())
         self.obj.copy_button.set_sensitive.assert_called_with(False)
 
     def test_on_ack_toggled_enables_continue_when_active(self):
@@ -266,10 +251,21 @@ class TestRecoveryKeyIntegration(unittest.TestCase):
         self.assertIsNotNone(recovery_key_mod.BootcRecoveryKey)
 
     def test_module_exports(self):
-        """The module should export BootcRecoveryKey and _PLACEHOLDER_KEY."""
+        """The module should export BootcRecoveryKey and _placeholder_key."""
         recovery_key_mod = _import_recovery_key()
         self.assertTrue(hasattr(recovery_key_mod, 'BootcRecoveryKey'))
-        self.assertTrue(hasattr(recovery_key_mod, '_PLACEHOLDER_KEY'))
+        self.assertTrue(hasattr(recovery_key_mod, '_placeholder_key'))
+
+
+class TestPlaceholderFollowsTheLanguage(unittest.TestCase):
+    """The placeholder was translated once, at import."""
+
+    def test_placeholder_is_translated_when_it_is_shown(self):
+        mod = _import_recovery_key()
+        obj = MagicMock()
+        with patch.object(mod, "_", side_effect=lambda s: f"DE:{s}"):
+            mod.BootcRecoveryKey.set_recovery_key(obj, "")
+        self.assertTrue(obj.key_label.set_label.call_args[0][0].startswith("DE:Recovery key"))
 
 
 if __name__ == "__main__":
