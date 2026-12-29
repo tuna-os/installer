@@ -2,7 +2,7 @@
 # time-to-result. All advisory, so none blocks a merge.
 version: 1
 environment:
-  packages: [bash, build-base, ca-certificates-bundle, curl, gawk, git, go-1.22, py3.12-pip, python-3.12]
+  packages: [bash, build-base, ca-certificates-bundle, coreutils, curl, gawk, git, go-1.22, lsblk, py3.12-pip, python-3.12]
   vars:
     GOTOOLCHAIN: local
 checks:
@@ -43,7 +43,7 @@ checks:
       pip install -q pytest pytest-cov segno==1.6.6 pyyaml==6.0.2 ruff==0.17.2
       ruff check bootc_installer/ tests/
       (cd frontends/xfce && ruff check .)
-      COVERAGE_FILE=/var/tmp/.coverage pytest tests/unit/ -q --tb=short -p no:cacheprovider \
+      COVERAGE_FILE=/var/tmp/.coverage pytest tests/unit/ -q -rs --tb=short -p no:cacheprovider \
         --cov=bootc_installer --cov-report=term --cov-fail-under=51
 
   shared-contract-version:
