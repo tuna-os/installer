@@ -93,8 +93,7 @@
         "encryption"
       ],
       "matched_keywords": [
-        "disk encryption",
-        "encrypt this disk"
+        "disk encryption"
       ]
     },
     "summary": {
@@ -135,23 +134,23 @@
       "name": "welcome",
       "png": "docs/screenshots/01-welcome.png",
       "rendered": true,
-      "colours": 485,
-      "flat": 0.8551778656126482,
-      "ink": 0.016139657444005272,
-      "stddev": 0.08224543013632798,
-      "sha256": "0fe91e79fcc260624878776802ee604bacae13197fee5934c085532a4d8f9070",
-      "text_excerpt": "Welcome to TunaOS Install TunaOS Installs to your internal disk. Install TunaOS Installs to your internal disk. Power Off Power Off Press Super+Alt+S to enable the screen reader Credits Credits"
+      "colours": 486,
+      "flat": 0.8552305665349144,
+      "ink": 0.01621870882740448,
+      "stddev": 0.0826371109731627,
+      "sha256": "439e8d4cd8b37c8cfc85ae2f57500048d134ef8c86743f43963977fd908a8950",
+      "text_excerpt": "Welcome to TunaOS Install TunaOS Installs to your internal disk. Requires a disk of at least 50 GiB. Install TunaOS Installs to your internal disk. Requires a disk of at least 50 GiB. Power Off Power Off Press Super+Alt+S to enable the scre"
     },
     {
       "name": "language",
       "png": "docs/screenshots/02-language.png",
       "rendered": true,
-      "colours": 223,
-      "flat": 0.6471541501976285,
-      "ink": 0.018023715415019764,
-      "stddev": 0.09782489703207753,
-      "sha256": "9ab95df9e8bd327fd0f6c27c957f2e0e96f7869f82e5d0d4d807ae2c353b5c5e",
-      "text_excerpt": "Language Select your language Search languages aa_DJ.UTF-8 aa_DJ.UTF-8 aa_DJ.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 af_ZA.UTF-8 af_ZA.UTF-8 af_ZA.UTF-8 ak_GH.UTF-8 ak_GH.UTF-8 ak_GH.UTF-8 am_ET.UTF-8 am_ET.UTF-8 am_ET.UTF-8 an_ES.UTF-8 a"
+      "colours": 230,
+      "flat": 0.6473781291172596,
+      "ink": 0.024387351778656127,
+      "stddev": 0.10525115702484604,
+      "sha256": "5ce3201bafbb200f814515a6cd6050246781398bf28c6564f06177b17134c4fa",
+      "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
       "name": "keyboard",
@@ -160,8 +159,8 @@
       "colours": 232,
       "flat": 0.6416073781291173,
       "ink": 0.0216600790513834,
-      "stddev": 0.10774594160366141,
-      "sha256": "2b55a6731a3f9108550709dfd24b3cb207f5e33a3051dbd24dad3e3f4b2aceb2",
+      "stddev": 0.1077458561073472,
+      "sha256": "a5674f48f51d8f831ea6eca391c6a482d6c3b5278512b9ffdb4f533fdb37ca8b",
       "text_excerpt": "Keyboard Layout Select your preferred keyboard layout Search keyboard layouts Abkhazian (Russia) Abkhazian Abkhazian (Russia) Abkhazian ru+ab Akan Akan Akan Akan gh+akan Albanian Albanian Albanian Albanian al Albanian (Plisi) Albanian Alban"
     },
     {
@@ -191,43 +190,43 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545454545454545,
-      "ink": 0.03665349143610013,
-      "stddev": 0.15315806240667307,
-      "sha256": "e247d105d761f911f0380dcc5bcfae10a603e0c739b77cfee93d7a5a452a829a",
+      "flat": 0.8545849802371541,
+      "ink": 0.0366798418972332,
+      "stddev": 0.15316287198935527,
+      "sha256": "571175c831395ae5d5e308c7cd8703526f31a300430404bba34785cfbdbc4d58",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
       "name": "disk",
       "png": "docs/screenshots/07-disk.png",
       "rendered": true,
-      "colours": 232,
-      "flat": 0.7113306982872201,
-      "ink": 0.02150197628458498,
-      "stddev": 0.1078041907307525,
-      "sha256": "274d08a04b60e50d5f2bf2a54c937c1b08befa5ed1df5c02eaee08963e76953c",
+      "colours": 228,
+      "flat": 0.6682345191040843,
+      "ink": 0.020303030303030302,
+      "stddev": 0.10643390082192386,
+      "sha256": "676cad8a0234dfb2013037439aa719d8a15270d121e9d2eb3993596e82792b14",
       "text_excerpt": "Computer is not plugged in \u2014 connect power before installing Install Location Select the disk where you want to install. All data on the selected disk will be permanently erased. Samsung SSD 870 EVO 500GB /dev/sda \u00b7 465.8 GiB \u00b7 SATA Samsung"
     },
     {
       "name": "encryption",
       "png": "docs/screenshots/08-encryption.png",
       "rendered": true,
-      "colours": 281,
-      "flat": 0.7030698287220026,
-      "ink": 0.021752305665349143,
-      "stddev": 0.10577376363828922,
-      "sha256": "0e326e699b0b52e37c75f1c1dc543c3e51e362f62132fa8488393e05af56b54c",
-      "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. Encrypt this disk You'll type it at every boot. Encrypt this disk You'll type it at every boot. Password Password Password Confirm Password Confirm Password Confirm Password Use h"
+      "colours": 241,
+      "flat": 0.6593017127799736,
+      "ink": 0.018353096179183136,
+      "stddev": 0.10092919112853292,
+      "sha256": "12a304522762f1e078b85dde5563ac830bc6a7e8323082507d89937f0250aa1c",
+      "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. No encryption Anyone with the disk can read your files. No encryption Anyone with the disk can read your files. Passphrase You'll type it at every boot. Passphrase You'll type it "
     },
     {
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 326,
-      "flat": 0.7092094861660079,
-      "ink": 0.013570487483530961,
-      "stddev": 0.070266240745752,
-      "sha256": "b52d6e903f2c99b5d89e65d000679c40e4fb3653cb7852936cb6f03e02b1dc7d",
+      "colours": 327,
+      "flat": 0.6897891963109355,
+      "ink": 0.020658761528326745,
+      "stddev": 0.08164681862902504,
+      "sha256": "e662e837e6d71952a92dfe74f1efd4f0b8491707c27e1339fafb8b5f372def49",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -235,10 +234,10 @@
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
       "colours": 355,
-      "flat": 0.557536231884058,
-      "ink": 0.010303030303030303,
-      "stddev": 0.0694831008863201,
-      "sha256": "bd0a57cdc3763581d27a5ccef27f636cc6c8602d1c360db4299db54717482af9",
+      "flat": 0.5575625823451911,
+      "ink": 0.010316205533596839,
+      "stddev": 0.06950041653348626,
+      "sha256": "50e4a4e85c5b521c7aaad491039098ddfbf88e510204d52e66cf051af93a7e0f",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -276,16 +275,16 @@
     }
   ],
   "transition_pixels": [
-    50205,
-    28076,
+    56538,
+    37101,
     29442,
     25157,
-    71220,
-    64104,
-    46736,
-    43788,
-    42483,
-    37551,
+    71221,
+    64894,
+    44758,
+    45280,
+    44187,
+    37589,
     38819,
     44061
   ],
