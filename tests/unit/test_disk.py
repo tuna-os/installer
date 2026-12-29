@@ -678,6 +678,7 @@ class TestBootcDefaultDiskRetranslate(unittest.TestCase):
             "btn_exit",
         ):
             setattr(obj, attr, MagicMock())
+        obj.var_disk_switch.get_active.return_value = False
 
         with unittest.mock.patch.object(self.mod, "_", side_effect=lambda s: f"DE:{s}"):
             obj.retranslate()
@@ -714,6 +715,102 @@ class TestBootcDefaultDiskRetranslate(unittest.TestCase):
         obj.btn_auto.set_label.assert_called_once_with("DE:Use Entire Disk")
         obj.btn_next.set_tooltip_text.assert_called_once_with("DE:Next")
         obj.btn_exit.set_tooltip_text.assert_called_once_with("DE:Exit installer")
+
+
+class TestBootcDefaultDiskRetranslateCodeBuiltText(unittest.TestCase):
+    """Text that the page sets in code must follow a language switch too."""
+
+    def setUp(self):
+        self.mod = _import_disk_fresh()
+
+    def _page(self):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj.page_header = types.SimpleNamespace(title="", subtitle="")
+        for attr in (
+            "battery_banner", "group_system", "filesystem_row", "group_device_name",
+            "hostname_entry", "group_var_disk_option", "var_disk_switch",
+            "group_var_disks", "var_disk_keep_row", "btn_auto", "btn_next",
+            "btn_exit", "fs_tool_error_banner",
+        ):
+            setattr(obj, attr, MagicMock())
+        obj.var_disk_switch.get_active.return_value = False
+        return obj
+
+    def _retranslate(self, obj):
+        with unittest.mock.patch.object(self.mod, "_", side_effect=lambda s: f"DE:{s}"):
+            obj.retranslate()
+
+    def test_empty_state_too_small_and_virtual_rows(self):
+        disk = types.SimpleNamespace(
+            display_name="Small", disk="/dev/vda", pretty_size="16 GiB", transport_label="")
+        for error, small, title in (
+            (None, [disk], "DE:No eligible disks"),
+            (None, [], "DE:No disks detected"),
+            ("lsblk failed", [], "DE:Could not detect disks"),
+        ):
+            with self.subTest(title=title):
+                obj = self._page()
+                obj._BootcDefaultDisk__disks = types.SimpleNamespace(
+                    error=error, too_small_disks=lambda small=small: small)
+                obj._BootcDefaultDisk__no_disks_row = _StubWidget()
+                rows = [obj._build_too_small_disk_row(d) for d in small]
+                obj._BootcDefaultDisk__too_small_rows = rows
+                obj._BootcDefaultDisk__virtual_row = _StubWidget()
+
+                self._retranslate(obj)
+
+                empty = obj._BootcDefaultDisk__no_disks_row
+                self.assertEqual(empty.get_title(), title)
+                if error:
+                    self.assertEqual(empty.get_subtitle(), error)
+                else:
+                    self.assertTrue(empty.get_subtitle().startswith("DE:Connect a disk"))
+                for row in rows:
+                    self.assertIn("DE:Minimum 50 GiB required", row.get_subtitle())
+                virtual = obj._BootcDefaultDisk__virtual_row
+                self.assertEqual(virtual.get_title(), "DE:Virtual disk (for VMs / testing)")
+                self.assertTrue(virtual.get_subtitle().startswith("DE:Creates a 50G"))
+
+    def test_filesystem_choices_keep_the_selection_and_the_var_disk(self):
+        obj = self._page()
+        obj._BootcDefaultDisk__filesystem_options = ["xfs", "btrfs"]
+        obj.filesystem_row.get_selected.return_value = 1
+        obj.filesystem_row.get_visible.return_value = True
+        # GTK notifies "selected" while the model is replaced.
+        obj.filesystem_row.set_model.side_effect = (
+            lambda _model: obj._BootcDefaultDisk__on_filesystem_changed(obj.filesystem_row, None))
+        models = []
+        self.mod.Gtk.StringList = types.SimpleNamespace(
+            new=lambda labels: models.append(labels) or labels)
+
+        with unittest.mock.patch.object(
+                self.mod.disk_host, "fs_tool_available", return_value=False), \
+                unittest.mock.patch.object(
+                    obj, "_BootcDefaultDisk__update_next_button", create=True):
+            self._retranslate(obj)
+
+        self.assertEqual(models, [["XFS", "DE:Btrfs (with subvolumes)"]])
+        obj.filesystem_row.set_selected.assert_called_once_with(1)
+        self.assertTrue(obj.filesystem_row.set_subtitle.call_args[0][0].startswith(
+            "DE:Install the"))
+        self.assertTrue(obj.fs_tool_error_banner.set_title.call_args[0][0].startswith(
+            "DE:Missing host tool"))
+        obj.var_disk_switch.set_active.assert_not_called()
+
+    def test_open_var_disk_picker_description_keeps_the_picked_disk(self):
+        for entries, start in (([object()], "DE:Select the disk for /var"),
+                               ([], "DE:There is no other disk")):
+            with self.subTest(start=start):
+                obj = self._page()
+                obj.var_disk_switch.get_active.return_value = True
+                obj._BootcDefaultDisk__var_registry_disks = entries
+                picked = obj._BootcDefaultDisk__var_disk_selected = object()
+
+                self._retranslate(obj)
+
+                self.assertTrue(
+                    obj.group_var_disks.set_description.call_args[0][0].startswith(start))
+                self.assertIs(obj._BootcDefaultDisk__var_disk_selected, picked)
 
 
 if __name__ == "__main__":

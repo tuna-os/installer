@@ -25,6 +25,20 @@ _SCRIPT_CANDIDATES = {
 }
 
 
+_RTL_LANGUAGES = frozenset(
+    ("ar", "ckb", "dv", "fa", "he", "ks", "ps", "sd", "ug", "ur", "yi"))
+
+
+def is_rtl(locale_code: str) -> bool:
+    """Whether the language of `locale_code` is written right to left."""
+    base, _sep, modifier = (locale_code or "").partition("@")
+    base = base.split(".", 1)[0]
+    if modifier == "devanagari":
+        return False
+    # Punjabi is Shahmukhi (right to left) in Pakistan only.
+    return base == "pa_PK" or base.split("_", 1)[0] in _RTL_LANGUAGES
+
+
 _C_LOCALES = ("C", "POSIX", "C.UTF-8", "C.utf8")
 
 

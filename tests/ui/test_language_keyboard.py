@@ -30,6 +30,9 @@ def _write_mo(path, catalog):
 
 
 def test_language_page_shows_names_preselects_default_searches_and_switches_ui(tmp_path):
+    # Here, not at the top: _real_window must pick the GTK version first.
+    from gi.repository import Gtk
+
     _write_mo(
         tmp_path / "de" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo",
         {
@@ -44,6 +47,10 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
             "Data disk (/var) — optional": "Datenträger (/var) — optional",
         },
     )
+    _write_mo(
+        tmp_path / "ar" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo",
+        {"Next": "التالي"},
+    )
     before_domain = gettext.textdomain()
     before_gettext_dir = gettext.bindtextdomain(i18n.DOMAIN)
     before_locale_domain = locale.textdomain(None) if hasattr(locale, "textdomain") else None
@@ -55,6 +62,7 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
     before_localedir = i18n._localedir
     before_lc_all = locale.setlocale(locale.LC_ALL)
     before_lang = os.environ.get("LANG")
+    before_direction = Gtk.Widget.get_default_direction()
     with patch.dict(os.environ, {}, clear=False):
         os.environ.pop("LANGUAGE", None)
         try:
@@ -148,7 +156,20 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                     assert disk_page.group_device_name.get_title() == "Gerätename"
                     assert disk_page.group_device_name.get_description() == "Netzwerkname wählen"
                     assert disk_page.group_var_disk_option.get_title() == "Datenträger (/var) — optional"
+
+                    # A right-to-left language mirrors the widgets that exist.
+                    ar_row = next(
+                        r for r in lang_page._BootcDefaultLanguage__language_rows
+                        if r._LanguageRow__subtitle.startswith("ar_")
+                    )
+                    ar_row.select_button.set_active(True)
+                    pump()
+                    assert win.btn_next.get_direction() == Gtk.TextDirection.RTL
+                    de_row.select_button.set_active(True)
+                    pump()
+                    assert win.btn_next.get_direction() == Gtk.TextDirection.LTR
         finally:
+            Gtk.Widget.set_default_direction(before_direction)
             i18n._localedir = before_localedir
             gettext.bindtextdomain(i18n.DOMAIN, before_gettext_dir)
             gettext.textdomain(before_domain)

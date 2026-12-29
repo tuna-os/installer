@@ -102,6 +102,7 @@ class BootcDefaultEncryption(Adw.Bin):
     # Whether this machine has a TPM 2.0 (shared/tpm/README.md). Set once in
     # __init__; False until then so a half-built page never offers TPM.
     has_tpm2 = False
+    _choices_error_row = None
 
     def __init__(self, window, distro_info, key, step, **kwargs):
         super().__init__(**kwargs)
@@ -183,16 +184,19 @@ class BootcDefaultEncryption(Adw.Bin):
         return finals
 
     def __build_choices_error_row(self):
-        row = Adw.ActionRow(
-            title=_("Encryption options unavailable"),
-            subtitle=_(
-                "The encryption configuration could not be loaded. "
-                "Installation cannot continue."
-            ),
-        )
+        row = Adw.ActionRow()
+        self._choices_error_row = row
+        self.__label_choices_error_row()
         row.add_prefix(Gtk.Image.new_from_icon_name("dialog-error-symbolic"))
         row.add_css_class("error")
         self.choices_group.add(row)
+
+    def __label_choices_error_row(self):
+        self._choices_error_row.set_title(_("Encryption options unavailable"))
+        self._choices_error_row.set_subtitle(_(
+            "The encryption configuration could not be loaded. "
+            "Installation cannot continue."
+        ))
 
     def __build_choice_rows(self, window):
         anchor = None
@@ -336,5 +340,7 @@ class BootcDefaultEncryption(Adw.Bin):
         self.encryption_pass_entry.set_title(_("Password"))
         self.encryption_pass_entry_confirm.set_title(_("Confirm Password"))
         self.btn_next.set_tooltip_text(_("Next"))
+        if self._choices_error_row is not None:
+            self.__label_choices_error_row()
         if self.encryption_pass_entry.get_text() or self.encryption_pass_entry_confirm.get_text():
             self.__on_password_changed()

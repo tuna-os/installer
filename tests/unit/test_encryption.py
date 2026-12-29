@@ -165,6 +165,12 @@ class _FakeRow:
         self.activatable = None
         self.css_classes = []
 
+    def set_title(self, title):
+        self.props["title"] = title
+
+    def set_subtitle(self, subtitle):
+        self.props["subtitle"] = subtitle
+
     def add_prefix(self, widget):
         self.prefix = widget
 
@@ -620,6 +626,22 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
         obj.confirm_error_label.set_text.assert_called_once_with(
             "DE:The passwords do not match."
         )
+
+    def test_retranslate_updates_the_choices_error_row(self):
+        obj = self._make_obj("", "")
+        obj.page_header = MagicMock()
+        obj.encryption_pass_entry.set_title = MagicMock()
+        obj.encryption_pass_entry_confirm.set_title = MagicMock()
+        obj.btn_next.set_tooltip_text = MagicMock()
+        obj._choices_error_row = MagicMock()
+
+        with patch.object(self.mod, "_", side_effect=lambda s: f"DE:{s}"):
+            obj.retranslate()
+
+        obj._choices_error_row.set_title.assert_called_once_with(
+            "DE:Encryption options unavailable")
+        obj._choices_error_row.set_subtitle.assert_called_once_with(
+            "DE:The encryption configuration could not be loaded. Installation cannot continue.")
 
     def test_minimum_passphrase_length_constant_matches_threshold(self):
         self.assertEqual(self.mod.MIN_PASSPHRASE_LENGTH, 8)

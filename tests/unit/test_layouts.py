@@ -10,7 +10,7 @@ import importlib
 import sys
 import types
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 
 # ---------------------------------------------------------------------------
@@ -192,6 +192,17 @@ class TestYesNoOnInfo(unittest.TestCase):
         obj._BootcLayoutYesNo__on_info(None)
         self._dialog_mock().assert_called_once()
 
+
+
+class TestYesNoRetranslate(unittest.TestCase):
+    def test_info_tooltip_follows_the_language(self):
+        obj = _yn_mod.BootcLayoutYesNo.__new__(_yn_mod.BootcLayoutYesNo)
+        obj.btn_info = MagicMock()
+
+        with patch.object(_yn_mod, "_", side_effect=lambda s: f"DE:{s}", create=True):
+            obj.retranslate()
+
+        obj.btn_info.set_tooltip_text.assert_called_once_with("DE:More Information")
 
 
 if __name__ == "__main__":

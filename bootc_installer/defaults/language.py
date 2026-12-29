@@ -144,6 +144,9 @@ class BootcDefaultLanguage(Adw.Bin):
         if not code:
             return
         i18n.set_language(code)
+        # GTK reads the direction from the locale once, at start.
+        Gtk.Widget.set_default_direction(
+            Gtk.TextDirection.RTL if i18n.is_rtl(code) else Gtk.TextDirection.LTR)
         retranslate = getattr(self.__window, "retranslate", None)
         if callable(retranslate):
             retranslate()

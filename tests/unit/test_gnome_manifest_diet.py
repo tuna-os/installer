@@ -144,3 +144,11 @@ def test_the_devel_assets_exist():
 def test_production_manifest_is_in_the_generator_format():
     """One format for both, so a hand edit and a generated file diff cleanly."""
     assert PRODUCTION.read_text(encoding="utf-8") == generate_devel.dumps(_raw(PRODUCTION))
+
+def test_the_translations_stay_in_the_app():
+    # flatpak-builder moves share/locale into a .Locale extension by default,
+    # and the OCI bundle holds the app only: the language step would have no
+    # catalog to switch to (shared/i18n/README.md).
+    for path in (generate_devel.PRODUCTION, generate_devel.DEVEL):
+        with open(path, encoding="utf-8") as stream:
+            assert json.load(stream).get("separate-locales") is False, path

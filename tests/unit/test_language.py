@@ -367,11 +367,24 @@ class TestBootcDefaultLanguage(unittest.TestCase):
         obj.check = MagicMock(ok=True)
         obj._BootcDefaultLanguage__window = MagicMock()
 
-        with patch.object(self.mod.i18n, "set_language") as set_lang:
+        with patch.object(self.mod.i18n, "set_language") as set_lang, \
+                patch.object(self.mod, "Gtk"):
             getattr(obj, "_BootcDefaultLanguage__on_selection_changed")()
 
         set_lang.assert_called_once_with("de_DE.UTF-8")
         obj._BootcDefaultLanguage__window.retranslate.assert_called_once_with()
+
+    def test_selecting_a_language_sets_the_text_direction(self):
+        for code, rtl in (("ar_EG.UTF-8", True), ("he_IL.UTF-8", True), ("de_DE.UTF-8", False)):
+            with self.subTest(code=code):
+                obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+                obj.selected_language = {"language_title": "x", "language_subtitle": code}
+                obj._BootcDefaultLanguage__window = MagicMock()
+                gtk = MagicMock()
+                with patch.object(self.mod.i18n, "set_language"), patch.object(self.mod, "Gtk", gtk):
+                    getattr(obj, "_BootcDefaultLanguage__apply_language")()
+                direction = gtk.TextDirection.RTL if rtl else gtk.TextDirection.LTR
+                gtk.Widget.set_default_direction.assert_called_once_with(direction)
 
     def _make_row(self, title, code):
         row = MagicMock()

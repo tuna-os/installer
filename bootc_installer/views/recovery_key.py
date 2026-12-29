@@ -7,7 +7,11 @@ from bootc_installer.utils import copy as copy_text
 
 logger = logging.getLogger("Installer::RecoveryKey")
 
-_PLACEHOLDER_KEY = _("Recovery key will be displayed here once the installer reports it.")
+
+
+def _placeholder_key() -> str:
+    # Translated when shown: the language can change after import.
+    return _("Recovery key will be displayed here once the installer reports it.")
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/recovery-key.ui")
@@ -63,7 +67,7 @@ class BootcRecoveryKey(Adw.Bin):
         self.__apply_copy()
         key = (key or "").strip()
         has_key = bool(key)
-        self.key_label.set_label(key or _PLACEHOLDER_KEY)
+        self.key_label.set_label(key or _placeholder_key())
         self.copy_button.set_sensitive(has_key)
         self.copy_button.set_icon_name("edit-copy-symbolic")
         self.ack_check.set_active(False)
@@ -95,6 +99,4 @@ class BootcRecoveryKey(Adw.Bin):
     def retranslate(self):
         self.__apply_copy()
         if not self.copy_button.get_sensitive():
-            self.key_label.set_label(
-                _("Recovery key will be displayed here once the installer reports it.")
-            )
+            self.key_label.set_label(_placeholder_key())

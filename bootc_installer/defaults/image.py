@@ -212,6 +212,8 @@ class BootcDefaultImage(Adw.Bin):
     row_custom      = Gtk.Template.Child()
     image_url_entry = Gtk.Template.Child()
 
+    _recipe_expander = None
+
     def __init__(self, window, distro_info, key, step, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
@@ -275,6 +277,7 @@ class BootcDefaultImage(Adw.Bin):
         extra = self.__window.recipe.get("images", [])
         if extra:
             exp = Adw.ExpanderRow(title=_("Recipe Images"))
+            self._recipe_expander = exp
             self.__all_expanders.append(exp)
             for img, leaf in catalog.walk([i for i in extra if isinstance(i, dict)
                                            and i.get("imgref")]):
@@ -497,6 +500,8 @@ class BootcDefaultImage(Adw.Bin):
         self.row_custom.set_subtitle(_("Enter any OCI image reference"))
         self.image_url_entry.set_title(_("Image URL"))
         self.btn_next.set_tooltip_text(_("Next"))
+        if self._recipe_expander is not None:
+            self._recipe_expander.set_title(_("Recipe Images"))
 
     def get_finals(self):
         if self.row_custom.get_expanded():

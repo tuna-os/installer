@@ -353,3 +353,10 @@ def test_the_template_is_current():
     result = subprocess.run([sys.executable, str(PO / "update-pot.py"), "--check"],
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+def test_right_to_left_locales():
+    rtl = ("ar_EG.UTF-8", "he_IL.UTF-8", "fa_IR", "ur_PK", "yi_US.UTF-8", "ug_CN",
+           "ps_AF", "sd_IN", "pa_PK.UTF-8", "ks_IN.UTF-8")
+    ltr = ("en_US.UTF-8", "de_DE", "pa_IN", "ks_IN@devanagari", "sd_IN@devanagari", "", "C.UTF-8")
+    assert [c for c in rtl if not i18n.is_rtl(c)] == []
+    assert [c for c in ltr if i18n.is_rtl(c)] == []
