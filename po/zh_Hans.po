@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 21:29+0000\n"
+"POT-Creation-Date: 2026-12-29 22:24+0000\n"
 "PO-Revision-Date: 2024-01-01 14:07+0000\n"
 "Last-Translator: lakejason0 <sunliyuan200402@outlook.com>\n"
 "Language-Team: Chinese (Simplified) <https://hosted.weblate.org/projects/"
@@ -23,61 +23,62 @@ msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
 #: data/org.bootcinstaller.Installer.desktop.in:2
-#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:616
-#, fuzzy
+#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:443
+#: bootc_installer/windows/main_window.py:638
 msgid "bootc Installer"
-msgstr "不要安装"
+msgstr "bootc 安装程序"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:7
 msgid "Install an operating system on your computer"
-msgstr ""
+msgstr "在您的计算机上安装操作系统"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:9
 msgid "A graphical installer for bootc-based operating systems."
-msgstr ""
+msgstr "适用于基于 bootc 的操作系统的图形化安装程序。"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:24
 msgid "First release"
 msgstr "初版"
 
-#: bootc_installer/gtk/confirm.blp:20
-#, fuzzy
+#: bootc_installer/gtk/confirm.blp:23 bootc_installer/views/confirm.py:840
 msgid "Confirm installation"
 msgstr "确认安装"
 
-#: bootc_installer/gtk/confirm.blp:47
+#: bootc_installer/gtk/confirm.blp:50 bootc_installer/views/confirm.py:841
 msgid "Summary"
-msgstr ""
+msgstr "摘要"
 
-#: bootc_installer/gtk/confirm.blp:83
+#: bootc_installer/gtk/confirm.blp:73 bootc_installer/views/confirm.py:842
+msgid "Selected image"
+msgstr "所选镜像"
+
+#: bootc_installer/gtk/confirm.blp:98
 #: bootc_installer/gtk/default-welcome.blp:23
-#: bootc_installer/views/confirm.py:487
+#: bootc_installer/views/confirm.py:499 bootc_installer/views/confirm.py:843
 msgid "Install"
 msgstr "安装"
 
-#: bootc_installer/gtk/confirm.blp:102
-#, fuzzy
-msgid "Selected image"
-msgstr "选择磁盘"
-
 #: bootc_installer/gtk/default-conn-check.blp:19
-#: bootc_installer/defaults/conn_check.py:190
-#, fuzzy
+#: bootc_installer/defaults/conn_check.py:114
+#: bootc_installer/defaults/conn_check.py:200
 msgid "Checking Connection"
-msgstr "正在检查连接…"
+msgstr "正在检查连接"
 
 #: bootc_installer/gtk/default-conn-check.blp:20
-#: bootc_installer/defaults/conn_check.py:192
+#: bootc_installer/defaults/conn_check.py:115
+#: bootc_installer/defaults/conn_check.py:202
 msgid "Please wait until the connection check is done"
 msgstr "请等待连接检查完成"
 
 #: bootc_installer/gtk/default-conn-check.blp:31
+#: bootc_installer/defaults/conn_check.py:108
 msgid "Network settings"
-msgstr ""
+msgstr "网络设置"
 
 #: bootc_installer/gtk/default-conn-check.blp:41
+#: bootc_installer/defaults/conn_check.py:109
 msgid "Check Again"
-msgstr ""
+msgstr "重新检查"
 
 #: bootc_installer/gtk/default-disk.blp:22
 #: bootc_installer/gtk/default-encryption.blp:21
@@ -86,336 +87,369 @@ msgstr ""
 #: bootc_installer/gtk/default-language.blp:20
 #: bootc_installer/gtk/default-timezone.blp:23
 #: bootc_installer/gtk/default-users.blp:21 bootc_installer/gtk/window.blp:66
-#: bootc_installer/gtk/window.blp:67
+#: bootc_installer/gtk/window.blp:67 bootc_installer/defaults/disk.py:721
+#: bootc_installer/defaults/encryption.py:342
+#: bootc_installer/defaults/image.py:502
+#: bootc_installer/defaults/keyboard.py:139
+#: bootc_installer/defaults/language.py:167
+#: bootc_installer/defaults/timezone.py:222
+#: bootc_installer/defaults/user.py:222
+#: bootc_installer/windows/main_window.py:448
+#: bootc_installer/windows/main_window.py:449
 msgid "Next"
 msgstr "继续"
 
-#: bootc_installer/gtk/default-disk.blp:37
-#, fuzzy
+#: bootc_installer/gtk/default-disk.blp:37 bootc_installer/defaults/disk.py:722
 msgid "Exit installer"
-msgstr "不要安装"
+msgstr "退出安装程序"
 
-#: bootc_installer/gtk/default-disk.blp:53
+#: bootc_installer/gtk/default-disk.blp:53 bootc_installer/defaults/disk.py:700
 msgid "Computer is not plugged in — connect power before installing"
-msgstr ""
+msgstr "计算机未接通电源——请在安装前连接电源"
 
-#: bootc_installer/gtk/default-disk.blp:63
+#: bootc_installer/gtk/default-disk.blp:63 bootc_installer/defaults/disk.py:695
 msgid "Install Location"
 msgstr "安装位置"
 
-#: bootc_installer/gtk/default-disk.blp:65
-#, fuzzy
+#: bootc_installer/gtk/default-disk.blp:65 bootc_installer/defaults/disk.py:697
 msgid ""
 "Select the disk where you want to install. All data on the selected disk "
 "will be permanently erased."
-msgstr ""
-"选择要安装 Vanilla OS 的磁盘。或者，您也可以选择一个或多个磁盘进行手动配置。"
+msgstr "选择要安装到的磁盘。所选磁盘上的所有数据都将被永久删除。"
 
-#: bootc_installer/gtk/default-disk.blp:73
+#: bootc_installer/gtk/default-disk.blp:73 bootc_installer/defaults/disk.py:702
 msgid "System"
-msgstr ""
+msgstr "系统"
 
-#: bootc_installer/gtk/default-disk.blp:76
+#: bootc_installer/gtk/default-disk.blp:76 bootc_installer/defaults/disk.py:703
 msgid "Root Filesystem"
-msgstr ""
+msgstr "根文件系统"
 
-#: bootc_installer/gtk/default-disk.blp:91
+#: bootc_installer/gtk/default-disk.blp:91 bootc_installer/defaults/disk.py:704
 msgid "Device Name"
-msgstr ""
+msgstr "设备名称"
 
-#: bootc_installer/gtk/default-disk.blp:92
+#: bootc_installer/gtk/default-disk.blp:92 bootc_installer/defaults/disk.py:706
 msgid "Choose a unique name to identify this computer on your network."
-msgstr ""
+msgstr "选择一个唯一的名称，以便在网络中识别此计算机。"
 
-#: bootc_installer/gtk/default-disk.blp:95
-#: bootc_installer/utils/phone_companion.py:144
-#: bootc_installer/views/confirm.py:355
-#, fuzzy
+#: bootc_installer/gtk/default-disk.blp:95 bootc_installer/defaults/disk.py:708
+#: bootc_installer/utils/phone_companion.py:147
+#: bootc_installer/views/confirm.py:367
 msgid "Hostname"
-msgstr "用户名"
+msgstr "主机名"
 
 #: bootc_installer/gtk/default-disk.blp:100
+#: bootc_installer/defaults/disk.py:709
 msgid "Data disk (/var) — optional"
-msgstr ""
+msgstr "数据磁盘（/var）——可选"
 
 #: bootc_installer/gtk/default-disk.blp:101
+#: bootc_installer/defaults/disk.py:712
 msgid ""
 "Use a second disk for home directories, applications, and containers. You "
 "can reinstall the OS without losing your data."
-msgstr ""
+msgstr "使用第二块磁盘存放主目录、应用程序和容器。这样重装系统时不会丢失数据。"
 
 #: bootc_installer/gtk/default-disk.blp:104
+#: bootc_installer/defaults/disk.py:715
 msgid "Use a separate data disk"
-msgstr ""
+msgstr "使用单独的数据磁盘"
 
 #: bootc_installer/gtk/default-disk.blp:109
-#, fuzzy
+#: bootc_installer/defaults/disk.py:716
 msgid "Select data disk"
-msgstr "选择磁盘"
+msgstr "选择数据磁盘"
 
 #: bootc_installer/gtk/default-disk.blp:117
+#: bootc_installer/defaults/disk.py:717
 msgid "Keep existing data"
-msgstr ""
+msgstr "保留现有数据"
 
 #: bootc_installer/gtk/default-disk.blp:118
+#: bootc_installer/defaults/disk.py:719
 msgid "Mount the disk as-is — files in /var will be preserved"
-msgstr ""
-
-#: bootc_installer/gtk/default-disk.blp:137
-msgid "Use Entire Disk"
-msgstr "使用整个磁盘"
+msgstr "按原样挂载磁盘——/var 中的文件将被保留"
 
 #: bootc_installer/gtk/default-encryption.blp:38
-#, fuzzy
+#: bootc_installer/defaults/encryption.py:338
 msgid "Disk Encryption"
-msgstr "设备加密"
+msgstr "磁盘加密"
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:222
-#, fuzzy
+#: bootc_installer/defaults/encryption.py:339
 msgid "Choose how to protect the data on your disk."
-msgstr "选择要安装 Vanilla OS 的磁盘。"
+msgstr "选择如何保护磁盘上的数据。"
 
-#: bootc_installer/gtk/default-encryption.blp:47
-msgid "Encrypt this disk"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:59
-#: bootc_installer/gtk/default-users.blp:64
-#: bootc_installer/utils/phone_companion.py:139
+#: bootc_installer/gtk/default-encryption.blp:52
+#: bootc_installer/gtk/default-users.blp:66
+#: bootc_installer/defaults/encryption.py:340
+#: bootc_installer/defaults/user.py:220
+#: bootc_installer/utils/phone_companion.py:142
 msgid "Password"
 msgstr "密码"
 
-#: bootc_installer/gtk/default-encryption.blp:64
-#: bootc_installer/gtk/default-users.blp:85
-#: bootc_installer/utils/phone_companion.py:141
+#: bootc_installer/gtk/default-encryption.blp:56
+#: bootc_installer/gtk/default-users.blp:86
+#: bootc_installer/defaults/encryption.py:341
+#: bootc_installer/defaults/user.py:221
+#: bootc_installer/utils/phone_companion.py:144
 msgid "Confirm Password"
 msgstr "确认密码"
 
-#: bootc_installer/gtk/default-encryption.blp:81
-msgid "Use hardware-backed encryption"
-msgstr ""
-
 #: bootc_installer/gtk/default-image.blp:40
+#: bootc_installer/defaults/image.py:494
 msgid "Choose an Image"
-msgstr ""
+msgstr "选择镜像"
 
 #: bootc_installer/gtk/default-image.blp:41
+#: bootc_installer/defaults/image.py:496
 msgid ""
 "Select an image to install, or enter a custom bootc-compatible image URL."
-msgstr ""
+msgstr "选择要安装的镜像，或输入自定义的 bootc 兼容镜像 URL。"
 
 #: bootc_installer/gtk/default-image.blp:54
-#, fuzzy
+#: bootc_installer/defaults/image.py:498
 msgid "Search images…"
-msgstr "搜索语言"
+msgstr "搜索镜像…"
 
 #: bootc_installer/gtk/default-image.blp:83
+#: bootc_installer/defaults/image.py:499
 msgid "Custom bootc image"
-msgstr ""
+msgstr "自定义 bootc 镜像"
 
 #: bootc_installer/gtk/default-image.blp:84
+#: bootc_installer/defaults/image.py:500
 msgid "Enter any OCI image reference"
-msgstr ""
+msgstr "输入任意 OCI 镜像引用"
 
 #: bootc_installer/gtk/default-image.blp:87
+#: bootc_installer/defaults/image.py:501
 msgid "Image URL"
-msgstr ""
+msgstr "镜像 URL"
 
 #: bootc_installer/gtk/default-keyboard.blp:45
+#: bootc_installer/defaults/keyboard.py:134
 msgid "Keyboard Layout"
 msgstr "键盘布局"
 
 #: bootc_installer/gtk/default-keyboard.blp:46
+#: bootc_installer/defaults/keyboard.py:135
 msgid "Select your preferred keyboard layout"
 msgstr "选择您的首选键盘布局"
 
 #: bootc_installer/gtk/default-keyboard.blp:53
+#: bootc_installer/defaults/keyboard.py:137
 msgid "Search keyboard layouts"
 msgstr "搜索键盘布局"
 
 #: bootc_installer/gtk/default-language.blp:37
 #: bootc_installer/gtk/widget-language.blp:13
-#: bootc_installer/views/confirm.py:249
+#: bootc_installer/defaults/language.py:162
+#: bootc_installer/views/confirm.py:260
 msgid "Language"
 msgstr "语言"
 
 #: bootc_installer/gtk/default-language.blp:38
+#: bootc_installer/defaults/language.py:163
 msgid "Select your language"
 msgstr "选择您的语言"
 
 #: bootc_installer/gtk/default-language.blp:45
+#: bootc_installer/defaults/language.py:165
 msgid "Search languages"
 msgstr "搜索语言"
 
 #: bootc_installer/gtk/default-timezone.blp:40
+#: bootc_installer/defaults/timezone.py:217
 msgid "Date & Time"
 msgstr "日期与时间"
 
 #: bootc_installer/gtk/default-timezone.blp:41
+#: bootc_installer/defaults/timezone.py:218
 msgid "Select your preferred timezone"
 msgstr "选择您的首选时区"
 
 #: bootc_installer/gtk/default-timezone.blp:48
+#: bootc_installer/defaults/timezone.py:220
 msgid "Search timezones"
 msgstr "搜索时区"
 
 #: bootc_installer/gtk/default-timezone.blp:90
+#: bootc_installer/defaults/timezone.py:226
 msgid "Current timezone: "
-msgstr ""
+msgstr "当前时区："
 
 #: bootc_installer/gtk/default-users.blp:38
+#: bootc_installer/defaults/user.py:216
 msgid "Create User"
 msgstr "创建用户"
 
 #: bootc_installer/gtk/default-users.blp:39
+#: bootc_installer/defaults/user.py:217
 msgid "Provide details for your user account"
 msgstr "提供您用户账户的详细信息"
 
 #: bootc_installer/gtk/default-users.blp:54
+#: bootc_installer/defaults/user.py:218
 msgid "Name"
 msgstr "名称"
 
 #: bootc_installer/gtk/default-users.blp:59
-#: bootc_installer/utils/phone_companion.py:137
+#: bootc_installer/defaults/user.py:219
+#: bootc_installer/utils/phone_companion.py:140
 msgid "Username"
 msgstr "用户名"
 
 #: bootc_installer/gtk/default-welcome.blp:24
-msgid "Installs to your internal disk. Takes about 5–10 minutes."
-msgstr ""
+msgid "Installs to your internal disk. Requires a disk of at least 50 GiB."
+msgstr "安装到内置磁盘。需要至少 50 GiB 的磁盘。"
 
 #: bootc_installer/gtk/default-welcome.blp:40
+#: bootc_installer/defaults/welcome.py:176
 msgid "Connect Bluetooth Devices"
-msgstr ""
+msgstr "连接蓝牙设备"
 
 #: bootc_installer/gtk/default-welcome.blp:41
+#: bootc_installer/defaults/welcome.py:177
 msgid "Pair your keyboard or mouse to continue"
-msgstr ""
+msgstr "请配对键盘或鼠标以继续"
 
 #: bootc_installer/gtk/default-welcome.blp:58
 #: bootc_installer/gtk/dialog-poweroff.blp:5
 #: bootc_installer/gtk/dialog-poweroff.blp:16
 #: bootc_installer/gtk/window-unsupported.blp:52
+#: bootc_installer/defaults/welcome.py:178
+#: bootc_installer/windows/dialog_poweroff.py:43
+#: bootc_installer/windows/dialog_poweroff.py:44
 msgid "Power Off"
 msgstr "关机"
 
 #: bootc_installer/gtk/default-welcome.blp:76
+#: bootc_installer/defaults/welcome.py:181
 msgid "Press Super+Alt+S to enable the screen reader"
-msgstr ""
+msgstr "按 Super+Alt+S 启用屏幕阅读器"
 
 #: bootc_installer/gtk/default-welcome.blp:87
 #: bootc_installer/gtk/dialog-credits.blp:5 bootc_installer/gtk/window.blp:56
+#: bootc_installer/defaults/welcome.py:182
 #: bootc_installer/windows/dialog_credits.py:210
 #: bootc_installer/windows/dialog_credits.py:216
+#: bootc_installer/windows/main_window.py:447
 msgid "Credits"
-msgstr ""
+msgstr "鸣谢"
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:5
 #: bootc_installer/gtk/dialog-disk-confirm.blp:21
 #: bootc_installer/gtk/dialog-disk-confirm.blp:33
+#: bootc_installer/defaults/disk.py:102 bootc_installer/defaults/disk.py:104
+#: bootc_installer/defaults/disk.py:106
 msgid "Confirm Changes"
 msgstr "确认更改"
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
-#: bootc_installer/gtk/progress.blp:328
-#: bootc_installer/windows/main_window.py:662
+#: bootc_installer/gtk/progress.blp:319 bootc_installer/defaults/disk.py:103
+#: bootc_installer/views/progress.py:1031
+#: bootc_installer/windows/main_window.py:684
 msgid "Cancel"
 msgstr "取消"
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:22
+#: bootc_installer/defaults/disk.py:108
 msgid ""
 "The following changes will be made to your disk. Please review them "
 "carefully."
 msgstr "以下更改将会应用到您的磁盘。请仔细检查。"
 
 #: bootc_installer/gtk/dialog-output.blp:5
+#: bootc_installer/windows/dialog_output.py:90
 msgid "Log"
 msgstr "日志"
 
+#: bootc_installer/gtk/dialog-output.blp:14
 #: bootc_installer/gtk/dialog-output.blp:15
+#: bootc_installer/windows/dialog_output.py:92
+#: bootc_installer/windows/dialog_output.py:93
+#: bootc_installer/windows/dialog_output.py:125
+msgid "Save Log"
+msgstr "保存日志"
+
+#: bootc_installer/gtk/dialog-output.blp:25
+#: bootc_installer/windows/dialog_output.py:91
 msgid "Copy All"
-msgstr ""
+msgstr "全部复制"
 
 #: bootc_installer/gtk/dialog-poweroff.blp:32
+#: bootc_installer/windows/dialog_poweroff.py:45
 msgid "Restart"
 msgstr "重新启动"
 
 #: bootc_installer/gtk/dialog-poweroff.blp:48
-#, fuzzy
+#: bootc_installer/windows/dialog_poweroff.py:46
 msgid "Restart Into Firmware Setup"
 msgstr "重启进入固件设置"
 
-#: bootc_installer/gtk/done.blp:19
+#: bootc_installer/gtk/done.blp:19 bootc_installer/views/done.py:262
 msgid "Finished!"
 msgstr "大功告成！"
 
-#: bootc_installer/gtk/done.blp:20
-#, fuzzy
+#: bootc_installer/gtk/done.blp:20 bootc_installer/views/done.py:264
 msgid "Restart your device to enjoy your new experience"
-msgstr "重启设备，开启您的 {} 之旅。"
+msgstr "重启设备，开启全新体验"
 
-#: bootc_installer/gtk/done.blp:47
+#: bootc_installer/gtk/done.blp:47 bootc_installer/views/done.py:257
 msgid "Show Log"
 msgstr "显示日志"
 
-#: bootc_installer/gtk/done.blp:56
+#: bootc_installer/gtk/done.blp:56 bootc_installer/views/done.py:258
 msgid "Try Again"
-msgstr ""
+msgstr "重试"
 
-#: bootc_installer/gtk/done.blp:66
+#: bootc_installer/gtk/done.blp:66 bootc_installer/views/done.py:266
 msgid "Reboot Now"
 msgstr "立即重启"
 
-#: bootc_installer/gtk/done.blp:76 bootc_installer/windows/dialog.py:31
+#: bootc_installer/gtk/done.blp:76 bootc_installer/views/done.py:259
+#: bootc_installer/windows/dialog.py:31
 msgid "Close"
 msgstr "关闭"
 
-#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:109
+#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:87
+#: bootc_installer/views/done.py:267 bootc_installer/views/progress.py:1027
 msgid "Visit the store"
-msgstr ""
+msgstr "访问商店"
 
 #: bootc_installer/gtk/layout-yes-no.blp:37
 msgid "Enable"
-msgstr ""
+msgstr "启用"
 
+#. The other text of this page comes from the recipe.
 #: bootc_installer/gtk/layout-yes-no.blp:48
-#, fuzzy
+#: bootc_installer/layouts/yes_no.py:60
 msgid "More Information"
-msgstr "显示信息"
+msgstr "更多信息"
 
-#: bootc_installer/gtk/progress.blp:77
-msgid "Installation Video Coming Soon!"
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:87
-msgid "Installation will continue normally. Feel free to browse around. Rawr."
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:859
-#: bootc_installer/views/progress.py:936
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:920
+#: bootc_installer/views/progress.py:999 bootc_installer/views/progress.py:1033
 msgid "Installing"
-msgstr "正在安装..."
+msgstr "正在安装"
 
-#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:867
+#: bootc_installer/gtk/progress.blp:232 bootc_installer/views/progress.py:929
+#: bootc_installer/views/progress.py:1034
 msgid "0:00 elapsed"
-msgstr ""
+msgstr "已用时 0:00"
 
-#: bootc_installer/gtk/progress.blp:296
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:287 bootc_installer/views/progress.py:1028
 msgid "Copy Console Log"
-msgstr "显示控制台输出"
+msgstr "复制控制台日志"
 
-#: bootc_installer/gtk/progress.blp:306
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:297 bootc_installer/views/progress.py:1029
 msgid "Show Console Output"
 msgstr "显示控制台输出"
 
-#: bootc_installer/gtk/progress.blp:316
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:307 bootc_installer/views/progress.py:1030
 msgid "Show Installation Media"
-msgstr "确认安装"
+msgstr "显示安装媒体"
 
 #: bootc_installer/gtk/widget-keyboard.blp:13
 msgid "key"
@@ -423,251 +457,297 @@ msgstr "按键"
 
 #: bootc_installer/gtk/window-cpu.blp:32
 msgid "Not Enough CPU Cores"
-msgstr ""
+msgstr "CPU 核心数不足"
 
 #. Continue is a plain control label, not a line in the product's
 #. voice, and GNOME is the one frontend with this button (the others
 #. gate their Restart button instead), so it is not a contract key.
 #: bootc_installer/gtk/window-cpu.blp:52 bootc_installer/gtk/window-ram.blp:52
-#: bootc_installer/views/recovery_key.py:60
+#: bootc_installer/views/recovery_key.py:64
 msgid "Continue"
-msgstr ""
+msgstr "继续"
 
 #: bootc_installer/gtk/window-ram.blp:32
 msgid "Not Enough RAM"
-msgstr ""
+msgstr "内存不足"
 
 #: bootc_installer/gtk/window-unsupported.blp:32
-#, fuzzy
 msgid "Cannot Install"
-msgstr "不要安装"
+msgstr "无法安装"
 
-#: bootc_installer/gtk/window.blp:20
+#: bootc_installer/gtk/window.blp:20 bootc_installer/windows/main_window.py:444
 msgid "Back"
 msgstr "返回"
 
-#: bootc_installer/gtk/window.blp:36
-#, fuzzy
+#: bootc_installer/gtk/window.blp:36 bootc_installer/windows/main_window.py:445
 msgid "Exit Installer"
-msgstr "安装"
+msgstr "退出安装程序"
 
-#: bootc_installer/gtk/window.blp:46
+#: bootc_installer/gtk/window.blp:46 bootc_installer/windows/main_window.py:446
 msgid "About"
-msgstr ""
+msgstr "关于"
 
-#: bootc_installer/defaults/conn_check.py:173
+#: bootc_installer/defaults/conn_check.py:111
+#: bootc_installer/defaults/conn_check.py:183
 msgid "No Internet Connection!"
-msgstr ""
+msgstr "没有互联网连接！"
 
-#: bootc_installer/defaults/conn_check.py:175
+#: bootc_installer/defaults/conn_check.py:112
+#: bootc_installer/defaults/conn_check.py:185
 msgid "Installer requires an active internet connection"
-msgstr ""
+msgstr "安装程序需要可用的互联网连接"
 
-#: bootc_installer/defaults/disk.py:112
+#: bootc_installer/defaults/disk.py:122
 msgid "Entire disk will be used."
 msgstr "将会使用整个磁盘。"
 
-#: bootc_installer/defaults/disk.py:116
+#: bootc_installer/defaults/disk.py:126
 #, python-format
 msgid "LVM volume group: %s"
-msgstr ""
+msgstr "LVM 卷组：%s"
 
-#: bootc_installer/defaults/disk.py:117
-#, fuzzy
+#: bootc_installer/defaults/disk.py:127
 msgid "Volume group will be removed."
-msgstr "日志将不会储存。"
+msgstr "该卷组将被移除。"
 
-#: bootc_installer/defaults/disk.py:121
+#: bootc_installer/defaults/disk.py:131
 #, python-format
 msgid "LVM physical volume: %s"
-msgstr ""
+msgstr "LVM 物理卷：%s"
 
-#: bootc_installer/defaults/disk.py:122
+#: bootc_installer/defaults/disk.py:132
 msgid "Physical volume will be removed."
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:188
-msgid "Could not detect disks"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:191
-msgid "No disks detected"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:193
-msgid ""
-"Connect a disk of at least 50 GiB to install to. Nothing can be installed "
-"until one is available."
-msgstr ""
+msgstr "该物理卷将被移除。"
 
 #. ZFS is experimental in fisherman (no VM test boots it): the
 #. branding copy says so.
 #: bootc_installer/defaults/disk.py:347
 msgid "Btrfs (with subvolumes)"
-msgstr ""
+msgstr "Btrfs（带子卷）"
 
-#: bootc_installer/defaults/disk.py:383
+#: bootc_installer/defaults/disk.py:377
 #, python-brace-format
 msgid "Install the \"{}\" package on the host to use this filesystem"
-msgstr ""
+msgstr "要使用此文件系统，请在主机上安装“{}”软件包"
 
-#: bootc_installer/defaults/disk.py:386
+#: bootc_installer/defaults/disk.py:380
 #, python-brace-format
 msgid "Missing host tool: \"{}\" — install the \"{}\" package"
-msgstr ""
+msgstr "主机缺少工具：“{}”——请安装“{}”软件包"
 
-#: bootc_installer/defaults/disk.py:466
+#: bootc_installer/defaults/disk.py:426
+msgid "Minimum 50 GiB required"
+msgstr "至少需要 50 GiB"
+
+#: bootc_installer/defaults/disk.py:456
+msgid "Could not detect disks"
+msgstr "无法检测磁盘"
+
+#: bootc_installer/defaults/disk.py:460
+msgid "No eligible disks"
+msgstr "没有符合条件的磁盘"
+
+#: bootc_installer/defaults/disk.py:460
+msgid "No disks detected"
+msgstr "未检测到磁盘"
+
+#: bootc_installer/defaults/disk.py:463
+msgid ""
+"Connect a disk of at least 50 GiB to install to. Nothing can be installed "
+"until one is available."
+msgstr "请连接一块至少 50 GiB 的磁盘用于安装。在有可用磁盘之前无法安装任何内容。"
+
+#: bootc_installer/defaults/disk.py:539
 msgid "Virtual disk (for VMs / testing)"
-msgstr ""
+msgstr "虚拟磁盘（用于虚拟机/测试）"
 
-#: bootc_installer/defaults/disk.py:468
+#: bootc_installer/defaults/disk.py:541
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
-msgstr ""
+msgstr "创建一个 %s 的磁盘镜像并将其挂载为回环设备"
 
-#: bootc_installer/defaults/disk.py:604
+#: bootc_installer/defaults/disk.py:636
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
-msgstr ""
+msgstr "请选择用于 /var 的磁盘，或关闭“使用单独的数据磁盘”。"
 
-#: bootc_installer/defaults/disk.py:606
+#: bootc_installer/defaults/disk.py:638
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
-msgstr ""
+msgstr "没有其他磁盘。请关闭“使用单独的数据磁盘”以继续。"
 
-#: bootc_installer/defaults/encryption.py:215
-#: bootc_installer/defaults/encryption.py:221
-#, fuzzy
-msgid "Encryption type"
-msgstr "设备加密"
+#: bootc_installer/defaults/encryption.py:195
+msgid "Encryption options unavailable"
+msgstr "加密选项不可用"
 
-#: bootc_installer/defaults/encryption.py:319
+#: bootc_installer/defaults/encryption.py:197
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr "无法加载加密配置。安装无法继续。"
+
+#: bootc_installer/defaults/encryption.py:275
+#: bootc_installer/defaults/user.py:157
+#: bootc_installer/utils/phone_companion.py:155
+msgid "The passwords do not match."
+msgstr "两次输入的密码不一致。"
+
+#: bootc_installer/defaults/encryption.py:289
+#, python-format
+msgid "Passphrase must be at least %d characters."
+msgstr "密码短语必须至少包含 %d 个字符。"
+
+#: bootc_installer/defaults/encryption.py:305
 msgid "Weak — make it longer or more complex"
-msgstr ""
+msgstr "弱——请设置得更长或更复杂"
 
-#: bootc_installer/defaults/encryption.py:324
+#: bootc_installer/defaults/encryption.py:310
 msgid "Fair — consider making it longer"
-msgstr ""
+msgstr "一般——建议设置得更长"
 
-#: bootc_installer/defaults/encryption.py:329
+#: bootc_installer/defaults/encryption.py:315
 msgid "Strong passphrase"
-msgstr ""
+msgstr "强密码短语"
 
-#: bootc_installer/defaults/image.py:276
+#: bootc_installer/defaults/image.py:279 bootc_installer/defaults/image.py:504
 msgid "Recipe Images"
-msgstr ""
+msgstr "配方中的镜像"
 
-#: bootc_installer/defaults/qr_companion.py:163
+#: bootc_installer/defaults/qr_companion.py:164
+#: bootc_installer/defaults/qr_companion.py:471
 msgid "Set Up From Your Phone"
-msgstr ""
+msgstr "用手机完成设置"
 
-#: bootc_installer/defaults/qr_companion.py:169
+#: bootc_installer/defaults/qr_companion.py:170
+#: bootc_installer/defaults/qr_companion.py:473
 msgid ""
 "Type your account details on your phone instead of this keyboard. Both "
 "devices need to be on the same network."
-msgstr ""
+msgstr "在手机上输入账户信息，无需使用此键盘。两台设备需要处于同一网络。"
 
-#: bootc_installer/defaults/qr_companion.py:194
+#: bootc_installer/defaults/qr_companion.py:195
+#: bootc_installer/defaults/qr_companion.py:495
 msgid "QR code for the phone setup page"
-msgstr ""
+msgstr "手机设置页面的二维码"
 
-#: bootc_installer/defaults/qr_companion.py:218
+#: bootc_installer/defaults/qr_companion.py:219
+#: bootc_installer/defaults/qr_companion.py:476
 msgid "No QR code on this system. Copy the link and open it on your phone."
-msgstr ""
-
-#: bootc_installer/defaults/qr_companion.py:235
-msgid "Open the camera on your phone"
-msgstr ""
+msgstr "此系统无法显示二维码。请复制链接并在手机上打开。"
 
 #: bootc_installer/defaults/qr_companion.py:236
-msgid "Point it at the code and open the link"
-msgstr ""
+#: bootc_installer/defaults/qr_companion.py:478
+msgid "Open the camera on your phone"
+msgstr "打开手机相机"
 
 #: bootc_installer/defaults/qr_companion.py:237
+#: bootc_installer/defaults/qr_companion.py:479
+msgid "Point it at the code and open the link"
+msgstr "对准二维码并打开链接"
+
+#: bootc_installer/defaults/qr_companion.py:238
+#: bootc_installer/defaults/qr_companion.py:480
 msgid "Fill in the form and send it. This screen moves on by itself."
-msgstr ""
+msgstr "填写表单并提交。此页面会自动继续。"
 
-#: bootc_installer/defaults/qr_companion.py:263
+#: bootc_installer/defaults/qr_companion.py:264
+#: bootc_installer/defaults/qr_companion.py:484
 msgid "Waiting for your phone…"
-msgstr ""
+msgstr "正在等待您的手机…"
 
-#: bootc_installer/defaults/qr_companion.py:271
+#: bootc_installer/defaults/qr_companion.py:272
+#: bootc_installer/defaults/qr_companion.py:486
 msgid "Can't scan?"
-msgstr ""
+msgstr "无法扫描？"
 
-#: bootc_installer/defaults/qr_companion.py:280
-#: bootc_installer/defaults/qr_companion.py:456
+#: bootc_installer/defaults/qr_companion.py:281
+#: bootc_installer/defaults/qr_companion.py:462
+#: bootc_installer/defaults/qr_companion.py:487
 msgid "Copy link"
-msgstr ""
+msgstr "复制链接"
 
-#: bootc_installer/defaults/qr_companion.py:291
+#: bootc_installer/defaults/qr_companion.py:292
+#: bootc_installer/defaults/qr_companion.py:488
 msgid "Skip"
 msgstr "跳过"
 
-#: bootc_installer/defaults/qr_companion.py:294
+#: bootc_installer/defaults/qr_companion.py:295
+#: bootc_installer/defaults/qr_companion.py:489
 msgid "Enter your details on this computer instead"
-msgstr ""
+msgstr "改为在此计算机上输入信息"
 
-#: bootc_installer/defaults/qr_companion.py:309
-#, fuzzy
+#: bootc_installer/defaults/qr_companion.py:310
+#: bootc_installer/defaults/qr_companion.py:490
 msgid "Phone Setup Unavailable"
-msgstr "不可用"
+msgstr "手机设置不可用"
 
-#: bootc_installer/defaults/qr_companion.py:311
+#: bootc_installer/defaults/qr_companion.py:312
 #: bootc_installer/defaults/qr_companion.py:366
 msgid ""
 "This computer can't open a secure connection for your phone. Continue to "
 "enter your details here instead."
-msgstr ""
+msgstr "此计算机无法为您的手机建立安全连接。请继续，改为在此处输入信息。"
 
-#: bootc_installer/defaults/qr_companion.py:313
+#: bootc_installer/defaults/qr_companion.py:314
+#: bootc_installer/defaults/qr_companion.py:492
 msgid "Continue on This Computer"
-msgstr ""
+msgstr "在此计算机上继续"
 
 #: bootc_installer/defaults/qr_companion.py:362
 msgid ""
 "This computer is not connected to a network your phone can reach. Continue "
 "to enter your details here instead."
-msgstr ""
+msgstr "此计算机未连接到手机可访问的网络。请继续，改为在此处输入信息。"
 
-#: bootc_installer/defaults/qr_companion.py:452
+#: bootc_installer/defaults/qr_companion.py:458
 msgid "Copied"
-msgstr ""
+msgstr "已复制"
 
-#: bootc_installer/defaults/timezone.py:232
+#: bootc_installer/defaults/timezone.py:229
+#: bootc_installer/defaults/timezone.py:284
 #, python-format
 msgid "(at %s, %s)"
-msgstr ""
+msgstr "（位于 %s，%s）"
 
-#: bootc_installer/defaults/user.py:167
+#: bootc_installer/defaults/user.py:146
+#: bootc_installer/utils/phone_companion.py:154
+#, python-format
+msgid "Password must be at least %d characters."
+msgstr "密码必须至少包含 %d 个字符。"
+
+#: bootc_installer/defaults/user.py:186
 msgid "Weak"
-msgstr ""
+msgstr "弱"
 
-#: bootc_installer/defaults/user.py:169
+#: bootc_installer/defaults/user.py:188
 msgid "Fair"
-msgstr ""
+msgstr "一般"
 
-#: bootc_installer/defaults/user.py:171
+#: bootc_installer/defaults/user.py:190
 msgid "Good"
-msgstr ""
+msgstr "良好"
 
-#: bootc_installer/defaults/user.py:173
+#: bootc_installer/defaults/user.py:192
 msgid "Strong"
-msgstr ""
+msgstr "强"
+
+#: bootc_installer/defaults/welcome.py:72
+msgid "Requires a disk of at least 50 GiB."
+msgstr "需要至少 50 GiB 的磁盘。"
 
 #: bootc_installer/utils/builder.py:89
 #, python-format
 msgid "(%s) Processing step..."
-msgstr ""
+msgstr "（%s）正在处理步骤..."
 
 #: bootc_installer/utils/builder.py:93
 #, python-format
 msgid "(%s) Display-conditions found"
-msgstr ""
+msgstr "（%s）发现 display-condition"
 
 #: bootc_installer/utils/builder.py:97
-#, fuzzy, python-format
+#, python-format
 msgid "(%s) Performing display-condition: %s"
-msgstr "正在执行 display-condition：%s"
+msgstr "（%s）正在执行 display-condition：%s"
 
 #: bootc_installer/utils/builder.py:101
 #, python-format
@@ -675,115 +755,114 @@ msgid "Step %s skipped due to display-conditions"
 msgstr "由于 display-condition 而跳过步骤 %s"
 
 #: bootc_installer/utils/builder.py:104
-#, fuzzy, python-format
+#, python-format
 msgid "(%s) Display-conditions met"
-msgstr "正在执行 display-condition：%s"
+msgstr "（%s）已满足 display-condition"
 
 #: bootc_installer/utils/builder.py:113
 #, python-format
 msgid "(%s) Initializing widgets for template: %s"
-msgstr ""
+msgstr "（%s）正在为模板初始化控件：%s"
 
 #: bootc_installer/utils/builder.py:120
 #, python-format
 msgid "(%s) Widgets initialized"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:132
-#, fuzzy, python-brace-format
-msgid "{name} Installer Companion"
-msgstr "安装位置"
-
-#: bootc_installer/utils/phone_companion.py:133
-#, python-brace-format
-msgid "{name} Setup"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:134
-msgid "Complete your installation settings from your phone"
-msgstr ""
+msgstr "（%s）控件已初始化"
 
 #: bootc_installer/utils/phone_companion.py:135
-#, fuzzy
-msgid "Full Name"
-msgstr "名称"
+#, python-brace-format
+msgid "{name} Installer Companion"
+msgstr "{name} 安装助手"
 
 #: bootc_installer/utils/phone_companion.py:136
-msgid "e.g. John Doe"
-msgstr ""
+#, python-brace-format
+msgid "{name} Setup"
+msgstr "{name} 设置"
+
+#: bootc_installer/utils/phone_companion.py:137
+msgid "Complete your installation settings from your phone"
+msgstr "在手机上完成安装设置"
 
 #: bootc_installer/utils/phone_companion.py:138
+msgid "Full Name"
+msgstr "全名"
+
+#: bootc_installer/utils/phone_companion.py:139
+msgid "e.g. John Doe"
+msgstr "例如 John Doe"
+
+#: bootc_installer/utils/phone_companion.py:141
 msgid "e.g. johndoe"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:140
-#, fuzzy
-msgid "Create user password"
-msgstr "创建用户"
-
-#: bootc_installer/utils/phone_companion.py:142
-msgid "Type the password again"
-msgstr ""
+msgstr "例如 johndoe"
 
 #: bootc_installer/utils/phone_companion.py:143
-#, fuzzy
-msgid "Show passwords"
-msgstr "密码"
+msgid "Create user password"
+msgstr "创建用户密码"
 
 #: bootc_installer/utils/phone_companion.py:145
-#, python-brace-format
-msgid "e.g. {hostname}-desktop"
-msgstr ""
+msgid "Type the password again"
+msgstr "再次输入密码"
 
 #: bootc_installer/utils/phone_companion.py:146
-msgid "Submit Setup"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:147
-msgid "Setup Completed!"
-msgstr ""
+msgid "Show passwords"
+msgstr "显示密码"
 
 #: bootc_installer/utils/phone_companion.py:148
+#, python-brace-format
+msgid "e.g. {hostname}-desktop"
+msgstr "例如 {hostname}-desktop"
+
+#: bootc_installer/utils/phone_companion.py:149
+msgid "Submit Setup"
+msgstr "提交设置"
+
+#: bootc_installer/utils/phone_companion.py:150
+msgid "Setup Completed!"
+msgstr "设置完成！"
+
+#: bootc_installer/utils/phone_companion.py:151
 msgid ""
 "You can now look back at the installer screen to confirm and finish the "
 "installation."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:150
-msgid "Please fill out all required fields."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:151
-msgid "The passwords do not match."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:152
-msgid "Submission failed, please try again."
-msgstr ""
+msgstr "现在可以回到安装程序界面，确认并完成安装。"
 
 #: bootc_installer/utils/phone_companion.py:153
-#, fuzzy
+msgid "Please fill out all required fields."
+msgstr "请填写所有必填字段。"
+
+#: bootc_installer/utils/phone_companion.py:156
+msgid "Submission failed, please try again."
+msgstr "提交失败，请重试。"
+
+#: bootc_installer/utils/phone_companion.py:157
 msgid "Connection error."
-msgstr "连接失败"
+msgstr "连接错误。"
+
+#: bootc_installer/utils/processor.py:44
+#, python-brace-format
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
+msgstr "镜像引用“{imgref}”与镜像目录中的任何条目都不匹配。"
+
+#: bootc_installer/utils/processor.py:46
+msgid "No image was selected and the live recipe names no image."
+msgstr "未选择镜像，且 Live 配方中也未指定镜像。"
 
 #: bootc_installer/utils/recipe.py:138
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Installing {name}"
-msgstr "正在安装..."
+msgstr "正在安装 {name}"
 
 #: bootc_installer/utils/recipe.py:139
-#, fuzzy
 msgid "This will take a few minutes."
-msgstr "这将擦除磁盘上的所有数据。"
+msgstr "此过程需要几分钟。"
 
 #: bootc_installer/utils/recipe.py:143
-#, fuzzy
 msgid "Installation complete"
-msgstr "安装确认"
+msgstr "安装完成"
 
 #: bootc_installer/utils/recipe.py:144
 msgid "Your system is ready to use."
-msgstr ""
+msgstr "您的系统已可以使用。"
 
 #: bootc_installer/utils/recipe.py:201
 msgid "Recipe is not a dictionary"
@@ -795,71 +874,67 @@ msgid "Recipe is missing the '{key}' key"
 msgstr "配方缺少键“{key}”"
 
 #: bootc_installer/utils/recipe.py:210
-#, fuzzy
 msgid "Recipe steps is not a dictionary"
-msgstr "配方不是字典类型"
+msgstr "配方步骤不是字典类型"
 
 #: bootc_installer/utils/recipe.py:215
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Step {step_key} is not a dictionary"
-msgstr "步骤 {step} 不是字典类型"
+msgstr "步骤 {step_key} 不是字典类型"
 
 #: bootc_installer/views/confirm.py:96
-#, fuzzy
 msgid "will be erased"
-msgstr "日志将不会储存。"
+msgstr "将被擦除"
 
 #: bootc_installer/views/confirm.py:96
 msgid "kept, its data is not erased"
-msgstr ""
+msgstr "保留，其中的数据不会被擦除"
 
 #: bootc_installer/views/confirm.py:131
 #, python-brace-format
 msgid "{first} and {second}"
-msgstr ""
+msgstr "{first}和{second}"
 
-#: bootc_installer/views/confirm.py:257
+#: bootc_installer/views/confirm.py:268
 msgid "Keyboard"
 msgstr "键盘"
 
-#: bootc_installer/views/confirm.py:263
-#, fuzzy
+#: bootc_installer/views/confirm.py:274
 msgid "Time zone"
 msgstr "时区"
 
-#: bootc_installer/views/confirm.py:275
+#: bootc_installer/views/confirm.py:286
 msgid "Users"
 msgstr "用户"
 
-#: bootc_installer/views/confirm.py:286
+#: bootc_installer/views/confirm.py:297
 msgid "/var disk"
-msgstr ""
+msgstr "/var 磁盘"
 
-#: bootc_installer/views/confirm.py:299 bootc_installer/views/confirm.py:327
+#: bootc_installer/views/confirm.py:310 bootc_installer/views/confirm.py:339
 msgid "Target disk"
-msgstr ""
+msgstr "目标磁盘"
 
-#: bootc_installer/views/confirm.py:308
+#: bootc_installer/views/confirm.py:320
 msgid "Filesystem"
-msgstr ""
+msgstr "文件系统"
 
-#: bootc_installer/views/confirm.py:348
-#, fuzzy
+#: bootc_installer/views/confirm.py:360
 msgid "Encryption"
-msgstr "设备加密"
+msgstr "加密"
 
-#: bootc_installer/views/confirm.py:376 bootc_installer/views/confirm.py:384
-#: bootc_installer/views/confirm.py:402 bootc_installer/views/confirm.py:420
+#: bootc_installer/views/confirm.py:388 bootc_installer/views/confirm.py:396
+#: bootc_installer/views/confirm.py:414 bootc_installer/views/confirm.py:432
 msgid "Image"
-msgstr ""
+msgstr "镜像"
 
-#: bootc_installer/views/confirm.py:428
+#: bootc_installer/views/confirm.py:440
 msgid "Updates follow"
-msgstr ""
+msgstr "更新来源"
 
-#: bootc_installer/views/confirm.py:445
+#: bootc_installer/views/confirm.py:457
 msgid "Graphics"
-msgstr ""
+msgstr "图形"
 
 #. Destructive action warning: the branding contract's confirm_warning,
 #. with {disk} filled in, in a row of its own above the summary. Plain
@@ -872,239 +947,263 @@ msgstr ""
 #. A second disk for /var that is formatted is named too (#313): in
 #. the same sentence, or in a sentence of its own after the
 #. removable-drive line, which is about one disk.
-#: bootc_installer/views/confirm.py:462
+#: bootc_installer/views/confirm.py:474
 msgid "All data on this disk will be erased. This cannot be undone."
-msgstr ""
+msgstr "此磁盘上的所有数据都将被擦除。此操作无法撤销。"
 
-#: bootc_installer/views/done.py:108
-msgid ""
-"The administrator password prompt was closed, or the installer helper cannot "
-"run. Nothing was changed on the disk. Try again."
-msgstr ""
+#: bootc_installer/views/confirm.py:589
+msgid "Image not in catalog"
+msgstr "镜像不在目录中"
+
+#: bootc_installer/views/confirm.py:589
+msgid "No image selected"
+msgstr "未选择镜像"
 
 #: bootc_installer/views/done.py:111
 msgid ""
-"The installer did not get administrator rights, or its helper program is "
-"missing. Nothing was changed on the disk."
-msgstr ""
+"The administrator password prompt was closed, or the installer helper cannot "
+"run. Nothing was changed on the disk. Try again."
+msgstr "管理员密码提示框已关闭，或安装程序辅助组件无法运行。磁盘未做任何更改。请重试。"
 
 #: bootc_installer/views/done.py:114
 msgid ""
+"The installer did not get administrator rights, or its helper program is "
+"missing. Nothing was changed on the disk."
+msgstr "安装程序未获得管理员权限，或缺少其辅助程序。磁盘未做任何更改。"
+
+#: bootc_installer/views/done.py:117
+msgid ""
 "The installation was stopped before it finished. The disk can hold a partial "
 "system that does not start."
-msgstr ""
+msgstr "安装在完成前已停止。磁盘上可能留有无法启动的不完整系统。"
 
-#: bootc_installer/views/done.py:140 bootc_installer/views/done.py:340
+#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:418
 #, python-brace-format
 msgid "Error: {}"
-msgstr ""
+msgstr "错误：{}"
 
-#: bootc_installer/views/done.py:219
-#, fuzzy, python-format
+#: bootc_installer/views/done.py:299
+#, python-format
 msgid "Installed in %s. "
-msgstr "正在安装..."
+msgstr "安装用时 %s。"
 
-#: bootc_installer/views/done.py:228
-#, fuzzy
+#: bootc_installer/views/done.py:308
 msgid "Restart now"
-msgstr "重新启动"
+msgstr "立即重启"
 
-#: bootc_installer/views/done.py:252
-#, fuzzy
+#: bootc_installer/views/done.py:332
 msgid "Installation cancelled"
-msgstr "安装确认"
+msgstr "安装已取消"
 
-#: bootc_installer/views/done.py:263
-#, fuzzy
+#: bootc_installer/views/done.py:343
 msgid "Installation failed"
-msgstr "安装确认"
+msgstr "安装失败"
 
-#: bootc_installer/views/done.py:310
+#: bootc_installer/views/done.py:392
 msgid "Check the log for details. Click 'Show Log' below."
-msgstr ""
+msgstr "请查看日志了解详情。点击下方的“显示日志”。"
 
-#: bootc_installer/views/done.py:319
+#: bootc_installer/views/done.py:396 bootc_installer/views/done.py:417
 msgid "The installer exited unexpectedly. Check the log for details."
-msgstr ""
+msgstr "安装程序意外退出。请查看日志了解详情。"
 
-#: bootc_installer/views/done.py:324
+#: bootc_installer/views/done.py:401
 msgid ""
 "A required system tool is missing. Ensure you are running from the official "
 "live media."
-msgstr ""
+msgstr "缺少必需的系统工具。请确认您正在使用官方 Live 介质。"
 
-#: bootc_installer/views/done.py:326
+#: bootc_installer/views/done.py:403
 msgid ""
 "Network error during image download. Check your internet connection and try "
 "again."
-msgstr ""
+msgstr "下载镜像时发生网络错误。请检查互联网连接后重试。"
 
-#: bootc_installer/views/done.py:328
+#: bootc_installer/views/done.py:405
 msgid "Not enough disk space. Select a larger disk or free up space."
-msgstr ""
+msgstr "磁盘空间不足。请选择更大的磁盘或释放空间。"
 
-#: bootc_installer/views/done.py:330
+#: bootc_installer/views/done.py:407
 msgid "Permission denied. The installer needs administrator access to proceed."
-msgstr ""
+msgstr "权限被拒绝。安装程序需要管理员权限才能继续。"
 
-#: bootc_installer/views/done.py:332
+#: bootc_installer/views/done.py:409
 msgid ""
 "Disk encryption setup failed. Try disabling encryption or check your "
 "passphrase."
-msgstr ""
+msgstr "磁盘加密设置失败。请尝试禁用加密，或检查您的密码短语。"
 
-#: bootc_installer/views/done.py:334
+#: bootc_installer/views/done.py:411
 msgid "Disk partitioning failed. The disk may be in use or damaged."
-msgstr ""
+msgstr "磁盘分区失败。磁盘可能正在使用中或已损坏。"
 
-#: bootc_installer/views/done.py:336
+#: bootc_installer/views/done.py:413
 msgid "Filesystem mount failed. The disk may be in use by another process."
-msgstr ""
+msgstr "文件系统挂载失败。磁盘可能正被其他进程使用。"
 
-#: bootc_installer/views/done.py:351
+#: bootc_installer/views/done.py:429
 msgid "Could not reboot"
-msgstr ""
+msgstr "无法重启"
 
-#: bootc_installer/views/done.py:352
+#: bootc_installer/views/done.py:430
 msgid "Please reboot manually by running: systemctl reboot"
-msgstr ""
+msgstr "请运行以下命令手动重启：systemctl reboot"
 
-#: bootc_installer/views/done.py:354
+#: bootc_installer/views/done.py:432
 msgid "OK"
-msgstr ""
+msgstr "确定"
 
-#: bootc_installer/views/progress.py:198
+#: bootc_installer/views/progress.py:240
 #, python-format
 msgid "Downloading… (%s of %s parts)"
-msgstr ""
+msgstr "正在下载…（第 %s 部分，共 %s 部分）"
 
-#: bootc_installer/views/progress.py:200 bootc_installer/views/progress.py:202
+#: bootc_installer/views/progress.py:242 bootc_installer/views/progress.py:244
 msgid "Downloading system image…"
-msgstr ""
+msgstr "正在下载系统镜像…"
 
-#: bootc_installer/views/progress.py:204
+#: bootc_installer/views/progress.py:246
 msgid "Compressing…"
-msgstr ""
+msgstr "正在压缩…"
 
-#: bootc_installer/views/progress.py:206
+#: bootc_installer/views/progress.py:248
 msgid "Optimizing drive…"
-msgstr ""
+msgstr "正在优化驱动器…"
 
-#: bootc_installer/views/progress.py:330
-#, fuzzy
+#: bootc_installer/views/progress.py:366
+#, python-format
+msgid "Step %d of %d"
+msgstr "第 %d 步，共 %d 步"
+
+#: bootc_installer/views/progress.py:386
 msgid "Stopping the installation…"
-msgstr "确认安装"
+msgstr "正在停止安装…"
 
-#: bootc_installer/views/progress.py:610
+#: bootc_installer/views/progress.py:668
 #, python-format
 msgid "~%d sec remaining"
-msgstr ""
+msgstr "剩余约 %d 秒"
 
-#: bootc_installer/views/progress.py:613
+#: bootc_installer/views/progress.py:671
 #, python-format
 msgid "~%d min remaining"
-msgstr ""
+msgstr "剩余约 %d 分钟"
 
-#: bootc_installer/views/progress.py:620
+#: bootc_installer/views/progress.py:678
 #, python-format
 msgid "%s elapsed"
-msgstr ""
+msgstr "已用时 %s"
 
-#: bootc_installer/views/recovery_key.py:10
+#. Translated when shown: the language can change after import.
+#: bootc_installer/views/recovery_key.py:14
 msgid "Recovery key will be displayed here once the installer reports it."
-msgstr ""
+msgstr "安装程序给出恢复密钥后，将在此处显示。"
 
-#: bootc_installer/views/recovery_key.py:54
+#: bootc_installer/views/recovery_key.py:58
 msgid "Copy to clipboard"
-msgstr ""
+msgstr "复制到剪贴板"
 
-#: bootc_installer/views/recovery_key.py:56
+#: bootc_installer/views/recovery_key.py:60
 msgid "I have saved my recovery key"
-msgstr ""
+msgstr "我已保存恢复密钥"
 
 #: bootc_installer/windows/dialog_credits.py:211
-#, fuzzy
 msgid "Data not available"
-msgstr "不可用"
+msgstr "数据不可用"
 
-#: bootc_installer/windows/dialog_output.py:24
-#, fuzzy
+#: bootc_installer/windows/dialog_output.py:101
 msgid "Log not available."
-msgstr "不可用"
+msgstr "日志不可用。"
 
-#: bootc_installer/windows/main_window.py:556
+#. A user cannot guess the path in a Flatpak.
+#: bootc_installer/windows/dialog_output.py:104
+#, python-brace-format
+msgid "Full log: {path}"
+msgstr "完整日志：{path}"
+
+#: bootc_installer/windows/dialog_output.py:157
+#, python-brace-format
+msgid "Could not save log: {error}"
+msgstr "无法保存日志：{error}"
+
+#: bootc_installer/windows/dialog_output.py:177
+msgid "Write did not complete"
+msgstr "写入未完成"
+
+#: bootc_installer/windows/main_window.py:578
 #, python-brace-format
 msgid "The recipe file {path} cannot be read: {error}"
-msgstr ""
+msgstr "无法读取配方文件 {path}：{error}"
 
-#: bootc_installer/windows/main_window.py:561
+#: bootc_installer/windows/main_window.py:583
 #, python-brace-format
 msgid "The recipe file {path} is not valid JSON: {error}"
-msgstr ""
+msgstr "配方文件 {path} 不是有效的 JSON：{error}"
 
-#: bootc_installer/windows/main_window.py:564
+#: bootc_installer/windows/main_window.py:586
 #, python-brace-format
 msgid "The recipe file {path} does not hold a JSON object."
-msgstr ""
+msgstr "配方文件 {path} 不包含 JSON 对象。"
 
-#: bootc_installer/windows/main_window.py:582
-#, fuzzy
+#: bootc_installer/windows/main_window.py:604
 msgid "The recipe names no installation disk."
-msgstr "定制您的 Vanilla OS 安装副本。"
+msgstr "配方未指定安装磁盘。"
 
-#: bootc_installer/windows/main_window.py:602
-msgid "fisherman did not accept the recipe."
-msgstr ""
+#: bootc_installer/windows/main_window.py:624
+msgid "The installation settings are not valid."
+msgstr "安装设置无效。"
 
-#: bootc_installer/windows/main_window.py:657
-#, fuzzy
+#: bootc_installer/windows/main_window.py:679
 msgid "Exit Installer?"
-msgstr "安装"
+msgstr "退出安装程序？"
 
-#: bootc_installer/windows/main_window.py:658
+#: bootc_installer/windows/main_window.py:680
 msgid ""
 "An installation is in progress. If you exit now, the installer stops it, and "
 "the disk can be left without a system that starts."
-msgstr ""
+msgstr "安装正在进行中。如果现在退出，安装程序将停止安装，磁盘上可能不会留下可启动的系统。"
 
-#: bootc_installer/windows/main_window.py:660
-#, fuzzy
+#: bootc_installer/windows/main_window.py:682
 msgid "Any progress will be lost."
-msgstr "日志将不会储存。"
+msgstr "所有进度都将丢失。"
 
-#: bootc_installer/windows/main_window.py:663
+#: bootc_installer/windows/main_window.py:685
 msgid "Exit"
-msgstr ""
+msgstr "退出"
 
-#: bootc_installer/windows/main_window.py:696
-#, fuzzy
+#: bootc_installer/windows/main_window.py:718
 msgid "Cancel the installation?"
-msgstr "确认安装"
+msgstr "要取消安装吗？"
 
-#: bootc_installer/windows/main_window.py:697
+#: bootc_installer/windows/main_window.py:719
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
-msgstr ""
+msgstr "安装程序将停止对磁盘的操作。磁盘上可能不会留下可启动的系统。"
 
-#: bootc_installer/windows/main_window.py:700
-#, fuzzy
+#: bootc_installer/windows/main_window.py:722
 msgid "Continue Installation"
-msgstr "确认安装"
+msgstr "继续安装"
 
-#: bootc_installer/windows/main_window.py:701
-#, fuzzy
+#: bootc_installer/windows/main_window.py:723
 msgid "Cancel Installation"
-msgstr "确认安装"
+msgstr "取消安装"
 
-#: bootc_installer/windows/main_window.py:761
+#: bootc_installer/windows/main_window.py:788
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
-msgstr ""
+msgstr "安装的存储配置无效。请检查系统配方。"
 
-#: bootc_installer/windows/main_window.py:770
+#: bootc_installer/windows/main_window.py:797
 msgid "No installation disk is selected. Go back and choose a disk."
-msgstr ""
+msgstr "未选择安装磁盘。请返回并选择一个磁盘。"
+
+#~ msgid "Use Entire Disk"
+#~ msgstr "使用整个磁盘"
+
+#, fuzzy
+#~ msgid "Encryption type"
+#~ msgstr "设备加密"
 
 #~ msgid "Power Off..."
 #~ msgstr "关机…"
@@ -1338,14 +1437,8 @@ msgstr ""
 #~ "GParted is already running. Only one instance of GParted is permitted."
 #~ msgstr "GParted 已在运行。只允许同时运行 1 个 GParted 实例。"
 
-#~ msgid "Partition must be at least {}"
-#~ msgstr "分区必须至少为 {}"
-
 #~ msgid "Partition must EXACTLY {}"
 #~ msgstr "分区必须正好为 {}"
-
-#~ msgid "No partition selected"
-#~ msgstr "未选择分区"
 
 #~ msgid "Partitions have changed. Current selections have been cleared."
 #~ msgstr "分区已更改。当前选择已清除。"

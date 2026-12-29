@@ -367,7 +367,7 @@ def test_right_to_left_locales():
 # A language is added here once its catalog is finished (#734). The floor is
 # below 100% so that a change that adds an English string does not have to
 # bring its translations with it.
-FINISHED_LANGUAGES = ("de", "es", "fr")
+FINISHED_LANGUAGES = ("de", "es", "fr", "pt_BR", "zh_Hans")
 FINISHED_FLOOR = 0.9
 
 _PLACEHOLDER = re.compile(r"%(?:\(\w+\))?[-+#0-9.]*[sdif]|\{\w*\}")
