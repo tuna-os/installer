@@ -86,8 +86,13 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                     assert "German" in de_row.get_title()
 
                     # Multi-word search across native and English names matches too.
+                    lang_page.entry_search_language.set_text("")
+                    wait_for(lambda: en_row.get_visible(), what="language search to reset")
                     lang_page.entry_search_language.set_text("deutsch german")
-                    pump()
+                    wait_for(
+                        lambda: not en_row.get_visible(),
+                        what="multi-word language search to filter",
+                    )
                     assert de_row.get_visible()
                     assert not en_row.get_visible()
 
