@@ -346,35 +346,40 @@ class TestDemoTranscript(unittest.TestCase):
         self.assertEqual(last["fraction"], 1.0)
 
 
+def _load_progress_module(module_name: str):
+    """Load bootc_installer/views/progress.py with real class attributes under mock GTK."""
+    import importlib.util
+
+    class _Template:
+        def __call__(self, *args, **kwargs):
+            return lambda klass: klass
+
+        def Child(self, *args, **kwargs):
+            return None
+
+    mocks = _mock_gtk_imports()
+    mocks["gi.repository.Gtk"].Template = _Template()
+    mocks["gi.repository.Gtk"].Box = object
+    mocks["gi.repository"].Gtk = mocks["gi.repository.Gtk"]
+    path = os.path.join(
+        os.path.dirname(__file__), "..", "..", "bootc_installer", "views", "progress.py"
+    )
+    with patch.dict("sys.modules", mocks):
+        spec = importlib.util.spec_from_file_location(module_name, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    return mod
+
+
 class TestTerminateBeforeInstall(unittest.TestCase):
     """The Exit Installer dialog calls terminate() and then quit(). If
     terminate() raises, quit() never runs and Exit only closes the dialog."""
 
     @classmethod
     def setUpClass(cls):
-        import importlib.util
-
-        class _Template:
-            def __call__(self, *args, **kwargs):
-                return lambda klass: klass
-
-            def Child(self, *args, **kwargs):
-                return None
-
-        mocks = _mock_gtk_imports()
-        mocks["gi.repository.Gtk"].Template = _Template()
-        mocks["gi.repository.Gtk"].Box = object
-        mocks["gi.repository"].Gtk = mocks["gi.repository.Gtk"]
         # Loaded under its own name so the real class does not leak into the
         # MagicMock-based imports the other test classes share.
-        path = os.path.join(
-            os.path.dirname(__file__), "..", "..", "bootc_installer", "views", "progress.py"
-        )
-        with patch.dict("sys.modules", mocks):
-            spec = importlib.util.spec_from_file_location("_progress_terminate_test", path)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-        cls.BootcProgress = mod.BootcProgress
+        cls.BootcProgress = _load_progress_module("_progress_terminate_test").BootcProgress
 
     def test_terminate_without_fisherman_returns_cleanly(self):
         view = self.BootcProgress.__new__(self.BootcProgress)
@@ -451,3 +456,128 @@ class TestFailureReport(unittest.TestCase):
         text = "\n".join(self.mod.failure_report(1, error, tail, recovery_key=key))
         self.assertNotIn(key, text)
         self.assertIn("[redacted]", text)
+
+
+class TestEtaTracker(unittest.TestCase):
+    """EtaTracker: the time left must not grow on a stall or jump on tiny ticks."""
+
+    def setUp(self):
+        import importlib
+        for key in list(sys.modules.keys()):
+            if "bootc_installer.views.progress" in key:
+                sys.modules.pop(key)
+        with patch.dict("sys.modules", _mock_gtk_imports()):
+            mod = importlib.import_module("bootc_installer.views.progress")
+        self.mod = mod
+        self.tracker = mod.EtaTracker()
+
+    def test_first_estimate_is_linear_extrapolation(self):
+        # 25% in 100 s: 300 s left.
+        self.assertEqual(self.tracker.update(0.25, 100.0), 300)
+
+    def test_no_estimate_before_five_percent_or_five_seconds(self):
+        self.assertIsNone(self.tracker.update(0.04, 100.0))
+        self.assertIsNone(self.tracker.update(0.5, 4.0))
+
+    def test_stuck_bar_counts_down_instead_of_growing(self):
+        first = self.tracker.update(0.23, 180.0)
+        # The bar stays at 23% for 10 minutes; naive elapsed/fraction grows.
+        later = self.tracker.update(0.23, 780.0)
+        self.assertLessEqual(later, first)
+        self.assertEqual(later, first - 600)
+
+    def test_stuck_bar_counts_down_by_the_time_passed(self):
+        first = self.tracker.update(0.5, 100.0)  # 100 s left
+        self.assertEqual(self.tracker.update(0.5, 130.0), first - 30)
+
+    def test_stuck_bar_returns_none_when_countdown_reaches_zero(self):
+        self.tracker.update(0.23, 180.0)  # 602 s left
+        self.assertIsNone(self.tracker.update(0.23, 782.0))
+        self.assertIsNone(self.tracker.update(0.23, 1000.0))
+
+    def test_small_advance_after_long_stall_does_not_jump_by_large_factor(self):
+        # Before exhaustion: 23% at 180 s -> 602 s; at 700 s -> 82 s left.
+        self.tracker.update(0.23, 180.0)
+        before = self.tracker.update(0.23, 700.0)
+        self.assertEqual(before, 82)
+        after = self.tracker.update(0.231, 701.0)
+        self.assertIsNotNone(after)
+        self.assertLessEqual(after, before * 2)
+
+        # After exhaustion: 23% at 1000 s -> None; 23.1% at 1001 s must not jump
+        # to ~55 min (3332 s).
+        exhausted = self.mod.EtaTracker()
+        exhausted.update(0.23, 180.0)
+        self.assertIsNone(exhausted.update(0.23, 1000.0))
+        resumed = exhausted.update(0.231, 1001.0)
+        self.assertIsNotNone(resumed)
+        self.assertLess(resumed, 120)
+
+    def test_bar_moving_backwards_continues_countdown_without_jumping(self):
+        first = self.tracker.update(0.5, 100.0)  # 100 s left
+        self.assertEqual(self.tracker.update(0.4, 120.0), first - 20)
+        # Recovering below the previous high-water mark (0.45 < 0.5) must not re-estimate.
+        self.assertEqual(self.tracker.update(0.45, 130.0), first - 30)
+
+    def test_complete_fraction_returns_none(self):
+        self.tracker.update(0.5, 100.0)
+        self.assertIsNone(self.tracker.update(1.0, 200.0))
+
+    def test_advancing_bar_may_revise_the_estimate(self):
+        self.tracker.update(0.5, 100.0)
+        # A slower later part: the bar moved, so the estimate may rise.
+        self.assertEqual(self.tracker.update(0.6, 300.0), 200)
+
+    def test_reset_forgets_the_previous_estimate(self):
+        self.tracker.update(0.5, 100.0)
+        self.tracker.reset()
+        self.assertEqual(self.tracker.update(0.25, 100.0), 300)
+
+
+class TestProgressViewEtaAndTemplate(unittest.TestCase):
+    """BootcProgress wires EtaTracker and progress.blp omits video placeholder copy."""
+
+    @classmethod
+    def setUpClass(cls):
+        mod = _load_progress_module("_progress_eta_test")
+        cls.mod = mod
+        cls.BootcProgress = mod.BootcProgress
+
+    def _make_view(self):
+        view = self.BootcProgress.__new__(self.BootcProgress)
+        view._BootcProgress__eta = self.mod.EtaTracker()
+        view._BootcProgress__start_time = 100.0
+        view._BootcProgress__elapsed_timer_id = None
+        view._BootcProgress__last_fraction = 0.0
+        view.progress_eta = MagicMock()
+        view.progress_elapsed = MagicMock()
+        return view
+
+    def test_update_eta_uses_tracker_and_clears_when_exhausted(self):
+        view = self._make_view()
+        with patch.object(self.mod.time, "monotonic", return_value=280.0):
+            view._BootcProgress__update_eta(0.23)
+        view.progress_eta.set_label.assert_called_with("~10 min remaining")
+
+        with patch.object(self.mod.time, "monotonic", return_value=1100.0):
+            view._BootcProgress__update_eta(0.23)
+        view.progress_eta.set_label.assert_called_with("")
+
+    def test_start_elapsed_timer_resets_eta_tracker(self):
+        view = self._make_view()
+        view._BootcProgress__eta.update(0.5, 100.0)
+        self.assertIsNotNone(view._BootcProgress__eta._fraction)
+
+        with patch.object(self.mod.GLib, "timeout_add", return_value=42):
+            view._BootcProgress__start_elapsed_timer()
+        self.assertIsNone(view._BootcProgress__eta._fraction)
+
+    def test_progress_blp_omits_video_placeholder_copy(self):
+        blp_path = os.path.join(
+            os.path.dirname(__file__), "..", "..", "bootc_installer", "gtk", "progress.blp"
+        )
+        with open(blp_path, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertNotIn("Installation Video Coming Soon!", text)
+        self.assertNotIn("Feel free to browse around", text)
+        self.assertNotIn("Rawr.", text)
