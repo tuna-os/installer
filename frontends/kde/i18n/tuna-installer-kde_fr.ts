@@ -77,7 +77,7 @@
     </message>
     <message>
         <source>Installation complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Installation terminée</translation>
     </message>
     <message>
         <source>ERROR: %1</source>
@@ -168,7 +168,7 @@
     <name>Main</name>
     <message>
         <source>Exit Installer?</source>
-        <translation type="unfinished"></translation>
+        <translation>Quitter l’installateur ?</translation>
     </message>
     <message>
         <source>The installation will be stopped. Any progress will be lost.</source>
@@ -180,7 +180,7 @@
     </message>
     <message>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Quitter</translation>
     </message>
     <message>
         <source>%1 Installer</source>
@@ -199,7 +199,7 @@
     </message>
     <message>
         <source>Network settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Paramètres réseau</translation>
     </message>
     <message>
         <source>Retry</source>
@@ -254,7 +254,7 @@
     </message>
     <message>
         <source>Disk Encryption</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiffrement du disque</translation>
     </message>
     <message>
         <source>User Account</source>
@@ -266,7 +266,7 @@
     </message>
     <message>
         <source>Installing</source>
-        <translation type="unfinished"></translation>
+        <translation>Installation</translation>
     </message>
     <message>
         <source>Recovery Key</source>
@@ -410,11 +410,11 @@
     </message>
     <message>
         <source>Target disk</source>
-        <translation type="unfinished"></translation>
+        <translation>Disque cible</translation>
     </message>
     <message>
         <source>Filesystem</source>
-        <translation type="unfinished"></translation>
+        <translation>Système de fichiers</translation>
     </message>
     <message>
         <source>%1 (with subvolumes)</source>
@@ -422,11 +422,11 @@
     </message>
     <message>
         <source>Encryption</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiffrement</translation>
     </message>
     <message>
         <source>Hostname</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom d’hôte</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -454,7 +454,7 @@
     </message>
     <message>
         <source>Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Image</translation>
     </message>
     <message>
         <source>the running live system</source>
@@ -474,11 +474,11 @@
     </message>
     <message>
         <source>Time zone</source>
-        <translation type="unfinished"></translation>
+        <translation>Fuseau horaire</translation>
     </message>
     <message>
         <source>Selected image</source>
-        <translation type="unfinished"></translation>
+        <translation>Image sélectionnée</translation>
     </message>
     <message>
         <source>Disk selection</source>
@@ -502,7 +502,7 @@
     </message>
     <message>
         <source>Could not detect disks</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossible de détecter les disques</translation>
     </message>
     <message>
         <source>No disks found</source>
@@ -694,7 +694,7 @@
     </message>
     <message>
         <source>Continue</source>
-        <translation type="unfinished"></translation>
+        <translation>Continuer</translation>
     </message>
     <message>
         <source>Keyboard layout</source>
@@ -754,7 +754,7 @@
     </message>
     <message>
         <source>Network settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Paramètres réseau</translation>
     </message>
     <message>
         <source>Recheck</source>
@@ -770,7 +770,7 @@
     </message>
     <message>
         <source>Installing</source>
-        <translation type="unfinished"></translation>
+        <translation>Installation</translation>
     </message>
     <message>
         <source>%1 on %2. %3</source>

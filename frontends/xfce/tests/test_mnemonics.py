@@ -1,8 +1,8 @@
 """Alt+letter on the buttons of the gate windows and dialogs (Xfce
 HIG-AUDIT finding 7). A window must not give one letter to two buttons: GTK
 would cycle between them instead of activating one. Back, Next, Cancel,
-Close and Restart have no mnemonic yet: their plain msgids are translated in
-po/fr.po and an underscore msgid would lose that until a translator adds it."""
+Close, Restart, Continue and Network settings have no mnemonic: their plain
+msgids are translated in po/fr.po and an underscore msgid would lose that."""
 
 import os
 import re
