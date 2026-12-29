@@ -44,9 +44,11 @@ the disks, `tpm_usable`, `unmet`, `live_image` and `offline_images`.
 Each frontend's tests load the fixture through that frontend's own reader,
 and must produce the same list.
 
-- **Disks:** show only `eligible: true` disks, in the order that fisherman
-  gives. Do not filter, sort or hide more disks. An unknown `excluded_reason`
-  means that the disk is not eligible.
+- **Disks:** offer only `eligible: true` disks as install targets, in the
+  order that fisherman gives. Do not filter, sort or hide more eligible disks.
+  Frontends may also list `excluded_reason == "too_small"` disks as greyed-out,
+  non-selectable rows. An unknown `excluded_reason` means that the disk is not
+  eligible.
 - **Name:** use `model`. If `model` is empty, use `path`. Do not use
   `vendor`, because it can be a PCI ID such as `0x1af4`.
 - **Size:** use `size_label` exactly as fisherman gives it, for example
@@ -61,8 +63,10 @@ and must produce the same list.
   removable disks. Frontends warn before erasing one through the
   `confirm_warning_removable` copy key (#251).
 - **No eligible disks:** say so on the disk page. Do not skip the page.
-- **Minimum size:** fisherman removes disks smaller than 50 GiB
-  (`too_small`). Frontends do not apply a minimum of their own.
+- **Minimum size:** fisherman marks disks smaller than 50 GiB as ineligible
+  (`too_small`). Frontends do not apply a minimum of their own; they may list
+  `too_small` disks as unusable with the 50 GiB minimum, and must not make
+  them selectable (`shared/flow/screens.yaml`).
 - **TPM:** offer the `tpm2-luks` encryption types only when `tpm.usable`
   is true.
 - **Live media:** `live.is_live` says whether the host booted from live

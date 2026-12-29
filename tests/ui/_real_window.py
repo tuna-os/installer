@@ -30,6 +30,9 @@ class FakeDisksManager:
         return [SimpleNamespace(display_name="Test Disk", disk="/dev/vda", pretty_size="128 GB",
                                 size=128 * 1024**3, is_removable=False)]
 
+    def too_small_disks(self):
+        return []
+
 
 class RecordingServer:
     """Stands in for CompanionServer and records when it runs."""

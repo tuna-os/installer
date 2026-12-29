@@ -13,7 +13,12 @@ from unittest.mock import MagicMock
 
 class _StubWidget:
     def __init__(self, *args, **kwargs):
-        pass
+        self._title = ""
+        self._subtitle = ""
+        self._sensitive = True
+        self._activatable = True
+        self._prefixes = []
+        self._children = []
 
     def get_text(self):
         return ""
@@ -29,6 +34,36 @@ class _StubWidget:
 
     def get_visible(self):
         return False
+
+    def set_title(self, value):
+        self._title = value
+
+    def get_title(self):
+        return self._title
+
+    def set_subtitle(self, value):
+        self._subtitle = value
+
+    def get_subtitle(self):
+        return self._subtitle
+
+    def set_sensitive(self, value):
+        self._sensitive = value
+
+    def get_sensitive(self):
+        return self._sensitive
+
+    def set_activatable(self, value):
+        self._activatable = value
+
+    def get_activatable(self):
+        return self._activatable
+
+    def add_prefix(self, widget):
+        self._prefixes.append(widget)
+
+    def add(self, widget):
+        self._children.append(widget)
 
 
 class _Template:
@@ -97,6 +132,9 @@ def _build_core_stubs():
         error = None
 
         def all_disks(self):
+            return []
+
+        def too_small_disks(self):
             return []
 
     class _Diskutils:
@@ -203,20 +241,101 @@ class TestBootcDefaultDiskShouldShow(unittest.TestCase):
     def setUp(self):
         self.mod = _import_disk_fresh()
 
-    def test_should_show_uses_disk_count_threshold(self):
+    def test_should_show_always_returns_true(self):
         obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
         cases = [
-            # Zero disks must show the page so it can explain why Install is
-            # unavailable; skipping it led to an empty disk recipe (#154).
-            ({"disk_count": 0}, True),
-            ({"disk_count": 1}, False),
-            ({"disk_count": 2}, True),
-            ({}, True),
+            {"disk_count": 0},
+            {"disk_count": 1},
+            {"disk_count": 2},
+            {},
         ]
 
-        for context, expected in cases:
+        for context in cases:
             with self.subTest(context=context):
-                self.assertIs(obj.should_show(context), expected)
+                self.assertIs(obj.should_show(context), True)
+
+
+class TestTooSmallDiskRows(unittest.TestCase):
+    def setUp(self):
+        self.mod = _import_disk_fresh()
+
+    @staticmethod
+    def _disk(name, path, size_label, size_gb):
+        return types.SimpleNamespace(
+            display_name=name, disk=path, pretty_size=size_label,
+            transport_label="VirtIO", size=size_gb * 1024**3,
+        )
+
+    def _populate(self, eligible_disks, small_disks):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj.group_disks = _StubWidget()
+        setattr(obj, "_BootcDefaultDisk__registry_disks", [])
+        setattr(obj, "_BootcDefaultDisk__too_small_rows", [])
+        setattr(obj, "_BootcDefaultDisk__no_disks_row", None)
+        setattr(obj, "_BootcDefaultDisk__disks", types.SimpleNamespace(
+            error=None, all_disks=lambda: eligible_disks, too_small_disks=lambda: small_disks,
+        ))
+        orig_entry = self.mod.BootcDefaultDiskEntry
+        self.mod.BootcDefaultDiskEntry = lambda _parent, d: types.SimpleNamespace(disk=d)
+        try:
+            obj._populate_disk_group()
+        finally:
+            self.mod.BootcDefaultDiskEntry = orig_entry
+        return obj
+
+    def test_build_too_small_disk_row_is_greyed_out_and_notes_minimum(self):
+        row = self.mod.BootcDefaultDisk._build_too_small_disk_row(
+            self._disk("VirtIO Block", "/dev/vda", "16 GiB", 16)
+        )
+        self.assertEqual(row.get_title(), "VirtIO Block")
+        for token in ("/dev/vda", "16 GiB", "VirtIO", "50 GiB"):
+            self.assertIn(token, row.get_subtitle())
+        self.assertFalse(row.get_sensitive())
+        self.assertFalse(row.get_activatable())
+
+    def test_populate_disk_group_lists_small_disks_with_eligible_disk(self):
+        obj = self._populate(
+            [self._disk("Target Disk", "/dev/vdb", "64 GiB", 64)],
+            [self._disk("Small Disk", "/dev/vda", "16 GiB", 16)],
+        )
+        self.assertEqual(len(getattr(obj, "_BootcDefaultDisk__registry_disks")), 1)
+        self.assertIsNone(getattr(obj, "_BootcDefaultDisk__no_disks_row"))
+        rows = getattr(obj, "_BootcDefaultDisk__too_small_rows")
+        self.assertEqual(len(rows), 1)
+        self.assertIn("50 GiB", rows[0].get_subtitle())
+        self.assertFalse(rows[0].get_sensitive())
+        self.assertEqual(len(obj.group_disks._children), 2)
+
+    def test_populate_disk_group_with_only_too_small_disk_explains_and_lists_it(self):
+        obj = self._populate([], [self._disk("Small Disk", "/dev/vda", "16 GiB", 16)])
+        self.assertEqual(getattr(obj, "_BootcDefaultDisk__registry_disks"), [])
+        no_disks_row = getattr(obj, "_BootcDefaultDisk__no_disks_row")
+        self.assertIsNotNone(no_disks_row)
+        self.assertEqual(no_disks_row.get_title(), "No eligible disks")
+        self.assertIn("50 GiB", no_disks_row.get_subtitle())
+        rows = getattr(obj, "_BootcDefaultDisk__too_small_rows")
+        self.assertEqual(len(rows), 1)
+        self.assertFalse(rows[0].get_sensitive())
+        self.assertIn("50 GiB", rows[0].get_subtitle())
+
+    def test_populate_disk_group_with_no_disks_shows_no_disks_detected(self):
+        obj = self._populate([], [])
+        no_disks_row = getattr(obj, "_BootcDefaultDisk__no_disks_row")
+        self.assertIsNotNone(no_disks_row)
+        self.assertEqual(no_disks_row.get_title(), "No disks detected")
+        self.assertEqual(getattr(obj, "_BootcDefaultDisk__too_small_rows"), [])
+
+    def test_populate_disk_group_requires_too_small_disks_method(self):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj.group_disks = _StubWidget()
+        setattr(obj, "_BootcDefaultDisk__registry_disks", [])
+        setattr(obj, "_BootcDefaultDisk__too_small_rows", [])
+        setattr(obj, "_BootcDefaultDisk__no_disks_row", None)
+        setattr(obj, "_BootcDefaultDisk__disks", types.SimpleNamespace(
+            error=None, all_disks=lambda: [],
+        ))
+        with self.assertRaises(AttributeError):
+            obj._populate_disk_group()
 
 
 class TestNoDiskDoesNotProceed(unittest.TestCase):

@@ -14,6 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
 import logging
 import pathlib
 from gettext import gettext as _
@@ -67,6 +68,16 @@ def _needs_bluetooth_pairing() -> bool:
     return True
 
 
+def _format_install_subtitle(install_subtitle: str) -> str:
+    """Return the install row subtitle including the 50 GiB minimum disk requirement."""
+    minimum_note = _("Requires a disk of at least 50 GiB.")
+    if not install_subtitle:
+        return minimum_note
+    if "50 GiB" in install_subtitle:
+        return install_subtitle
+    return f"{install_subtitle} {minimum_note}"
+
+
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/default-welcome.ui")
 class BootcDefaultWelcome(Adw.Bin):
     __gtype_name__ = "BootcDefaultWelcome"
@@ -112,8 +123,7 @@ class BootcDefaultWelcome(Adw.Bin):
         distro_name = self.__distro_info.get("name") or copy_text.product_name(self.__window)
         self.row_install.set_title(copy_text.text(self.__window, "welcome_install", name=distro_name))
         install_subtitle = copy_text.text(self.__window, "welcome_install_subtitle", name=distro_name)
-        if install_subtitle:
-            self.row_install.set_subtitle(install_subtitle)
+        self.row_install.set_subtitle(_format_install_subtitle(install_subtitle))
         welcome_subtitle = self.__distro_info.get("welcome_subtitle", "")
         self.page_header.subtitle = welcome_subtitle
 
