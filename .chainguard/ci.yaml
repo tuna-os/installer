@@ -2,10 +2,7 @@
 # time-to-result. All advisory, so none blocks a merge.
 version: 1
 environment:
-  # No imagemagick: Wolfi's 7.1.2 reports the AE metric differently from the
-  # runner's 6.9, which parity_report.changed_pixels misreads. The one test
-  # that needs it skips here.
-  packages: [bash, build-base, ca-certificates-bundle, coreutils, curl, fontconfig, gawk, git, go-1.22, lsblk, openssl, py3.12-pip, python-3.12, ttf-dejavu, tzdata]
+  packages: [bash, build-base, ca-certificates-bundle, coreutils, curl, fontconfig, gawk, git, go-1.22, imagemagick, lsblk, openssl, py3.12-pip, python-3.12, ttf-dejavu, tzdata]
   vars:
     GOTOOLCHAIN: local
 checks:

@@ -27,6 +27,8 @@ sys.path.insert(0, str(WALK))
 import aggregate  # noqa: E402
 import parity_report as pr  # noqa: E402
 
+HAS_IMAGEMAGICK = bool(shutil.which("magick") or shutil.which("convert"))
+
 # One page per contract screen, in wizard order, with text that matches it.
 PAGES = [
     ("welcome", "Welcome. Get started."),
@@ -215,7 +217,7 @@ def _changed_pixels(a, b):
 @pytest.fixture
 def measured(monkeypatch):
     """Transitions are measured: with ImageMagick when it is there."""
-    if not (shutil.which("compare") or shutil.which("magick")):
+    if not HAS_IMAGEMAGICK:
         monkeypatch.setattr(pr, "changed_pixels", _changed_pixels)
 
 
@@ -249,7 +251,27 @@ def test_unmeasured_transition_is_not_a_stale_grab(root, tmp_path, monkeypatch):
     assert consume(root, tmp_path)[0] == 0
 
 
-@pytest.mark.skipif(not shutil.which("compare"), reason="ImageMagick compare is absent")
+needs_imagemagick = pytest.mark.skipif(not HAS_IMAGEMAGICK, reason="ImageMagick is absent")
+
+
+@needs_imagemagick
+@pytest.mark.parametrize("seed, poke, expected", [(1, 0, 0), (1, 4, 4), (2, 0, 32 * 32)])
+def test_changed_pixels_is_a_pixel_count(tmp_path, seed, poke, expected):
+    """With the installed ImageMagick: 7.1.2's `compare -metric AE` does not
+    print the number of pixels that differ, as 6.9's does (#743)."""
+    png(tmp_path / "a.png", 1)
+    png(tmp_path / "b.png", seed, poke=poke)
+    assert pr.changed_pixels(str(tmp_path / "a.png"), str(tmp_path / "b.png")) == expected
+
+
+@needs_imagemagick
+def test_frames_of_two_sizes_measure_nothing(tmp_path):
+    png(tmp_path / "a.png", 1)
+    png(tmp_path / "b.png", 1, size=16)
+    assert pr.changed_pixels(str(tmp_path / "a.png"), str(tmp_path / "b.png")) is None
+
+
+@needs_imagemagick
 def test_a_compare_error_measures_nothing(tmp_path):
     png(tmp_path / "a.png", 1)
     assert pr.changed_pixels(str(tmp_path / "a.png"), str(tmp_path / "missing.png")) is None

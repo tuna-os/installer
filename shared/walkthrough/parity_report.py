@@ -166,27 +166,38 @@ def verify_spec_matches_upstream(timeout=5):
 
 
 def changed_pixels(a, b):
-    """Pixels differing between two PNGs — same ImageMagick metric, same fuzz
-    as the VM harness, so the counts mean the same thing in both reports."""
-    # ImageMagick 6 ships `compare`; an ImageMagick 7 build may ship only
-    # `magick` (the KDE job runs in a Fedora container).
-    for tool in (["compare"], ["magick", "compare"]):
+    """Pixels differing between two PNGs: those where a channel differs by more
+    than 5%. This is what `compare -metric AE -fuzz 5%` of the VM harness counts
+    on ImageMagick 6. ImageMagick 7 prints another quantity for that metric
+    (#743), so the pixels are counted here with operators that agree on both.
+    """
+    # A difference image of two sizes is not an error, so check that first.
+    if png_problem(a) or png_problem(b) or _png_size(a) != _png_size(b):
+        return None
+
+    def rgb(path):
+        return ["(", path, "-alpha", "off", "-colorspace", "sRGB",
+                "-type", "TrueColor", ")"]
+
+    # ImageMagick 7 has `magick` (the KDE job runs in a Fedora container);
+    # ImageMagick 6 has `convert`.
+    for tool in ("magick", "convert"):
         try:
             r = subprocess.run(
-                [*tool, "-metric", "AE", "-fuzz", "5%", a, b, "null:"],
+                [tool, *rgb(a), *rgb(b), "-compose", "difference", "-composite",
+                 "-separate", "-evaluate-sequence", "max", "-threshold", "5%",
+                 "-precision", "15", "-format", "%[fx:mean*w*h]", "info:"],
                 capture_output=True, text=True)
             break
         except FileNotFoundError:
             continue
     else:
         return None
-    # 0: the same, 1: different, 2: an error (a missing or unreadable frame,
-    # two sizes). An error measures nothing; it is not "0 pixels changed".
-    if r.returncode not in (0, 1):
+    # An error (an unreadable frame) measures nothing; it is not "0 pixels
+    # changed".
+    if r.returncode != 0:
         return None
-    import re
-    m = re.search(r"(\d+)", (r.stderr or "").strip())
-    return int(m.group(1)) if m else 0
+    return round(float(r.stdout))
 
 
 def match_screens(pages):
@@ -292,6 +303,12 @@ def load_exemptions(flavor, repo=REPO):
     return out
 
 
+def _png_size(path):
+    """(width, height) from the IHDR chunk of a PNG."""
+    with open(path, "rb") as fh:
+        return struct.unpack(">II", fh.read(24)[16:24])
+
+
 def png_problem(path):
     """None when `path` is a readable PNG with a size, else the reason."""
     if not path or not os.path.exists(path):
@@ -303,7 +320,7 @@ def png_problem(path):
         return f"frame cannot be read ({exc.strerror})"
     if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
         return "frame is not a readable PNG"
-    width, height = struct.unpack(">II", head[16:24])
+    width, height = _png_size(path)
     if not width or not height:
         return "frame has no pixels"
     return None
