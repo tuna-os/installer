@@ -1,5 +1,7 @@
+import json
 import logging
 import os
+import re
 import threading
 import time
 from gettext import gettext as _
@@ -139,6 +141,66 @@ def error_event_hint(error, text=None) -> str:
     if len(message) > 300:
         message = message[:299] + "…"
     return _("Error: {}").format(message)
+
+
+_RE_ERROR_LINE = re.compile(r"(?:^|\b)(?:error|err|panic|traceback|exception)\s*:", re.IGNORECASE)
+_RE_BENIGN_PREFIX = re.compile(r"^(?:info|warn(?:ing)?|debug|notice)\s*:", re.IGNORECASE)
+_RE_XTRACE_LINE = re.compile(r"^\++\s")
+_FAILURE_KEYWORDS = (
+    "failed", "failure", "cannot ", "could not ", "unable to ", "denied",
+    "no space", "enospc", "not found", "missing", "timeout", "timed out",
+    "exit status", "exited with", "no such", "busy", "refused", "invalid",
+    "corrupt", "read-only", "abort", "killed", "unexpected", "not permitted",
+    "segmentation fault", "core dumped", "broken pipe", "unreachable",
+    "unauthorized", "forbidden",
+)
+
+
+def _extract_failure_line(text: str) -> str:
+    """Return the most informative failure line from the current run's log."""
+    fatal_msg = ""
+    json_error_msg = ""
+    error_msg = ""
+    stderr_msg = ""
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("=== install started") or line.startswith("Recovery key:"):
+            continue
+        if line.startswith("{"):
+            try:
+                event = json.loads(line)
+            except (json.JSONDecodeError, ValueError):
+                event = None
+            if isinstance(event, dict) and event.get("type"):
+                if event.get("type") == "error":
+                    msg = str(event.get("message") or "").strip()
+                    if msg:
+                        json_error_msg = msg
+                continue
+        if _RE_XTRACE_LINE.match(line) or _RE_BENIGN_PREFIX.match(line):
+            continue
+        lower = line.lower()
+        if "fatal:" in lower:
+            fatal_msg = line
+        elif _RE_ERROR_LINE.search(line):
+            error_msg = line
+        elif any(kw in lower for kw in _FAILURE_KEYWORDS):
+            stderr_msg = line
+
+    return fatal_msg or json_error_msg or error_msg or stderr_msg
+
+
+def _clean_failure_summary(candidate: str) -> str:
+    """Strip log prefixes, collapse to one line, and bound length."""
+    if "fatal:" in candidate.lower():
+        msg = re.split(r"fatal\s*:\s*", candidate, maxsplit=1, flags=re.IGNORECASE)[-1]
+    else:
+        msg = re.sub(r"^(?:error|err)\s*:\s*", "", candidate, flags=re.IGNORECASE)
+    msg = " ".join(msg.split())
+    if len(msg) > 150:
+        msg = msg[:149] + "…"
+    return msg
 
 
 def _set_picture(picture, spec: str) -> None:
@@ -305,21 +367,19 @@ class BootcDone(Adw.Bin):
         """Read this run's part of the fisherman log to determine what
         failed and suggest a fix."""
         from bootc_installer.views.progress import _FISHERMAN_LOG_PATH
-        text = read_current_run(_FISHERMAN_LOG_PATH)
+        known_key = getattr(self.__window, "install_recovery_key", "")
+        if not isinstance(known_key, str):
+            known_key = ""
+        text = read_current_run(_FISHERMAN_LOG_PATH, known_key)
         if text is None:
             return _("Check the log for details. Click 'Show Log' below.")
 
-        # Find the last "fatal:" line from fisherman
-        fatal_msg = ""
-        for line in text.splitlines():
-            if "fatal:" in line.lower():
-                fatal_msg = line.strip()
-
-        if not fatal_msg:
+        candidate = _extract_failure_line(text)
+        if not candidate:
             return _("The installer exited unexpectedly. Check the log for details.")
 
         # Provide actionable hints based on common failure patterns
-        lower = fatal_msg.lower()
+        lower = candidate.lower()
         if "not found in path" in lower or "missing required host tool" in lower:
             return _("A required system tool is missing. Ensure you are running from the official live media.")
         if "network" in lower or "pull" in lower or "timeout" in lower or "registry" in lower:
@@ -335,8 +395,9 @@ class BootcDone(Adw.Bin):
         if "mount" in lower:
             return _("Filesystem mount failed. The disk may be in use by another process.")
 
-        # Generic fallback with the actual error
-        short_msg = fatal_msg.split("fatal:")[-1].strip()[:120]
+        short_msg = _clean_failure_summary(candidate)
+        if not short_msg:
+            return _("The installer exited unexpectedly. Check the log for details.")
         return _("Error: {}").format(short_msg)
 
     def __on_reboot_clicked(self, button):
@@ -358,8 +419,8 @@ class BootcDone(Adw.Bin):
         self.__window.close()
 
     def __on_retry_clicked(self, button):
-        """Run the install again. The window goes to the progress page
-        first and refuses while an install is running (#307)."""
+        """Retry the install via the window's retry path, refusing while
+        an install is running (#307)."""
         self.__window.retry_installation()
 
     def __on_log_clicked(self, button):

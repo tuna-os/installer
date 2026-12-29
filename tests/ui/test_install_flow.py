@@ -309,9 +309,8 @@ class TestOneInstallAtATime:
 
 
 class TestTryAgain:
-    def test_try_again_shows_the_progress_page_and_starts_one_session(self, flow):
-        """#307. Try Again ran the install behind the failure page, and a
-        second click ran a second one."""
+    def test_try_again_returns_to_confirm_page_without_starting_install(self, flow):
+        """Interactive Try Again returns to the confirm summary before erasing again."""
         flow.visit_confirm()
         flow.click_install()
         flow.finish(1)
@@ -319,9 +318,12 @@ class TestTryAgain:
 
         flow.done.btn_retry.emit("clicked")
         _pump()
-        flow.done.btn_retry.emit("clicked")
-        _pump()
 
+        assert len(flow.sessions) == 1
+        assert _wait(lambda: _current_page(flow.window) is flow.confirm)
+        assert not flow.progress.is_running()
+
+        flow.click_install()
         assert len(flow.sessions) == 2
         assert flow.sessions[1].launches == 1
         assert flow.progress.is_running()
@@ -369,6 +371,8 @@ class TestTryAgain:
         first = flow.finish(1)
         reads = first.reads
         flow.done.btn_retry.emit("clicked")
+        _pump()
+        flow.click_install()
         assert _wait(lambda: flow.sessions[-1].reads >= 2)
 
         assert first.reads == reads
@@ -452,6 +456,8 @@ class TestExitCodes:
         flow.finish(1)
         assert flow.done.page_header.subtitle == "Error: first failure"
         flow.done.btn_retry.emit("clicked")
+        _pump()
+        flow.click_install()
         _pump()
         assert flow.progress.last_error is None
         flow.finish(1)
@@ -647,6 +653,9 @@ class TestCancel:
         assert _wait(lambda: _current_page(flow.window) is flow.done)
 
         flow.done.btn_retry.emit("clicked")
+        _pump()
+        assert _wait(lambda: _current_page(flow.window) is flow.confirm)
+        flow.click_install()
         _pump()
 
         assert len(flow.sessions) == 2

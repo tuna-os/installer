@@ -19,7 +19,7 @@ msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
 #: data/org.bootcinstaller.Installer.desktop.in:2
-#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:616
+#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:609
 msgid "bootc Installer"
 msgstr ""
 
@@ -294,7 +294,7 @@ msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
 #: bootc_installer/gtk/progress.blp:306
-#: bootc_installer/windows/main_window.py:662
+#: bootc_installer/windows/main_window.py:655
 msgid "Cancel"
 msgstr ""
 
@@ -308,7 +308,13 @@ msgstr ""
 msgid "Log"
 msgstr ""
 
+#: bootc_installer/gtk/dialog-output.blp:14
 #: bootc_installer/gtk/dialog-output.blp:15
+#: bootc_installer/windows/dialog_output.py:106
+msgid "Save Log"
+msgstr ""
+
+#: bootc_installer/gtk/dialog-output.blp:25
 msgid "Copy All"
 msgstr ""
 
@@ -868,97 +874,97 @@ msgstr ""
 msgid "No image selected"
 msgstr ""
 
-#: bootc_installer/views/done.py:109
+#: bootc_installer/views/done.py:111
 msgid ""
 "The administrator password prompt was closed, or the installer helper cannot "
 "run. Nothing was changed on the disk. Try again."
 msgstr ""
 
-#: bootc_installer/views/done.py:112
+#: bootc_installer/views/done.py:114
 msgid ""
 "The installer did not get administrator rights, or its helper program is "
 "missing. Nothing was changed on the disk."
 msgstr ""
 
-#: bootc_installer/views/done.py:115
+#: bootc_installer/views/done.py:117
 msgid ""
 "The installation was stopped before it finished. The disk can hold a partial "
 "system that does not start."
 msgstr ""
 
-#: bootc_installer/views/done.py:141 bootc_installer/views/done.py:340
+#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:398
 #, python-brace-format
 msgid "Error: {}"
 msgstr ""
 
-#: bootc_installer/views/done.py:220
+#: bootc_installer/views/done.py:282
 #, python-format
 msgid "Installed in %s. "
 msgstr ""
 
-#: bootc_installer/views/done.py:229
+#: bootc_installer/views/done.py:291
 msgid "Restart now"
 msgstr ""
 
-#: bootc_installer/views/done.py:253
+#: bootc_installer/views/done.py:315
 msgid "Installation cancelled"
 msgstr ""
 
-#: bootc_installer/views/done.py:264
+#: bootc_installer/views/done.py:326
 msgid "Installation failed"
 msgstr ""
 
-#: bootc_installer/views/done.py:310
+#: bootc_installer/views/done.py:372
 msgid "Check the log for details. Click 'Show Log' below."
 msgstr ""
 
-#: bootc_installer/views/done.py:319
+#: bootc_installer/views/done.py:376 bootc_installer/views/done.py:397
 msgid "The installer exited unexpectedly. Check the log for details."
 msgstr ""
 
-#: bootc_installer/views/done.py:324
+#: bootc_installer/views/done.py:381
 msgid ""
 "A required system tool is missing. Ensure you are running from the official "
 "live media."
 msgstr ""
 
-#: bootc_installer/views/done.py:326
+#: bootc_installer/views/done.py:383
 msgid ""
 "Network error during image download. Check your internet connection and try "
 "again."
 msgstr ""
 
-#: bootc_installer/views/done.py:328
+#: bootc_installer/views/done.py:385
 msgid "Not enough disk space. Select a larger disk or free up space."
 msgstr ""
 
-#: bootc_installer/views/done.py:330
+#: bootc_installer/views/done.py:387
 msgid "Permission denied. The installer needs administrator access to proceed."
 msgstr ""
 
-#: bootc_installer/views/done.py:332
+#: bootc_installer/views/done.py:389
 msgid ""
 "Disk encryption setup failed. Try disabling encryption or check your "
 "passphrase."
 msgstr ""
 
-#: bootc_installer/views/done.py:334
+#: bootc_installer/views/done.py:391
 msgid "Disk partitioning failed. The disk may be in use or damaged."
 msgstr ""
 
-#: bootc_installer/views/done.py:336
+#: bootc_installer/views/done.py:393
 msgid "Filesystem mount failed. The disk may be in use by another process."
 msgstr ""
 
-#: bootc_installer/views/done.py:351
+#: bootc_installer/views/done.py:409
 msgid "Could not reboot"
 msgstr ""
 
-#: bootc_installer/views/done.py:352
+#: bootc_installer/views/done.py:410
 msgid "Please reboot manually by running: systemctl reboot"
 msgstr ""
 
-#: bootc_installer/views/done.py:354
+#: bootc_installer/views/done.py:412
 msgid "OK"
 msgstr ""
 
@@ -1014,80 +1020,89 @@ msgstr ""
 msgid "Data not available"
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:24
+#: bootc_installer/windows/dialog_output.py:82
 msgid "Log not available."
 msgstr ""
 
 #. A user cannot guess the path in a Flatpak.
-#: bootc_installer/windows/dialog_output.py:27
+#: bootc_installer/windows/dialog_output.py:85
 #, python-brace-format
 msgid "Full log: {path}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:556
+#: bootc_installer/windows/dialog_output.py:138
+#, python-brace-format
+msgid "Could not save log: {error}"
+msgstr ""
+
+#: bootc_installer/windows/dialog_output.py:158
+msgid "Write did not complete"
+msgstr ""
+
+#: bootc_installer/windows/main_window.py:549
 #, python-brace-format
 msgid "The recipe file {path} cannot be read: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:561
+#: bootc_installer/windows/main_window.py:554
 #, python-brace-format
 msgid "The recipe file {path} is not valid JSON: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:564
+#: bootc_installer/windows/main_window.py:557
 #, python-brace-format
 msgid "The recipe file {path} does not hold a JSON object."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:582
+#: bootc_installer/windows/main_window.py:575
 msgid "The recipe names no installation disk."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:602
+#: bootc_installer/windows/main_window.py:595
 msgid "fisherman did not accept the recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:657
+#: bootc_installer/windows/main_window.py:650
 msgid "Exit Installer?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:658
+#: bootc_installer/windows/main_window.py:651
 msgid ""
 "An installation is in progress. If you exit now, the installer stops it, and "
 "the disk can be left without a system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:660
+#: bootc_installer/windows/main_window.py:653
 msgid "Any progress will be lost."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:663
+#: bootc_installer/windows/main_window.py:656
 msgid "Exit"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:696
+#: bootc_installer/windows/main_window.py:689
 msgid "Cancel the installation?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:697
+#: bootc_installer/windows/main_window.py:690
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:700
+#: bootc_installer/windows/main_window.py:693
 msgid "Continue Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:701
+#: bootc_installer/windows/main_window.py:694
 msgid "Cancel Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:766
+#: bootc_installer/windows/main_window.py:764
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:775
+#: bootc_installer/windows/main_window.py:773
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""
