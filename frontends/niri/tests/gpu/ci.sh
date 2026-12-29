@@ -4,11 +4,11 @@
 # the tools, build the mock fishermand and the backend, capture every page
 # with run.sh, then audit the pixels. The checkout is mounted at the working
 # directory, with tuna-os/fisherman in fishermand-src/.
-# Run 52406189118 (2026-12-29) ran the full flow on the GPU (/dev/dri/renderD128,
-# AMD Radeon 8060S / radeonsi): 14 distinct 1280x800 captures from Welcome to Done
-# with no hotkey overlay, no black/duplicate frames, and clean logs. Inspection
-# revealed tofu boxes for Unicode symbols (fixed below by installing symbol
-# fonts) and a clipped focus ring in DListItem.
+# Run 52480827971 (2026-12-29, post-PR #714) verified the full flow on the GPU
+# (/dev/dri/renderD128, AMD Radeon 8060S / radeonsi): 14 distinct 1280x800 captures
+# from Welcome to Done with no hotkey overlay, no black/duplicate frames, clean
+# logs, Unicode symbols (⬢, ⚠, ✓) rendering cleanly via the symbol fonts below,
+# and an unclipped DListItem focus ring on Disk.
 set -euo pipefail
 
 cd "$(dirname "$0")/../../../.."
