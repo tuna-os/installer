@@ -150,10 +150,30 @@ class Processor:
         return image
 
     @staticmethod
-    def _image_metadata_with_source(sys_recipe: dict, imgref: str) -> tuple[dict, dict, bool]:
+    def _offering_catalog(picked: bool):
+        """The catalog that offers an image beside the recipe `images`, or
+        None: for a `picked` image the one the image page loaded (the bundled
+        catalog included), else the first catalog file of the same search
+        (shared/catalog/README.md)."""
+        if picked:
+            try:
+                from bootc_installer.defaults.image import _MANIFEST
+            except Exception:
+                logger.warning("Cannot read the catalog of the image page", exc_info=True)
+            else:
+                return _MANIFEST
+        return catalog.load_first(catalog.default_search_paths())[0]
+
+    @staticmethod
+    def _image_metadata_with_source(
+        sys_recipe: dict, imgref: str, picked: bool = False
+    ) -> tuple[dict, dict, bool]:
         """(catalog metadata of `imgref`, aliases, whether a catalog was present).
 
         Reads from the system recipe's `images`, else from the system catalog.
+        An image that is not there is looked up in the catalog that offers it
+        (`_offering_catalog`): the image page appends the recipe `images` to
+        that catalog, it does not replace it.
         """
         recipe_images = sys_recipe.get("images", [])
         if not isinstance(recipe_images, list):
@@ -193,14 +213,27 @@ class Processor:
         # the leaf of this image, stops the install (CatalogError is a
         # ValueError); it must not go on with a default backend.
         metadata = Processor.find_metadata(candidates, metadata_aliases, imgref)
+        if not metadata:
+            offering = Processor._offering_catalog(picked)
+            if offering is not None:
+                # A picked image does not turn the guard on: the page's
+                # catalog can be the bundled one, which every system has.
+                has_catalog = has_catalog or not picked
+                aliases = offering.get("aliases")
+                aliases = aliases if isinstance(aliases, dict) else {}
+                found = Processor.find_metadata(offering["images"], aliases, imgref)
+                if found:
+                    metadata, metadata_aliases = found, aliases
         return metadata, metadata_aliases, has_catalog
 
     @staticmethod
-    def image_metadata(sys_recipe: dict, imgref: str) -> tuple[dict, dict]:
-        """(the catalog metadata of `imgref`, the catalog's aliases): from
-        the system recipe's `images`, else from the system catalog."""
+    def image_metadata(
+        sys_recipe: dict, imgref: str, picked: bool = False
+    ) -> tuple[dict, dict]:
+        """(the catalog metadata of `imgref`, the catalog's aliases).
+        `picked`: the user chose the image on the image page."""
         metadata, metadata_aliases, _ = Processor._image_metadata_with_source(
-            sys_recipe, imgref
+            sys_recipe, imgref, picked
         )
         return metadata, metadata_aliases
 
@@ -260,7 +293,8 @@ class Processor:
             if isinstance(step_finals, dict):
                 merged.update(step_finals)
         imgref = Processor.selected_imgref(merged, sys_recipe)
-        metadata, _aliases = Processor.image_metadata(sys_recipe, imgref)
+        metadata, _aliases = Processor.image_metadata(
+            sys_recipe, imgref, bool(merged.get("selected_image")))
         return Processor.root_filesystem(merged, sys_recipe, metadata)
 
     @staticmethod
@@ -445,17 +479,17 @@ class Processor:
         # is meaningful; missing filesystem metadata must not replace it with
         # the first catalog image's backend. Live media skips the image step,
         # so canonical top-level system-recipe fields are the next source.
+        selected_image = merged.get("selected_image", "")
+        has_selected_image = bool(
+            selected_image.strip() if isinstance(selected_image, str) else selected_image
+        )
         metadata, metadata_aliases, has_catalog = Processor._image_metadata_with_source(
-            sys_recipe, metadata_imgref
+            sys_recipe, metadata_imgref, has_selected_image
         )
         metadata_imgref_clean = metadata_imgref.strip() if isinstance(metadata_imgref, str) else ""
         custom_image = merged.get("custom_image", "")
         is_custom_image = bool(
             custom_image.strip() if isinstance(custom_image, str) else custom_image
-        )
-        selected_image = merged.get("selected_image", "")
-        has_selected_image = bool(
-            selected_image.strip() if isinstance(selected_image, str) else selected_image
         )
         has_explicit_layout = (
             bool(metadata_imgref_clean)
