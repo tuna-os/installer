@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:35+0000\n"
+"POT-Creation-Date: 2026-12-29 09:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -722,6 +722,15 @@ msgstr ""
 msgid "Connection error."
 msgstr ""
 
+#: bootc_installer/utils/processor.py:44
+#, python-brace-format
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
+msgstr ""
+
+#: bootc_installer/utils/processor.py:46
+msgid "No image reference matches any entry in the image catalog."
+msgstr ""
+
 #: bootc_installer/utils/recipe.py:138
 #, python-brace-format
 msgid "Installing {name}"
@@ -824,6 +833,10 @@ msgstr ""
 #. removable-drive line, which is about one disk.
 #: bootc_installer/views/confirm.py:474
 msgid "All data on this disk will be erased. This cannot be undone."
+msgstr ""
+
+#: bootc_installer/views/confirm.py:590
+msgid "Image not in catalog"
 msgstr ""
 
 #: bootc_installer/views/done.py:109
@@ -1041,11 +1054,11 @@ msgstr ""
 msgid "Cancel Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:761
+#: bootc_installer/windows/main_window.py:766
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:770
+#: bootc_installer/windows/main_window.py:775
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""

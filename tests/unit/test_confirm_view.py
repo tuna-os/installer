@@ -930,5 +930,147 @@ class TestInstallPlan(unittest.TestCase):
                          "typed-host")
 
 
+class TestCatalogRefusal(unittest.TestCase):
+    """#717: Confirm page shows a clear refusal and disables Install when the
+    selected or live image matches no catalog entry."""
+
+    _CATALOG = {
+        "images": [
+            {
+                "imgref": "ghcr.io/tuna-os/ohio:stable",
+                "composefs": True,
+                "filesystem": "btrfs",
+                "bootloader": "systemd",
+            }
+        ]
+    }
+
+    def setUp(self):
+        self._orig_core_system = sys.modules.get("bootc_installer.core.system")
+        sys.modules["bootc_installer.core.system"] = _core_system_stub
+
+    def tearDown(self):
+        if self._orig_core_system is None:
+            sys.modules.pop("bootc_installer.core.system", None)
+        else:
+            sys.modules["bootc_installer.core.system"] = self._orig_core_system
+
+    def _make_obj(self, finals, sys_recipe):
+        obj = confirm_mod.BootcConfirm.__new__(confirm_mod.BootcConfirm)
+        obj.active_widgets = []
+        obj.group_changes = MagicMock()
+        obj.group_warning = MagicMock()
+        obj.row_warning = MagicMock()
+        obj.group_plan = MagicMock()
+        obj.group_reuse = MagicMock()
+        obj.group_source = MagicMock()
+        obj.btn_confirm = MagicMock()
+        obj.page_header = MagicMock()
+        obj.lbl_body = MagicMock()
+        obj._hostname_entry_row = None
+        obj._hostname_check = None
+        obj._plan_start = MagicMock()
+
+        window = MagicMock()
+        window.recipe = sys_recipe
+        window.finals = finals
+        obj.__dict__["_BootcConfirm__window"] = window
+
+        rows = []
+
+        class _Row:
+            def __init__(self):
+                self.title = self.subtitle = ""
+                self.css_classes = []
+                rows.append(self)
+
+            def set_title(self, t):
+                self.title = t
+
+            def set_subtitle(self, t):
+                self.subtitle = t
+
+            def add_css_class(self, cls):
+                self.css_classes.append(cls)
+
+            def __getattr__(self, name):
+                return lambda *a, **kw: None
+
+        self.addCleanup(setattr, confirm_mod.Adw, "ActionRow", confirm_mod.Adw.ActionRow)
+        confirm_mod.Adw.ActionRow = _Row
+        return obj, rows
+
+    def test_update_shows_catalog_refusal_and_disables_confirm(self):
+        finals = [
+            {"disk": {"auto": {"disk": "/dev/vda"}}},
+            {"selected_image": "ghcr.io/tuna-os/ohio:unknown"},
+            {"hostname": "box"},
+        ]
+        sys_recipe = {"images": list(self._CATALOG["images"])}
+        obj, rows = self._make_obj(finals, sys_recipe)
+
+        with patch("os.path.exists", return_value=False):
+            obj.update(finals)
+
+        self.assertTrue(obj._source_blocked)
+        obj.group_source.set_visible.assert_called_with(True)
+        obj.btn_confirm.set_sensitive.assert_called_with(False)
+        obj._plan_start.assert_not_called()
+        added_source = [call.args[0] for call in obj.group_source.add.call_args_list]
+        self.assertEqual(len(added_source), 1)
+        self.assertIn("error", added_source[0].css_classes)
+        self.assertEqual(added_source[0].title, "Image not in catalog")
+        self.assertIn("ghcr.io/tuna-os/ohio:unknown", added_source[0].subtitle)
+        self.assertIn("catalog", added_source[0].subtitle.lower())
+
+    def test_restart_plan_shows_catalog_refusal_and_disables_confirm(self):
+        finals = [{"disk": {"auto": {"disk": "/dev/vda"}}}, {"hostname": "box"}]
+        sys_recipe = {
+            "imgref": "ghcr.io/tuna-os/ohio:unknown",
+            "images": list(self._CATALOG["images"]),
+        }
+        obj, rows = self._make_obj(finals, sys_recipe)
+
+        with patch("os.path.exists", return_value=False):
+            obj._BootcConfirm__restart_plan()
+
+        self.assertTrue(obj._source_blocked)
+        obj.group_source.set_visible.assert_called_with(True)
+        obj.btn_confirm.set_sensitive.assert_called_with(False)
+        obj._plan_start.assert_not_called()
+        added_source = [call.args[0] for call in obj.group_source.add.call_args_list]
+        self.assertEqual(len(added_source), 1)
+        self.assertIn("error", added_source[0].css_classes)
+        self.assertIn("ghcr.io/tuna-os/ohio:unknown", added_source[0].subtitle)
+
+    def test_revisiting_confirm_with_valid_image_clears_catalog_refusal(self):
+        bad_finals = [
+            {"disk": {"auto": {"disk": "/dev/vda"}}},
+            {"selected_image": "ghcr.io/tuna-os/ohio:unknown"},
+            {"hostname": "box"},
+        ]
+        good_finals = [
+            {"disk": {"auto": {"disk": "/dev/vda"}}},
+            {"selected_image": "ghcr.io/tuna-os/ohio:stable"},
+            {"hostname": "box"},
+        ]
+        sys_recipe = {"images": list(self._CATALOG["images"])}
+        obj, _rows = self._make_obj(bad_finals, sys_recipe)
+
+        with patch("os.path.exists", return_value=False):
+            obj.update(bad_finals)
+        self.assertTrue(obj._source_blocked)
+
+        obj._BootcConfirm__window.finals = good_finals
+        with patch.object(_core_system_stub.Systeminfo, "probe", return_value={}, create=True), \
+                patch.object(_core_system_stub.Systeminfo, "is_live", return_value=False, create=True), \
+                patch.object(_core_system_stub.Systeminfo, "has_nvidia_gpu", return_value=False, create=True), \
+                patch("os.path.exists", return_value=False), \
+                patch("threading.Thread"):
+            obj.update(good_finals)
+        self.assertFalse(obj._source_blocked)
+        obj.btn_confirm.set_sensitive.assert_called_with(True)
+
+
 if __name__ == "__main__":
     unittest.main()

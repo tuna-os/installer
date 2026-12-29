@@ -16,6 +16,7 @@
 
 import json
 import logging
+from gettext import gettext as _
 
 from bootc_shared import branding, catalog
 from bootc_shared.account import resolve_groups
@@ -23,6 +24,26 @@ from bootc_shared.account import resolve_groups
 from bootc_installer.defaults.disk_plan import PAGE_FILESYSTEMS
 
 logger = logging.getLogger("Installer::Processor")
+
+
+class CatalogMatchError(ValueError):
+    """The selected or live image reference matches no entry in the catalog."""
+
+    def __init__(self, imgref: str = ""):
+        self.imgref = imgref
+        super().__init__(
+            f"Image reference {imgref!r} matches no entry in the image catalog"
+            if imgref
+            else "No image reference matches any entry in the image catalog"
+        )
+
+    def user_message(self) -> str:
+        """Localized message for the confirmation page and error toast."""
+        if self.imgref:
+            return _(
+                "The image reference '{imgref}' matches no entry in the image catalog."
+            ).format(imgref=self.imgref)
+        return _("No image reference matches any entry in the image catalog.")
 
 
 def _find_nvidia_imgref_for(imgref: str) -> str:
@@ -431,11 +452,7 @@ class Processor:
             custom_image.strip() if isinstance(custom_image, str) else custom_image
         )
         if has_catalog and not is_custom_image and not metadata:
-            raise ValueError(
-                f"Image reference {metadata_imgref!r} matches no entry in the image catalog"
-                if metadata_imgref
-                else "No image reference matches any entry in the image catalog"
-            )
+            raise CatalogMatchError(metadata_imgref)
 
         def field(ui_key, system_key, image_key, default):
             for source, key in ((merged, ui_key), (sys_recipe, system_key),

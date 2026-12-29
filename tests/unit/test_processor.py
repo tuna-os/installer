@@ -1049,6 +1049,25 @@ class TestCatalogMatchGuard:
         assert recipe_with_sys_images["image"] == custom_ref
         assert recipe_with_sys_images["targetImgref"] == custom_ref
 
+    def test_catalog_match_error_carries_user_message(self, monkeypatch):
+        from bootc_installer.utils.processor import CatalogMatchError
+
+        self._mock_host_catalog(monkeypatch)
+        with pytest.raises(CatalogMatchError) as exc_info:
+            Processor.gen_install_recipe(
+                "log",
+                self._minimal_finals(selected_image="ghcr.io/tuna-os/ohio:unknown"),
+                {},
+            )
+        assert exc_info.value.imgref == "ghcr.io/tuna-os/ohio:unknown"
+        assert "ghcr.io/tuna-os/ohio:unknown" in exc_info.value.user_message()
+        assert "catalog" in exc_info.value.user_message().lower()
+
+        with pytest.raises(CatalogMatchError) as empty_exc:
+            Processor.gen_install_recipe("log", self._minimal_finals(), {})
+        assert empty_exc.value.imgref == ""
+        assert "catalog" in empty_exc.value.user_message().lower()
+
 
 
 
