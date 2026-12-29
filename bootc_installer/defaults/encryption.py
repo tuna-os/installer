@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 from bootc_shared import validate as fisherman_validate
 from bootc_installer.utils import copy as copy_text
 
+# Reversible minimum length matching the existing strength threshold.
+MIN_PASSPHRASE_LENGTH = 8
+
 # The encryption types in display order, with needs_passphrase and
 # needs_tpm2: fisherman's data/encryption-choices.json, read through the
 # shared reader (shared/recipe/encryption-choices.json, which the build
@@ -93,6 +96,7 @@ class BootcDefaultEncryption(Adw.Bin):
     encryption_pass_entry = Gtk.Template.Child()
     encryption_pass_entry_confirm = Gtk.Template.Child()
     strength_label = Gtk.Template.Child()
+    confirm_error_label = Gtk.Template.Child()
 
     password_filled = False
     # Whether this machine has a TPM 2.0 (shared/tpm/README.md). Set once in
@@ -232,25 +236,60 @@ class BootcDefaultEncryption(Adw.Bin):
         self.page_header.icon_name = ("changes-allow-symbolic"
                                       if enc_type == "none"
                                       else "changes-prevent-symbolic")
-        self.__update_btn_next()
+        self.__on_password_changed()
+
+    def __clear_passphrase_feedback(self):
+        self.password_filled = False
+        self.encryption_pass_entry.remove_css_class("error")
+        self.encryption_pass_entry_confirm.remove_css_class("error")
+        self.confirm_error_label.set_text("")
+        self.confirm_error_label.set_visible(False)
+        self.strength_label.set_text("")
+        for cls in ("error", "warning", "success"):
+            self.strength_label.remove_css_class(cls)
+        self.strength_label.set_visible(False)
 
     def __on_password_changed(self, *args):
+        if (
+            self.selected_type not in self.offered_types
+            or not needs_passphrase_for(self.selected_type)
+        ):
+            self.__clear_passphrase_feedback()
+            self.__update_btn_next()
+            return
+
         password = self.encryption_pass_entry.get_text()
         confirm = self.encryption_pass_entry_confirm.get_text()
 
-        # Passphrase match validation
-        if password and password == confirm:
-            self.password_filled = True
-            self.encryption_pass_entry_confirm.remove_css_class("error")
-        else:
-            self.password_filled = False
-            if confirm:
-                self.encryption_pass_entry_confirm.add_css_class("error")
-            else:
-                self.encryption_pass_entry_confirm.remove_css_class("error")
+        # Passphrase length and match validation
+        valid_length = len(password) >= MIN_PASSPHRASE_LENGTH
+        passwords_match = bool(password) and password == confirm
+        self.password_filled = valid_length and passwords_match
 
-        # Real-time strength feedback
-        if password:
+        if confirm and not passwords_match:
+            self.encryption_pass_entry_confirm.add_css_class("error")
+            self.confirm_error_label.set_text(_("The passwords do not match."))
+            self.confirm_error_label.set_visible(True)
+        else:
+            self.encryption_pass_entry_confirm.remove_css_class("error")
+            self.confirm_error_label.set_text("")
+            self.confirm_error_label.set_visible(False)
+
+        # Real-time length and strength feedback
+        if not password:
+            self.encryption_pass_entry.remove_css_class("error")
+            self.strength_label.set_visible(False)
+        elif not valid_length:
+            self.encryption_pass_entry.add_css_class("error")
+            self.strength_label.set_text(
+                _("Passphrase must be at least %d characters.") % MIN_PASSPHRASE_LENGTH
+            )
+            self.strength_label.remove_css_class("success")
+            self.strength_label.remove_css_class("warning")
+            self.strength_label.add_css_class("error")
+            self.strength_label.set_visible(True)
+        else:
+            self.encryption_pass_entry.remove_css_class("error")
             has_upper = any(c.isupper() for c in password)
             has_lower = any(c.islower() for c in password)
             has_digit = any(c.isdigit() for c in password)
@@ -258,7 +297,7 @@ class BootcDefaultEncryption(Adw.Bin):
             variety = sum([has_upper, has_lower, has_digit, has_symbol])
             length = len(password)
 
-            if length < 8 or variety < 2:
+            if variety < 2:
                 self.strength_label.set_text(_("Weak — make it longer or more complex"))
                 self.strength_label.remove_css_class("success")
                 self.strength_label.remove_css_class("warning")
@@ -274,8 +313,6 @@ class BootcDefaultEncryption(Adw.Bin):
                 self.strength_label.remove_css_class("warning")
                 self.strength_label.add_css_class("success")
             self.strength_label.set_visible(True)
-        else:
-            self.strength_label.set_visible(False)
 
         self.__update_btn_next()
 
