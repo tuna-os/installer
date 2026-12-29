@@ -205,7 +205,8 @@ class BootcDefaultUsers(Adw.Bin):
 
         # A user page needs a user (the image has no other way to log in);
         # whether the name is acceptable is fisherman's answer.
-        username_ok = bool(username) and self.username_check.ok
+        username_check = getattr(self, "username_check", None)
+        username_ok = bool(username) and (username_check is None or username_check.ok)
         password_ok = len(password) >= MIN_PASSWORD_LENGTH and password == confirm
 
         self.btn_next.set_sensitive(username_ok and password_ok)
@@ -219,5 +220,5 @@ class BootcDefaultUsers(Adw.Bin):
         self.password_entry.set_title(_("Password"))
         self.password_confirmation.set_title(_("Confirm Password"))
         self.btn_next.set_tooltip_text(_("Next"))
-        if self.password_entry.get_text():
-            self.__update_password_strength(self.password_entry.get_text())
+        if self.password_entry.get_text() or self.password_confirmation.get_text():
+            self.__on_field_changed()

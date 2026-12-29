@@ -195,6 +195,9 @@ class BootcDefaultTimezone(Adw.Bin):
             prefix = self.current_tz_label.get_prev_sibling()
             if prefix is not None and hasattr(prefix, "set_label"):
                 prefix.set_label(_("Current timezone: "))
+        location = getattr(self, "_BootcDefaultTimezone__selected_location", None)
+        if location is not None and getattr(self, "current_location_label", None) is not None:
+            self.current_location_label.set_label(_("(at %s, %s)") % location)
 
     def get_finals(self):
         """`timezone` is the IANA name of the selected row. No key when no
@@ -241,6 +244,7 @@ class BootcDefaultTimezone(Adw.Bin):
         if not check_button.get_active():
             return
         self.selected_timezone = widget.tz_name
+        self.__selected_location = (widget.title, widget.subtitle)
         self.check.submit({"timezone": widget.tz_name})
         self.current_tz_label.set_label(widget.tz_name)
         self.current_location_label.set_label(_("(at %s, %s)") % (widget.title, widget.subtitle))

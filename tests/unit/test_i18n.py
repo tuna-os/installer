@@ -188,9 +188,46 @@ def test_set_language_only_touches_lc_messages_and_keeps_non_c_fallback(tmp_path
         _restore_i18n_state(snap)
 
 
-def test_set_language_does_not_leak_env_or_localedir():
-    assert os.environ.get("LANGUAGE") is None or "de_DE" not in os.environ.get("LANGUAGE", "")
-    assert i18n._localedir is None or "pytest" not in i18n._localedir
+def test_set_language_does_not_leak_env_or_localedir(tmp_path, monkeypatch):
+    _write_mo(tmp_path / "de" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo", {"Next": "Weiter"})
+    monkeypatch.setenv("LANG", "C.UTF-8")
+    monkeypatch.setenv("LANGUAGE", "en")
+    monkeypatch.setenv("LC_MESSAGES", "C.UTF-8")
+    monkeypatch.setattr(i18n, "_localedir", "/orig/locale")
+
+    snap = _snapshot_i18n_state()
+    try:
+        i18n.bind(str(tmp_path))
+        i18n.set_language("de_DE.UTF-8")
+        assert os.environ["LANGUAGE"] == "de_DE:de"
+        assert os.environ["LC_MESSAGES"] == "de_DE.UTF-8"
+        assert os.environ["LANG"] == "C.UTF-8"
+        assert i18n._localedir == str(tmp_path)
+    finally:
+        _restore_i18n_state(snap)
+
+    assert os.environ.get("LANG") == "C.UTF-8"
+    assert os.environ.get("LANGUAGE") == "en"
+    assert os.environ.get("LC_MESSAGES") == "C.UTF-8"
+    assert i18n._localedir == "/orig/locale"
+
+    monkeypatch.delenv("LANGUAGE", raising=False)
+    monkeypatch.delenv("LC_MESSAGES", raising=False)
+    monkeypatch.setattr(i18n, "_localedir", None)
+    snap_unset = _snapshot_i18n_state()
+    try:
+        i18n.bind(str(tmp_path))
+        i18n.set_language("de_DE.UTF-8")
+        assert os.environ["LANGUAGE"] == "de_DE:de"
+        assert os.environ["LC_MESSAGES"] == "de_DE.UTF-8"
+        assert i18n._localedir == str(tmp_path)
+    finally:
+        _restore_i18n_state(snap_unset)
+
+    assert "LANGUAGE" not in os.environ
+    assert "LC_MESSAGES" not in os.environ
+    assert os.environ.get("LANG") == "C.UTF-8"
+    assert i18n._localedir is None
 
 
 def test_language_candidates_include_chinese_scripts():

@@ -336,5 +336,5 @@ class BootcDefaultEncryption(Adw.Bin):
         self.encryption_pass_entry.set_title(_("Password"))
         self.encryption_pass_entry_confirm.set_title(_("Confirm Password"))
         self.btn_next.set_tooltip_text(_("Next"))
-        if self.encryption_pass_entry.get_text():
+        if self.encryption_pass_entry.get_text() or self.encryption_pass_entry_confirm.get_text():
             self.__on_password_changed()

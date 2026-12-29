@@ -38,6 +38,10 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
             "Search languages": "Sprachen durchsuchen",
             "Next": "Weiter",
             "Keyboard Layout": "Tastaturbelegung",
+            "System": "SystemDE",
+            "Device Name": "Gerätename",
+            "Choose a unique name to identify this computer on your network.": "Netzwerkname wählen",
+            "Data disk (/var) — optional": "Datenträger (/var) — optional",
         },
     )
     before_domain = gettext.textdomain()
@@ -59,8 +63,16 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                 with real_window(tmp_path) as win:
                     lang_page = page_by_key(win, "language")
                     kbd_page = page_by_key(win, "keyboard")
+                    disk_page = next(
+                        (
+                            w for w in win._BootcWindow__builder.widgets
+                            if getattr(w, "_bootc_step_key", None) == "disk"
+                        ),
+                        None,
+                    )
                     assert lang_page is not None
                     assert kbd_page is not None
+                    assert disk_page is not None
 
                     # Default locale is preselected even when session_locale() is empty.
                     assert lang_page.selected_language["language_subtitle"] == "en_US.UTF-8"
@@ -77,6 +89,23 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                         r for r in lang_page._BootcDefaultLanguage__language_rows
                         if r._LanguageRow__subtitle == "de_DE.UTF-8"
                     )
+                    cy_row = next(
+                        r for r in lang_page._BootcDefaultLanguage__language_rows
+                        if r._LanguageRow__subtitle == "cy_GB.UTF-8"
+                    )
+
+                    # Searching "de_DE" matches de_DE.UTF-8 and not unrelated rows like cy_GB.UTF-8.
+                    lang_page.entry_search_language.set_text("de_DE")
+                    wait_for(lambda: not cy_row.get_visible(), what="de_DE search to hide cy_GB")
+                    assert de_row.get_visible()
+                    assert not cy_row.get_visible()
+
+                    # Searching "de" ranks German rows ahead of Welsh (cy_GB).
+                    lang_page.entry_search_language.set_text("de")
+                    wait_for(lambda: cy_row.get_visible(), what="de search to show cy_GB")
+                    first_lang_row = lang_page.all_languages_group.get_row_at_index(0)
+                    assert first_lang_row is not None
+                    assert first_lang_row._LanguageRow__subtitle == "de_DE.UTF-8"
 
                     # Searching "German" finds de_DE.UTF-8 with both native and English names.
                     lang_page.entry_search_language.set_text("German")
@@ -105,6 +134,10 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                     assert lang_page.entry_search_language.get_placeholder_text() == "Sprachen durchsuchen"
                     assert win.btn_next.get_label() == "Weiter"
                     assert kbd_page.page_header.title == "Tastaturbelegung"
+                    assert disk_page.group_system.get_title() == "SystemDE"
+                    assert disk_page.group_device_name.get_title() == "Gerätename"
+                    assert disk_page.group_device_name.get_description() == "Netzwerkname wählen"
+                    assert disk_page.group_var_disk_option.get_title() == "Datenträger (/var) — optional"
         finally:
             i18n._localedir = before_localedir
             gettext.bindtextdomain(i18n.DOMAIN, before_gettext_dir)

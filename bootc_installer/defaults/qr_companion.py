@@ -121,6 +121,7 @@ class BootcDefaultQrCompanion(Adw.Bin):
         self.__server = None
         self.__timeout_id = None
         self.__url = None
+        self.__unavailable_reason = None
 
         # Add companion_config placeholder on window
         if not hasattr(self.__window, "companion_config"):
@@ -354,18 +355,23 @@ class BootcDefaultQrCompanion(Adw.Bin):
 
     # ── companion server ──────────────────────────────────────────────────
 
+    def __unavailable_description(self):
+        reason = getattr(self, "_BootcDefaultQrCompanion__unavailable_reason", None)
+        if reason == NO_NETWORK:
+            return _(
+                "This computer is not connected to a network your phone can reach. "
+                "Continue to enter your details here instead."
+            )
+        return _(
+            "This computer can't open a secure connection for your phone. "
+            "Continue to enter your details here instead."
+        )
+
     def __show_unavailable(self, reason=None):
         self.__url = None
+        self.__unavailable_reason = reason
         self.copy_button.set_sensitive(False)
-        if reason == NO_NETWORK:
-            description = _(
-                "This computer is not connected to a network your phone can reach. "
-                "Continue to enter your details here instead.")
-        else:
-            description = _(
-                "This computer can't open a secure connection for your phone. "
-                "Continue to enter your details here instead.")
-        self.unavailable_page.set_description(description)
+        self.unavailable_page.set_description(self.__unavailable_description())
         self.state_stack.set_visible_child_name("unavailable")
 
     def __show_code(self, url, host):
@@ -482,7 +488,9 @@ class BootcDefaultQrCompanion(Adw.Bin):
         self.btn_next.set_label(_("Skip"))
         self.btn_next.set_tooltip_text(_("Enter your details on this computer instead"))
         self.unavailable_page.set_title(_("Phone Setup Unavailable"))
-        self.unavailable_page.set_description(_(
-            "This computer can't open a secure connection for your phone. "
-            "Continue to enter your details here instead."))
+        self.unavailable_page.set_description(self.__unavailable_description())
         self.unavailable_button.set_label(_("Continue on This Computer"))
+        if hasattr(self, "qr_picture") and hasattr(Gtk, "AccessibleProperty"):
+            self.qr_picture.update_property(
+                [Gtk.AccessibleProperty.LABEL], [_("QR code for the phone setup page")]
+            )

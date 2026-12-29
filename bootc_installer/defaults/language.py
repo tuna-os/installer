@@ -37,6 +37,13 @@ def _normalize_search(text: str) -> str:
     return " ".join(cleaned.split())
 
 
+def _compact_alnum(text: str) -> str:
+    """Case-fold, strip accents, and keep only alphanumeric characters."""
+    decomposed = unicodedata.normalize("NFKD", (text or "").casefold())
+    folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return "".join(ch for ch in folded if ch.isalnum())
+
+
 def _strip_encoding(code: str) -> str:
     head, sep, modifier = (code or "").partition("@")
     return f"{head.split('.', 1)[0]}{sep}{modifier}"
@@ -96,6 +103,8 @@ class BootcDefaultLanguage(Adw.Bin):
         self.check = ChoiceCheck(window, "locale", self.problem_label,
                                  on_change=self.__language_verify)
         self.__generate_language_list_widgets()
+        self.__row_order = {id(row): idx for idx, row in enumerate(self.__language_rows)}
+        self.__search_query = ""
         self.__submit()
         self.__language_verify()
 
@@ -111,6 +120,8 @@ class BootcDefaultLanguage(Adw.Bin):
         self.search_controller.connect("key-released", self.__on_search_key_pressed)
         self.entry_search_language.add_controller(self.search_controller)
         self.entry_search_language.connect("search-changed", self.__on_search_key_pressed)
+        if hasattr(self.all_languages_group, "set_sort_func"):
+            self.all_languages_group.set_sort_func(self.__sort_rows)
 
 
     def gen_deltas(self):
@@ -204,12 +215,117 @@ class BootcDefaultLanguage(Adw.Bin):
         code = self.selected_language["language_subtitle"]
         return {"language": code} if code else {}
 
+    def _row_match_rank(self, query, row):
+        """Return `(tier, sub_rank)` when `row` matches `query`, else None."""
+        raw_query = (query or "").strip()
+        if not raw_query:
+            return (0, 0)
+
+        title = row.get_title() or ""
+        code = row.suffix_bin.get_label() or ""
+        base_code = _strip_encoding(code)
+
+        # Locale-code queries like "de_DE", "fr_FR", "de_DE.UTF-8", or
+        # "@cyrillic" match against the locale code instead of splitting on "_"
+        # into short substrings that over-match unrelated names.
+        if (
+            not any(ch.isspace() for ch in raw_query)
+            and any(ch in raw_query for ch in ("_", ".", "@"))
+            and any(ch.isalnum() for ch in raw_query)
+        ):
+            q_cf = raw_query.casefold()
+            code_cf = code.casefold()
+            base_cf = base_code.casefold()
+            q_compact = _compact_alnum(q_cf)
+            code_compact = _compact_alnum(code_cf)
+            base_compact = _compact_alnum(base_cf)
+            matched = (
+                q_cf in code_cf
+                or q_cf in base_cf
+                or (bool(q_compact) and q_compact in (base_compact, code_compact))
+            )
+            if not matched:
+                return None
+            if q_cf in (code_cf, base_cf) or (
+                bool(q_compact) and q_compact in (base_compact, code_compact)
+            ):
+                return (0, 0)
+            if code_cf.startswith(q_cf) or base_cf.startswith(q_cf):
+                return (0, 1)
+            return (1, 0)
+
+        norm_keywords = _normalize_search(raw_query)
+        if not norm_keywords:
+            return (0, 0)
+
+        norm_title = _normalize_search(title)
+        norm_code = _normalize_search(code)
+        norm_base = _normalize_search(base_code)
+        search_text = f"{norm_title} {norm_code}"
+        query_words = norm_keywords.split()
+        if not all(word in search_text for word in query_words):
+            return None
+
+        if " — " in title:
+            native_part, _, english_part = title.partition(" — ")
+        else:
+            native_part = english_part = title
+
+        norm_native = _normalize_search(native_part)
+        norm_english = _normalize_search(english_part)
+        native_lang = _normalize_search(native_part.split("(", 1)[0])
+        english_lang = _normalize_search(english_part.split("(", 1)[0])
+
+        lang_part, _, rest_part = base_code.partition("_")
+        country_part = rest_part.partition("@")[0]
+        norm_lang = _normalize_search(lang_part)
+        norm_country = _normalize_search(country_part)
+
+        title_words = set(norm_title.split())
+        code_words = set(norm_base.split())
+
+        if norm_keywords in (norm_code, norm_base, norm_title, norm_native, norm_english):
+            return (0, 0)
+        if norm_keywords == norm_lang:
+            return (0, 1 if norm_country == norm_keywords else 2)
+        if norm_keywords in (native_lang, english_lang):
+            return (0, 3)
+        if norm_keywords == norm_country:
+            return (1, 0)
+        if norm_keywords in title_words or norm_keywords in code_words:
+            return (1, 1)
+        if (
+            norm_native.startswith(norm_keywords)
+            or norm_english.startswith(norm_keywords)
+            or norm_title.startswith(norm_keywords)
+            or norm_base.startswith(norm_keywords)
+        ):
+            return (2, 0)
+        if any(word.startswith(norm_keywords) for word in title_words):
+            return (2, 1)
+        return (3, 0)
+
+    def __row_sort_key(self, row):
+        row_order = getattr(self, "_BootcDefaultLanguage__row_order", {})
+        orig_idx = row_order.get(id(row), 0)
+        search_query = getattr(self, "_BootcDefaultLanguage__search_query", "")
+        if not search_query:
+            return (0, 0, orig_idx)
+        rank = self._row_match_rank(search_query, row)
+        if rank is None:
+            return (99, 0, orig_idx)
+        return (rank[0], rank[1], orig_idx)
+
+    def __sort_rows(self, row1, row2, *_args):
+        k1 = self.__row_sort_key(row1)
+        k2 = self.__row_sort_key(row2)
+        return -1 if k1 < k2 else (1 if k1 > k2 else 0)
+
     def __on_search_key_pressed(self, *args):
-        keywords = _normalize_search(self.entry_search_language.get_text())
-        query_words = keywords.split()
+        raw_query = self.entry_search_language.get_text() or ""
+        self.__search_query = raw_query.strip()
 
         for row in self.all_languages_group:
-            title = row.get_title() or ""
-            code = row.suffix_bin.get_label() or ""
-            search_text = f"{_normalize_search(title)} {_normalize_search(code)}"
-            row.set_visible(all(word in search_text for word in query_words))
+            row.set_visible(self._row_match_rank(self.__search_query, row) is not None)
+        if hasattr(self.all_languages_group, "invalidate_sort"):
+            self.all_languages_group.invalidate_sort()

@@ -69,7 +69,7 @@ template $BootcDefaultDisk: Adw.Bin {
 
         Adw.PreferencesGroup group_disks {}
 
-        Adw.PreferencesGroup {
+        Adw.PreferencesGroup group_system {
           title: _("System");
 
           Adw.ComboRow filesystem_row {
@@ -87,7 +87,7 @@ template $BootcDefaultDisk: Adw.Bin {
           }
         }
 
-        Adw.PreferencesGroup {
+        Adw.PreferencesGroup group_device_name {
           title: _("Device Name");
           description: _("Choose a unique name to identify this computer on your network.");
 
@@ -96,7 +96,7 @@ template $BootcDefaultDisk: Adw.Bin {
           }
         }
 
-        Adw.PreferencesGroup {
+        Adw.PreferencesGroup group_var_disk_option {
           title: _("Data disk (/var) — optional");
           description: _("Use a second disk for home directories, applications, and containers. You can reinstall the OS without losing your data.");
 

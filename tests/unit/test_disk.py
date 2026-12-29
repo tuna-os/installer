@@ -537,5 +537,65 @@ class TestBootcDefaultDiskVarDiskOffer(unittest.TestCase):
         obj.var_disk_switch.set_subtitle.assert_called_once_with("")
 
 
+class TestBootcDefaultDiskRetranslate(unittest.TestCase):
+    def setUp(self):
+        self.mod = _import_disk_fresh()
+
+    def test_retranslate_updates_every_blueprint_string(self):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj.page_header = types.SimpleNamespace(title="", subtitle="")
+        for attr in (
+            "battery_banner",
+            "group_system",
+            "filesystem_row",
+            "group_device_name",
+            "hostname_entry",
+            "group_var_disk_option",
+            "var_disk_switch",
+            "group_var_disks",
+            "var_disk_keep_row",
+            "btn_auto",
+            "btn_next",
+            "btn_exit",
+        ):
+            setattr(obj, attr, MagicMock())
+
+        with unittest.mock.patch.object(self.mod, "_", side_effect=lambda s: f"DE:{s}"):
+            obj.retranslate()
+
+        self.assertEqual(obj.page_header.title, "DE:Install Location")
+        self.assertEqual(
+            obj.page_header.subtitle,
+            "DE:Select the disk where you want to install. All data on the selected disk will be permanently erased.",
+        )
+        obj.battery_banner.set_title.assert_called_once_with(
+            "DE:Computer is not plugged in — connect power before installing"
+        )
+        obj.group_system.set_title.assert_called_once_with("DE:System")
+        obj.filesystem_row.set_title.assert_called_once_with("DE:Root Filesystem")
+        obj.group_device_name.set_title.assert_called_once_with("DE:Device Name")
+        obj.group_device_name.set_description.assert_called_once_with(
+            "DE:Choose a unique name to identify this computer on your network."
+        )
+        obj.hostname_entry.set_title.assert_called_once_with("DE:Hostname")
+        obj.group_var_disk_option.set_title.assert_called_once_with(
+            "DE:Data disk (/var) — optional"
+        )
+        obj.group_var_disk_option.set_description.assert_called_once_with(
+            "DE:Use a second disk for home directories, applications, and containers. You can reinstall the OS without losing your data."
+        )
+        obj.var_disk_switch.set_title.assert_called_once_with(
+            "DE:Use a separate data disk"
+        )
+        obj.group_var_disks.set_title.assert_called_once_with("DE:Select data disk")
+        obj.var_disk_keep_row.set_title.assert_called_once_with("DE:Keep existing data")
+        obj.var_disk_keep_row.set_subtitle.assert_called_once_with(
+            "DE:Mount the disk as-is — files in /var will be preserved"
+        )
+        obj.btn_auto.set_label.assert_called_once_with("DE:Use Entire Disk")
+        obj.btn_next.set_tooltip_text.assert_called_once_with("DE:Next")
+        obj.btn_exit.set_tooltip_text.assert_called_once_with("DE:Exit installer")
+
+
 if __name__ == "__main__":
     unittest.main()

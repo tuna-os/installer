@@ -373,6 +373,110 @@ class TestBootcDefaultLanguage(unittest.TestCase):
         set_lang.assert_called_once_with("de_DE.UTF-8")
         obj._BootcDefaultLanguage__window.retranslate.assert_called_once_with()
 
+    def _make_row(self, title, code):
+        row = MagicMock()
+        row.get_title.return_value = title
+        row.suffix_bin.get_label.return_value = code
+        row.set_visible = MagicMock()
+        return row
+
+    def test_locale_code_search_does_not_overmatch_unrelated_rows(self):
+        obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+        obj.entry_search_language = MagicMock()
+
+        cy_row = self._make_row(
+            "Cymraeg (Y Deyrnas Unedig) — Welsh (United Kingdom)", "cy_GB.UTF-8"
+        )
+        da_row = self._make_row("Dansk (Danmark) — Danish (Denmark)", "da_DK.UTF-8")
+        fy_row = self._make_row(
+            "Frysk (Nederlân) — Western Frisian (Netherlands)", "fy_NL.UTF-8"
+        )
+        de_ch_row = self._make_row(
+            "Deutsch (Schweiz) — German (Switzerland)", "de_CH.UTF-8"
+        )
+        de_de_row = self._make_row(
+            "Deutsch (Deutschland) — German (Germany)", "de_DE.UTF-8"
+        )
+        fr_fr_row = self._make_row("Français (France) — French (France)", "fr_FR.UTF-8")
+
+        rows = [cy_row, da_row, fy_row, de_ch_row, de_de_row, fr_fr_row]
+        obj._BootcDefaultLanguage__language_rows = rows
+        obj._BootcDefaultLanguage__row_order = {id(r): i for i, r in enumerate(rows)}
+        obj._BootcDefaultLanguage__search_query = ""
+        obj.all_languages_group = MagicMock()
+        obj.all_languages_group.__iter__ = lambda _self: iter(rows)
+
+        obj.entry_search_language.get_text.return_value = "de_DE"
+        getattr(obj, "_BootcDefaultLanguage__on_search_key_pressed")()
+
+        self.assertEqual(
+            [r.set_visible.call_args[0][0] for r in rows],
+            [False, False, False, False, True, False],
+        )
+
+        for r in rows:
+            r.set_visible.reset_mock()
+        obj.entry_search_language.get_text.return_value = "fr_FR"
+        getattr(obj, "_BootcDefaultLanguage__on_search_key_pressed")()
+
+        self.assertEqual(
+            [r.set_visible.call_args[0][0] for r in rows],
+            [False, False, False, False, False, True],
+        )
+
+    def test_search_ranks_exact_matches_first_and_clearing_restores_order(self):
+        obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+        obj.entry_search_language = MagicMock()
+
+        cy_row = self._make_row(
+            "Cymraeg (Y Deyrnas Unedig) — Welsh (United Kingdom)", "cy_GB.UTF-8"
+        )
+        da_row = self._make_row("Dansk (Danmark) — Danish (Denmark)", "da_DK.UTF-8")
+        id_row = self._make_row(
+            "Bahasa Indonesia (Indonesia) — Indonesian (Indonesia)", "id_ID.UTF-8"
+        )
+        de_ch_row = self._make_row(
+            "Deutsch (Schweiz) — German (Switzerland)", "de_CH.UTF-8"
+        )
+        de_de_row = self._make_row(
+            "Deutsch (Deutschland) — German (Germany)", "de_DE.UTF-8"
+        )
+        en_us_row = self._make_row("English (United States)", "en_US.UTF-8")
+        ru_row = self._make_row("Русский (Россия) — Russian (Russia)", "ru_RU.UTF-8")
+
+        rows = [id_row, cy_row, da_row, de_ch_row, de_de_row, ru_row, en_us_row]
+        obj._BootcDefaultLanguage__language_rows = rows
+        obj._BootcDefaultLanguage__row_order = {id(r): i for i, r in enumerate(rows)}
+        obj._BootcDefaultLanguage__search_query = ""
+        obj.all_languages_group = MagicMock()
+        obj.all_languages_group.__iter__ = lambda _self: iter(rows)
+
+        obj.entry_search_language.get_text.return_value = "de"
+        getattr(obj, "_BootcDefaultLanguage__on_search_key_pressed")()
+        obj.all_languages_group.invalidate_sort.assert_called()
+
+        ordered_de = sorted(
+            [id_row, cy_row, da_row, de_ch_row, de_de_row],
+            key=lambda r: obj._BootcDefaultLanguage__row_sort_key(r),
+        )
+        self.assertEqual(ordered_de[:2], [de_de_row, de_ch_row])
+
+        obj.entry_search_language.get_text.return_value = "us"
+        getattr(obj, "_BootcDefaultLanguage__on_search_key_pressed")()
+        ordered_us = sorted(
+            [ru_row, en_us_row],
+            key=lambda r: obj._BootcDefaultLanguage__row_sort_key(r),
+        )
+        self.assertEqual(ordered_us, [en_us_row, ru_row])
+
+        obj.entry_search_language.get_text.return_value = ""
+        getattr(obj, "_BootcDefaultLanguage__on_search_key_pressed")()
+        restored = sorted(
+            list(reversed(rows)),
+            key=lambda r: obj._BootcDefaultLanguage__row_sort_key(r),
+        )
+        self.assertEqual(restored, rows)
+
 
 if __name__ == "__main__":
     unittest.main()

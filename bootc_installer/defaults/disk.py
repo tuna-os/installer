@@ -92,11 +92,20 @@ class BootcDefaultDiskConfirmModal(Adw.Dialog):
 
     btn_cancel = Gtk.Template.Child()
     btn_apply = Gtk.Template.Child()
+    status_page = Gtk.Template.Child()
     group_partitions = Gtk.Template.Child()
 
     def __init__(self, window, partition_recipe, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
+        self.set_title(_("Confirm Changes"))
+        self.btn_cancel.set_label(_("Cancel"))
+        self.btn_apply.set_label(_("Confirm Changes"))
+        if getattr(self, "status_page", None) is not None:
+            self.status_page.set_title(_("Confirm Changes"))
+            self.status_page.set_description(
+                _("The following changes will be made to your disk. Please review them carefully.")
+            )
 
         # signals
         self.btn_cancel.connect("clicked", self.__on_btn_cancel_clicked)
@@ -141,9 +150,12 @@ class BootcDefaultDisk(Adw.Bin):
     btn_auto = Gtk.Template.Child()
     btn_exit = Gtk.Template.Child()
     group_disks = Gtk.Template.Child()
+    group_system = Gtk.Template.Child()
     filesystem_row = Gtk.Template.Child()
     fs_tool_error_banner = Gtk.Template.Child()
+    group_device_name = Gtk.Template.Child()
     hostname_entry = Gtk.Template.Child()
+    group_var_disk_option = Gtk.Template.Child()
     var_disk_switch = Gtk.Template.Child()
     group_var_disks = Gtk.Template.Child()
     group_var_disk_existing = Gtk.Template.Child()
@@ -648,8 +660,19 @@ class BootcDefaultDisk(Adw.Bin):
         self.battery_banner.set_title(
             _("Computer is not plugged in — connect power before installing")
         )
+        self.group_system.set_title(_("System"))
         self.filesystem_row.set_title(_("Root Filesystem"))
+        self.group_device_name.set_title(_("Device Name"))
+        self.group_device_name.set_description(
+            _("Choose a unique name to identify this computer on your network.")
+        )
         self.hostname_entry.set_title(_("Hostname"))
+        self.group_var_disk_option.set_title(_("Data disk (/var) — optional"))
+        self.group_var_disk_option.set_description(
+            _(
+                "Use a second disk for home directories, applications, and containers. You can reinstall the OS without losing your data."
+            )
+        )
         self.var_disk_switch.set_title(_("Use a separate data disk"))
         self.group_var_disks.set_title(_("Select data disk"))
         self.var_disk_keep_row.set_title(_("Keep existing data"))

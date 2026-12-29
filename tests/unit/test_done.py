@@ -3,6 +3,7 @@ Unit tests for done.py — reboot logic and icon application.
 No display required; GTK widgets are not instantiated.
 """
 
+import importlib
 import os
 import sys
 import tempfile
@@ -384,3 +385,86 @@ class TestFailureDiskAndCleanupLines(unittest.TestCase):
         self.assertIn("Your disk was not changed", obj.page_header.subtitle)
         self.assertTrue(obj.page_header.subtitle.endswith(
             COPY_DEFAULTS["done_failed_disk_unchanged"]))
+
+
+class TestBootcDoneRetranslate(unittest.TestCase):
+    def setUp(self):
+        _build_gi_stubs()
+        sys.modules.pop("bootc_installer.views.done", None)
+        import bootc_installer.views as views_pkg
+        views_pkg.__dict__.pop("done", None)
+        self.done_mod = importlib.import_module("bootc_installer.views.done")
+
+    def _make_done(self, recipe=None):
+        obj = self.done_mod.BootcDone.__new__(self.done_mod.BootcDone)
+        obj._BootcDone__window = types.SimpleNamespace(
+            recipe=recipe or {},
+            pretty_name="Bluefin",
+            selected_icon=None,
+        )
+        obj._BootcDone__terminal = None
+        obj._BootcDone__log = None
+        obj.page_header = types.SimpleNamespace(icon_name="", title="Finished!", subtitle="")
+        obj.btn_log = MagicMock()
+        obj.btn_retry = MagicMock()
+        obj.btn_reboot = MagicMock()
+        obj.btn_close = MagicMock()
+        obj.lbl_store = MagicMock()
+        obj.lbl_verification = MagicMock()
+        obj.group_verification = MagicMock()
+        obj.store_group = MagicMock()
+        obj.store_qr = MagicMock()
+        return obj
+
+    def test_retranslate_before_set_result_updates_blueprint_defaults(self):
+        obj = self._make_done()
+        obj.retranslate()
+
+        obj.btn_log.set_label.assert_called_once_with("Show Log")
+        obj.btn_retry.set_label.assert_called_once_with("Try Again")
+        obj.btn_reboot.set_label.assert_called_once_with("Reboot Now")
+        obj.btn_close.set_label.assert_called_once_with("Close")
+        obj.lbl_store.set_label.assert_called_once_with("Visit the store")
+
+    def test_retranslate_after_set_result_preserves_branded_reboot_and_store_labels(self):
+        obj = self._make_done(
+            recipe={
+                "branding": {
+                    "name": "Bluefin",
+                    "copy": {
+                        "done_restart": "Restart Bluefin",
+                        "store_label": "Shop Bluefin",
+                    },
+                },
+                "store_url": "https://example.com/store",
+                "store_qr_resource": "/org/bootcinstaller/Installer/qr.svg",
+            }
+        )
+        with patch.object(obj, "_BootcDone__is_us_locale", return_value=True), \
+                patch.object(self.done_mod, "_set_picture"):
+            obj.set_result(True, None)
+
+        obj.btn_reboot.set_label.assert_called_once_with("Restart Bluefin")
+        obj.lbl_store.set_label.assert_called_once_with("Shop Bluefin")
+        obj.btn_reboot.set_label.reset_mock()
+        obj.lbl_store.set_label.reset_mock()
+
+        obj.retranslate()
+
+        obj.btn_reboot.set_label.assert_not_called()
+        obj.lbl_store.set_label.assert_not_called()
+        self.assertNotEqual(obj.page_header.title, "Finished!")
+
+    def test_retranslate_after_failed_result_preserves_result_header(self):
+        obj = self._make_done()
+        with patch.object(obj, "_BootcDone__extract_failure_hint", return_value="Boom"):
+            obj.set_result(False, None)
+        title_after_fail = obj.page_header.title
+        obj.btn_reboot.set_label.reset_mock()
+        obj.lbl_store.set_label.reset_mock()
+
+        obj.retranslate()
+
+        self.assertEqual(obj.page_header.title, title_after_fail)
+        obj.btn_reboot.set_label.assert_not_called()
+        obj.lbl_store.set_label.assert_not_called()
