@@ -114,13 +114,15 @@ OCI bundle does not hold that extension.
 
 ### The first language
 
-Each frontend ships French first. French is one of the most complete
-languages in `po/` of GNOME. On 2026-11-12, twelve languages had the same
-number of translated messages (71 of 269), and each one gave the same
-strings to the frontends. French is the choice from that group. The test
-`test_the_seed_is_one_of_the_most_complete_gnome_languages` holds it. Only
-the strings that GNOME has translated have a French translation. The other
+Each frontend ships French first. On 2026-11-12, twelve languages had the
+highest number of translated messages in `po/` of GNOME (71 of 269), and
+each one gave the same strings to the frontends. French is the choice from
+that group. Other languages can pass it: no test compares them. Only the
+strings that GNOME has translated have a French translation. The other
 strings show English until a translator adds them.
+
+German was finished later (#734). The other frontends do not ship a German
+catalog yet.
 
 COSMIC keeps its `tr()` shim and does not use Fluent (`fl!`). The JSON
 catalog uses the English text as the key, the same as gettext and Qt, so
