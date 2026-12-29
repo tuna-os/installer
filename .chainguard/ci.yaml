@@ -1,8 +1,8 @@
-# Chainguard Checks pilot: a copy of .github/workflows/go-test.yml, run next to
-# it to compare time-to-result. Advisory, so it never blocks a merge.
+# Chainguard Checks: copies of GitHub jobs, run next to them to compare
+# time-to-result. All advisory, so none blocks a merge.
 version: 1
 environment:
-  packages: [bash, build-base, ca-certificates-bundle, gawk, git, go-1.22, python-3]
+  packages: [bash, build-base, ca-certificates-bundle, curl, gawk, git, go-1.22, py3.12-pip, python-3.12]
   vars:
     GOTOOLCHAIN: local
 checks:
@@ -24,3 +24,34 @@ checks:
       echo "Coverage: ${pct}%"
       awk "BEGIN {exit !(${pct} >= 20)}"
       go test -race -count=1 -timeout=60s ./...
+
+  # Copies of two jobs in .github/workflows/python-test.yml. Advisory too.
+  unit-tests:
+    advisory: true
+    resources: medium-amd64 # 4 vCPU x86_64, like the GitHub runner
+    timeout: 10m
+    network:
+      egress: [github.com, raw.githubusercontent.com, pypi.org, files.pythonhosted.org]
+    script: |
+      set -euo pipefail
+      # Checks leaves submodules empty.
+      git submodule update --init --recursive --depth 1
+      curl -fsSL https://raw.githubusercontent.com/tuna-os/.github/7033c8703d8778162700f39451a956a5078e6229/scripts/check-image-digest-pins.py -o /var/tmp/check-image-digest-pins.py
+      python3 /var/tmp/check-image-digest-pins.py --extra shared/ci/frontends.json
+      python3 -m venv /var/tmp/venv
+      . /var/tmp/venv/bin/activate
+      pip install -q pytest pytest-cov segno==1.6.6 pyyaml==6.0.2 ruff==0.17.2
+      ruff check bootc_installer/ tests/
+      (cd frontends/xfce && ruff check .)
+      COVERAGE_FILE=/var/tmp/.coverage pytest tests/unit/ -q --tb=short -p no:cacheprovider \
+        --cov=bootc_installer --cov-report=term --cov-fail-under=51
+
+  shared-contract-version:
+    advisory: true
+    timeout: 5m
+    script: |
+      set -euo pipefail
+      # A pull request's HEAD is the test merge and its first parent the base.
+      # A manual `chainctl checks run` may set no base, so fall back to that.
+      base="${CHAINGUARD_BASE_REVISION:-$(git rev-parse HEAD^)}"
+      python3 shared/ci/contract_version.py --check --base "$base"
