@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 21:29+0000\n"
+"POT-Creation-Date: 2026-12-29 08:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -45,7 +45,7 @@ msgstr ""
 
 #: bootc_installer/gtk/confirm.blp:83
 #: bootc_installer/gtk/default-welcome.blp:23
-#: bootc_installer/views/confirm.py:487
+#: bootc_installer/views/confirm.py:499
 msgid "Install"
 msgstr ""
 
@@ -118,7 +118,7 @@ msgstr ""
 
 #: bootc_installer/gtk/default-disk.blp:95
 #: bootc_installer/utils/phone_companion.py:144
-#: bootc_installer/views/confirm.py:355
+#: bootc_installer/views/confirm.py:367
 msgid "Hostname"
 msgstr ""
 
@@ -220,7 +220,7 @@ msgstr ""
 
 #: bootc_installer/gtk/default-language.blp:37
 #: bootc_installer/gtk/widget-language.blp:13
-#: bootc_installer/views/confirm.py:249
+#: bootc_installer/views/confirm.py:260
 msgid "Language"
 msgstr ""
 
@@ -302,7 +302,7 @@ msgid "Confirm Changes"
 msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
-#: bootc_installer/gtk/progress.blp:328
+#: bootc_installer/gtk/progress.blp:306
 #: bootc_installer/windows/main_window.py:662
 msgid "Cancel"
 msgstr ""
@@ -353,7 +353,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:109
+#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:87
 msgid "Visit the store"
 msgstr ""
 
@@ -365,32 +365,24 @@ msgstr ""
 msgid "More Information"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:77
-msgid "Installation Video Coming Soon!"
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:87
-msgid "Installation will continue normally. Feel free to browse around. Rawr."
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:859
-#: bootc_installer/views/progress.py:936
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:903
+#: bootc_installer/views/progress.py:980
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:867
+#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:911
 msgid "0:00 elapsed"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:296
+#: bootc_installer/gtk/progress.blp:274
 msgid "Copy Console Log"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:306
+#: bootc_installer/gtk/progress.blp:284
 msgid "Show Console Output"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:316
+#: bootc_installer/gtk/progress.blp:294
 msgid "Show Installation Media"
 msgstr ""
 
@@ -782,44 +774,44 @@ msgstr ""
 msgid "{first} and {second}"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:257
+#: bootc_installer/views/confirm.py:268
 msgid "Keyboard"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:263
+#: bootc_installer/views/confirm.py:274
 msgid "Time zone"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:275
+#: bootc_installer/views/confirm.py:286
 msgid "Users"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:286
+#: bootc_installer/views/confirm.py:297
 msgid "/var disk"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:299 bootc_installer/views/confirm.py:327
+#: bootc_installer/views/confirm.py:310 bootc_installer/views/confirm.py:339
 msgid "Target disk"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:308
+#: bootc_installer/views/confirm.py:320
 msgid "Filesystem"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:348
+#: bootc_installer/views/confirm.py:360
 msgid "Encryption"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:376 bootc_installer/views/confirm.py:384
-#: bootc_installer/views/confirm.py:402 bootc_installer/views/confirm.py:420
+#: bootc_installer/views/confirm.py:388 bootc_installer/views/confirm.py:396
+#: bootc_installer/views/confirm.py:414 bootc_installer/views/confirm.py:432
 msgid "Image"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:428
+#: bootc_installer/views/confirm.py:440
 msgid "Updates follow"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:445
+#: bootc_installer/views/confirm.py:457
 msgid "Graphics"
 msgstr ""
 
@@ -834,47 +826,47 @@ msgstr ""
 #. A second disk for /var that is formatted is named too (#313): in
 #. the same sentence, or in a sentence of its own after the
 #. removable-drive line, which is about one disk.
-#: bootc_installer/views/confirm.py:462
+#: bootc_installer/views/confirm.py:474
 msgid "All data on this disk will be erased. This cannot be undone."
 msgstr ""
 
-#: bootc_installer/views/done.py:108
+#: bootc_installer/views/done.py:109
 msgid ""
 "The administrator password prompt was closed, or the installer helper cannot "
 "run. Nothing was changed on the disk. Try again."
 msgstr ""
 
-#: bootc_installer/views/done.py:111
+#: bootc_installer/views/done.py:112
 msgid ""
 "The installer did not get administrator rights, or its helper program is "
 "missing. Nothing was changed on the disk."
 msgstr ""
 
-#: bootc_installer/views/done.py:114
+#: bootc_installer/views/done.py:115
 msgid ""
 "The installation was stopped before it finished. The disk can hold a partial "
 "system that does not start."
 msgstr ""
 
-#: bootc_installer/views/done.py:140 bootc_installer/views/done.py:340
+#: bootc_installer/views/done.py:141 bootc_installer/views/done.py:340
 #, python-brace-format
 msgid "Error: {}"
 msgstr ""
 
-#: bootc_installer/views/done.py:219
+#: bootc_installer/views/done.py:220
 #, python-format
 msgid "Installed in %s. "
 msgstr ""
 
-#: bootc_installer/views/done.py:228
+#: bootc_installer/views/done.py:229
 msgid "Restart now"
 msgstr ""
 
-#: bootc_installer/views/done.py:252
+#: bootc_installer/views/done.py:253
 msgid "Installation cancelled"
 msgstr ""
 
-#: bootc_installer/views/done.py:263
+#: bootc_installer/views/done.py:264
 msgid "Installation failed"
 msgstr ""
 
@@ -932,38 +924,38 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: bootc_installer/views/progress.py:198
+#: bootc_installer/views/progress.py:239
 #, python-format
 msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
-#: bootc_installer/views/progress.py:200 bootc_installer/views/progress.py:202
+#: bootc_installer/views/progress.py:241 bootc_installer/views/progress.py:243
 msgid "Downloading system image…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:204
+#: bootc_installer/views/progress.py:245
 msgid "Compressing…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:206
+#: bootc_installer/views/progress.py:247
 msgid "Optimizing drive…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:330
+#: bootc_installer/views/progress.py:372
 msgid "Stopping the installation…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:610
+#: bootc_installer/views/progress.py:653
 #, python-format
 msgid "~%d sec remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:613
+#: bootc_installer/views/progress.py:656
 #, python-format
 msgid "~%d min remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:620
+#: bootc_installer/views/progress.py:663
 #, python-format
 msgid "%s elapsed"
 msgstr ""
@@ -988,7 +980,8 @@ msgstr ""
 msgid "Log not available."
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:32
+#. A user cannot guess the path in a Flatpak.
+#: bootc_installer/windows/dialog_output.py:27
 #, python-brace-format
 msgid "Full log: {path}"
 msgstr ""

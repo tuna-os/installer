@@ -187,11 +187,16 @@ class EtaTracker:
 
     Elapsed over fraction grows for as long as the bar stands still, so a
     long step read "3 min remaining" and later "13 min". While the bar has
-    not moved, the estimate counts down from the last one instead.
+    not moved, the estimate counts down from the last one instead, and returns
+    None once the countdown is exhausted so the UI clears the ETA label.
+    When the bar advances, the fresh estimate is blended with the countdown in
+    proportion to the progress step so a tiny advance after a long stall
+    cannot jump by a large factor.
     """
 
     MIN_FRACTION = 0.05
     MIN_ELAPSED = 5.0
+    BLEND_SPAN = 0.10
 
     def __init__(self):
         self.reset()
@@ -202,16 +207,23 @@ class EtaTracker:
         self._at = None
 
     def update(self, fraction: float, elapsed: float):
-        """Seconds left, or None when there is too little data."""
-        if fraction < self.MIN_FRACTION or elapsed < self.MIN_ELAPSED:
+        """Seconds left, or None when there is too little data or exhausted."""
+        if fraction < self.MIN_FRACTION or elapsed < self.MIN_ELAPSED or fraction >= 1.0:
             return None
-        remaining = max(0, int((elapsed / fraction) * (1.0 - fraction)))
-        if self._fraction is not None and fraction <= self._fraction:
-            counted_down = max(0, self._remaining - int(elapsed - self._at))
-            remaining = min(remaining, counted_down)
-            if fraction == self._fraction:
-                # Keep the anchor: the countdown runs from the last estimate.
-                return remaining
+        fresh = (elapsed / fraction) * (1.0 - fraction)
+        if self._fraction is not None:
+            counted_down = max(0.0, self._remaining - max(0.0, elapsed - self._at))
+            if fraction <= self._fraction:
+                # Keep the anchor and high-water mark while stuck or moving backwards.
+                remaining = int(counted_down)
+                return remaining if remaining > 0 else None
+            df = fraction - self._fraction
+            alpha = 1.0 if df >= self.BLEND_SPAN - 1e-9 else df / self.BLEND_SPAN
+            remaining = int(alpha * fresh + (1.0 - alpha) * counted_down)
+        else:
+            remaining = int(fresh)
+        if remaining <= 0:
+            return None
         self._fraction, self._remaining, self._at = fraction, remaining, elapsed
         return remaining
 
@@ -636,7 +648,8 @@ class BootcProgress(Gtk.Box):
         elapsed = time.monotonic() - self.__start_time
         remaining = self.__eta.update(fraction, elapsed)
         if remaining is None:
-            return  # wait at least 5s before showing ETA
+            self.progress_eta.set_label("")
+            return
         if remaining < 60:
             eta_text = _("~%d sec remaining") % remaining
         else:
