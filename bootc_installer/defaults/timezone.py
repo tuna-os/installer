@@ -16,9 +16,9 @@
 
 """The time zone step. The selected zone goes into the recipe as
 `timezone` (#292), an IANA name ("Europe/Berlin"); fisherman links
-/etc/localtime to it in the installed system. A GeoIP guess selects a row
-that the user sees before Next. With no row selected the recipe has no
-`timezone`, and the image keeps its own."""
+/etc/localtime to it in the installed system. A GeoIP guess, else this
+system's zone, selects a row that the user sees before Next. With no row
+selected the recipe has no `timezone`, and the image keeps its own."""
 
 import json
 import logging
@@ -98,6 +98,10 @@ class BootcDefaultTimezone(Adw.Bin):
     # Countries filled in at each idle callback.
     POPULATE_BATCH = 40
 
+    # The GeoIP answer and the rows arrive in either order (#712).
+    __guess = None
+    __guess_done = False
+    __populating = False
 
     expanders_list = dict(
         sorted(
@@ -151,31 +155,55 @@ class BootcDefaultTimezone(Adw.Bin):
             return
 
         def timezone_verify_callback(result, *args):
-            # The guess selects a row only while the user has picked none:
-            # it must not replace a pick on a second visit.
-            if result and self.selected_timezone is None:
-                current_city = result.get_city_name()
-                current_country = result.get_country_name()
-                get_zone = getattr(result, "get_timezone_str", None)
-                zone = get_zone() if callable(get_zone) else None
-                # The row of the city, else the first row of its zone. The
-                # row's own IANA name is what __on_row_toggle stores.
-                match = next((entry for entry in self.__tz_entries
-                              if current_city == entry.title
-                              and current_country == entry.subtitle), None)
-                if match is None and isinstance(zone, str) and zone:
-                    match = next((entry for entry in self.__tz_entries
-                                  if entry.tz_name == zone), None)
-                if match is not None:
-                    match.select_button.set_active(True)
-                    return
-            self.__update_next()
+            self.__guess = result
+            self.__guess_done = True
+            self.__preselect()
 
         # Daemon: a GeoIP request that hangs must not keep the process,
         # and with it the window, alive after Exit (#410).
         thread = threading.Thread(target=get_location, args=(timezone_verify_callback,),
                                   daemon=True)
         thread.start()
+
+    def __preselect(self):
+        """Select the row of the GeoIP guess, else of the local zone. Only
+        while the user has picked none: a guess must not replace a pick on
+        a second visit."""
+        if self.selected_timezone is None:
+            match = self.__match_guess(self.__guess)
+            # Not all rows yet: __populate_some calls again when they are.
+            if match is None and not self.__populating:
+                match = self.__match_zone(self.__local_zone())
+            if match is not None:
+                match.select_button.set_active(True)
+                return
+        self.__update_next()
+
+    def __match_guess(self, guess):
+        """The row of the city, else the first row of its zone. The row's
+        own IANA name is what __on_row_toggle stores."""
+        if not guess:
+            return None
+        city, country = guess.get_city_name(), guess.get_country_name()
+        match = next((entry for entry in self.__tz_entries
+                      if city == entry.title and country == entry.subtitle), None)
+        if match is not None:
+            return match
+        get_zone = getattr(guess, "get_timezone_str", None)
+        return self.__match_zone(get_zone() if callable(get_zone) else None)
+
+    def __match_zone(self, zone):
+        if not isinstance(zone, str) or not zone:
+            return None
+        return next((entry for entry in self.__tz_entries if entry.tz_name == zone), None)
+
+    @staticmethod
+    def __local_zone():
+        try:
+            return GLib.TimeZone.new_local().get_identifier()
+        except Exception:
+            logger.debug("Could not read the local time zone", exc_info=True)
+            return None
 
     def test_auto_advance(self):
         """BOOTC_TEST and the demo tests: move on with what is selected
@@ -184,7 +212,7 @@ class BootcDefaultTimezone(Adw.Bin):
 
     def get_finals(self):
         """`timezone` is the IANA name of the selected row. No key when no
-        row is selected: there is no fallback zone."""
+        row is selected."""
         return {"timezone": self.selected_timezone} if self.selected_timezone else {}
 
     def __update_next(self, *args):
@@ -221,6 +249,9 @@ class BootcDefaultTimezone(Adw.Bin):
                 current_country = entry.subtitle
                 current_expander += 1
             visible_entries += match
+        # The loop closes a country when the next one starts: close the last.
+        self.__expanders[current_expander].set_expanded(True)
+        self.__expanders[current_expander].set_visible(visible_entries != 0)
 
     def __on_row_toggle(self, check_button, widget):
         # A radio group: the row that is switched off emits too.
@@ -275,7 +306,12 @@ class BootcDefaultTimezone(Adw.Bin):
                 __populate_expander(*pending.pop(0))
             if pending:
                 GLib.idle_add(__populate_some)
+                return False
+            self.__populating = False
+            if self.__guess_done:
+                self.__preselect()
             return False
 
         if pending:
+            self.__populating = True
             GLib.idle_add(__populate_some)

@@ -60,17 +60,14 @@ class TestDiskStepShouldShow:
         def on_toggle(widget):
             if widget.get_active():
                 step._BootcDefaultDisk__selected_disks.append(disk)
-                step._BootcDefaultDisk__selected_disks_sum += disk.size
 
         step._BootcDefaultDisk__disks = FakeDisksManager(disk)
         step._BootcDefaultDisk__registry_disks = [
             SimpleNamespace(disk=disk, chk_button=FakeCheckButton(on_toggle))
         ]
         step._BootcDefaultDisk__selected_disks = []
-        step._BootcDefaultDisk__selected_disks_sum = 0
         step._BootcDefaultDisk__use_virtual_disk = False
         step._BootcDefaultDisk__partition_recipe = None
-        step._BootcDefaultDisk__update_action_buttons = lambda: None
         step._set_auto_partition_recipe = lambda selected_disk: setattr(
             step,
             "_BootcDefaultDisk__partition_recipe",
@@ -87,7 +84,6 @@ class TestDiskStepShouldShow:
 
         assert BootcDefaultDisk.auto_select_single_disk(step)
         assert step._BootcDefaultDisk__selected_disks == [disk]
-        assert step._BootcDefaultDisk__selected_disks_sum == disk.size
         assert step._BootcDefaultDisk__partition_recipe == {
             "auto": {
                 "disk": "/dev/sda",

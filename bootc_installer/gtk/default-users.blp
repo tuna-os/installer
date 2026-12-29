@@ -67,22 +67,6 @@ template $BootcDefaultUsers: Adw.Bin {
             input-purpose: password;
           }
 
-          Adw.ActionRow password_strength_row {
-            title: "";
-            sensitive: false;
-
-            [suffix]
-            Label password_strength_label {
-              label: "";
-              halign: end;
-              valign: center;
-
-              styles [
-                "caption",
-              ]
-            }
-          }
-
           Label password_length_error {
             visible: false;
             wrap: true;
@@ -101,6 +85,22 @@ template $BootcDefaultUsers: Adw.Bin {
           Adw.PasswordEntryRow password_confirmation {
             title: _("Confirm Password");
             input-purpose: password;
+          }
+
+          Adw.ActionRow password_strength_row {
+            title: "";
+            sensitive: false;
+
+            [suffix]
+            Label password_strength_label {
+              label: "";
+              halign: end;
+              valign: center;
+
+              styles [
+                "caption",
+              ]
+            }
           }
 
           Label password_confirm_error {

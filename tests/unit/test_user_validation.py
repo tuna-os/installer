@@ -364,5 +364,13 @@ class TestGetFinals(unittest.TestCase):
             )
 
 
+def test_password_strength_does_not_push_confirm_password_down():
+    """#712: the strength row appears while typing, so it goes below."""
+    blp_path = os.path.join(os.path.dirname(__file__), "..", "..", "bootc_installer", "gtk",
+                            "default-users.blp")
+    with open(blp_path, encoding="utf-8") as fh:
+        blp = fh.read()
+    assert blp.index("password_confirmation {") < blp.index("password_strength_row {")
+
 if __name__ == "__main__":
     unittest.main()

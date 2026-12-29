@@ -173,6 +173,19 @@ template $BootcProgress: Box {
         ]
       }
 
+      // "Step 3 of 7": the bar can stand still through one long step (#712).
+      Label progress_step {
+        visible: false;
+        justify: center;
+        label: "";
+
+        styles [
+          "dimmed",
+          "caption",
+          "numeric",
+        ]
+      }
+
       Label progress_substep {
         wrap: true;
         wrap-mode: word_char;

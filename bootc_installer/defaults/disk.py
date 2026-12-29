@@ -58,9 +58,10 @@ class BootcDefaultDiskEntry(Adw.ActionRow):
         self.__parent = parent
         self.__disk = disk
         # fisherman's disk (shared/probe/README.md): the model (the path when
-        # unknown), then the path, fisherman's size label and the bus.
+        # unknown), then fisherman's size label, the bus and the path.
         self.set_title(disk.display_name)
-        bits = [disk.disk, disk.pretty_size, getattr(disk, "transport_label", "")]
+        bits = [disk.pretty_size, getattr(disk, "transport_label", ""),
+                disk.disk if disk.disk != disk.display_name else ""]
         self.set_subtitle(" · ".join(b for b in bits if b))
 
         callback = (
@@ -137,7 +138,6 @@ class BootcDefaultDisk(Adw.Bin):
     __gtype_name__ = "BootcDefaultDisk"
 
     btn_next = Gtk.Template.Child()
-    btn_auto = Gtk.Template.Child()
     btn_exit = Gtk.Template.Child()
     group_disks = Gtk.Template.Child()
     filesystem_row = Gtk.Template.Child()
@@ -164,7 +164,6 @@ class BootcDefaultDisk(Adw.Bin):
         self.__selected_disks = []
         self.__disks = DisksManager()
         self.__partition_recipe = None
-        self.__selected_disks_sum = 0
         self.__use_virtual_disk = False
         self.__fs_tool_ok = True  # optimistic default; updated by __check_fs_tool
         self.__var_disk_selected = None  # Disk object for the optional /var disk
@@ -196,7 +195,6 @@ class BootcDefaultDisk(Adw.Bin):
             self.hostname_message, on_change=self.__on_hostname_checked)
 
         self.btn_next.connect("clicked", self.__on_btn_next_clicked)
-        self.btn_auto.connect("clicked", self.__on_auto_clicked)
         self.btn_exit.connect("clicked", self.__on_btn_exit_clicked)
         self.var_disk_switch.connect("notify::active", self.__on_var_disk_switch_toggled)
 
@@ -214,7 +212,6 @@ class BootcDefaultDisk(Adw.Bin):
 
     def __on_hostname_checked(self):
         self.__update_next_button()
-        self.__update_action_buttons()
 
     def __on_carousel_page_changed(self, carousel, idx):
         if carousel.get_nth_page(idx) is self:
@@ -366,9 +363,10 @@ class BootcDefaultDisk(Adw.Bin):
         self.__update_next_button()
 
     def __update_next_button(self):
-        """Enable Next only when a partition recipe exists, the fs tool is
-        present and fisherman knows no problem with the hostname."""
-        ok = (self.__partition_recipe is not None and self.__fs_tool_ok
+        """Enable Next only when a disk is chosen, the fs tool is present
+        and fisherman knows no problem with the hostname."""
+        chosen = self.__partition_recipe is not None or self.__use_virtual_disk
+        ok = (chosen and self.__fs_tool_ok
               and disk_page_ready(True, self.hostname_check.ok,
                                   self.var_disk_switch.get_active(),
                                   self.__var_disk_selected is not None))
@@ -392,9 +390,9 @@ class BootcDefaultDisk(Adw.Bin):
         row = Adw.ActionRow()
         row.set_title(disk.display_name)
         bits = [
-            disk.disk,
             disk.pretty_size,
             getattr(disk, "transport_label", ""),
+            disk.disk if disk.disk != disk.display_name else "",
             _("Minimum 50 GiB required"),
         ]
         row.set_subtitle(" · ".join(b for b in bits if b))
@@ -407,6 +405,9 @@ class BootcDefaultDisk(Adw.Bin):
         and any disks excluded as too small."""
         for disk in self.__disks.all_disks():
             entry = BootcDefaultDiskEntry(self, disk)
+            if self.__registry_disks:
+                # One system disk: the checks are a radio group.
+                entry.chk_button.set_group(self.__registry_disks[0].chk_button)
             self.group_disks.add(entry)
             self.__registry_disks.append(entry)
 
@@ -460,8 +461,6 @@ class BootcDefaultDisk(Adw.Bin):
                 matched_entry.chk_button.set_active(True)
             else:
                 self.__selected_disks = [disk]
-                self.__selected_disks_sum = disk.size
-                self.__update_action_buttons()
 
         self._set_auto_partition_recipe(disk)
         logger.info("Auto-selected only installable disk: %s", disk.disk)
@@ -472,15 +471,15 @@ class BootcDefaultDisk(Adw.Bin):
         return len(self.__registry_disks)
 
     def test_auto_advance(self):
-        self.btn_auto.emit("clicked")
+        self.btn_next.emit("clicked")
 
     def __select_virtual_disk(self):
         if self.__use_virtual_disk:
             return
         self.__use_virtual_disk = True
         self.__selected_disks = []
-        self.__selected_disks_sum = 0
-        self.__update_action_buttons()
+        self.__partition_recipe = None
+        self.__update_next_button()
         if self.__virtual_check is not None:
             self.__virtual_check.set_active(True)
         logger.info("Virtual disk selected")
@@ -550,46 +549,16 @@ class BootcDefaultDisk(Adw.Bin):
             var_disk=var_disk,
         )
 
-    def __on_auto_clicked(self, button):
-        if self.__use_virtual_disk:
-            loop_dev = self.__setup_loopback()
-            if not loop_dev:
-                logger.error("Virtual disk setup failed")
-                return
-            self.__loop_device = loop_dev
-            self.__partition_recipe = {
-                "auto": {
-                    "disk": loop_dev,
-                    "pretty_size": self._VIRTUAL_DISK_SIZE,
-                    "size": 0,
-                    "vgs_to_remove": [],
-                    "pvs_to_remove": [],
-                }
-            }
-        else:
-            self._set_auto_partition_recipe(self.__selected_disks[0])
-        # In test mode skip the confirm modal and advance directly
-        if os.environ.get("BOOTC_TEST"):
-            self.__window.next()
-            return
-        self.confirm_partition_changes()
-
-    def __update_action_buttons(self):
-        system_disk = len(self.__selected_disks) == 1 or self.__use_virtual_disk
-        self.btn_auto.set_sensitive(disk_page_ready(
-            system_disk, self.hostname_check.ok,
-            self.var_disk_switch.get_active(), self.__var_disk_selected is not None))
-        self.__update_next_button()
-
     def on_disk_entry_toggled(self, widget, disk):
-        self.__use_virtual_disk = False
+        # A radio group: the row that is switched off emits too.
         if widget.get_active():
-            self.__selected_disks.append(disk)
-            self.__selected_disks_sum += disk.size
-        else:
-            self.__selected_disks.remove(disk)
-            self.__selected_disks_sum -= disk.size
-        self.__update_action_buttons()
+            self.__use_virtual_disk = False
+            self.__selected_disks = [disk]
+            self._set_auto_partition_recipe(disk)
+        elif disk in self.__selected_disks:
+            self.__selected_disks = []
+            self.__partition_recipe = None
+            self.__update_next_button()
         # Rebuild var disk picker to exclude newly selected system disk
         if self.var_disk_switch.get_active():
             self.__rebuild_var_disk_picker()
@@ -602,7 +571,7 @@ class BootcDefaultDisk(Adw.Bin):
             self.group_var_disks.set_visible(False)
             self.group_var_disk_existing.set_visible(False)
             self.__var_disk_selected = None
-        self.__update_action_buttons()
+        self.__update_next_button()
 
     def __rebuild_var_disk_picker(self):
         """Repopulate group_var_disks excluding the currently selected system disk."""
@@ -620,6 +589,8 @@ class BootcDefaultDisk(Adw.Bin):
             if system_disk and d.disk == system_disk:
                 continue
             entry = BootcDefaultDiskEntry(self, d, role="var")
+            if self.__var_registry_disks:
+                entry.chk_button.set_group(self.__var_registry_disks[0].chk_button)
             self.group_var_disks.add(entry)
             self.__var_registry_disks.append(entry)
         # Say why the page cannot go on until a data disk is chosen, or
@@ -628,7 +599,7 @@ class BootcDefaultDisk(Adw.Bin):
             _("Select the disk for /var, or turn off “Use a separate data disk”.")
             if self.__var_registry_disks else
             _("There is no other disk. Turn off “Use a separate data disk” to continue."))
-        self.__update_action_buttons()
+        self.__update_next_button()
 
     def on_var_disk_entry_toggled(self, widget, disk):
         """Called by BootcDefaultDiskEntry when role='var' and user toggles it."""
@@ -638,7 +609,7 @@ class BootcDefaultDisk(Adw.Bin):
         else:
             self.__var_disk_selected = None
             self.group_var_disk_existing.set_visible(False)
-        self.__update_action_buttons()
+        self.__update_next_button()
 
     def __check_var_disk_existing(self, disk):
         """Detect existing filesystem on disk and show the keep/format toggle.
@@ -656,6 +627,27 @@ class BootcDefaultDisk(Adw.Bin):
             self.group_var_disk_existing.set_visible(False)
 
     def __on_btn_next_clicked(self, button):
+        if self.__use_virtual_disk:
+            loop_dev = self.__setup_loopback()
+            if not loop_dev:
+                logger.error("Virtual disk setup failed")
+                return
+            self.__loop_device = loop_dev
+            self.__partition_recipe = {
+                "auto": {
+                    "disk": loop_dev,
+                    "pretty_size": self._VIRTUAL_DISK_SIZE,
+                    "size": 0,
+                    "vgs_to_remove": [],
+                    "pvs_to_remove": [],
+                }
+            }
+        elif self.__partition_recipe is None:
+            return
+        # In test mode skip the confirm modal and advance directly
+        if os.environ.get("BOOTC_TEST"):
+            self.__window.next()
+            return
         self.confirm_partition_changes()
 
     def confirm_partition_changes(self):

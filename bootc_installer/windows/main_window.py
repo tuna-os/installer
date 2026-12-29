@@ -597,7 +597,7 @@ class BootcWindow(Adw.ApplicationWindow):
         ]
         lines = [line for line in lines if line]
         if not lines and result.get("valid") is False:
-            lines = [_("fisherman did not accept the recipe.")]
+            lines = [_("The installation settings are not valid.")]
         return " ".join(lines[:3])
 
     def __on_recovery_key_acknowledged(self, *args):

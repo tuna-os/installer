@@ -93,6 +93,10 @@ class BootcDefaultLanguage(Adw.Bin):
         self.entry_search_language.add_controller(self.search_controller)
 
 
+    def on_shown(self, context=None):
+        """Typing searches at once (#712)."""
+        self.entry_search_language.grab_focus()
+
     def gen_deltas(self):
         for widget in self.__language_rows:
             self.all_languages_group.append(widget)

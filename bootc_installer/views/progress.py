@@ -261,6 +261,7 @@ class BootcProgress(Gtk.Box):
     lbl_store = Gtk.Template.Child()
     progressbar = Gtk.Template.Child()
     progressbar_text = Gtk.Template.Child()
+    progress_step = Gtk.Template.Child()
     progress_percentage = Gtk.Template.Child()
     progress_elapsed = Gtk.Template.Child()
     progress_eta = Gtk.Template.Child()
@@ -352,6 +353,13 @@ class BootcProgress(Gtk.Box):
         """Whether a cancel now only stops the copy of this computer's
         system: the disk does not change yet (#267)."""
         return copy_cancel(self.__progress_state)
+
+    def __show_step_count(self):
+        step = self.__progress_state["current_step"]
+        total = self.__progress_state["current_total"]
+        shown = step > 0 and total > 0
+        self.progress_step.set_label(_("Step %d of %d") % (step, total) if shown else "")
+        self.progress_step.set_visible(shown)
 
     def __show_source_reuse(self):
         lines = source_reuse_text(self.__progress_state.get("source_reuse"),
@@ -844,6 +852,7 @@ class BootcProgress(Gtk.Box):
         if update["label"] is not None:
             self.progressbar_text.set_label(_(update["label"]))
         if event.get("type") == "step":
+            self.__show_step_count()
             self.progress_substep.set_label("")
         elif event.get("type") == "substep":
             raw_msg = event.get("message", "")
@@ -903,6 +912,7 @@ class BootcProgress(Gtk.Box):
         self.progressbar_text.set_label(
             copy_text.text(self.__window, "progress_title") or _("Installing"))
         self.progress_substep.set_label("")
+        self.__show_step_count()
         self.__show_source_reuse()
         self.__hide_video_fallback()
         self.__show_media_view()
@@ -980,6 +990,7 @@ class BootcProgress(Gtk.Box):
         self.progressbar_text.set_label(
             copy_text.text(self.__window, "progress_title") or _("Installing"))
         self.progress_substep.set_label("")
+        self.__show_step_count()
         self.__show_source_reuse()
         self.__hide_video_fallback()
         self.__show_media_view()

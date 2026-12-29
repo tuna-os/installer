@@ -7,6 +7,7 @@ after import so process_keyboards() and update() can execute.
 
 import json
 import os
+import pathlib
 import sys
 import types
 import unittest
@@ -929,6 +930,19 @@ class TestInstallPlan(unittest.TestCase):
         self.assertEqual(obj._BootcConfirm__with_hostname(self._recipe())["hostname"],
                          "typed-host")
 
+
+def test_install_button_is_outside_the_scrolled_area():
+    """#712: Install must be visible without scrolling."""
+    blp = (pathlib.Path(__file__).resolve().parents[2]
+           / "bootc_installer" / "gtk" / "confirm.blp").read_text()
+    start = blp.index("ScrolledWindow {")
+    depth = 0
+    for end in range(blp.index("{", start), len(blp)):
+        depth += {"{": 1, "}": -1}.get(blp[end], 0)
+        if depth == 0:
+            break
+    assert "Button btn_confirm" not in blp[start:end]
+    assert "Button btn_confirm" in blp[end:]
 
 if __name__ == "__main__":
     unittest.main()

@@ -348,6 +348,7 @@ class TestNoDiskDoesNotProceed(unittest.TestCase):
         obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
         setattr(obj, "_BootcDefaultDisk__partition_recipe", None)
         setattr(obj, "_BootcDefaultDisk__fs_tool_ok", True)
+        setattr(obj, "_BootcDefaultDisk__use_virtual_disk", False)
         obj.btn_next = MagicMock()
         obj._BootcDefaultDisk__update_next_button()
         obj.btn_next.set_sensitive.assert_called_with(False)
@@ -375,6 +376,102 @@ class TestNoDiskDoesNotProceed(unittest.TestCase):
         src = open(self.mod.__file__, encoding="utf-8").read()
         self.assertNotIn("/var/home/james", src)
         self.assertNotIn("Auto-select virtual disk", src)
+
+
+class TestSystemDiskChoice(unittest.TestCase):
+    """One click on a disk chooses it, and Next is the only way on (#712)."""
+
+    def setUp(self):
+        self.mod = _import_disk_fresh()
+        self.mod.build_auto_partition_recipe = lambda d: {"auto": {"disk": d.disk}}
+
+    @staticmethod
+    def _disk(path, title=None):
+        return types.SimpleNamespace(
+            disk=path, display_name=title or path, pretty_size="64 GiB",
+            transport_label="NVMe", size=1)
+
+    def _page(self):
+        obj = self.mod.BootcDefaultDisk.__new__(self.mod.BootcDefaultDisk)
+        obj._BootcDefaultDisk__selected_disks = []
+        obj._BootcDefaultDisk__partition_recipe = None
+        obj._BootcDefaultDisk__use_virtual_disk = False
+        obj._BootcDefaultDisk__fs_tool_ok = True
+        obj._BootcDefaultDisk__var_disk_selected = None
+        obj.hostname_check = MagicMock(ok=True)
+        obj.var_disk_switch = MagicMock()
+        obj.var_disk_switch.get_active.return_value = False
+        obj.btn_next = MagicMock()
+        return obj
+
+    @staticmethod
+    def _check(active):
+        button = MagicMock()
+        button.get_active.return_value = active
+        return button
+
+    def test_selecting_a_disk_enables_next(self):
+        page = self._page()
+        page.on_disk_entry_toggled(self._check(True), self._disk("/dev/vda"))
+        self.assertEqual(page._BootcDefaultDisk__partition_recipe, {"auto": {"disk": "/dev/vda"}})
+        page.btn_next.set_sensitive.assert_called_with(True)
+
+    def test_switching_disks_keeps_one_in_either_signal_order(self):
+        first, second = self._disk("/dev/vda"), self._disk("/dev/vdb")
+        for off_first in (True, False):
+            page = self._page()
+            page.on_disk_entry_toggled(self._check(True), first)
+            events = [(self._check(False), first), (self._check(True), second)]
+            for button, disk in events if off_first else reversed(events):
+                page.on_disk_entry_toggled(button, disk)
+            self.assertEqual(page._BootcDefaultDisk__selected_disks, [second])
+            self.assertEqual(page._BootcDefaultDisk__partition_recipe,
+                             {"auto": {"disk": "/dev/vdb"}})
+
+    def test_deselecting_clears_the_recipe(self):
+        page = self._page()
+        disk = self._disk("/dev/vda")
+        page.on_disk_entry_toggled(self._check(True), disk)
+        page.on_disk_entry_toggled(self._check(False), disk)
+        self.assertIsNone(page._BootcDefaultDisk__partition_recipe)
+        page.btn_next.set_sensitive.assert_called_with(False)
+
+    def test_disk_rows_are_one_radio_group(self):
+        made = []
+
+        def _entry(_parent, d, role="system"):
+            made.append(types.SimpleNamespace(disk=d, chk_button=MagicMock()))
+            return made[-1]
+
+        self.mod.BootcDefaultDiskEntry = _entry
+        page = self._page()
+        page._BootcDefaultDisk__registry_disks = []
+        page._BootcDefaultDisk__too_small_rows = []
+        page._BootcDefaultDisk__disks = types.SimpleNamespace(
+            all_disks=lambda: [self._disk("/dev/vda"), self._disk("/dev/vdb")],
+            too_small_disks=lambda: [], error=None)
+        page.group_disks = MagicMock()
+        page._populate_disk_group()
+        made[1].chk_button.set_group.assert_called_once_with(made[0].chk_button)
+
+        made.clear()
+        page._BootcDefaultDisk__var_registry_disks = []
+        page._BootcDefaultDisk__disks.all_disks = lambda: [
+            self._disk("/dev/vdb"), self._disk("/dev/vdc")]
+        page.group_var_disks = MagicMock()
+        page.group_var_disk_existing = MagicMock()
+        page._BootcDefaultDisk__rebuild_var_disk_picker()
+        made[1].chk_button.set_group.assert_called_once_with(made[0].chk_button)
+
+    def test_row_names_the_disk_without_repeating_the_path(self):
+        self.mod.BootcDefaultDiskEntry.chk_button = MagicMock()
+        parent = MagicMock()
+        named = self.mod.BootcDefaultDiskEntry(parent, self._disk("/dev/vda", "Samsung 870"))
+        self.assertEqual(named.get_title(), "Samsung 870")
+        self.assertEqual(named.get_subtitle(), "64 GiB · NVMe · /dev/vda")
+        unnamed = self.mod.BootcDefaultDiskEntry(parent, self._disk("/dev/vda"))
+        self.assertEqual(unnamed.get_title(), "/dev/vda")
+        self.assertEqual(unnamed.get_subtitle(), "64 GiB · NVMe")
 
 
 class TestBootcDefaultDiskGetFinals(unittest.TestCase):
@@ -529,10 +626,8 @@ class TestBootcDefaultDiskAutoSelectSingleDisk(unittest.TestCase):
         setattr(obj, "_BootcDefaultDisk__disks", MagicMock())
         getattr(obj, "_BootcDefaultDisk__disks").all_disks.side_effect = all_disks_side_effect
         setattr(obj, "_BootcDefaultDisk__selected_disks", [])
-        setattr(obj, "_BootcDefaultDisk__selected_disks_sum", 0)
         setattr(obj, "_BootcDefaultDisk__registry_disks", [])
         setattr(obj, "_BootcDefaultDisk__use_virtual_disk", True)
-        setattr(obj, "_BootcDefaultDisk__update_action_buttons", MagicMock())
         setattr(obj, "_BootcDefaultDisk__update_next_button", MagicMock())
         return obj
 
@@ -560,13 +655,11 @@ class TestBootcDefaultDiskAutoSelectSingleDisk(unittest.TestCase):
 
         self.assertTrue(result)
         self.assertEqual(getattr(obj, "_BootcDefaultDisk__selected_disks"), [disk])
-        self.assertEqual(getattr(obj, "_BootcDefaultDisk__selected_disks_sum"), 500)
         self.assertFalse(getattr(obj, "_BootcDefaultDisk__use_virtual_disk"))
         self.assertEqual(
             getattr(obj, "_BootcDefaultDisk__partition_recipe")["auto"]["disk"],
             "/dev/nvme0n1",
         )
-        getattr(obj, "_BootcDefaultDisk__update_action_buttons").assert_called_once_with()
 
 
 class TestBootcDefaultDiskRefreshFromImageStep(unittest.TestCase):
