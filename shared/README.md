@@ -329,7 +329,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.6.2`.
+  now `2.7.0`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the

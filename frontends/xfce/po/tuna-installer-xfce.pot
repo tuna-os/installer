@@ -30,10 +30,17 @@ msgstr ""
 msgid "lost the daemon"
 msgstr ""
 
+msgid "The live media names no image, so no entry in the image catalog matches."
+msgstr ""
+
 msgid "The recipe names no installation disk."
 msgstr ""
 
 msgid "The installer did not accept these settings."
+msgstr ""
+
+#, python-brace-format
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
 msgstr ""
 
 #, python-brace-format
@@ -385,6 +392,9 @@ msgstr ""
 msgid "Recovery key QR code"
 msgstr ""
 
+msgid "N_ot now"
+msgstr ""
+
 msgid "The system is installed. Continuing restarts userspace into it; the live session's files do not carry over."
 msgstr ""
 
@@ -395,9 +405,6 @@ msgid "_Details"
 msgstr ""
 
 msgid "_View install log"
-msgstr ""
-
-msgid "N_ot now"
 msgstr ""
 
 #, python-brace-format

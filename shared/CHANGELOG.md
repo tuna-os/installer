@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-29: refuse a live image the catalog lacks, XFCE and Pantheon (#717)
+
+- Added: `CatalogMatchError` and `check_live_image` in
+  `python/bootc_shared/catalog.py`. XFCE and Pantheon use them; GNOME has its
+  own check with the same rule. KDE, COSMIC and Niri have their own checks too.
+- Changed, XFCE and Pantheon: "Install this system" no longer starts when a
+  catalog file is there and has no leaf for the live image
+  (recipe/README.md, "Refuse a live image the catalog lacks").
+
+Contracts version: `2.7.0`
+Contracts sha256: `d892ef845223123ae7043fb67641bd4cf7ca03161ba44131aa15bb383701c6f7`
+
 ## 2026-12-29: an unnamed disk is named by its path
 
 - Changed, all six frontends: when the plan reports no model for the target

@@ -2,7 +2,7 @@
   "$comment": "The canonical build and test commands of the GNOME frontend (the repository root). shared/ci/frontend_tests.py runs them; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names. Other frontends: frontends/<name>/frontend.json.",
   "frontend": "gnome",
   "contracts": {
-    "version": "2.6.2",
+    "version": "2.7.0",
     "consumes": {
       "account": "tests/unit/test_gnome_account_groups.py",
       "backend": "tests/unit/test_gnome_backend_support.py",

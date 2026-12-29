@@ -9,6 +9,7 @@ import threading
 import gi
 
 gi.require_version("Gtk", "4.0")
+from bootc_shared import catalog as shared_catalog  # noqa: E402
 from bootc_shared import plan as install_plan  # noqa: E402
 from bootc_shared import source_check  # noqa: E402
 from bootc_shared import validate as fisherman_validate  # noqa: E402
@@ -515,10 +516,35 @@ class ConfirmPage(Page):
             widget.set_text(line)
             widget.set_visible(bool(line))
 
+    # The words of a CatalogMatchError, which holds Install; "" otherwise.
+    catalog_refusal = ""
+
     def on_enter(self):
-        self._update_reuse(self.win.wizard_recipe() if hasattr(self.win, "wizard_recipe")
-                           else self.win.build_recipe())
+        self.catalog_refusal = ""
+        try:
+            recipe = (self.win.wizard_recipe() if hasattr(self.win, "wizard_recipe")
+                      else self.win.build_recipe())
+        except shared_catalog.CatalogMatchError as exc:
+            self._show_catalog_refusal(core.catalog_refusal(exc))
+            return
+        self._update_reuse(recipe)
         self._fill()
+
+    def _show_catalog_refusal(self, message):
+        """Show why this image cannot be installed, and drop the summary, the
+        plan and the answers that an earlier visit asked for."""
+        self.catalog_refusal = message
+        self.plan = None
+        self.plan_generation += 1
+        self.source_generation += 1
+        self.refused_generation += 1
+        self._show_summary([])
+        self._show_plan([])
+        self._show_source([])
+        self.reuse_box.set_visible(False)
+        self._set_net(True, "")
+        self.refused_label.set_text(message)
+        self.refused_label.set_visible(True)
 
     def _fill(self):
         r = self.win.build_recipe()
@@ -854,7 +880,8 @@ class ConfirmPage(Page):
         self.net_settings.set_visible(not ok)
 
     def can_continue(self):
-        return (self.net_ok and not self.source_blocked and not self.refused
+        return (self.net_ok and not self.catalog_refusal and not self.source_blocked
+                and not self.refused
                 and not (self.reuse_selected and self.reuse_problems))
 
     def forced_erase(self):
