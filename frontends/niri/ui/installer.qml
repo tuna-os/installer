@@ -187,7 +187,7 @@ ApplicationWindow {
             source_check_reason_feature_unsupported: "The installer does not support a feature that these settings ask for.",
             source_check_reason_digest_match: "This computer runs the selected image, so its bootc answered for the image.",
             source_check_reason_live_root: "The installation copies the system that this computer runs now.",
-            source_check_reason_host_not_bootc: "This computer does not run a bootc image, so no bootc here can answer for the image.",
+            source_check_reason_host_not_bootc: "This computer's system cannot check the selected image.",
             source_check_reason_host_digest_unknown: "This computer does not report which image it runs.",
             source_check_reason_source_digest_unknown: "The identity of the selected image is not known before the installation.",
             source_check_reason_digest_mismatch: "This computer runs a different image, so its bootc cannot answer for the selected image.",

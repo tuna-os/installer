@@ -122,7 +122,7 @@ def test_a_disk_without_serial_binds_its_size_and_says_so(page_for):
     page = page_for((golden("loop-image"), None), recipe("/dev/loop0"))
     page.on_enter()
     lines = page.plan_label.get_text().splitlines()
-    assert lines[1] == "Installs to " + text("confirm_plan_unknown")
+    assert lines[1] == "Installs to /dev/loop0"
     assert "serial number " + text("confirm_plan_unknown") in lines[2]
     assert text("confirm_plan_unbound") in lines
     assert page.bind_disk(recipe("/dev/loop0"))["diskIdentity"] == {"sizeBytes": 8589934592}

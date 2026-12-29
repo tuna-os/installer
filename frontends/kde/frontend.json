@@ -2,7 +2,7 @@
   "$comment": "The canonical build and test commands of the KDE frontend. shared/ci/frontend_tests.py runs these; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names.",
   "frontend": "kde",
   "contracts": {
-    "version": "2.6.1",
+    "version": "2.6.2",
     "consumes": {
       "account": "frontends/kde/tests/test_backend.cpp",
       "backend": "frontends/kde/tests/test_daemon.cpp",

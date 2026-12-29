@@ -243,9 +243,12 @@ def test_the_target_rows_mark_unknown_values():
                        "/dev/sda, 465.8 GiB, serial number FIXTURE-SDA-SERIAL")
     assert rows[1][0] == COPY_DEFAULTS["confirm_plan_bound"]
     loop = install_plan.target_rows(result("loop-image")["plan"], text)
-    assert loop[0] == ("Installs to unknown", "/dev/loop0, 8 GiB, serial number unknown")
+    assert loop[0] == ("Installs to /dev/loop0", "/dev/loop0, 8 GiB, serial number unknown")
     assert loop[1][0] == COPY_DEFAULTS["confirm_plan_unbound"]
     assert install_plan.target_rows(result("manual")["plan"], text) == []
+    nameless = result("loop-image")["plan"]
+    del nameless["target"]["disk"]
+    assert install_plan.target_rows(nameless, text)[0][0] == "Installs to unknown"
 
 
 def test_each_destroyed_device_has_a_line():
@@ -268,3 +271,7 @@ def test_every_effect_has_a_copy_key():
         plan = install_plan.parse(path.read_text(encoding="utf-8"))["plan"]
         effects |= {effect for _device, effect in install_plan.destroys(plan)}
     assert effects <= set(install_plan.EFFECTS)
+
+
+def test_the_host_reason_is_in_plain_words():
+    assert "bootc" not in COPY_DEFAULTS["source_check_reason_host_not_bootc"]
