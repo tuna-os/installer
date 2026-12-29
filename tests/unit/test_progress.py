@@ -451,3 +451,45 @@ class TestFailureReport(unittest.TestCase):
         text = "\n".join(self.mod.failure_report(1, error, tail, recovery_key=key))
         self.assertNotIn(key, text)
         self.assertIn("[redacted]", text)
+
+
+class TestEtaSeconds(unittest.TestCase):
+    """eta_seconds: the time left must not grow while the bar is stuck."""
+
+    def setUp(self):
+        import importlib
+        for key in list(sys.modules.keys()):
+            if "bootc_installer.views.progress" in key:
+                sys.modules.pop(key)
+        with patch.dict("sys.modules", _mock_gtk_imports()):
+            mod = importlib.import_module("bootc_installer.views.progress")
+        self.tracker = mod.EtaTracker()
+
+    def test_first_estimate_is_linear_extrapolation(self):
+        # 25% in 100 s: 300 s left.
+        self.assertEqual(self.tracker.update(0.25, 100.0), 300)
+
+    def test_no_estimate_before_five_percent_or_five_seconds(self):
+        self.assertIsNone(self.tracker.update(0.04, 100.0))
+        self.assertIsNone(self.tracker.update(0.5, 4.0))
+
+    def test_stuck_bar_counts_down_instead_of_growing(self):
+        first = self.tracker.update(0.23, 180.0)
+        # The bar stays at 23% for 10 minutes; naive elapsed/fraction grows.
+        later = self.tracker.update(0.23, 780.0)
+        self.assertLessEqual(later, first)
+        self.assertEqual(later, first - 600)
+
+    def test_stuck_bar_counts_down_by_the_time_passed(self):
+        first = self.tracker.update(0.5, 100.0)  # 100 s left
+        self.assertEqual(self.tracker.update(0.5, 130.0), first - 30)
+
+    def test_advancing_bar_may_revise_the_estimate(self):
+        self.tracker.update(0.5, 100.0)
+        # A slower later part: the bar moved, so the estimate may rise.
+        self.assertEqual(self.tracker.update(0.6, 300.0), 200)
+
+    def test_reset_forgets_the_previous_estimate(self):
+        self.tracker.update(0.5, 100.0)
+        self.tracker.reset()
+        self.assertEqual(self.tracker.update(0.25, 100.0), 300)
