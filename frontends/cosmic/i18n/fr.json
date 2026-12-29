@@ -114,6 +114,7 @@
   "The disk is already changed. If you stop now, it has no system that can start. You can run the installer again.": "",
   "The disk went away during the installation. Connect it again, or choose another disk.": "",
   "The handoff failed.": "",
+  "The image reference '{imgref}' of this live system matches no entry in the image catalog. The installer cannot install it.": "",
   "The image's setting": "",
   "The install is still running. Exiting now stops it.": "",
   "The install service does not answer. If an installation was in progress, it can still be running.": "",
