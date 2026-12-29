@@ -631,6 +631,29 @@ class TestBootcDefaultTimezone(unittest.TestCase):
         first_row.select_button.set_group.assert_not_called()
         second_row.select_button.set_group.assert_called_once_with(first_row.select_button)
 
+    def test_retranslate_updates_selected_location_label(self):
+        obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        obj.page_header = types.SimpleNamespace(title="", subtitle="")
+        obj.entry_search_timezone = MagicMock()
+        obj.btn_next = MagicMock()
+        obj.current_tz_label = MagicMock()
+        obj.current_location_label = MagicMock()
+        obj.dinosaur_label = MagicMock()
+        obj.check = MagicMock(ok=True)
+        widget = types.SimpleNamespace(
+            tz_name="Europe/Berlin",
+            title="Berlin",
+            subtitle="Germany",
+        )
+
+        with patch.object(self.mod, "_DINOSAURS", {}):
+            getattr(obj, "_BootcDefaultTimezone__on_row_toggle")(_ACTIVE, widget)
+
+        with patch.object(self.mod, "_", side_effect=lambda s: f"DE:{s}"):
+            obj.retranslate()
+
+        obj.current_location_label.set_label.assert_called_with("DE:(at Berlin, Germany)")
+
 
 if __name__ == "__main__":
     unittest.main()

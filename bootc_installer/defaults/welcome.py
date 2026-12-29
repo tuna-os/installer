@@ -118,11 +118,7 @@ class BootcDefaultWelcome(Adw.Bin):
         # indistinguishable from having no recipe at all.
         #
         # Same source and same fallback as done.py's "{} is installed".
-        from bootc_installer.utils import copy as copy_text
-        distro_name = self.__distro_info.get("name") or copy_text.product_name(self.__window)
-        self.row_install.set_title(copy_text.text(self.__window, "welcome_install", name=distro_name))
-        install_subtitle = copy_text.text(self.__window, "welcome_install_subtitle", name=distro_name)
-        self.row_install.set_subtitle(_format_install_subtitle(install_subtitle))
+        self.__apply_install_row_copy()
         welcome_subtitle = self.__distro_info.get("welcome_subtitle", "")
         self.page_header.subtitle = welcome_subtitle
 
@@ -165,6 +161,25 @@ class BootcDefaultWelcome(Adw.Bin):
 
     def should_show(self, context: dict) -> bool:
         return True
+
+    def __apply_install_row_copy(self):
+        from bootc_installer.utils import copy as copy_text
+        distro_info = getattr(self, "_BootcDefaultWelcome__distro_info", {}) or {}
+        window = getattr(self, "_BootcDefaultWelcome__window", None)
+        distro_name = distro_info.get("name") or copy_text.product_name(window)
+        self.row_install.set_title(copy_text.text(window, "welcome_install", name=distro_name))
+        install_subtitle = copy_text.text(window, "welcome_install_subtitle", name=distro_name)
+        self.row_install.set_subtitle(_format_install_subtitle(install_subtitle))
+
+    def retranslate(self):
+        self.__apply_install_row_copy()
+        self.row_bluetooth.set_title(_("Connect Bluetooth Devices"))
+        self.row_bluetooth.set_subtitle(_("Pair your keyboard or mouse to continue"))
+        self.row_poweroff.set_title(_("Power Off"))
+        screen_reader = self.btn_credits.get_prev_sibling()
+        if screen_reader is not None and hasattr(screen_reader, "set_label"):
+            screen_reader.set_label(_("Press Super+Alt+S to enable the screen reader"))
+        self.btn_credits.set_label(_("Credits"))
 
     def test_auto_advance(self):
         self.row_install.emit("activated")

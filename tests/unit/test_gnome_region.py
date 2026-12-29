@@ -90,8 +90,64 @@ class TestEveryOfferPassesFishermansRule(unittest.TestCase):
         self.assertGreater(len(languages.all_locale), 100)
         for code in languages.all_locale:
             self.assertTrue(_ok(SCHEMA["locale"], code), code)
-            # Without GnomeDesktop the row shows the locale itself.
-            self.assertEqual(languages.all_languages[code], code)
+            # Without GnomeDesktop every locale still shows a human-readable
+            # native/English name rather than falling back to the raw code.
+            self.assertNotEqual(languages.all_languages[code], code, code)
+        self.assertIn("Deutsch", languages.all_languages["de_DE.UTF-8"])
+        self.assertIn("German", languages.all_languages["de_DE.UTF-8"])
+        self.assertIn("Français", languages.all_languages["fr_FR.UTF-8"])
+        self.assertIn("French", languages.all_languages["fr_FR.UTF-8"])
+        self.assertEqual(languages.all_languages["en_US.UTF-8"], "English (United States)")
+        self.assertEqual(
+            languages.all_languages["uz_UZ.UTF-8@cyrillic"],
+            "Ўзбекча (Ўзбекистон) — Uzbek (Uzbekistan, Cyrillic)",
+        )
+        self.assertEqual(
+            languages.all_languages["ks_IN.UTF-8@devanagari"],
+            "कॉशुर (भारत) — Kashmiri (India, Devanagari)",
+        )
+        self.assertEqual(
+            languages.all_languages["ta_IN.UTF-8"],
+            "தமிழ் (இந்தியா) — Tamil (India)",
+        )
+        self.assertEqual(
+            languages.all_languages["ca_ES.UTF-8"],
+            "Català (Espanya) — Catalan (Spain)",
+        )
+        self.assertEqual(
+            languages.all_languages["eu_ES.UTF-8"],
+            "Euskara (Espainia) — Basque (Spain)",
+        )
+        self.assertEqual(
+            languages.all_languages["gl_ES.UTF-8"],
+            "Galego (España) — Galician (Spain)",
+        )
+        self.assertEqual(
+            languages.all_languages["ug_CN.UTF-8"],
+            "ئۇيغۇرچە (جۇڭگو) — Uyghur (China)",
+        )
+        self.assertEqual(
+            languages.all_languages["ar_BH.UTF-8"],
+            "العربية (البحرين) — Arabic (Bahrain)",
+        )
+        self.assertNotIn("भारत", languages.all_languages["gu_IN.UTF-8"])
+        self.assertNotIn("भारत", languages.all_languages["as_IN.UTF-8"])
+        self.assertNotIn("भारत", languages.all_languages["ml_IN.UTF-8"])
+        self.assertNotIn("भारत", languages.all_languages["kn_IN.UTF-8"])
+        self.assertNotIn("भारत", languages.all_languages["sd_IN.UTF-8"])
+        self.assertNotIn("United States", languages.all_languages["yi_US.UTF-8"].split(" — ")[0])
+        self.assertNotIn("Kyrgyzstan", languages.all_languages["ky_KG.UTF-8"].split(" — ")[0])
+        self.assertNotIn("Tajikistan", languages.all_languages["tg_TJ.UTF-8"].split(" — ")[0])
+        self.assertNotIn("Afghanistan", languages.all_languages["ps_AF.UTF-8"].split(" — ")[0])
+        self.assertNotIn("Maldives", languages.all_languages["dv_MV.UTF-8"].split(" — ")[0])
+
+    def test_default_locale_when_session_locale_is_empty(self):
+        with patch("locale.getlocale", return_value=("C", "UTF-8")):
+            sys.modules.pop("bootc_installer.core.languages", None)
+            languages = importlib.import_module("bootc_installer.core.languages")
+            self.assertEqual(languages.session_locale(), "")
+            self.assertEqual(languages.current_language, "en_US.UTF-8")
+        sys.modules.pop("bootc_installer.core.languages", None)
 
     @unittest.skipUnless(os.path.exists("/usr/share/zoneinfo/zone1970.tab"), "no tzdata")
     def test_zones_from_tzdata(self):

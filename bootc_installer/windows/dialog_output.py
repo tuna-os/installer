@@ -87,6 +87,10 @@ class BootcDialogOutput(Adw.Dialog):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
+        self.set_title(_("Log"))
+        self.btn_copy.set_tooltip_text(_("Copy All"))
+        self.btn_save.set_label(_("Save Log"))
+        self.btn_save.set_tooltip_text(_("Save Log"))
         self.__window = window
         window_key = _window_recovery_key(window)
         self.__known_keys = (window_key,) if window_key else ()

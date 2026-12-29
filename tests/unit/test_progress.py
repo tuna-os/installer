@@ -1,6 +1,7 @@
 """Unit tests for progress.py — no display required."""
 import os
 import sys
+import types
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -605,3 +606,54 @@ class TestProgressViewEtaAndTemplate(unittest.TestCase):
         self.assertNotIn("Installation Video Coming Soon!", text)
         self.assertNotIn("Feel free to browse around", text)
         self.assertNotIn("Rawr.", text)
+
+
+class TestBootcProgressRetranslate(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        mod = _load_progress_module("_progress_retranslate_test")
+        cls.mod = mod
+        cls.BootcProgress = mod.BootcProgress
+
+    def _make_view(self, recipe=None):
+        view = self.BootcProgress.__new__(self.BootcProgress)
+        view._BootcProgress__window = types.SimpleNamespace(recipe=recipe or {})
+        view._BootcProgress__running = False
+        view.lbl_store = MagicMock()
+        view.copy_log_button = MagicMock()
+        view.console_button = MagicMock()
+        view.media_button = MagicMock()
+        view.btn_cancel = MagicMock()
+        view.progressbar_text = MagicMock()
+        view.progress_elapsed = MagicMock()
+        view.fallback_dino = MagicMock()
+        view.fallback_store_qr = MagicMock()
+        return view
+
+    def test_retranslate_preserves_branded_store_label_and_completed_progress_text(self):
+        view = self._make_view(
+            recipe={
+                "branding": {"copy": {"store_label": "Shop Bluefin"}},
+                "store_url": "https://example.com/store",
+                "store_qr_resource": "/org/bootcinstaller/Installer/qr.svg",
+            }
+        )
+        view._BootcProgress__setup_fallback_panel()
+        view.lbl_store.set_label.assert_called_once_with("Shop Bluefin")
+        view.lbl_store.set_label.reset_mock()
+
+        view._has_started = True
+        view.retranslate()
+
+        view.lbl_store.set_label.assert_not_called()
+        view.progressbar_text.set_label.assert_not_called()
+        view.progress_elapsed.set_label.assert_not_called()
+        view.btn_cancel.set_label.assert_called_once_with("Cancel")
+
+    def test_retranslate_before_start_updates_unbranded_defaults(self):
+        view = self._make_view()
+        view.retranslate()
+
+        view.lbl_store.set_label.assert_called_once_with("Visit the store")
+        view.progressbar_text.set_label.assert_called_once_with("Installing")
+        view.progress_elapsed.set_label.assert_called_once_with("0:00 elapsed")

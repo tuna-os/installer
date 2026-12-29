@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+from gettext import gettext as _
+
 from gi.repository import Adw, Gtk
 
 from bootc_installer.windows.dialog import BootcDialog
@@ -52,6 +54,10 @@ class BootcLayoutYesNo(Adw.Bin):
 
         if "info" in self.__step["buttons"]:
             self.btn_info.set_visible(True)
+
+    def retranslate(self):
+        # The other text of this page comes from the recipe.
+        self.btn_info.set_tooltip_text(_("More Information"))
 
     def should_show(self, context: dict) -> bool:
         return True

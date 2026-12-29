@@ -93,11 +93,20 @@ class BootcDefaultDiskConfirmModal(Adw.Dialog):
 
     btn_cancel = Gtk.Template.Child()
     btn_apply = Gtk.Template.Child()
+    status_page = Gtk.Template.Child()
     group_partitions = Gtk.Template.Child()
 
     def __init__(self, window, partition_recipe, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
+        self.set_title(_("Confirm Changes"))
+        self.btn_cancel.set_label(_("Cancel"))
+        self.btn_apply.set_label(_("Confirm Changes"))
+        if getattr(self, "status_page", None) is not None:
+            self.status_page.set_title(_("Confirm Changes"))
+            self.status_page.set_description(
+                _("The following changes will be made to your disk. Please review them carefully.")
+            )
 
         # signals
         self.btn_cancel.connect("clicked", self.__on_btn_cancel_clicked)
@@ -137,12 +146,16 @@ class BootcDefaultDiskConfirmModal(Adw.Dialog):
 class BootcDefaultDisk(Adw.Bin):
     __gtype_name__ = "BootcDefaultDisk"
 
+    page_header = Gtk.Template.Child()
     btn_next = Gtk.Template.Child()
     btn_exit = Gtk.Template.Child()
     group_disks = Gtk.Template.Child()
+    group_system = Gtk.Template.Child()
     filesystem_row = Gtk.Template.Child()
     fs_tool_error_banner = Gtk.Template.Child()
+    group_device_name = Gtk.Template.Child()
     hostname_entry = Gtk.Template.Child()
+    group_var_disk_option = Gtk.Template.Child()
     var_disk_switch = Gtk.Template.Child()
     group_var_disks = Gtk.Template.Child()
     group_var_disk_existing = Gtk.Template.Child()
@@ -151,6 +164,9 @@ class BootcDefaultDisk(Adw.Bin):
     var_disk_keep_switch = Gtk.Template.Child()
 
     _VIRTUAL_DISK_SIZE = "50G"
+    # True while retranslate() replaces the filesystem model: the row then
+    # reports a selection that the user did not make.
+    _relabelling_filesystems = False
 
     def __init__(self, window, distro_info, key, step, **kwargs):
         super().__init__(**kwargs)
@@ -316,13 +332,7 @@ class BootcDefaultDisk(Adw.Bin):
             self.__check_fs_tool(self.__filesystem_options[0] if self.__filesystem_options else PAGE_FILESYSTEMS[0])
             return
 
-        # ZFS is experimental in fisherman (no VM test boots it): the
-        # branding copy says so.
-        _LABELS = {"xfs": "XFS", "btrfs": _("Btrfs (with subvolumes)"),
-                   "zfs": copy_text.text(getattr(self, "_BootcDefaultDisk__window", None),
-                                         "filesystem_zfs_label") or "ZFS"}
-        model = Gtk.StringList.new([_LABELS.get(fs, fs.upper()) for fs in self.__filesystem_options])
-        self.filesystem_row.set_model(model)
+        self.filesystem_row.set_model(self.__filesystem_model())
         selected = getattr(self, "_BootcDefaultDisk__filesystem_default_index", 0)
         if not 0 <= selected < len(self.__filesystem_options):
             selected = 0
@@ -331,7 +341,17 @@ class BootcDefaultDisk(Adw.Bin):
         self.filesystem_row.connect("notify::selected", self.__on_filesystem_changed)
         self.__check_fs_tool(self.__filesystem_options[selected])
 
+    def __filesystem_model(self):
+        # ZFS is experimental in fisherman (no VM test boots it): the
+        # branding copy says so.
+        labels = {"xfs": "XFS", "btrfs": _("Btrfs (with subvolumes)"),
+                  "zfs": copy_text.text(getattr(self, "_BootcDefaultDisk__window", None),
+                                        "filesystem_zfs_label") or "ZFS"}
+        return Gtk.StringList.new([labels.get(fs, fs.upper()) for fs in self.__filesystem_options])
+
     def __on_filesystem_changed(self, row, _pspec):
+        if self._relabelling_filesystems:
+            return
         self.__check_fs_tool(self.__get_selected_filesystem())
         self.__update_var_disk_offer()
 
@@ -389,6 +409,15 @@ class BootcDefaultDisk(Adw.Bin):
         """Build a greyed-out, non-selectable row for a disk below the 50 GiB minimum."""
         row = Adw.ActionRow()
         row.set_title(disk.display_name)
+        row.too_small_disk = disk
+        BootcDefaultDisk._label_too_small_disk_row(row)
+        row.set_sensitive(False)
+        row.set_activatable(False)
+        return row
+
+    @staticmethod
+    def _label_too_small_disk_row(row):
+        disk = row.too_small_disk
         bits = [
             disk.pretty_size,
             getattr(disk, "transport_label", ""),
@@ -396,9 +425,6 @@ class BootcDefaultDisk(Adw.Bin):
             _("Minimum 50 GiB required"),
         ]
         row.set_subtitle(" · ".join(b for b in bits if b))
-        row.set_sensitive(False)
-        row.set_activatable(False)
-        return row
 
     def _populate_disk_group(self):
         """Populate group_disks with eligible disks, an empty-state row if none qualify,
@@ -415,17 +441,7 @@ class BootcDefaultDisk(Adw.Bin):
 
         if not self.__registry_disks:
             self.__no_disks_row = Adw.ActionRow()
-            if self.__disks.error:
-                self.__no_disks_row.set_title(_("Could not detect disks"))
-                self.__no_disks_row.set_subtitle(self.__disks.error)
-            else:
-                self.__no_disks_row.set_title(
-                    _("No eligible disks") if too_small_disks else _("No disks detected")
-                )
-                self.__no_disks_row.set_subtitle(
-                    _("Connect a disk of at least 50 GiB to install to. "
-                      "Nothing can be installed until one is available.")
-                )
+            self.__label_no_disks_row(too_small_disks)
             self.__no_disks_row.add_prefix(Gtk.Image.new_from_icon_name("dialog-warning-symbolic"))
             self.group_disks.add(self.__no_disks_row)
 
@@ -433,6 +449,19 @@ class BootcDefaultDisk(Adw.Bin):
             row = self._build_too_small_disk_row(disk)
             self.group_disks.add(row)
             self.__too_small_rows.append(row)
+
+    def __label_no_disks_row(self, too_small_disks):
+        if self.__disks.error:
+            self.__no_disks_row.set_title(_("Could not detect disks"))
+            self.__no_disks_row.set_subtitle(self.__disks.error)
+            return
+        self.__no_disks_row.set_title(
+            _("No eligible disks") if too_small_disks else _("No disks detected")
+        )
+        self.__no_disks_row.set_subtitle(
+            _("Connect a disk of at least 50 GiB to install to. "
+              "Nothing can be installed until one is available.")
+        )
 
     def should_show(self, context: dict) -> bool:
         # Always show the disk page so the user sees which disk was chosen
@@ -486,10 +515,7 @@ class BootcDefaultDisk(Adw.Bin):
 
     def __build_virtual_disk_row(self):
         row = Adw.ActionRow()
-        row.set_title(_("Virtual disk (for VMs / testing)"))
-        row.set_subtitle(
-            _("Creates a %s disk image and attaches it as a loop device") % self._VIRTUAL_DISK_SIZE
-        )
+        self.__label_virtual_disk_row(row)
 
         icon = Gtk.Image.new_from_icon_name("computer-symbolic")
         row.add_prefix(icon)
@@ -507,6 +533,12 @@ class BootcDefaultDisk(Adw.Bin):
             entry.chk_button.set_group(self.__virtual_check)
 
         return row
+
+    def __label_virtual_disk_row(self, row):
+        row.set_title(_("Virtual disk (for VMs / testing)"))
+        row.set_subtitle(
+            _("Creates a %s disk image and attaches it as a loop device") % self._VIRTUAL_DISK_SIZE
+        )
 
     def __on_virtual_row_activated(self, row):
         self.__select_virtual_disk()
@@ -593,13 +625,16 @@ class BootcDefaultDisk(Adw.Bin):
                 entry.chk_button.set_group(self.__var_registry_disks[0].chk_button)
             self.group_var_disks.add(entry)
             self.__var_registry_disks.append(entry)
+        self.__describe_var_disk_picker()
+        self.__update_next_button()
+
+    def __describe_var_disk_picker(self):
         # Say why the page cannot go on until a data disk is chosen, or
         # that there is none to choose (#407).
         self.group_var_disks.set_description(
             _("Select the disk for /var, or turn off “Use a separate data disk”.")
             if self.__var_registry_disks else
             _("There is no other disk. Turn off “Use a separate data disk” to continue."))
-        self.__update_next_button()
 
     def on_var_disk_entry_toggled(self, widget, disk):
         """Called by BootcDefaultDiskEntry when role='var' and user toggles it."""
@@ -653,3 +688,66 @@ class BootcDefaultDisk(Adw.Bin):
     def confirm_partition_changes(self):
         modal = BootcDefaultDiskConfirmModal(self.__window, self.__partition_recipe)
         modal.present(self.__window)
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Install Location")
+            self.page_header.subtitle = _(
+                "Select the disk where you want to install. All data on the selected disk will be permanently erased."
+            )
+        self.battery_banner.set_title(
+            _("Computer is not plugged in — connect power before installing")
+        )
+        self.group_system.set_title(_("System"))
+        self.filesystem_row.set_title(_("Root Filesystem"))
+        self.group_device_name.set_title(_("Device Name"))
+        self.group_device_name.set_description(
+            _("Choose a unique name to identify this computer on your network.")
+        )
+        self.hostname_entry.set_title(_("Hostname"))
+        self.group_var_disk_option.set_title(_("Data disk (/var) — optional"))
+        self.group_var_disk_option.set_description(
+            _(
+                "Use a second disk for home directories, applications, and containers. You can reinstall the OS without losing your data."
+            )
+        )
+        self.var_disk_switch.set_title(_("Use a separate data disk"))
+        self.group_var_disks.set_title(_("Select data disk"))
+        self.var_disk_keep_row.set_title(_("Keep existing data"))
+        self.var_disk_keep_row.set_subtitle(
+            _("Mount the disk as-is — files in /var will be preserved")
+        )
+        self.btn_next.set_tooltip_text(_("Next"))
+        self.btn_exit.set_tooltip_text(_("Exit installer"))
+        self.__retranslate_disk_rows()
+        self.__retranslate_filesystem()
+        if self.var_disk_switch.get_active():
+            self.__describe_var_disk_picker()
+
+    def __retranslate_disk_rows(self):
+        too_small = getattr(self, "_BootcDefaultDisk__too_small_rows", [])
+        for row in too_small:
+            self._label_too_small_disk_row(row)
+        if getattr(self, "_BootcDefaultDisk__no_disks_row", None) is not None:
+            self.__label_no_disks_row(self.__disks.too_small_disks())
+        virtual_row = getattr(self, "_BootcDefaultDisk__virtual_row", None)
+        if virtual_row is not None:
+            self.__label_virtual_disk_row(virtual_row)
+
+    def __retranslate_filesystem(self):
+        """Rename the filesystem choices, the missing-tool warning and the
+        /var reason, and keep what the user selected."""
+        options = getattr(self, "_BootcDefaultDisk__filesystem_options", None)
+        if not options:
+            return
+        if len(options) > 1:
+            selected = self.filesystem_row.get_selected()
+            self._relabelling_filesystems = True
+            try:
+                self.filesystem_row.set_model(self.__filesystem_model())
+                self.filesystem_row.set_selected(selected)
+            finally:
+                self._relabelling_filesystems = False
+        self.__check_fs_tool(self.__get_selected_filesystem())
+        if getattr(self, "_BootcDefaultDisk__image_finals", None) is not None:
+            self.__update_var_disk_offer()

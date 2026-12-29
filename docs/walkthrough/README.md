@@ -48,7 +48,7 @@ GTK4 / libadwaita (Python). Source: `bootc_installer/`.
 | | |
 |---|---|
 | <img src="gnome/01-welcome.png" width="360"> | **welcome** What the installer is about to do. <br><sub>Welcome to TunaOS Install TunaOS Installs to your internal disk. Requires a disk of at least 50 GiB. Install TunaOS Installs to your interna</sub> |
-| <img src="gnome/02-language.png" width="360"> | **language** The language of the installed system. <br><sub>Language Select your language Search languages aa_DJ.UTF-8 aa_DJ.UTF-8 aa_DJ.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 af_ZA.UTF-8 af_ZA.UTF</sub> |
+| <img src="gnome/02-language.png" width="360"> | **language** The language of the installed system. <br><sub>Language Select your language Search languages Afrikaans (Suid-Afrika) — Afrikaans (South Africa) Afrikaans (Suid-Afrika) — Afrikaans (South</sub> |
 | <img src="gnome/03-keyboard.png" width="360"> | **keyboard** The keyboard layout, for this session and the installed system. <br><sub>Keyboard Layout Select your preferred keyboard layout Search keyboard layouts Abkhazian (Russia) Abkhazian Abkhazian (Russia) Abkhazian ru+a</sub> |
 | <img src="gnome/04-timezone.png" width="360"> | **timezone** The time zone of the installed system. <br><sub>Date &amp; Time Select your preferred timezone Search timezones Afghanistan Afghanistan Asia Afghanistan Asia Kabul Kabul Asia/Kabul Albania Alb</sub> |
 | <img src="gnome/05-image.png" width="360"> | **image** Choose the image to install from the catalog. <br><sub>Choose an Image Select an image to install, or enter a custom bootc-compatible image URL. Search images… Capture Desktop Capture Desktop Cap</sub> |

@@ -7,6 +7,7 @@ import types
 import unittest
 from contextlib import contextmanager
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -371,6 +372,36 @@ def test_password_strength_does_not_push_confirm_password_down():
     with open(blp_path, encoding="utf-8") as fh:
         blp = fh.read()
     assert blp.index("password_confirmation {") < blp.index("password_strength_row {")
+
+
+class TestRetranslate(unittest.TestCase):
+    def test_retranslate_updates_password_errors_and_strength(self):
+        with _import_user_module_fresh() as mod:
+            step = mod.BootcDefaultUsers.__new__(mod.BootcDefaultUsers)
+            step.page_header = MagicMock()
+            step.fullname_entry = MagicMock()
+            step.username_entry = MagicMock()
+            step.password_entry = MagicMock()
+            step.password_entry.get_text.return_value = "short"
+            step.password_confirmation = MagicMock()
+            step.password_confirmation.get_text.return_value = "different"
+            step.password_strength_row = MagicMock()
+            step.password_strength_label = MagicMock()
+            step.password_length_error = MagicMock()
+            step.password_confirm_error = MagicMock()
+            step.btn_next = MagicMock()
+
+            with patch.object(mod, "_", side_effect=lambda s: f"DE:{s}"):
+                step.retranslate()
+
+            step.password_length_error.set_label.assert_called_once_with(
+                f"DE:Password must be at least {mod.MIN_PASSWORD_LENGTH} characters."
+            )
+            step.password_confirm_error.set_label.assert_called_once_with(
+                "DE:The passwords do not match."
+            )
+            step.password_strength_label.set_label.assert_called_once_with("DE:Weak")
+
 
 if __name__ == "__main__":
     unittest.main()

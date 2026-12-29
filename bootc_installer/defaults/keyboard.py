@@ -22,6 +22,8 @@ recipe has no `keyboard`, and the image keeps its own."""
 
 import os
 import re
+import unicodedata
+from gettext import gettext as _
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
@@ -72,6 +74,7 @@ class KeyboardRow(Adw.ActionRow):
 class BootcDefaultKeyboard(Adw.Bin):
     __gtype_name__ = "BootcDefaultKeyboard"
 
+    page_header = Gtk.Template.Child()
     btn_next = Gtk.Template.Child()
     entry_test = Gtk.Template.Child()
     entry_search_keyboard = Gtk.Template.Child()
@@ -100,6 +103,8 @@ class BootcDefaultKeyboard(Adw.Bin):
         self.__keyboard_rows = self.__generate_keyboard_list_widgets(
             self.selected_keyboard
         )
+        self.__row_order = {id(row): idx for idx, row in enumerate(self.__keyboard_rows)}
+        self.__search_query = ""
         for row in self.__keyboard_rows[1:]:
             row.select_button.set_group(self.__keyboard_rows[0].select_button)
 
@@ -118,8 +123,20 @@ class BootcDefaultKeyboard(Adw.Bin):
         self.__window.carousel.connect("page-changed", self.__keyboard_verify)
 
         self.search_controller.connect("key-released", self.__on_search_key_pressed)
+        self.entry_search_keyboard.connect("search-changed", self.__on_search_key_pressed)
+        if hasattr(self.all_keyboards_group, "set_sort_func"):
+            self.all_keyboards_group.set_sort_func(self.__sort_rows)
         if "VANILLA_NO_APPLY_XKB" not in os.environ:
             self.test_focus_controller.connect("enter", self.__apply_layout)
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Keyboard Layout")
+            self.page_header.subtitle = _("Select your preferred keyboard layout")
+        if getattr(self, "entry_search_keyboard", None) is not None:
+            self.entry_search_keyboard.set_placeholder_text(_("Search keyboard layouts"))
+        if getattr(self, "btn_next", None) is not None:
+            self.btn_next.set_tooltip_text(_("Next"))
 
     def gen_deltas(self):
         for widget in self.__keyboard_rows:
@@ -209,18 +226,68 @@ class BootcDefaultKeyboard(Adw.Bin):
         # set the layout
         self.__set_keyboard_layout(self.selected_keyboard)
 
+    @staticmethod
+    def _normalize_query(text: str) -> str:
+        decomposed = unicodedata.normalize("NFKD", (text or "").casefold())
+        folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+        cleaned = "".join(ch if ch.isalnum() else " " for ch in folded)
+        return " ".join(cleaned.split())
+
+    def _row_match_rank(self, keywords, row):
+        """Return `(tier, sub_rank)` when `row` matches `keywords`, else None."""
+        norm_keywords = self._normalize_query(keywords)
+        if not norm_keywords:
+            return (0, 0)
+
+        row_title = self._normalize_query(row.get_title() or "")
+        row_subtitle = self._normalize_query(row.get_subtitle() or "")
+        row_label = self._normalize_query(row.suffix_bin.get_label() or "")
+
+        search_text = f"{row_title} {row_subtitle} {row_label}"
+        query_words = norm_keywords.split()
+        if not all(word in search_text for word in query_words):
+            return None
+
+        raw_layout = getattr(row, "_KeyboardRow__layout", "")
+        raw_variant = getattr(row, "_KeyboardRow__variant", "")
+        layout = self._normalize_query(raw_layout) if isinstance(raw_layout, str) else ""
+        variant = self._normalize_query(raw_variant) if isinstance(raw_variant, str) else ""
+        words = set(row_title.split()) | set(row_subtitle.split())
+
+        if norm_keywords == row_label or (norm_keywords == layout and not variant):
+            return (0, 0)
+        if norm_keywords == row_title:
+            return (0, 1)
+        if norm_keywords == layout or norm_keywords == row_subtitle:
+            return (1, 0 if norm_keywords == layout else 1)
+        if row_title.startswith(norm_keywords) or row_label.startswith(norm_keywords):
+            return (2, 0)
+        if row_subtitle.startswith(norm_keywords) or norm_keywords in words:
+            return (2, 1)
+        return (3, 0)
+
+    def __row_sort_key(self, row):
+        orig_idx = self.__row_order.get(id(row), 0)
+        if not self.__search_query:
+            return (0, 0, orig_idx)
+        rank = self._row_match_rank(self.__search_query, row)
+        if rank is None:
+            return (99, 0, orig_idx)
+        return (rank[0], rank[1], orig_idx)
+
+    def __sort_rows(self, row1, row2, *_args):
+        k1 = self.__row_sort_key(row1)
+        k2 = self.__row_sort_key(row2)
+        return -1 if k1 < k2 else (1 if k1 > k2 else 0)
+
     def __on_search_key_pressed(self, *args):
-        keywords = self.match_regex.sub(
-            "", self.entry_search_keyboard.get_text().lower()
-        )
+        keywords = self._normalize_query(self.entry_search_keyboard.get_text())
+        self.__search_query = keywords
 
         for row in self.all_keyboards_group:
-            row_title = self.match_regex.sub("", row.get_title().lower())
-            row_subtitle = self.match_regex.sub("", row.get_subtitle().lower())
-            row_label = self.match_regex.sub("", row.suffix_bin.get_label().lower())
-
-            search_text = row_title + " " + row_subtitle + " " + row_label
-            row.set_visible(re.search(keywords, search_text, re.IGNORECASE) is not None)
+            row.set_visible(self._row_match_rank(keywords, row) is not None)
+        if hasattr(self.all_keyboards_group, "invalidate_sort"):
+            self.all_keyboards_group.invalidate_sort()
 
     def __set_keyboard_layout(self, selected_keyboard):
         Gio.Settings.new("org.gnome.desktop.input-sources").set_value(

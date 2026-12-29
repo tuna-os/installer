@@ -5,7 +5,7 @@ import os
 import sys
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -229,6 +229,74 @@ class TestWelcomeBluetoothLogic(unittest.TestCase):
         self.assertIn("50 GiB", self.mod._format_install_subtitle(""))
         existing = "Installs to a disk of at least 50 GiB."
         self.assertEqual(self.mod._format_install_subtitle(existing), existing)
+
+    def test_retranslate_updates_install_row_and_static_controls(self):
+        page = object.__new__(self.mod.BootcDefaultWelcome)
+        page._BootcDefaultWelcome__distro_info = {"name": "TunaOS"}
+        page._BootcDefaultWelcome__window = types.SimpleNamespace(recipe={})
+        page.row_install = MagicMock()
+        page.row_bluetooth = MagicMock()
+        page.row_poweroff = MagicMock()
+        screen_reader = MagicMock()
+        page.btn_credits = MagicMock()
+        page.btn_credits.get_prev_sibling.return_value = screen_reader
+
+        translations = {
+            "Requires a disk of at least 50 GiB.": "Erfordert mindestens 50 GiB.",
+            "Connect Bluetooth Devices": "Bluetooth-Geräte verbinden",
+            "Pair your keyboard or mouse to continue": "Tastatur oder Maus koppeln",
+            "Power Off": "Ausschalten",
+            "Press Super+Alt+S to enable the screen reader": "Bildschirmleser aktivieren",
+            "Credits": "Danksagungen",
+        }
+        with patch.object(self.mod, "_", side_effect=lambda s: translations.get(s, s)):
+            page.retranslate()
+
+        page.row_install.set_title.assert_called_once_with("Install TunaOS")
+        page.row_install.set_subtitle.assert_called_once_with(
+            "Installs to your internal disk. Erfordert mindestens 50 GiB."
+        )
+        page.row_bluetooth.set_title.assert_called_once_with("Bluetooth-Geräte verbinden")
+        page.row_bluetooth.set_subtitle.assert_called_once_with("Tastatur oder Maus koppeln")
+        page.row_poweroff.set_title.assert_called_once_with("Ausschalten")
+        screen_reader.set_label.assert_called_once_with("Bildschirmleser aktivieren")
+        page.btn_credits.set_label.assert_called_once_with("Danksagungen")
+
+    def test_retranslate_uses_window_branding_copy_for_install_row(self):
+        page = object.__new__(self.mod.BootcDefaultWelcome)
+        page._BootcDefaultWelcome__distro_info = {}
+        page._BootcDefaultWelcome__window = types.SimpleNamespace(
+            recipe={
+                "branding": {
+                    "name": "AcmeOS",
+                    "copy": {
+                        "welcome_install": "Deploy {name}",
+                        "welcome_install_subtitle": "Writes {name} to disk.",
+                    },
+                }
+            }
+        )
+        page.row_install = MagicMock()
+        page.row_bluetooth = MagicMock()
+        page.row_poweroff = MagicMock()
+        page.btn_credits = MagicMock()
+        page.btn_credits.get_prev_sibling.return_value = None
+
+        with patch.object(
+            self.mod,
+            "_",
+            side_effect=lambda s: (
+                "Mindestens 50 GiB erforderlich."
+                if s == "Requires a disk of at least 50 GiB."
+                else s
+            ),
+        ):
+            page.retranslate()
+
+        page.row_install.set_title.assert_called_once_with("Deploy AcmeOS")
+        page.row_install.set_subtitle.assert_called_once_with(
+            "Writes AcmeOS to disk. Mindestens 50 GiB erforderlich."
+        )
 
 
 if __name__ == "__main__":

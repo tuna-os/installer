@@ -606,6 +606,19 @@ class TestBootcDefaultImagePureLogic(unittest.TestCase):
         self.assertIsNone(finals["icon"])
 
 
+    def test_retranslate_updates_the_recipe_images_group(self):
+        obj = self.cls.__new__(self.cls)
+        obj.page_header = MagicMock()
+        for attr in ("search_entry", "row_custom", "image_url_entry", "btn_next"):
+            setattr(obj, attr, MagicMock())
+        obj._recipe_expander = MagicMock()
+
+        with patch.object(self.mod, "_", side_effect=lambda s: f"DE:{s}"):
+            obj.retranslate()
+
+        obj._recipe_expander.set_title.assert_called_once_with("DE:Recipe Images")
+
+
 class TestImagesCatalogIntegrity(unittest.TestCase):
     """Regression tests for fisherman/data/images.json content."""
 

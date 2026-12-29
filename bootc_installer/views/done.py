@@ -226,11 +226,14 @@ class BootcDone(Adw.Bin):
     group_verification = Gtk.Template.Child()
     lbl_verification = Gtk.Template.Child()
 
+    _has_result = False
+
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
         self.__log = None
         self.delta = False
+        self._has_result = False
 
         self.btn_reboot.connect("clicked", self.__on_reboot_clicked)
         self.btn_close.connect("clicked", self.__on_close_clicked)
@@ -250,6 +253,19 @@ class BootcDone(Adw.Bin):
 
         parent.prepend(self.store_qr)
 
+    def retranslate(self):
+        self.btn_log.set_label(_("Show Log"))
+        self.btn_retry.set_label(_("Try Again"))
+        self.btn_close.set_label(_("Close"))
+        if not getattr(self, "_has_result", False):
+            if getattr(self, "page_header", None) is not None:
+                self.page_header.title = _("Finished!")
+                self.page_header.subtitle = _(
+                    "Restart your device to enjoy your new experience"
+                )
+            self.btn_reboot.set_label(_("Reboot Now"))
+            self.lbl_store.set_label(_("Visit the store"))
+
     def set_result(self, result, terminal, boot_id="", elapsed_secs=0, image_ref=None,
                    exit_code=None, cancelled=False, message=None, error=None,
                    receipt=None):
@@ -265,6 +281,7 @@ class BootcDone(Adw.Bin):
         `receipt` is what the parser kept of fisherman's `receipt` event
         (bootc_shared.progress.receipt_of), None when none came.
         """
+        self._has_result = True
         self.__terminal = terminal
         from bootc_installer.utils import copy as copy_text
 
