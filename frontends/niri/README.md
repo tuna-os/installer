@@ -233,8 +233,9 @@ captures and the logs of weston, niri, Quickshell and fishermand.
 
 The job needs the `tuna-iso-gpu` runner set. Its runner group and the
 job-started hook allowlist (tuna-os/cluster#91) admit tuna-os/installer. Run
-52406189118 (2026-12-29) verified the full GPU capture from Welcome through
-Done:
+52480827971 (2026-12-29, post-PR #714) verified the full GPU capture from
+Welcome through Done and confirmed that both rendering defects seen in run
+52406189118 are fixed:
 
 - **GPU and render path**: `weston` 15.0.2 headless GL renderer on
   `/dev/dri/renderD128` (AMD Radeon 8060S Graphics, `radeonsi`, Mesa 26.3.2),
@@ -243,8 +244,8 @@ Done:
   reached the mock daemon cleanly, and `quickshell.log` had no QML warnings or
   unexpected exits.
 - **Captured pages**: 14 distinct `1280x800` PNGs (`page-01.png` to
-  `page-14.png`), with niri's "Important Hotkeys" overlay absent and no black or
-  duplicate frames:
+  `page-14.png`), with niri's "Important Hotkeys" overlay absent and no black,
+  duplicate, or clipped frames:
   1. `page-01.png`: Welcome
   2. `page-02.png`: Session
   3. `page-03.png`: Source
@@ -256,15 +257,15 @@ Done:
   9. `page-11.png`–`page-12.png`: Recovery key (unacknowledged, then acknowledged)
   10. `page-13.png`: Handoff (`Install finished`)
   11. `page-14.png`: Done
-- **Defects found and fixed**: `page-01.png`, `page-09.png`, `page-12.png`, and
-  `page-14.png` showed missing-glyph boxes for `⬢`, `⚠`, and `✓` because the
-  minimal container lacked symbol fonts (`frontends/niri/tests/gpu/ci.sh` now
-  installs DejaVu and Noto Symbols fonts), and `page-05.png` showed the Disk
-  row focus ring clipped by `ListView { clip: true }`
-  (`frontends/niri/ui/DListItem.qml` now draws its focus ring inside the row
-  bounds).
-- **Remaining caveats**: Keyboard, Language, and Timezone on Session
-  (`page-02.png`, and consequently Timezone on Confirm `page-09.png`) are empty
+- **Verified fixes (PR #714)**: All symbol glyphs (`⬢` on Welcome `page-01.png`,
+  `⚠` on Confirm `page-09.png`, and `✓` on Recovery key acknowledged
+  `page-12.png` and Done `page-14.png`) now render cleanly without tofu boxes
+  (`frontends/niri/tests/gpu/ci.sh` installs DejaVu and Noto Symbols fonts),
+  and the Disk row focus ring on `page-05.png` renders intact along all four
+  edges inside `ListView` bounds (`frontends/niri/ui/DListItem.qml`). All 14
+  captures show clean layout, typography, and contrast.
+- **Remaining caveats**: Keyboard, Language, and Timezone dropdowns on Session
+  (`page-02.png`) are empty (and Timezone is omitted on Confirm `page-09.png`)
   in the container because `systemd`/`localectl`/`timedatectl` are not running;
   the window renders at niri's half-width tiled size because
   `frontends/niri/tests/gpu/run.sh` does not apply the live-image `window-rule`.
