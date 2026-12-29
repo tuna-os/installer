@@ -415,6 +415,9 @@ class TestSystemDiskChoice(unittest.TestCase):
         page.on_disk_entry_toggled(self._check(True), self._disk("/dev/vda"))
         self.assertEqual(page._BootcDefaultDisk__partition_recipe, {"auto": {"disk": "/dev/vda"}})
         page.btn_next.set_sensitive.assert_called_with(True)
+        # The header button mirrors the sensitivity; the page's own button
+        # stays hidden, or the page shows two Next buttons.
+        page.btn_next.set_visible.assert_not_called()
 
     def test_switching_disks_keeps_one_in_either_signal_order(self):
         first, second = self._disk("/dev/vda"), self._disk("/dev/vdb")

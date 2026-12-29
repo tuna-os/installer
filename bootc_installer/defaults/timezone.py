@@ -170,10 +170,11 @@ class BootcDefaultTimezone(Adw.Bin):
         """Select the row of the GeoIP guess, else of the local zone. Only
         while the user has picked none: a guess must not replace a pick on
         a second visit."""
-        if self.selected_timezone is None:
+        # Not before all rows are there, else another country's row of the
+        # same zone can win: __populate_some calls again when they are.
+        if self.selected_timezone is None and not self.__populating:
             match = self.__match_guess(self.__guess)
-            # Not all rows yet: __populate_some calls again when they are.
-            if match is None and not self.__populating:
+            if match is None:
                 match = self.__match_zone(self.__local_zone())
             if match is not None:
                 match.select_button.set_active(True)
@@ -247,6 +248,8 @@ class BootcDefaultTimezone(Adw.Bin):
         keywords = remove_accents(search_entry)
 
         if len(keywords) == 0:
+            for entry in self.__tz_entries:
+                entry.set_visible(True)
             for expander in self.__expanders:
                 expander.set_visible(True)
                 expander.set_expanded(False)
@@ -305,6 +308,7 @@ class BootcDefaultTimezone(Adw.Bin):
                 if tzname == self.selected_timezone:
                     timezone_row.select_button.set_active(True)
 
+        expanders = self.__expanders
         pending = []
         for country, region in self.expanders_list.items():
             if len(all_timezones[region][country]) > 0:
@@ -320,6 +324,9 @@ class BootcDefaultTimezone(Adw.Bin):
         def __populate_some(*args):
             # Some countries at each idle, in order: the page draws at once,
             # and two hundred countries are not two hundred callbacks.
+            # The user left the page: these rows are no longer wanted.
+            if expanders is not self.__expanders:
+                return False
             for _batch in range(min(self.POPULATE_BATCH, len(pending))):
                 __populate_expander(*pending.pop(0))
             if pending:

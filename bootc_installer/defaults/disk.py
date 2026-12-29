@@ -390,7 +390,8 @@ class BootcDefaultDisk(Adw.Bin):
               and disk_page_ready(True, self.hostname_check.ok,
                                   self.var_disk_switch.get_active(),
                                   self.__var_disk_selected is not None))
-        self.btn_next.set_visible(ok)
+        # Sensitivity only: the header Next mirrors it, and this page's own
+        # button stays hidden.
         self.btn_next.set_sensitive(ok)
 
     def __get_selected_filesystem(self):
