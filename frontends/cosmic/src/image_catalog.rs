@@ -431,6 +431,9 @@ fn walk(nodes: &[Value], inherited: &Context, product: &str, path: &[String], ou
 pub struct Catalog {
     pub default_image: String,
     pub leaves: Vec<ImageLeaf>,
+    /// Read from a file that is not in [`BUNDLED`]: the ISO, the user or
+    /// an operator said which images this medium offers.
+    pub operator: bool,
 }
 
 /// Parse a catalog document. A catalog is a JSON object with an `images`
@@ -458,6 +461,7 @@ pub fn parse_manifest(text: &str) -> Result<Catalog, String> {
     Ok(Catalog {
         default_image,
         leaves,
+        operator: false,
     })
 }
 
@@ -469,7 +473,10 @@ pub fn load_first(paths: &[String]) -> Option<Catalog> {
             continue;
         };
         match parse_manifest(&text) {
-            Ok(catalog) => return Some(catalog),
+            Ok(catalog) => {
+                let operator = !BUNDLED.contains(&path.as_str());
+                return Some(Catalog { operator, ..catalog });
+            }
             Err(e) => tracing::warn!("ignoring unparsable catalog {path}: {e}"),
         }
     }
@@ -503,6 +510,18 @@ pub fn source_and_target(
         return (nvidia.clone(), base.clone());
     }
     (base.clone(), base.clone())
+}
+
+/// Whether the operator recipe names the whole layout itself (`imgref`,
+/// `bootloader`, `filesystem` and an explicit `composeFsBackend`), so that
+/// it needs no catalog entry (`shared/recipe/README.md`).
+pub fn names_whole_layout(operator_recipe: Option<&Value>) -> bool {
+    operator_recipe.is_some_and(|r| {
+        ["imgref", "bootloader", "filesystem"]
+            .iter()
+            .all(|k| r.get(k).and_then(Value::as_str).is_some_and(|v| !v.is_empty()))
+            && r.get("composeFsBackend").is_some_and(Value::is_boolean)
+    })
 }
 
 /// The leaf "install this system" applies on live media: the catalog's leaf
@@ -539,7 +558,9 @@ pub fn live_leaf(
         return None;
     }
     let mut leaf = catalog_leaf.cloned().unwrap_or_else(|| ImageLeaf {
-        imgref: live.to_string(),
+        // A medium that does not name its image: updates follow the
+        // operator recipe's `imgref`.
+        imgref: if live.is_empty() { text("imgref").unwrap_or_default() } else { live.to_string() },
         ..ImageLeaf::default()
     });
     if let Some(bootloader) = bootloader {
