@@ -203,6 +203,14 @@ class TestBootcDefaultLanguage(unittest.TestCase):
 
         obj.all_languages_group.remove_all.assert_called_once_with()
 
+    def test_on_shown_focuses_the_search_field(self):
+        obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+        obj.entry_search_language = MagicMock()
+
+        obj.on_shown(None)
+
+        obj.entry_search_language.grab_focus.assert_called_once_with()
+
     def test_language_verify_enables_next_when_language_is_selected(self):
         obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
         obj.selected_language = {

@@ -462,7 +462,142 @@ class TestBootcDefaultTimezone(unittest.TestCase):
         row_three.set_visible.assert_called_once_with(False)
         expander.set_expanded.assert_called_once_with(True)
         expander.set_visible.assert_called_once_with(True)
-        next_expander.set_expanded.assert_not_called()
+        next_expander.set_visible.assert_called_once_with(False)
+
+    def test_search_hides_the_last_country_without_a_match(self):
+        obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        canada, sahara = MagicMock(), MagicMock()
+        obj._BootcDefaultTimezone__expanders = [canada, sahara]
+        rows = []
+        for title, country in (("Toronto", "Canada"), ("El Aaiun", "Western Sahara")):
+            row = MagicMock(subtitle=country)
+            row.get_title.return_value = title
+            rows.append(row)
+        obj._BootcDefaultTimezone__tz_entries = rows
+        obj.entry_search_timezone = MagicMock()
+        obj.entry_search_timezone.get_text.return_value = "toronto"
+
+        obj._BootcDefaultTimezone__on_search_key_pressed()
+
+        canada.set_visible.assert_called_once_with(True)
+        sahara.set_visible.assert_called_once_with(False)
+
+    def _verify(self, obj, guess):
+        obj._BootcDefaultTimezone__step_num = 3
+        with patch.object(self.mod, "get_location", side_effect=lambda cb: cb(guess)), \
+                patch.object(self.mod.threading, "Thread",
+                             side_effect=lambda target, args, **kw: _FakeThread(target, args)):
+            obj.timezone_verify(idx=3)
+
+    def test_a_guess_before_the_rows_exist_is_selected_when_they_do(self):
+        obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        obj.selected_timezone = None
+        obj.expanders_list = {"Italy": "Europe"}
+        obj.all_timezones_group = MagicMock()
+        obj.btn_next = MagicMock()
+        obj._BootcDefaultTimezone__expanders = []
+        obj._BootcDefaultTimezone__tz_entries = []
+        row = types.SimpleNamespace(title="Rome", subtitle="Italy",
+                                    tz_name="Europe/Rome", select_button=MagicMock())
+        idle = []
+        with patch.object(self.mod.GLib, "idle_add", side_effect=idle.append), \
+                patch.object(self.mod.Adw.ExpanderRow, "new", return_value=MagicMock()), \
+                patch.object(self.mod, "TimezoneRow", return_value=row), \
+                patch.object(self.mod, "all_timezones",
+                             {"Europe": {"Italy": {"Rome": "Europe/Rome"}}}):
+            obj._BootcDefaultTimezone__generate_timezone_list_widgets()
+            self._verify(obj, _FakeLocation("Rome", "Italy"))
+            row.select_button.set_active.assert_not_called()
+            idle.pop()()
+
+        row.select_button.set_active.assert_called_once_with(True)
+
+    def _populating_page(self, countries):
+        obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        obj.selected_timezone = None
+        obj.expanders_list = {country: "Europe" for country in countries}
+        obj.POPULATE_BATCH = 1
+        obj.all_timezones_group = MagicMock()
+        obj.btn_next = MagicMock()
+        obj._BootcDefaultTimezone__expanders = []
+        obj._BootcDefaultTimezone__tz_entries = []
+        return obj
+
+    def _populating_patches(self, zones, idle):
+        def _row(city, country, tzname, *args):
+            return types.SimpleNamespace(title=city, subtitle=country,
+                                         tz_name=tzname, select_button=MagicMock())
+
+        return (
+            patch.object(self.mod.GLib, "idle_add", side_effect=idle.append),
+            patch.object(self.mod.Adw.ExpanderRow, "new", side_effect=lambda: MagicMock()),
+            patch.object(self.mod, "TimezoneRow", side_effect=_row),
+            patch.object(self.mod, "all_timezones", {"Europe": zones}),
+        )
+
+    def test_a_guess_waits_for_the_row_of_its_city(self):
+        """Another country's row with the same zone is added first."""
+        zones = {"Austria": {"Vienna": "Europe/Berlin"},
+                 "Germany": {"Berlin": "Europe/Berlin"}}
+        obj = self._populating_page(zones)
+        idle = []
+        guess = _FakeLocation("Berlin", "Germany")
+        guess.get_timezone_str = lambda: "Europe/Berlin"
+        idle_add, expander, row, table = self._populating_patches(zones, idle)
+        with idle_add, expander, row, table:
+            obj._BootcDefaultTimezone__generate_timezone_list_widgets()
+            idle.pop()()
+            self._verify(obj, guess)
+            idle.pop()()
+
+        vienna, berlin = obj._BootcDefaultTimezone__tz_entries
+        vienna.select_button.set_active.assert_not_called()
+        berlin.select_button.set_active.assert_called_once_with(True)
+
+    def test_leaving_the_page_stops_the_rows_being_added(self):
+        zones = {"Austria": {"Vienna": "Europe/Vienna"},
+                 "Germany": {"Berlin": "Europe/Berlin"}}
+        obj = self._populating_page(zones)
+        idle = []
+        idle_add, expander, row, table = self._populating_patches(zones, idle)
+        with idle_add, expander, row, table, \
+                patch.object(self.mod, "drop_focus_inside"):
+            obj.gen_deltas()
+            stale = idle.pop()
+            obj.del_deltas()
+            obj.gen_deltas()
+            stale()
+
+        self.assertEqual(obj._BootcDefaultTimezone__tz_entries, [])
+        self.assertEqual(len(idle), 1)
+
+    def test_clearing_the_search_shows_every_city_again(self):
+        obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        rows = [MagicMock(), MagicMock()]
+        obj._BootcDefaultTimezone__expanders = [MagicMock()]
+        obj._BootcDefaultTimezone__tz_entries = rows
+        obj.entry_search_timezone = MagicMock()
+        obj.entry_search_timezone.get_text.return_value = ""
+
+        obj._BootcDefaultTimezone__on_search_key_pressed()
+
+        for row in rows:
+            row.set_visible.assert_called_once_with(True)
+
+    def test_without_a_guess_the_local_zone_is_selected(self):
+        obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        obj.selected_timezone = None
+        obj.btn_next = MagicMock()
+        rome = types.SimpleNamespace(title="Rome", subtitle="Italy",
+                                     tz_name="Europe/Rome", select_button=MagicMock())
+        obj._BootcDefaultTimezone__tz_entries = [rome]
+        local = MagicMock()
+        local.new_local.return_value.get_identifier.return_value = "Europe/Rome"
+
+        with patch.object(self.mod.GLib, "TimeZone", local, create=True):
+            self._verify(obj, None)
+
+        rome.select_button.set_active.assert_called_once_with(True)
 
     def test_row_toggle_updates_labels_and_shows_matching_dinosaur(self):
         obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)

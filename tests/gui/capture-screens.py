@@ -361,8 +361,8 @@ def _choose_disk(win):
     Without this the capture reached the confirm page with no disk chosen:
     the summary had no Target disk, Filesystem or erase warning, and the
     screenshot showed less than any other frontend's (docs/DESIGN-AUDIT.md).
-    Only the partition recipe is set -- the "Use Entire Disk" button also
-    opens a confirmation dialog, which has no place in a page render.
+    Only the partition recipe is set -- the page's Next button also opens a
+    confirmation dialog, which has no place in a page render.
     """
     carousel = win.carousel
     for index in range(carousel.get_n_pages()):

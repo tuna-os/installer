@@ -573,6 +573,30 @@ class TestProgressViewEtaAndTemplate(unittest.TestCase):
             view._BootcProgress__start_elapsed_timer()
         self.assertIsNone(view._BootcProgress__eta._fraction)
 
+    def test_step_counter_follows_step_events(self):
+        from bootc_shared.progress import new_progress_state
+
+        view = self._make_view()
+        view.progress_step = MagicMock()
+        view.progressbar = MagicMock()
+        view.progressbar_text = MagicMock()
+        view.progress_percentage = MagicMock()
+        view.progress_substep = MagicMock()
+        view._BootcProgress__start_time = None
+        view._BootcProgress__progress_state = new_progress_state()
+
+        view._BootcProgress__show_step_count()
+        view.progress_step.set_visible.assert_called_with(False)
+
+        view._BootcProgress__parse_progress_line(
+            '{"type":"step","step":2,"total_steps":7,"step_name":"Format"}')
+        view.progress_step.set_label.assert_called_with("Step 2 of 7")
+        view.progress_step.set_visible.assert_called_with(True)
+
+        view._BootcProgress__progress_state = new_progress_state()
+        view._BootcProgress__show_step_count()
+        view.progress_step.set_visible.assert_called_with(False)
+
     def test_progress_blp_omits_video_placeholder_copy(self):
         blp_path = os.path.join(
             os.path.dirname(__file__), "..", "..", "bootc_installer", "gtk", "progress.blp"

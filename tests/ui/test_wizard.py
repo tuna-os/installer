@@ -241,8 +241,7 @@ class TestDiskStepWithNoDisks:
         row = widget._BootcDefaultDisk__no_disks_row
         assert row is not None and row.get_title() == "No disks detected"
         assert not widget._BootcDefaultDisk__use_virtual_disk, "virtual disk must not be auto-selected"
-        assert not widget.btn_auto.get_sensitive(), "nothing selected, so Install/auto must be insensitive"
-        assert not widget.btn_next.get_sensitive()
+        assert not widget.btn_next.get_sensitive(), "nothing selected, so Next must be insensitive"
         assert widget.get_finals()["disk"] == {}
 
     def test_virtual_disk_is_offered_only_to_developers(self, monkeypatch):
@@ -309,7 +308,6 @@ class TestDiskStepWithTooSmallDisks:
         assert not rows[0].get_sensitive()
         assert "50 GiB" in rows[0].get_subtitle()
         assert not widget.btn_next.get_sensitive()
-        assert not widget.btn_auto.get_sensitive()
 
 class TestDiskStepFsToolCheck:
     """fs_tool_error_banner shows when the required mkfs tool is missing on the host."""

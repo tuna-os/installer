@@ -7,6 +7,7 @@ after import so process_keyboards() and update() can execute.
 
 import json
 import os
+import pathlib
 import sys
 import types
 import unittest
@@ -930,6 +931,20 @@ class TestInstallPlan(unittest.TestCase):
                          "typed-host")
 
 
+def test_install_button_is_outside_the_scrolled_area():
+    """#712: Install must be visible without scrolling."""
+    blp = (pathlib.Path(__file__).resolve().parents[2]
+           / "bootc_installer" / "gtk" / "confirm.blp").read_text()
+    start = blp.index("ScrolledWindow {")
+    depth = 0
+    for end in range(blp.index("{", start), len(blp)):
+        depth += {"{": 1, "}": -1}.get(blp[end], 0)
+        if depth == 0:
+            break
+    assert "Button btn_confirm" not in blp[start:end]
+    assert "Button btn_confirm" in blp[end:]
+
+
 class TestCatalogRefusal(unittest.TestCase):
     """#717: Confirm page shows a clear refusal and disables Install when the
     selected or live image matches no catalog entry."""
@@ -1099,7 +1114,6 @@ class TestCatalogRefusal(unittest.TestCase):
         self.assertEqual(added_source[0].title, "No image selected")
         self.assertIn("no image was selected", added_source[0].subtitle.lower())
         self.assertIn("live recipe names no image", added_source[0].subtitle.lower())
-
 
 if __name__ == "__main__":
     unittest.main()

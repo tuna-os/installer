@@ -24,15 +24,11 @@ class TestDiskPageReady(unittest.TestCase):
         self.assertTrue(disk_page_ready(True, True, False, False))
 
 
-class TestDiskPageOrder(unittest.TestCase):
-    def test_use_entire_disk_comes_after_every_setting(self):
-        # projectbluefin/dakota#1885: the button moves on at once, so a
-        # setting below it could be missed.
-        text = BLP.read_text()
-        button = text.index("Button btn_auto")
-        for widget in ("filesystem_row", "hostname_entry", "var_disk_switch",
-                       "group_var_disks", "group_var_disk_existing"):
-            self.assertLess(text.index(widget), button, widget)
+class TestDiskPageForwardAction(unittest.TestCase):
+    def test_the_header_next_is_the_only_way_on(self):
+        # #712: a second "Use Entire Disk" button below every setting needed
+        # a scroll to find, beside the header Next.
+        self.assertNotIn("btn_auto", BLP.read_text())
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 14:30+0000\n"
+"POT-Creation-Date: 2026-12-29 15:57+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,7 +19,7 @@ msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
 #: data/org.bootcinstaller.Installer.desktop.in:2
-#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:609
+#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:614
 msgid "bootc Installer"
 msgstr ""
 
@@ -35,22 +35,22 @@ msgstr ""
 msgid "First release"
 msgstr ""
 
-#: bootc_installer/gtk/confirm.blp:20
+#: bootc_installer/gtk/confirm.blp:23
 msgid "Confirm installation"
 msgstr ""
 
-#: bootc_installer/gtk/confirm.blp:47
+#: bootc_installer/gtk/confirm.blp:50
 msgid "Summary"
 msgstr ""
 
-#: bootc_installer/gtk/confirm.blp:83
+#: bootc_installer/gtk/confirm.blp:73
+msgid "Selected image"
+msgstr ""
+
+#: bootc_installer/gtk/confirm.blp:98
 #: bootc_installer/gtk/default-welcome.blp:23
 #: bootc_installer/views/confirm.py:499
 msgid "Install"
-msgstr ""
-
-#: bootc_installer/gtk/confirm.blp:102
-msgid "Selected image"
 msgstr ""
 
 #: bootc_installer/gtk/default-conn-check.blp:19
@@ -148,10 +148,6 @@ msgstr ""
 msgid "Mount the disk as-is — files in /var will be preserved"
 msgstr ""
 
-#: bootc_installer/gtk/default-disk.blp:137
-msgid "Use Entire Disk"
-msgstr ""
-
 #: bootc_installer/gtk/default-encryption.blp:38
 msgid "Disk Encryption"
 msgstr ""
@@ -167,7 +163,7 @@ msgid "Password"
 msgstr ""
 
 #: bootc_installer/gtk/default-encryption.blp:56
-#: bootc_installer/gtk/default-users.blp:102
+#: bootc_installer/gtk/default-users.blp:86
 #: bootc_installer/utils/phone_companion.py:144
 msgid "Confirm Password"
 msgstr ""
@@ -293,8 +289,8 @@ msgid "Confirm Changes"
 msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
-#: bootc_installer/gtk/progress.blp:306
-#: bootc_installer/windows/main_window.py:655
+#: bootc_installer/gtk/progress.blp:319
+#: bootc_installer/windows/main_window.py:660
 msgid "Cancel"
 msgstr ""
 
@@ -310,7 +306,7 @@ msgstr ""
 
 #: bootc_installer/gtk/dialog-output.blp:14
 #: bootc_installer/gtk/dialog-output.blp:15
-#: bootc_installer/windows/dialog_output.py:106
+#: bootc_installer/windows/dialog_output.py:121
 msgid "Save Log"
 msgstr ""
 
@@ -362,24 +358,24 @@ msgstr ""
 msgid "More Information"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:904
-#: bootc_installer/views/progress.py:981
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:913
+#: bootc_installer/views/progress.py:991
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:912
+#: bootc_installer/gtk/progress.blp:232 bootc_installer/views/progress.py:922
 msgid "0:00 elapsed"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:274
+#: bootc_installer/gtk/progress.blp:287
 msgid "Copy Console Log"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:284
+#: bootc_installer/gtk/progress.blp:297
 msgid "Show Console Output"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:294
+#: bootc_installer/gtk/progress.blp:307
 msgid "Show Installation Media"
 msgstr ""
 
@@ -427,80 +423,80 @@ msgstr ""
 msgid "Installer requires an active internet connection"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:112
+#: bootc_installer/defaults/disk.py:113
 msgid "Entire disk will be used."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:116
+#: bootc_installer/defaults/disk.py:117
 #, python-format
 msgid "LVM volume group: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:117
+#: bootc_installer/defaults/disk.py:118
 msgid "Volume group will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:121
+#: bootc_installer/defaults/disk.py:122
 #, python-format
 msgid "LVM physical volume: %s"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:122
+#: bootc_installer/defaults/disk.py:123
 msgid "Physical volume will be removed."
 msgstr ""
 
 #. ZFS is experimental in fisherman (no VM test boots it): the
 #. branding copy says so.
-#: bootc_installer/defaults/disk.py:324
+#: bootc_installer/defaults/disk.py:321
 msgid "Btrfs (with subvolumes)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:360
+#: bootc_installer/defaults/disk.py:357
 #, python-brace-format
 msgid "Install the \"{}\" package on the host to use this filesystem"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:363
+#: bootc_installer/defaults/disk.py:360
 #, python-brace-format
 msgid "Missing host tool: \"{}\" — install the \"{}\" package"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:398
+#: bootc_installer/defaults/disk.py:396
 msgid "Minimum 50 GiB required"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:418
+#: bootc_installer/defaults/disk.py:419
 msgid "Could not detect disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:422
+#: bootc_installer/defaults/disk.py:423
 msgid "No eligible disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:422
+#: bootc_installer/defaults/disk.py:423
 msgid "No disks detected"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:425
+#: bootc_installer/defaults/disk.py:426
 msgid ""
 "Connect a disk of at least 50 GiB to install to. Nothing can be installed "
 "until one is available."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:490
+#: bootc_installer/defaults/disk.py:489
 msgid "Virtual disk (for VMs / testing)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:492
+#: bootc_installer/defaults/disk.py:491
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:628
+#: bootc_installer/defaults/disk.py:599
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:630
+#: bootc_installer/defaults/disk.py:601
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
@@ -618,7 +614,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: bootc_installer/defaults/timezone.py:232
+#: bootc_installer/defaults/timezone.py:263
 #, python-format
 msgid "(at %s, %s)"
 msgstr ""
@@ -892,7 +888,7 @@ msgid ""
 "system that does not start."
 msgstr ""
 
-#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:398
+#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:401
 #, python-brace-format
 msgid "Error: {}"
 msgstr ""
@@ -914,57 +910,57 @@ msgstr ""
 msgid "Installation failed"
 msgstr ""
 
-#: bootc_installer/views/done.py:372
+#: bootc_installer/views/done.py:375
 msgid "Check the log for details. Click 'Show Log' below."
 msgstr ""
 
-#: bootc_installer/views/done.py:376 bootc_installer/views/done.py:397
+#: bootc_installer/views/done.py:379 bootc_installer/views/done.py:400
 msgid "The installer exited unexpectedly. Check the log for details."
 msgstr ""
 
-#: bootc_installer/views/done.py:381
+#: bootc_installer/views/done.py:384
 msgid ""
 "A required system tool is missing. Ensure you are running from the official "
 "live media."
 msgstr ""
 
-#: bootc_installer/views/done.py:383
+#: bootc_installer/views/done.py:386
 msgid ""
 "Network error during image download. Check your internet connection and try "
 "again."
 msgstr ""
 
-#: bootc_installer/views/done.py:385
+#: bootc_installer/views/done.py:388
 msgid "Not enough disk space. Select a larger disk or free up space."
 msgstr ""
 
-#: bootc_installer/views/done.py:387
+#: bootc_installer/views/done.py:390
 msgid "Permission denied. The installer needs administrator access to proceed."
 msgstr ""
 
-#: bootc_installer/views/done.py:389
+#: bootc_installer/views/done.py:392
 msgid ""
 "Disk encryption setup failed. Try disabling encryption or check your "
 "passphrase."
 msgstr ""
 
-#: bootc_installer/views/done.py:391
+#: bootc_installer/views/done.py:394
 msgid "Disk partitioning failed. The disk may be in use or damaged."
 msgstr ""
 
-#: bootc_installer/views/done.py:393
+#: bootc_installer/views/done.py:396
 msgid "Filesystem mount failed. The disk may be in use by another process."
 msgstr ""
 
-#: bootc_installer/views/done.py:409
+#: bootc_installer/views/done.py:412
 msgid "Could not reboot"
 msgstr ""
 
-#: bootc_installer/views/done.py:410
+#: bootc_installer/views/done.py:413
 msgid "Please reboot manually by running: systemctl reboot"
 msgstr ""
 
-#: bootc_installer/views/done.py:412
+#: bootc_installer/views/done.py:415
 msgid "OK"
 msgstr ""
 
@@ -985,21 +981,26 @@ msgstr ""
 msgid "Optimizing drive…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:373
+#: bootc_installer/views/progress.py:361
+#, python-format
+msgid "Step %d of %d"
+msgstr ""
+
+#: bootc_installer/views/progress.py:381
 msgid "Stopping the installation…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:654
+#: bootc_installer/views/progress.py:662
 #, python-format
 msgid "~%d sec remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:657
+#: bootc_installer/views/progress.py:665
 #, python-format
 msgid "~%d min remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:664
+#: bootc_installer/views/progress.py:672
 #, python-format
 msgid "%s elapsed"
 msgstr ""
@@ -1020,81 +1021,81 @@ msgstr ""
 msgid "Data not available"
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:82
+#: bootc_installer/windows/dialog_output.py:97
 msgid "Log not available."
 msgstr ""
 
 #. A user cannot guess the path in a Flatpak.
-#: bootc_installer/windows/dialog_output.py:85
+#: bootc_installer/windows/dialog_output.py:100
 #, python-brace-format
 msgid "Full log: {path}"
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:138
+#: bootc_installer/windows/dialog_output.py:153
 #, python-brace-format
 msgid "Could not save log: {error}"
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:158
+#: bootc_installer/windows/dialog_output.py:173
 msgid "Write did not complete"
-msgstr ""
-
-#: bootc_installer/windows/main_window.py:549
-#, python-brace-format
-msgid "The recipe file {path} cannot be read: {error}"
 msgstr ""
 
 #: bootc_installer/windows/main_window.py:554
 #, python-brace-format
+msgid "The recipe file {path} cannot be read: {error}"
+msgstr ""
+
+#: bootc_installer/windows/main_window.py:559
+#, python-brace-format
 msgid "The recipe file {path} is not valid JSON: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:557
+#: bootc_installer/windows/main_window.py:562
 #, python-brace-format
 msgid "The recipe file {path} does not hold a JSON object."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:575
+#: bootc_installer/windows/main_window.py:580
 msgid "The recipe names no installation disk."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:595
-msgid "fisherman did not accept the recipe."
+#: bootc_installer/windows/main_window.py:600
+msgid "The installation settings are not valid."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:650
+#: bootc_installer/windows/main_window.py:655
 msgid "Exit Installer?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:651
+#: bootc_installer/windows/main_window.py:656
 msgid ""
 "An installation is in progress. If you exit now, the installer stops it, and "
 "the disk can be left without a system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:653
+#: bootc_installer/windows/main_window.py:658
 msgid "Any progress will be lost."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:656
+#: bootc_installer/windows/main_window.py:661
 msgid "Exit"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:689
+#: bootc_installer/windows/main_window.py:694
 msgid "Cancel the installation?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:690
+#: bootc_installer/windows/main_window.py:695
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:693
+#: bootc_installer/windows/main_window.py:698
 msgid "Continue Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:694
+#: bootc_installer/windows/main_window.py:699
 msgid "Cancel Installation"
 msgstr ""
 
