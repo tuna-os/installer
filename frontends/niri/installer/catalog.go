@@ -614,6 +614,8 @@ func catalogAnswer(catalog Catalog, used string, skipped []string, brandingDefau
 		// it, and then the install creates an account.
 		"live_leaf":                nil,
 		"live_needs_user_creation": needsUserCreation(catalog.Leaves, liveImage),
+		// True: the live row must not install (liveRefused).
+		"live_refused": liveRefused(catalog, used, liveImage, operatorRecipe),
 	}
 	if leaf := liveLeaf(findLeaf(catalog.Leaves, liveImage), liveImage, operatorRecipe); leaf != nil {
 		leaf.Recipe = recipeFragment(*leaf, m)
@@ -667,6 +669,27 @@ func liveLeaf(catalogLeaf *CatalogLeaf, live string, operatorRecipe []byte) *Cat
 		leaf.Filesystems = []string{filesystem}
 	}
 	return &leaf
+}
+
+// liveRefused says that "install this system" must not run: a catalog that
+// the package did not bring is in use and has no leaf for the live image, so
+// the storage layout of that image is not known. An operator recipe that names
+// an `imgref` with `composeFsBackend`, `bootloader` and `filesystem` gives it.
+func liveRefused(catalog Catalog, used, live string, operatorRecipe []byte) bool {
+	if used == "" || contains(bundledCatalogs, used) || findLeaf(catalog.Leaves, live) != nil {
+		return false
+	}
+	var doc map[string]any
+	if json.Unmarshal(operatorRecipe, &doc) != nil {
+		return true
+	}
+	for _, key := range []string{"imgref", "bootloader", "filesystem"} {
+		if v, _ := doc[key].(string); v == "" {
+			return true
+		}
+	}
+	_, hasComposefs := doc["composeFsBackend"].(bool)
+	return !hasComposefs
 }
 
 // operatorRecipe is <etc>/bootc-installer/recipe.json, or nil.

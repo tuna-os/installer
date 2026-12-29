@@ -437,6 +437,17 @@ func runInstall(recipeJSON string) {
 	}
 	facts, _ := runProbe()
 
+	// An empty image installs the running system: refused when the catalog
+	// in use does not have it.
+	if recipe.Image == "" {
+		catalog, used, _ := loadCatalog(catalogPaths())
+		if liveRefused(catalog, used, facts.LiveImage, readOperatorRecipe()) {
+			fmt.Fprintf(os.Stderr, "not installing: the live image %q has no entry in the image catalog %s\n",
+				facts.LiveImage, used)
+			os.Exit(1)
+		}
+	}
+
 	// The recipe goes on the wrapper's stdin, which closes at EOF: no file
 	// holds it.
 	cmd := wrapperCommand(fisherman.InstallArgv(facts.IsLive))
