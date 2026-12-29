@@ -16,6 +16,10 @@ from bootc_shared import catalog
 
 logger = logging.getLogger("Installer::User")
 
+# Reversible minimum password length shared by the GNOME user page and the
+# phone companion form/validator.
+MIN_PASSWORD_LENGTH = 8
+
 _NODE_KEYS = ("imgref", "tag", "registry", "children")
 
 

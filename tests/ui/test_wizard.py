@@ -532,6 +532,41 @@ class TestEncryptionStepValidation:
         assert widget.btn_next.get_sensitive()
         assert not widget.encryption_pass_entry.has_css_class("error")
 
+    def test_switching_to_no_passphrase_type_clears_stale_errors(self):
+        widget = self._make_encryption_widget(has_tpm2=True)
+        widget.encryption_pass_entry.set_text("a")
+        widget.encryption_pass_entry_confirm.set_text("b")
+        _pump()
+
+        assert not widget.btn_next.get_sensitive()
+        assert widget.encryption_pass_entry.has_css_class("error")
+        assert widget.encryption_pass_entry_confirm.has_css_class("error")
+        assert widget.strength_label.get_visible()
+        assert widget.confirm_error_label.get_visible()
+
+        for no_pass_type in ("none", "tpm2-luks"):
+            widget.select_type("luks-passphrase")
+            _pump()
+            assert not widget.btn_next.get_sensitive()
+            assert widget.encryption_pass_entry.has_css_class("error")
+            assert widget.strength_label.get_visible()
+            assert widget.confirm_error_label.get_visible()
+
+            widget.select_type(no_pass_type)
+            _pump()
+            assert widget.btn_next.get_sensitive()
+            assert not widget.encryption_pass_entry.has_css_class("error")
+            assert not widget.encryption_pass_entry_confirm.has_css_class("error")
+            assert not widget.strength_label.get_visible()
+            assert not widget.confirm_error_label.get_visible()
+
+        widget.select_type("luks-passphrase")
+        _pump()
+        assert not widget.btn_next.get_sensitive()
+        assert widget.encryption_pass_entry.has_css_class("error")
+        assert widget.strength_label.get_visible()
+        assert widget.confirm_error_label.get_visible()
+
 
 class TestUserStepValidation:
     def _make_user_widget(self):
@@ -585,6 +620,18 @@ class TestUserStepValidation:
         assert widget.btn_next.get_sensitive()
         assert not widget.password_entry.has_css_class("error")
         assert not widget.password_length_error.get_visible()
+
+    def test_length_error_sits_in_password_group_before_confirmation(self):
+        widget = self._make_user_widget()
+        pw_group = widget.password_entry.get_ancestor(Adw.PreferencesGroup)
+        confirm_group = widget.password_confirmation.get_ancestor(Adw.PreferencesGroup)
+        user_group = widget.username_entry.get_ancestor(Adw.PreferencesGroup)
+
+        assert pw_group is not None
+        assert pw_group is not user_group
+        assert pw_group is not confirm_group
+        assert widget.password_length_error.get_ancestor(Adw.PreferencesGroup) is pw_group
+        assert widget.password_confirm_error.get_ancestor(Adw.PreferencesGroup) is confirm_group
 
 
 class TestWizardNavigation:

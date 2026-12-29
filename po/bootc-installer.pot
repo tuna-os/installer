@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 09:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -117,7 +117,7 @@ msgid "Choose a unique name to identify this computer on your network."
 msgstr ""
 
 #: bootc_installer/gtk/default-disk.blp:95
-#: bootc_installer/utils/phone_companion.py:144
+#: bootc_installer/utils/phone_companion.py:147
 #: bootc_installer/views/confirm.py:367
 msgid "Hostname"
 msgstr ""
@@ -157,28 +157,19 @@ msgid "Disk Encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:226
 msgid "Choose how to protect the data on your disk."
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:47
-msgid "Encrypt this disk"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:59
-#: bootc_installer/gtk/default-users.blp:64
-#: bootc_installer/utils/phone_companion.py:139
+#: bootc_installer/gtk/default-encryption.blp:52
+#: bootc_installer/gtk/default-users.blp:66
+#: bootc_installer/utils/phone_companion.py:142
 msgid "Password"
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:64
-#: bootc_installer/gtk/default-users.blp:85
-#: bootc_installer/utils/phone_companion.py:141
+#: bootc_installer/gtk/default-encryption.blp:56
+#: bootc_installer/gtk/default-users.blp:102
+#: bootc_installer/utils/phone_companion.py:144
 msgid "Confirm Password"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:101
-msgid "Use hardware-backed encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:40
@@ -261,7 +252,7 @@ msgid "Name"
 msgstr ""
 
 #: bootc_installer/gtk/default-users.blp:59
-#: bootc_installer/utils/phone_companion.py:137
+#: bootc_installer/utils/phone_companion.py:140
 msgid "Username"
 msgstr ""
 
@@ -500,31 +491,36 @@ msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:219
-#: bootc_installer/defaults/encryption.py:225
-msgid "Encryption type"
+#: bootc_installer/defaults/encryption.py:187
+msgid "Encryption options unavailable"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:309
-#: bootc_installer/defaults/user.py:159
-#: bootc_installer/utils/phone_companion.py:151
+#: bootc_installer/defaults/encryption.py:189
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:271
+#: bootc_installer/defaults/user.py:156
+#: bootc_installer/utils/phone_companion.py:155
 msgid "The passwords do not match."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:323
+#: bootc_installer/defaults/encryption.py:285
 #, python-format
 msgid "Passphrase must be at least %d characters."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:339
+#: bootc_installer/defaults/encryption.py:301
 msgid "Weak — make it longer or more complex"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:344
+#: bootc_installer/defaults/encryption.py:306
 msgid "Fair — consider making it longer"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:349
+#: bootc_installer/defaults/encryption.py:311
 msgid "Strong passphrase"
 msgstr ""
 
@@ -613,24 +609,25 @@ msgstr ""
 msgid "(at %s, %s)"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:148
+#: bootc_installer/defaults/user.py:145
+#: bootc_installer/utils/phone_companion.py:154
 #, python-format
 msgid "Password must be at least %d characters."
 msgstr ""
 
-#: bootc_installer/defaults/user.py:188
+#: bootc_installer/defaults/user.py:185
 msgid "Weak"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:190
+#: bootc_installer/defaults/user.py:187
 msgid "Fair"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:192
+#: bootc_installer/defaults/user.py:189
 msgid "Good"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:194
+#: bootc_installer/defaults/user.py:191
 msgid "Strong"
 msgstr ""
 
@@ -669,72 +666,72 @@ msgstr ""
 msgid "(%s) Widgets initialized"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:132
+#: bootc_installer/utils/phone_companion.py:135
 #, python-brace-format
 msgid "{name} Installer Companion"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:133
+#: bootc_installer/utils/phone_companion.py:136
 #, python-brace-format
 msgid "{name} Setup"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:134
+#: bootc_installer/utils/phone_companion.py:137
 msgid "Complete your installation settings from your phone"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:135
+#: bootc_installer/utils/phone_companion.py:138
 msgid "Full Name"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:136
+#: bootc_installer/utils/phone_companion.py:139
 msgid "e.g. John Doe"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:138
+#: bootc_installer/utils/phone_companion.py:141
 msgid "e.g. johndoe"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:140
+#: bootc_installer/utils/phone_companion.py:143
 msgid "Create user password"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:142
+#: bootc_installer/utils/phone_companion.py:145
 msgid "Type the password again"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:143
+#: bootc_installer/utils/phone_companion.py:146
 msgid "Show passwords"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:145
+#: bootc_installer/utils/phone_companion.py:148
 #, python-brace-format
 msgid "e.g. {hostname}-desktop"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:146
+#: bootc_installer/utils/phone_companion.py:149
 msgid "Submit Setup"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:147
+#: bootc_installer/utils/phone_companion.py:150
 msgid "Setup Completed!"
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:148
+#: bootc_installer/utils/phone_companion.py:151
 msgid ""
 "You can now look back at the installer screen to confirm and finish the "
 "installation."
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:150
+#: bootc_installer/utils/phone_companion.py:153
 msgid "Please fill out all required fields."
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:152
+#: bootc_installer/utils/phone_companion.py:156
 msgid "Submission failed, please try again."
 msgstr ""
 
-#: bootc_installer/utils/phone_companion.py:153
+#: bootc_installer/utils/phone_companion.py:157
 msgid "Connection error."
 msgstr ""
 

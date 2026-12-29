@@ -304,8 +304,34 @@ class TestPasswordStrength(unittest.TestCase):
             self.assertTrue(step.btn_next.sensitive)
 
     def test_minimum_password_length_constant_matches_threshold(self):
+        from bootc_installer.utils.user_step import MIN_PASSWORD_LENGTH
+
         with _import_user_module_fresh() as mod:
             self.assertEqual(mod.MIN_PASSWORD_LENGTH, 8)
+            self.assertEqual(mod.MIN_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH)
+
+    def test_blueprint_places_length_error_in_password_group_before_confirm(self):
+        import pathlib
+
+        blp = (
+            pathlib.Path(__file__).resolve().parents[2]
+            / "bootc_installer" / "gtk" / "default-users.blp"
+        ).read_text(encoding="utf-8")
+
+        username_pos = blp.index("username_entry")
+        password_pos = blp.index("password_entry")
+        length_err_pos = blp.index("password_length_error")
+        confirm_pos = blp.index("password_confirmation")
+        confirm_err_pos = blp.index("password_confirm_error")
+
+        self.assertLess(username_pos, password_pos)
+        self.assertLess(password_pos, length_err_pos)
+        self.assertLess(length_err_pos, confirm_pos)
+        self.assertLess(confirm_pos, confirm_err_pos)
+        # Username and password must be in separate PreferencesGroups so
+        # username_message and password_length_error sit under their own fields.
+        self.assertIn("Adw.PreferencesGroup", blp[username_pos:password_pos])
+        self.assertIn("Adw.PreferencesGroup", blp[length_err_pos:confirm_pos])
 
 
 class TestGetFinals(unittest.TestCase):

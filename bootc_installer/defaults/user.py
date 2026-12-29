@@ -6,12 +6,9 @@ from gi.repository import Adw, Gtk
 
 from bootc_shared.account import DEFAULT_GROUPS as _DEFAULT_GROUPS
 from bootc_installer.utils.field_check import FieldCheck
-from bootc_installer.utils.user_step import user_step_shows
+from bootc_installer.utils.user_step import MIN_PASSWORD_LENGTH, user_step_shows
 
 logger = logging.getLogger("Installer::User")
-
-# Reversible minimum length matching the existing strength threshold.
-MIN_PASSWORD_LENGTH = 8
 
 # The groups of the first account are the shared list
 # (shared/account/groups.json, kept in utils/account.py). The Processor
