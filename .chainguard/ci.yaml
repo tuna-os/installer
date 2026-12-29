@@ -8,7 +8,7 @@ environment:
 checks:
   go-test:
     advisory: true
-    resources: medium # 4 vCPU, the same as the GitHub runner
+    resources: medium-amd64 # 4 vCPU x86_64, the same as the GitHub runner
     timeout: 10m
     network:
       egress: [github.com, proxy.golang.org, sum.golang.org, storage.googleapis.com]
