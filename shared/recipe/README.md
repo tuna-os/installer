@@ -137,6 +137,19 @@ use ext4 with either bootc storage backend, as specified by the image producer.
 `local_imgref` changes the install source only (including an `oci:/...` source);
 `targetImgref` continues to identify the selected update-tracking image.
 
+### Refuse a live image the catalog lacks
+
+GNOME, XFCE and Pantheon stop "Install this system" before any disk operation
+when a catalog file is there and no leaf matches the live image reference, or
+the live media names none. The catalog that a package ships does not count, so
+live media with no catalog installs as before. A recipe from the operator that
+names a non-empty `imgref` with `composeFsBackend` (boolean), `bootloader` and
+`filesystem` needs no catalog leaf. XFCE and Pantheon take the reference from
+fisherman's probe (`live.live_image`), look in the
+[shared search](../catalog/README.md#where-the-catalog-is), where a file that
+does not load matches nothing, and share the decision
+(`bootc_shared.catalog.check_live_image`). The GNOME sources are above.
+
 ## Install from the bootc storage of this computer
 
 `sourceReuse` (`store` `bootc`, `digest`, `platform`) tells fisherman to

@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-29: refuse a live image the catalog lacks, XFCE and Pantheon (#717)
+
+- Added: `CatalogMatchError` and `check_live_image` in
+  `python/bootc_shared/catalog.py`. XFCE and Pantheon use them; GNOME has its
+  own check with the same rule. KDE, COSMIC and Niri do not have the check yet.
+- Changed, XFCE and Pantheon: "Install this system" no longer starts when a
+  catalog file is there and has no leaf for the live image
+  (recipe/README.md, "Refuse a live image the catalog lacks").
+
+Contracts version: `2.7.0`
+Contracts sha256: `dcf7b18780a4a63d997512b628e84dbca2730550e2f22bb4faf17e9c6e0c008f`
+
 ## 2026-12-23: contract and capability declarations, KDE
 
 - Added, KDE: `contracts` and `backends` in `frontend.json`, and negative

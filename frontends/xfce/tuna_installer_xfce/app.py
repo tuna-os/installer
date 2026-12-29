@@ -12,6 +12,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402, I001
 
+from bootc_shared import catalog as shared_catalog  # noqa: E402
 from bootc_shared import progress as progress_parser  # noqa: E402
 from bootc_shared import readiness  # noqa: E402
 
@@ -419,6 +420,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
             **identity.region_choices(),
         )
         if leaf is None:
+            # A live image the catalog lacks stops here, before the plan,
+            # fisherman or the daemon (CatalogMatchError).
+            core.check_live_image(getattr(self.pages["source"], "live_image", ""))
             # "Install this system": an empty image, which fisherman accepts
             # on live media only, laid out as the live image needs. The
             # desktop extras are those of the catalog leaf that the live
@@ -605,7 +609,11 @@ class InstallerWindow(Gtk.ApplicationWindow):
             recipe = self._autoinstall_pending
             self._autoinstall_pending = None
         if recipe is None:
-            recipe = self.install_recipe()
+            try:
+                recipe = self.install_recipe()
+            except shared_catalog.CatalogMatchError as exc:
+                self._show_result(False, message=core.catalog_refusal(exc) + "\n")
+                return
         if core.backend() == "daemon":
             self._start_daemon_install(progress_page, recipe)
             return

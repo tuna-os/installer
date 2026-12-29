@@ -730,6 +730,22 @@ def live_system(path=None, leaf=None):
                       leaf)
 
 
+def check_live_image(imgref):
+    """Refuse "install this system" for a live image that the catalog does
+    not have (bootc_shared.catalog.check_live_image)."""
+    shared_catalog.check_live_image(
+        imgref, shared_account.read_operator_recipe(operator_recipe_path()),
+        shared_catalog.default_search_paths(flatpak=IN_FLATPAK))
+
+
+def catalog_refusal(error):
+    """A CatalogMatchError in words for the person."""
+    if error.imgref:
+        return _("The image reference '{imgref}' matches no entry in the image "
+                 "catalog.").format(imgref=error.imgref)
+    return _("The live media names no image, so no entry in the image catalog matches.")
+
+
 # --- disks --------------------------------------------------------------------
 
 def candidate_disks():

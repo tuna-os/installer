@@ -32,10 +32,17 @@ msgstr ""
 msgid "lost the daemon"
 msgstr ""
 
+msgid "The live media names no image, so no entry in the image catalog matches."
+msgstr ""
+
 msgid "The recipe names no installation disk."
 msgstr ""
 
 msgid "The installer did not accept these settings."
+msgstr ""
+
+#, python-brace-format
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
 msgstr ""
 
 #, python-brace-format

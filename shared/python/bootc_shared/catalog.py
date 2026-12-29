@@ -60,6 +60,16 @@ class CatalogError(ValueError):
     """A catalog that a strict caller must not use."""
 
 
+class CatalogMatchError(CatalogError):
+    """The live image reference is missing or matches no catalog leaf.
+    `imgref` is "" when the live media names no image. The frontend words
+    the message for the user."""
+
+    def __init__(self, imgref=""):
+        self.imgref = imgref
+        super().__init__(f"Image reference {imgref!r} matches no entry in the image catalog")
+
+
 # ── Where the catalog is ─────────────────────────────────────────────────────
 
 def in_flatpak() -> bool:
@@ -121,6 +131,24 @@ def load_first(paths):
         if catalog is not None:
             return catalog, path
     return None, None
+
+
+def check_live_image(imgref, operator_recipe, paths):
+    """Raise CatalogMatchError when "Install this system" must not start:
+    a file of the shared search `paths` is there and no leaf has `imgref`
+    (a catalog that the package ships is not in `paths`). An operator recipe
+    that names the image and its whole layout needs no catalog leaf
+    (shared/recipe/README.md, "Refuse a live image the catalog lacks").
+    """
+    recipe = operator_recipe if isinstance(operator_recipe, dict) else {}
+    if (isinstance(recipe.get("composeFsBackend"), bool)
+            and all(isinstance(recipe.get(key), str) and recipe[key].strip()
+                    for key in ("imgref", "bootloader", "filesystem"))):
+        return
+    imgref = imgref.strip() if isinstance(imgref, str) else ""
+    # A file that is there and does not load has no leaf for the image.
+    if any(os.path.exists(path) for path in paths) and not find(load_first(paths)[0], imgref):
+        raise CatalogMatchError(imgref)
 
 
 # ── Flatpak lists ────────────────────────────────────────────────────────────
