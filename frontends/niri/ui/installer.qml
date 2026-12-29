@@ -740,6 +740,9 @@ ApplicationWindow {
     // does not have it) and its account flag (true for an unknown image).
     property var liveLeaf: null
     property bool liveNeedsUser: true
+    // The backend refuses to install the running system: the catalog does not
+    // have the live image (`live_refused`). The daemon reads no catalog.
+    property bool liveRefused: false
     readonly property var activeLeaf: (root.isLive && root.selectedLive) ? root.liveLeaf : root.selectedLeaf
     // The filter box of the Source step: the catalog is one flat list.
     property string sourceFilter: ""
@@ -769,7 +772,9 @@ ApplicationWindow {
     // the leaf's value and is the user's to change.
     readonly property var imageRecipe: {
         let keys = null
-        if (root.isLive && root.selectedLive) {
+        if (root.isLive && root.selectedLive && root.liveRefused && !root.daemonMode) {
+            keys = null
+        } else if (root.isLive && root.selectedLive) {
             // An empty image installs the running system. The live image's
             // leaf, when the catalog has it, still gives the other keys.
             keys = Object.assign({}, root.liveLeaf ? (root.liveLeaf.recipe || {}) : {})
@@ -847,6 +852,7 @@ ApplicationWindow {
         root.catalogDefaultImage = doc.default_image || ""
         root.liveLeaf = doc.live_leaf || null
         root.liveNeedsUser = doc.live_needs_user_creation !== false
+        root.liveRefused = doc.live_refused === true
         if (root.selectedLive || root.selectedLeaf || root.selectedFallback)
             return
         const start = leaves.find(l => l.imgref === (doc.selected || ""))
@@ -2229,6 +2235,15 @@ ApplicationWindow {
                 StyledText {
                     text: root.catalogError
                     visible: text !== ""
+                    color: Theme.warning
+                    font.pixelSize: Theme.fontSizeSmall
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                StyledText {
+                    objectName: "liveRefusedNotice"
+                    text: qsTr("This system cannot be installed: its image is not in the image catalog. Choose another image.")
+                    visible: root.selectedLive && root.liveRefused && !root.daemonMode
                     color: Theme.warning
                     font.pixelSize: Theme.fontSizeSmall
                     wrapMode: Text.Wrap
