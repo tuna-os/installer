@@ -101,13 +101,23 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                     assert not cy_row.get_visible()
 
                     # Searching "de" ranks German rows ahead of Welsh (cy_GB).
+                    lang_page.entry_search_language.set_text("")
+                    wait_for(
+                        lambda: en_row.get_visible() and cy_row.get_visible(),
+                        what="language search to reset",
+                    )
                     lang_page.entry_search_language.set_text("de")
-                    wait_for(lambda: cy_row.get_visible(), what="de search to show cy_GB")
+                    wait_for(
+                        lambda: not en_row.get_visible() and cy_row.get_visible(),
+                        what="de search to filter",
+                    )
                     first_lang_row = lang_page.all_languages_group.get_row_at_index(0)
                     assert first_lang_row is not None
                     assert first_lang_row._LanguageRow__subtitle == "de_DE.UTF-8"
 
                     # Searching "German" finds de_DE.UTF-8 with both native and English names.
+                    lang_page.entry_search_language.set_text("")
+                    wait_for(lambda: en_row.get_visible(), what="language search to reset")
                     lang_page.entry_search_language.set_text("German")
                     wait_for(lambda: not en_row.get_visible(), what="language search to filter")
                     assert de_row.get_visible()
