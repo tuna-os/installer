@@ -58,7 +58,10 @@ def test_matching_image_metadata_not_first_unrelated_row():
 
 
 def test_unrelated_image_does_not_supply_backend():
-    recipe = generate({"images": [{"imgref": "unrelated", "composefs": True, "filesystem": "btrfs"}]})
+    system = {"images": [{"imgref": "unrelated", "composefs": True, "filesystem": "btrfs"}]}
+    with pytest.raises(ValueError, match="matches no entry"):
+        generate(system)
+    recipe = generate(system, selection={"custom_image": REF})
     assert (recipe["filesystem"], recipe["composeFsBackend"]) == ("xfs", False)
 
 
@@ -109,8 +112,11 @@ def test_falsey_non_string_metadata_fails_closed(key, value):
 
 
 def test_unrelated_nested_catalog_cannot_supply_parent_metadata():
-    recipe = generate({"images": [{"registry": "unrelated/image", "composefs": True,
-                                   "filesystem": "btrfs", "children": [{"tag": "latest"}]}]})
+    system = {"images": [{"registry": "unrelated/image", "composefs": True,
+                          "filesystem": "btrfs", "children": [{"tag": "latest"}]}]}
+    with pytest.raises(ValueError, match="matches no entry"):
+        generate(system)
+    recipe = generate(system, selection={"custom_image": REF})
     assert (recipe["filesystem"], recipe["composeFsBackend"]) == ("xfs", False)
 
 
@@ -166,3 +172,24 @@ def test_local_source_cannot_install_a_different_selected_image():
 def test_local_source_without_explicit_target_fails_closed():
     with pytest.raises(ValueError, match='Local install source'):
         generate({'imgref': ''}, {'selected_image': REF})
+
+
+@pytest.mark.parametrize("backend,bootloader,filesystem", [
+    (True, "systemd", "ext4"),
+    (False, "grub2", "xfs"),
+])
+def test_off_catalog_live_recipe_with_explicit_layout_builds_with_catalog(
+    backend, bootloader, filesystem
+):
+    system = {
+        "images": [{"imgref": "unrelated", "composefs": not backend, "filesystem": "btrfs"}],
+        "composeFsBackend": backend,
+        "bootloader": bootloader,
+        "filesystem": filesystem,
+    }
+    recipe = generate(system)
+    assert recipe["composeFsBackend"] is backend
+    assert recipe["bootloader"] == bootloader
+    assert recipe["filesystem"] == filesystem
+    assert recipe["image"] == SOURCE
+    assert recipe["targetImgref"] == REF

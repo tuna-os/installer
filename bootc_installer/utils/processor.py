@@ -16,6 +16,7 @@
 
 import json
 import logging
+from gettext import gettext as _
 
 from bootc_shared import branding, catalog
 from bootc_shared.account import resolve_groups
@@ -23,6 +24,26 @@ from bootc_shared.account import resolve_groups
 from bootc_installer.defaults.disk_plan import PAGE_FILESYSTEMS
 
 logger = logging.getLogger("Installer::Processor")
+
+
+class CatalogMatchError(ValueError):
+    """The selected or live image reference is missing or matches no catalog entry."""
+
+    def __init__(self, imgref: str = ""):
+        self.imgref = imgref.strip() if isinstance(imgref, str) else ""
+        super().__init__(
+            f"Image reference {self.imgref!r} matches no entry in the image catalog"
+            if self.imgref
+            else "No image was selected and the live recipe names no image"
+        )
+
+    def user_message(self) -> str:
+        """Localized message for the confirmation page and error toast."""
+        if self.imgref:
+            return _(
+                "The image reference '{imgref}' matches no entry in the image catalog."
+            ).format(imgref=self.imgref)
+        return _("No image was selected and the live recipe names no image.")
 
 
 def _find_nvidia_imgref_for(imgref: str) -> str:
@@ -129,15 +150,39 @@ class Processor:
         return image
 
     @staticmethod
-    def image_metadata(sys_recipe: dict, imgref: str) -> tuple[dict, dict]:
-        """(the catalog metadata of `imgref`, the catalog's aliases): from
-        the system recipe's `images`, else from the system catalog."""
+    def _offering_catalog(picked: bool):
+        """The catalog that offers an image beside the recipe `images`, or
+        None: for a `picked` image the one the image page loaded (the bundled
+        catalog included), else the first catalog file of the same search
+        (shared/catalog/README.md)."""
+        if picked:
+            try:
+                from bootc_installer.defaults.image import _MANIFEST
+            except Exception:
+                logger.warning("Cannot read the catalog of the image page", exc_info=True)
+            else:
+                return _MANIFEST
+        return catalog.load_first(catalog.default_search_paths())[0]
+
+    @staticmethod
+    def _image_metadata_with_source(
+        sys_recipe: dict, imgref: str, picked: bool = False
+    ) -> tuple[dict, dict, bool]:
+        """(catalog metadata of `imgref`, aliases, whether a catalog was present).
+
+        Reads from the system recipe's `images`, else from the system catalog.
+        An image that is not there is looked up in the catalog that offers it
+        (`_offering_catalog`): the image page appends the recipe `images` to
+        that catalog, it does not replace it.
+        """
         recipe_images = sys_recipe.get("images", [])
         if not isinstance(recipe_images, list):
             raise ValueError("System recipe images must be a list")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
         metadata_aliases = {}
+        has_catalog = False
         if recipe_images:
             candidates = recipe_images
+            has_catalog = True
         else:
             # The system catalog, then the legacy name of the same file
             # (shared/catalog/README.md). A file that is there and cannot
@@ -155,6 +200,7 @@ class Processor:
                     candidates = host_catalog.get("images", [host_catalog])
                     if isinstance(host_catalog.get("aliases"), dict):
                         metadata_aliases = host_catalog["aliases"]
+                    has_catalog = True
                     break
                 except FileNotFoundError:
                     continue
@@ -167,6 +213,28 @@ class Processor:
         # the leaf of this image, stops the install (CatalogError is a
         # ValueError); it must not go on with a default backend.
         metadata = Processor.find_metadata(candidates, metadata_aliases, imgref)
+        if not metadata:
+            offering = Processor._offering_catalog(picked)
+            if offering is not None:
+                # A picked image does not turn the guard on: the page's
+                # catalog can be the bundled one, which every system has.
+                has_catalog = has_catalog or not picked
+                aliases = offering.get("aliases")
+                aliases = aliases if isinstance(aliases, dict) else {}
+                found = Processor.find_metadata(offering["images"], aliases, imgref)
+                if found:
+                    metadata, metadata_aliases = found, aliases
+        return metadata, metadata_aliases, has_catalog
+
+    @staticmethod
+    def image_metadata(
+        sys_recipe: dict, imgref: str, picked: bool = False
+    ) -> tuple[dict, dict]:
+        """(the catalog metadata of `imgref`, the catalog's aliases).
+        `picked`: the user chose the image on the image page."""
+        metadata, metadata_aliases, _ = Processor._image_metadata_with_source(
+            sys_recipe, imgref, picked
+        )
         return metadata, metadata_aliases
 
     @staticmethod
@@ -225,7 +293,8 @@ class Processor:
             if isinstance(step_finals, dict):
                 merged.update(step_finals)
         imgref = Processor.selected_imgref(merged, sys_recipe)
-        metadata, _aliases = Processor.image_metadata(sys_recipe, imgref)
+        metadata, _aliases = Processor.image_metadata(
+            sys_recipe, imgref, bool(merged.get("selected_image")))
         return Processor.root_filesystem(merged, sys_recipe, metadata)
 
     @staticmethod
@@ -410,7 +479,29 @@ class Processor:
         # is meaningful; missing filesystem metadata must not replace it with
         # the first catalog image's backend. Live media skips the image step,
         # so canonical top-level system-recipe fields are the next source.
-        metadata, metadata_aliases = Processor.image_metadata(sys_recipe, metadata_imgref)
+        selected_image = merged.get("selected_image", "")
+        has_selected_image = bool(
+            selected_image.strip() if isinstance(selected_image, str) else selected_image
+        )
+        metadata, metadata_aliases, has_catalog = Processor._image_metadata_with_source(
+            sys_recipe, metadata_imgref, has_selected_image
+        )
+        metadata_imgref_clean = metadata_imgref.strip() if isinstance(metadata_imgref, str) else ""
+        custom_image = merged.get("custom_image", "")
+        is_custom_image = bool(
+            custom_image.strip() if isinstance(custom_image, str) else custom_image
+        )
+        has_explicit_layout = (
+            bool(metadata_imgref_clean)
+            and not has_selected_image
+            and isinstance(sys_recipe.get("composeFsBackend"), bool)
+            and isinstance(sys_recipe.get("bootloader"), str)
+            and bool(sys_recipe["bootloader"].strip())
+            and isinstance(sys_recipe.get("filesystem"), str)
+            and bool(sys_recipe["filesystem"].strip())
+        )
+        if has_catalog and not is_custom_image and not metadata and not has_explicit_layout:
+            raise CatalogMatchError(metadata_imgref_clean)
 
         def field(ui_key, system_key, image_key, default):
             for source, key in ((merged, ui_key), (sys_recipe, system_key),

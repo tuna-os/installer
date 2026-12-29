@@ -24,7 +24,7 @@ from bootc_shared import source_check
 
 from bootc_installer.utils import copy as copy_text
 from bootc_installer.utils.field_check import FieldCheck
-from bootc_installer.utils.processor import Processor
+from bootc_installer.utils.processor import CatalogMatchError, Processor
 
 from gi.repository import Adw, GLib, GObject, Gtk
 
@@ -525,6 +525,10 @@ class BootcConfirm(Adw.Bin):
             self.__start_plan(self.__with_hostname(recipe))
             req = source_check.recipe_request(recipe, Systeminfo.is_live())
             del recipe
+        except CatalogMatchError as exc:
+            logger.warning("Refusing unmatched catalog image on confirm page: %s", exc)
+            self.__show_catalog_refusal(exc)
+            return
         except Exception as exc:  # noqa: BLE001 - the install refuses it with its own message
             logger.info("no source check: %s", exc)
             self.__show_source_rows([])
@@ -557,7 +561,7 @@ class BootcConfirm(Adw.Bin):
     def __text(self, key):
         return copy_text.text(self.__window, key)
 
-    def __show_source_rows(self, rows):
+    def __show_source_rows(self, rows, error=False):
         for row in self._source_rows:
             self.group_source.remove(row)
         self._source_rows = []
@@ -566,11 +570,28 @@ class BootcConfirm(Adw.Bin):
             row.set_use_markup(False)
             row.set_title_lines(0)
             row.set_subtitle_lines(0)
+            if error:
+                row.add_css_class("error")
             row.set_title(title)
             row.set_subtitle(subtitle)
             self.group_source.add(row)
             self._source_rows.append(row)
         self.group_source.set_visible(bool(rows))
+
+    def __show_catalog_refusal(self, error: CatalogMatchError):
+        """Show the catalog mismatch on the confirm page and disable Install."""
+        self._source_blocked = True
+        self._reuse_source = None
+        self._reuse_selected = False
+        self._reuse_problems = ()
+        self.__show_reuse_rows("")
+        self.__clear_plan()
+        title = _("Image not in catalog") if error.imgref else _("No image selected")
+        self.__show_source_rows(
+            [(title, error.user_message())],
+            error=True,
+        )
+        self.__update_confirm_button()
 
     @property
     def reuse_selected(self):
@@ -756,6 +777,10 @@ class BootcConfirm(Adw.Bin):
         try:
             recipe = self.apply_source(Processor.gen_install_recipe(
                 "", getattr(window, "finals", []) or [], getattr(window, "recipe", {}) or {}))
+        except CatalogMatchError as exc:
+            logger.warning("Refusing unmatched catalog image when planning: %s", exc)
+            self.__show_catalog_refusal(exc)
+            return
         except Exception as exc:  # noqa: BLE001 - the install refuses it with its own message
             logger.info("no install plan: %s", exc)
             return

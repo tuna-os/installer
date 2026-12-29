@@ -13,7 +13,7 @@ import os
 import sys
 import types
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -74,6 +74,185 @@ class TestDeltaAccessSafety(unittest.TestCase):
             delta = False
         page = DeltaPage()
         self.assertFalse(getattr(page, "delta", False))
+
+
+def _import_main_window_isolated():
+    """Import bootc_installer.windows.main_window with GI and sibling view/core
+    stubs inside an isolated sys.modules overlay, keeping Processor real."""
+    gi_mod = types.ModuleType("gi")
+    repo_mod = types.ModuleType("gi.repository")
+
+    class _Template:
+        def __call__(self, *args, **kwargs):
+            return lambda cls: cls
+
+        def Child(self, *args, **kwargs):
+            return MagicMock()
+
+    class _StubBase:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: None
+
+    gtk_mod = types.ModuleType("gi.repository.Gtk")
+    gtk_mod.Template = _Template()
+    adw_mod = types.ModuleType("gi.repository.Adw")
+    adw_mod.ApplicationWindow = _StubBase
+    adw_mod.Toast = MagicMock()
+    glib_mod = types.ModuleType("gi.repository.GLib")
+
+    for name, mod in (("Gtk", gtk_mod), ("Adw", adw_mod), ("GLib", glib_mod)):
+        setattr(repo_mod, name, mod)
+
+    gi_mod.repository = repo_mod
+    gi_mod.require_version = lambda *a, **kw: None
+
+    stub_modules = {
+        "gi": gi_mod,
+        "gi.repository": repo_mod,
+        "gi.repository.Gtk": gtk_mod,
+        "gi.repository.Adw": adw_mod,
+        "gi.repository.GLib": glib_mod,
+        "bootc_installer.core.system": types.ModuleType("bootc_installer.core.system"),
+        "bootc_installer.utils.builder": types.ModuleType("bootc_installer.utils.builder"),
+        "bootc_installer.views.confirm": types.ModuleType("bootc_installer.views.confirm"),
+        "bootc_installer.views.done": types.ModuleType("bootc_installer.views.done"),
+        "bootc_installer.views.progress": types.ModuleType("bootc_installer.views.progress"),
+        "bootc_installer.views.recovery_key": types.ModuleType("bootc_installer.views.recovery_key"),
+    }
+    stub_modules["bootc_installer.core.system"].Systeminfo = MagicMock()
+    stub_modules["bootc_installer.utils.builder"].Builder = MagicMock()
+    stub_modules["bootc_installer.views.confirm"].BootcConfirm = MagicMock()
+    stub_modules["bootc_installer.views.done"].BootcDone = MagicMock()
+    stub_modules["bootc_installer.views.progress"].BootcProgress = MagicMock()
+    stub_modules["bootc_installer.views.recovery_key"].BootcRecoveryKey = MagicMock()
+
+    with patch.dict(sys.modules, stub_modules):
+        sys.modules.pop("bootc_installer.windows.main_window", None)
+        mod = importlib.import_module("bootc_installer.windows.main_window")
+    return mod
+
+
+class TestUnmatchedCatalogRefusal(unittest.TestCase):
+    """#717: on_installation_confirmed shows a clear error, rearms, and never
+    starts fisherman when an image reference matches no catalog entry."""
+
+    _CATALOG = {
+        "images": [
+            {
+                "imgref": "ghcr.io/tuna-os/ohio:stable",
+                "composefs": True,
+                "filesystem": "btrfs",
+                "bootloader": "systemd",
+            }
+        ]
+    }
+
+    def setUp(self):
+        self.mod = _import_main_window_isolated()
+        self.addCleanup(sys.modules.pop, "bootc_installer.windows.main_window", None)
+
+    def _make_window(self, finals, sys_recipe):
+        win = self.mod.BootcWindow.__new__(self.mod.BootcWindow)
+        win.finals = finals
+        win.recipe = sys_recipe
+        win.toast = MagicMock()
+        progress = MagicMock()
+        progress.is_running.return_value = False
+        confirm = MagicMock()
+        confirm.get_hostname_override.return_value = None
+        confirm.apply_source.side_effect = lambda r: r
+        confirm.bind_disk.side_effect = lambda r: r
+        win._BootcWindow__view_progress = progress
+        win._BootcWindow__view_confirm = confirm
+        win._BootcWindow__go_to_page = MagicMock()
+        return win, progress, confirm
+
+    def test_unmatched_imgref_with_catalog_shows_clear_error_and_never_starts_install(self):
+        finals = [
+            {
+                "disk": {"auto": {"disk": "/dev/vda"}},
+                "hostname": "testhost",
+                "encryption": {"use_encryption": False},
+                "selected_image": "ghcr.io/tuna-os/ohio:unknown",
+            }
+        ]
+        sys_recipe = {"images": list(self._CATALOG["images"])}
+        win, progress, confirm = self._make_window(finals, sys_recipe)
+
+        with patch.dict(os.environ, {}, clear=False), \
+                patch("os.path.exists", return_value=False):
+            os.environ.pop("BOOTC_DEMO", None)
+            win.on_installation_confirmed()
+
+        progress.start.assert_not_called()
+        win._BootcWindow__go_to_page.assert_not_called()
+        confirm.rearm.assert_called_once_with()
+        win.toast.assert_called_once()
+        message = win.toast.call_args.args[0]
+        self.assertIn("ghcr.io/tuna-os/ohio:unknown", message)
+        self.assertIn("catalog", message.lower())
+        self.assertNotIn("storage configuration", message.lower())
+
+    def test_missing_live_imgref_with_host_catalog_shows_clear_error_and_never_starts_install(self):
+        import io
+        import json as _json
+
+        finals = [
+            {
+                "disk": {"auto": {"disk": "/dev/vda"}},
+                "hostname": "testhost",
+                "encryption": {"use_encryption": False},
+            }
+        ]
+        win, progress, confirm = self._make_window(finals, {})
+        payload = _json.dumps(self._CATALOG)
+        real_open = open
+
+        def fake_open(path, *args, **kwargs):
+            if path == "/etc/bootc-installer/images.json":
+                return io.StringIO(payload)
+            return real_open(path, *args, **kwargs)
+
+        with patch.dict(os.environ, {}, clear=False), \
+                patch("os.path.exists", return_value=False), \
+                patch("builtins.open", fake_open):
+            os.environ.pop("BOOTC_DEMO", None)
+            win.on_installation_confirmed()
+
+        progress.start.assert_not_called()
+        win._BootcWindow__go_to_page.assert_not_called()
+        confirm.rearm.assert_called_once_with()
+        win.toast.assert_called_once()
+        message = win.toast.call_args.args[0]
+        self.assertIn("no image was selected", message.lower())
+        self.assertIn("live recipe names no image", message.lower())
+        self.assertNotIn("catalog", message.lower())
+        self.assertNotIn("storage configuration", message.lower())
+
+    def test_other_value_error_keeps_storage_configuration_message(self):
+        finals = [
+            {
+                "disk": {"auto": {"disk": "/dev/vda"}},
+                "hostname": "testhost",
+                "encryption": {"use_encryption": False},
+            }
+        ]
+        sys_recipe = {"imgref": "ghcr.io/tuna-os/ohio:stable", "bootloader": "invalid-loader"}
+        win, progress, confirm = self._make_window(finals, sys_recipe)
+
+        with patch.dict(os.environ, {}, clear=False), \
+                patch("os.path.exists", return_value=False):
+            os.environ.pop("BOOTC_DEMO", None)
+            win.on_installation_confirmed()
+
+        progress.start.assert_not_called()
+        confirm.rearm.assert_called_once_with()
+        win.toast.assert_called_once()
+        message = win.toast.call_args.args[0]
+        self.assertIn("storage configuration", message.lower())
 
 
 def _import_main_window_fresh():

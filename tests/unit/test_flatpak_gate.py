@@ -48,7 +48,7 @@ def repo(tmp_path):
     return path
 
 
-def decide(repo, base, head, event="pull_request"):
+def decide(repo, base, pr_head, event="pull_request"):
     """Run the step behind the gate's `build` output; return what it wrote."""
     gate = jobs()["gate"]
     step_id = gate["outputs"]["build"].split(".")[1]
@@ -57,13 +57,13 @@ def decide(repo, base, head, event="pull_request"):
     assert step["env"] == {
         "EVENT_NAME": "${{ github.event_name }}",
         "BASE": "${{ github.event.pull_request.base.sha }}",
-        "HEAD": "${{ github.sha }}",
+        "PR_HEAD": "${{ github.event.pull_request.head.sha }}",
     }
     output = repo.parent / "github-output"
     output.write_text("", encoding="utf-8")
     subprocess.run(
         ["bash", "-e", "-c", step["run"]], cwd=repo, check=True, capture_output=True,
-        env={**os.environ, "EVENT_NAME": event, "BASE": base, "HEAD": head,
+        env={**os.environ, "EVENT_NAME": event, "BASE": base, "PR_HEAD": pr_head,
              "GITHUB_OUTPUT": str(output)},
     )
     return output.read_text(encoding="utf-8").strip()
@@ -113,6 +113,28 @@ def test_a_file_moved_into_docs_still_builds(repo):
 @pytest.mark.parametrize("base", ["0" * 40, ""])
 def test_an_unresolvable_base_builds(repo, base):
     assert decide(repo, base, commit(repo, "docs/a.md")) == "build=true"
+
+
+@pytest.mark.parametrize("pr_head", ["0" * 40, ""])
+def test_an_unresolvable_pr_head_builds(repo, pr_head):
+    base = git(repo, "rev-parse", "HEAD")
+    commit(repo, "docs/a.md")
+    assert decide(repo, base, pr_head) == "build=true"
+
+
+def test_a_stale_base_sha_ignores_unrelated_base_commits(repo):
+    """A PR opened before a base update must skip when only its files are skipped (#713)."""
+    stale_base = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", "-b", "pr")
+    pr_head = commit(repo, "frontends/kde/src/main.cpp")
+
+    # Base branch advances with a GNOME change after the PR opened.
+    git(repo, "checkout", "-q", "-")
+    commit(repo, "bootc_installer/other.py")
+    # GitHub checks out the synthetic merge commit (base + PR) as HEAD.
+    git(repo, "merge", "--no-ff", "-q", "-m", "merge PR", "pr")
+
+    assert decide(repo, stale_base, pr_head) == "build=false"
 
 
 @pytest.mark.parametrize("event", ["push", "merge_group", "workflow_dispatch"])
