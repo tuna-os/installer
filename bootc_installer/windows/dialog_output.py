@@ -7,9 +7,19 @@ from bootc_shared.redact import LogRedactor, redact_recovery_key
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from bootc_installer.utils.fisherman_runner import LOG_PATH as _LOG_PATH
-from bootc_installer.utils.fisherman_session import read_current_run
+from bootc_installer.utils.fisherman_session import (
+    collect_recovery_keys,
+    read_current_run,
+    redact_with_keys,
+)
 
 logger = logging.getLogger("Installer::DialogOutput")
+
+
+def _window_recovery_key(window) -> str:
+    """Return a string recovery key held on `window`, or ""."""
+    key = getattr(window, "install_recovery_key", "")
+    return key.strip() if isinstance(key, str) else ""
 
 
 def _is_silent_progress_event(line: str) -> bool:
@@ -37,7 +47,7 @@ def _is_save_cancelled(exc: BaseException) -> bool:
     )
 
 
-def format_log_for_display(content: str) -> str:
+def format_log_for_display(content: str, known_key: str = "") -> str:
     """Format mixed NDJSON progress events and plain lines for human reading.
 
     Renders known protocol events with bootc_shared.progress.render_event,
@@ -46,10 +56,11 @@ def format_log_for_display(content: str) -> str:
     """
     if not content:
         return content
+    keys = collect_recovery_keys(content, known_key)
     redactor = LogRedactor()
     formatted = []
     for raw_line in content.splitlines(keepends=True):
-        safe_line = redactor.line(raw_line.rstrip("\r\n"))
+        safe_line = redact_with_keys(redactor.line(raw_line.rstrip("\r\n")), keys)
         ending = "\n" if raw_line.endswith("\n") else ""
         stripped = safe_line.strip()
         shown = render_event(stripped)
@@ -58,13 +69,15 @@ def format_log_for_display(content: str) -> str:
                 continue
             formatted.append(safe_line + ending)
         else:
-            formatted.append(redact_recovery_key(shown, redactor.known_key) + ending)
+            out_line = redact_recovery_key(shown, redactor.known_key)
+            formatted.append(redact_with_keys(out_line, keys) + ending)
     return "".join(formatted)
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/dialog-output.ui")
 class BootcDialogOutput(Adw.Dialog):
     __gtype_name__ = "BootcDialogOutput"
+    __known_keys = ()
 
     log_view = Gtk.Template.Child()
     btn_copy = Gtk.Template.Child()
@@ -75,11 +88,13 @@ class BootcDialogOutput(Adw.Dialog):
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
         self.__window = window
+        window_key = _window_recovery_key(window)
+        self.__known_keys = (window_key,) if window_key else ()
 
         # This run only, without the TPM recovery key: this text is what a
         # user copies into a bug report (#316). The file has the earlier runs.
-        raw = read_current_run(_LOG_PATH)
-        content = _("Log not available.") if raw is None else format_log_for_display(raw)
+        raw = read_current_run(_LOG_PATH, window_key)
+        content = _("Log not available.") if raw is None else format_log_for_display(raw, window_key)
 
         # A user cannot guess the path in a Flatpak.
         self.lbl_path.set_label(_("Full log: {path}").format(path=_LOG_PATH))
@@ -95,7 +110,7 @@ class BootcDialogOutput(Adw.Dialog):
     def _current_log_text(self) -> str:
         buf = self.log_view.get_buffer()
         start, end = buf.get_bounds()
-        return redact_recovery_key(buf.get_text(start, end, False))
+        return redact_with_keys(buf.get_text(start, end, False), self.__known_keys)
 
     def __on_copy(self, button):
         self.get_clipboard().set(self._current_log_text())

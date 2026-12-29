@@ -181,6 +181,12 @@ class TestRetryInstallation(unittest.TestCase):
         win._BootcWindow__go_to_page.assert_not_called()
         win.on_installation_confirmed.assert_not_called()
 
+    def test_install_recovery_key_property_returns_stored_key(self):
+        mod = _import_main_window_fresh()
+        win = self._make_window(mod)
+        win._BootcWindow__install_recovery_key = "mkta-rdcw-nnhu-fnbx"
+        self.assertEqual(mod.BootcWindow.install_recovery_key.fget(win), "mkta-rdcw-nnhu-fnbx")
+
 
 if __name__ == "__main__":
     unittest.main()

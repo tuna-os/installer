@@ -409,6 +409,11 @@ class BootcWindow(Adw.ApplicationWindow):
         self.request_quit()
         return True  # block the default close; dialog will quit() if confirmed
 
+    @property
+    def install_recovery_key(self) -> str:
+        """Recovery key emitted by the most recent install attempt, if any."""
+        return self.__install_recovery_key
+
     def install_running(self) -> bool:
         """Whether fisherman (or the demo replay) is running now."""
         return self.__view_progress.is_running()

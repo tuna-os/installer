@@ -236,6 +236,22 @@ class TestLogDialog:
         assert key not in written
         assert not dialog.save_banner.get_revealed()
 
+    def test_it_redacts_repeated_key_from_window_when_event_already_redacted(self, host_window, tmp_path):
+        log = tmp_path / "install.log"
+        key = "mkta-rdcw-nnhu-fnbx"
+        log.write_text(
+            "=== install started: b ===\n"
+            '{"type":"recovery_key","key":"[redacted]"}\n'
+            f'{{"type":"telemetry","detail":"{key}"}}\n'
+        )
+        host_window.install_recovery_key = key
+        with patch.object(dialog_output, "_LOG_PATH", str(log)):
+            dialog = dialog_output.BootcDialogOutput(host_window)
+        buf = dialog.log_view.get_buffer()
+        shown = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+        assert '{"type":"telemetry","detail":"[redacted]"}' in shown
+        assert key not in shown
+
     def test_save_failure_reveals_error_banner_until_next_save_succeeds(self, host_window, tmp_path):
         log = tmp_path / "install.log"
         log.write_text("=== install started: b ===\nline\n")

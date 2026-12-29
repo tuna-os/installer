@@ -367,7 +367,10 @@ class BootcDone(Adw.Bin):
         """Read this run's part of the fisherman log to determine what
         failed and suggest a fix."""
         from bootc_installer.views.progress import _FISHERMAN_LOG_PATH
-        text = read_current_run(_FISHERMAN_LOG_PATH)
+        known_key = getattr(self.__window, "install_recovery_key", "")
+        if not isinstance(known_key, str):
+            known_key = ""
+        text = read_current_run(_FISHERMAN_LOG_PATH, known_key)
         if text is None:
             return _("Check the log for details. Click 'Show Log' below.")
 

@@ -409,6 +409,17 @@ class TestFailureHintFromTheLog(unittest.TestCase):
         self.assertLessEqual(len(hint), 180)
         self.assertTrue(hint.endswith("…"))
 
+    def test_repeated_recovery_key_in_error_line_is_redacted_from_hint(self):
+        key = "mkta-rdcw-nnhu-fnbx"
+        log = (
+            "=== install started ===\n"
+            f'{{"type":"recovery_key","key":"{key}"}}\n'
+            f"ERROR: failed with key {key}\n"
+        )
+        hint = self._hint(log)
+        self.assertNotIn(key, hint)
+        self.assertEqual(hint, "Error: failed with key [redacted]")
+
 
 class TestFailureDiskAndCleanupLines(unittest.TestCase):
     """tuna-os/fisherman#449: the failure page says whether the disk was

@@ -223,7 +223,7 @@ class TestDialogOutputInit(unittest.TestCase):
         obj.log_view.get_buffer.return_value = buf
         return obj, buf
 
-    def _init(self, content):
+    def _init(self, content, window=None):
         """Open the dialog on a temporary log; None for no log."""
         obj, buf = self._make_base()
         with tempfile.TemporaryDirectory() as tmp:
@@ -232,7 +232,7 @@ class TestDialogOutputInit(unittest.TestCase):
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write(content)
             with patch.dict(BootcDialogOutput.__init__.__globals__, {"_LOG_PATH": path}):
-                BootcDialogOutput.__init__(obj, MagicMock())
+                BootcDialogOutput.__init__(obj, MagicMock() if window is None else window)
         # Shown with and without a log (shared/progress/README.md, "Show the path").
         self.assertIn(path, obj.lbl_path.set_label.call_args[0][0])
         return buf.set_text.call_args[0][0]
@@ -254,24 +254,44 @@ class TestDialogOutputInit(unittest.TestCase):
             '{"type":"substep","message":"Creating GPT table"}\n'
             '{"type":"info","message":""}\n'
             '{"type":"recovery_key","key":"secret-recovery-1234"}\n'
+            '{"type":"telemetry","detail":"secret-recovery-1234"}\n'
+            "stderr: secret-recovery-1234 leaked\n"
             '{"type":"error","message":"disk busy"}\n'
         )
         shown = self._init(raw)
         self.assertIn("[1/8] Partitioning disk", shown)
         self.assertIn("  Creating GPT table", shown)
         self.assertIn("Recovery key: [redacted]", shown)
+        self.assertIn('{"type":"telemetry","detail":"[redacted]"}', shown)
+        self.assertIn("stderr: [redacted] leaked", shown)
         self.assertIn("ERROR: disk busy", shown)
         self.assertNotIn("secret-recovery-1234", shown)
         self.assertNotIn('"type":"step"', shown)
         self.assertNotIn('"type":"info"', shown)
 
+    def test_init_redacts_repeated_key_using_window_recovery_key_when_event_already_redacted(self):
+        key = "mkta-rdcw-nnhu-fnbx"
+        raw = (
+            "=== install started: b ===\n"
+            '{"type":"recovery_key","key":"[redacted]"}\n'
+            f'{{"type":"telemetry","detail":"{key}"}}\n'
+        )
+        win = types.SimpleNamespace(install_recovery_key=key)
+        shown = self._init(raw, window=win)
+        self.assertIn('{"type":"telemetry","detail":"[redacted]"}', shown)
+        self.assertNotIn(key, shown)
+
     def test_format_log_for_display_redacts_repeated_recovery_key(self):
         raw = (
+            "before: secret-recovery-1234\n"
             '{"type":"recovery_key","key":"secret-recovery-1234"}\n'
             "stderr: secret-recovery-1234 leaked\n"
         )
         formatted = _dialog_output_mod.format_log_for_display(raw)
-        self.assertEqual(formatted, "Recovery key: [redacted]\nstderr: [redacted] leaked\n")
+        self.assertEqual(
+            formatted,
+            "before: [redacted]\nRecovery key: [redacted]\nstderr: [redacted] leaked\n",
+        )
 
     def test_format_log_for_display_keeps_unknown_event_types_and_drops_empty_silent_events(self):
         raw = (

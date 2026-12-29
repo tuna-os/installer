@@ -365,6 +365,23 @@ class InstallLogRunsTests(unittest.TestCase):
         self.assertTrue(text.endswith("new\n"))
         self.assertIsNone(fisherman_session.read_current_run(self.log_path + ".absent"))
 
+    def test_read_current_run_redacts_repeated_recovery_key_in_current_run(self):
+        key = _KEY_SPEC["key"]
+        self._write((
+            "=== install started: a ===\n"
+            '{"type":"recovery_key","key":"old-key-9999"}\n'
+            "=== install started: b ===\n"
+            f"before: {key}\n"
+            f'{{"type":"recovery_key","key":"{key}"}}\n'
+            f'{{"type":"telemetry","detail":"{key}"}}\n'
+        ).encode("utf-8"))
+        text = fisherman_session.read_current_run(self.log_path)
+        self.assertNotIn(key, text)
+        self.assertNotIn("old-key-9999", text)
+        self.assertIn("before: [redacted]", text)
+        self.assertIn('{"type":"recovery_key","key":"[redacted]"}', text)
+        self.assertIn('{"type":"telemetry","detail":"[redacted]"}', text)
+
     def test_a_run_with_no_log_does_not_show_or_scrub_the_run_before(self):
         """The last section of the file is then an earlier run's."""
         key = _KEY_SPEC["key"]
