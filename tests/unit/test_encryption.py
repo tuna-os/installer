@@ -131,10 +131,13 @@ class _FakeCheck:
     def __init__(self):
         self.active = False
         self.group = None
+        self.members = [self]
         self.handlers = []
 
     def set_group(self, group):
         self.group = group
+        group.members.append(self)
+        self.members = group.members
 
     def connect(self, signal, handler, *args):
         assert signal == "toggled"
@@ -146,6 +149,10 @@ class _FakeCheck:
     def set_active(self, value):
         if value == self.active:
             return
+        if value:
+            for member in self.members:
+                if member is not self and member.active:
+                    member.set_active(False)
         self.active = value
         for handler, args in self.handlers:
             handler(self, *args)
@@ -190,8 +197,11 @@ def _make_page(mod, *, has_tpm2, window=None):
         "encryption_pass_entry",
         "encryption_pass_entry_confirm",
         "strength_label",
+        "confirm_error_label",
     ):
         setattr(obj, child, MagicMock())
+    obj.encryption_pass_entry.get_text.return_value = ""
+    obj.encryption_pass_entry_confirm.get_text.return_value = ""
     with patch("bootc_installer.core.system.Systeminfo.has_tpm2",
                return_value=has_tpm2), \
             patch.object(mod, "Adw", MagicMock(ActionRow=_FakeRow)), \
@@ -358,6 +368,42 @@ class TestBootcDefaultEncryptionChoiceList(unittest.TestCase):
         self.assertEqual(obj.selected_type, "none")
         obj.btn_next.emit.assert_called_once_with("clicked")
 
+    def test_switching_to_none_or_tpm_only_clears_stale_errors(self):
+        obj = _make_page(self.mod, has_tpm2=True)
+        obj.encryption_pass_entry.get_text.return_value = "a"
+        obj.encryption_pass_entry_confirm.get_text.return_value = "b"
+        obj._BootcDefaultEncryption__on_password_changed()
+        self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+
+        for no_pass_type in ("none", "tpm2-luks"):
+            with self.subTest(enc_type=no_pass_type):
+                obj.encryption_pass_entry.get_text.return_value = "a"
+                obj.encryption_pass_entry_confirm.get_text.return_value = "b"
+                obj.choice_checks["luks-passphrase"].set_active(True)
+                obj._BootcDefaultEncryption__on_password_changed()
+
+                obj.encryption_pass_entry.reset_mock()
+                obj.encryption_pass_entry_confirm.reset_mock()
+                obj.strength_label.reset_mock()
+                obj.confirm_error_label.reset_mock()
+                obj.btn_next.reset_mock()
+
+                obj.choice_checks[no_pass_type].set_active(True)
+
+                obj.encryption_pass_entry.remove_css_class.assert_called_with("error")
+                obj.encryption_pass_entry_confirm.remove_css_class.assert_called_with("error")
+                self.assertEqual(obj.strength_label.set_visible.call_args.args, (False,))
+                self.assertEqual(obj.confirm_error_label.set_visible.call_args.args, (False,))
+                self.assertEqual(obj.confirm_error_label.set_text.call_args.args, ("",))
+                self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (True,))
+
+                # Switching back to a passphrase type restores validation feedback.
+                obj.choice_checks["luks-passphrase"].set_active(True)
+                obj.encryption_pass_entry.add_css_class.assert_called_with("error")
+                self.assertEqual(obj.strength_label.set_visible.call_args.args, (True,))
+                self.assertEqual(obj.confirm_error_label.set_visible.call_args.args, (True,))
+                self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+
     def test_empty_choices_shows_error_disables_passphrase_and_blocks_next(self):
         from unittest.mock import patch
 
@@ -460,6 +506,7 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
         obj.encryption_pass_entry_confirm = MagicMock()
         obj.encryption_pass_entry_confirm.get_text.return_value = confirm
         obj.strength_label = MagicMock()
+        obj.confirm_error_label = MagicMock()
         obj.selected_type = selected
         obj.offered_types = self.mod.offered_encryption_types(True)
         obj.btn_next = MagicMock()
@@ -473,21 +520,42 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
 
         self.assertFalse(obj.password_filled)
         obj.strength_label.set_visible.assert_called_once_with(False)
+        obj.confirm_error_label.set_visible.assert_called_once_with(False)
+        obj.encryption_pass_entry.remove_css_class.assert_called_once_with("error")
         obj.encryption_pass_entry_confirm.remove_css_class.assert_called_once_with("error")
         obj.btn_next.set_sensitive.assert_called_once_with(False)
 
-    def test_password_changed_marks_short_simple_password_as_weak(self):
-        obj = self._make_obj("abc123", "abc123")
+    def test_password_changed_rejects_short_passphrase_and_explains_minimum(self):
+        for short in ("a", "abc123", "1234567"):
+            with self.subTest(short=short):
+                obj = self._make_obj(short, short)
+
+                obj._BootcDefaultEncryption__on_password_changed()
+
+                self.assertFalse(obj.password_filled)
+                obj.encryption_pass_entry.add_css_class.assert_called_once_with("error")
+                obj.strength_label.set_text.assert_called_once_with(
+                    "Passphrase must be at least 8 characters."
+                )
+                obj.strength_label.add_css_class.assert_called_once_with("error")
+                obj.strength_label.set_visible.assert_called_once_with(True)
+                obj.confirm_error_label.set_visible.assert_called_once_with(False)
+                obj.btn_next.set_sensitive.assert_called_once_with(False)
+
+    def test_password_changed_marks_eight_char_simple_password_as_weak_and_valid(self):
+        obj = self._make_obj("abcdefgh", "abcdefgh")
 
         obj._BootcDefaultEncryption__on_password_changed()
 
         self.assertTrue(obj.password_filled)
+        obj.encryption_pass_entry.remove_css_class.assert_called_once_with("error")
         obj.strength_label.set_text.assert_called_once_with(
             "Weak — make it longer or more complex"
         )
         obj.strength_label.add_css_class.assert_called_once_with("error")
         obj.strength_label.set_visible.assert_called_once_with(True)
         obj.encryption_pass_entry_confirm.remove_css_class.assert_called_once_with("error")
+        obj.confirm_error_label.set_visible.assert_called_once_with(False)
         obj.btn_next.set_sensitive.assert_called_once_with(True)
 
     def test_password_changed_marks_medium_password_as_fair(self):
@@ -514,14 +582,33 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
         obj.strength_label.set_visible.assert_called_once_with(True)
         obj.btn_next.set_sensitive.assert_called_once_with(True)
 
-    def test_password_changed_marks_nonmatching_confirmation_invalid(self):
-        obj = self._make_obj("hunter2", "not-hunter2")
+    def test_password_changed_marks_nonmatching_confirmation_invalid_with_label(self):
+        obj = self._make_obj("hunter20", "not-hunter20")
 
         obj._BootcDefaultEncryption__on_password_changed()
 
         self.assertFalse(obj.password_filled)
         obj.encryption_pass_entry_confirm.add_css_class.assert_called_once_with("error")
+        obj.confirm_error_label.set_text.assert_called_once_with("The passwords do not match.")
+        obj.confirm_error_label.set_visible.assert_called_once_with(True)
         obj.btn_next.set_sensitive.assert_called_once_with(False)
+
+    def test_minimum_passphrase_length_constant_matches_threshold(self):
+        self.assertEqual(self.mod.MIN_PASSPHRASE_LENGTH, 8)
+
+    def test_password_changed_while_no_passphrase_selected_keeps_errors_cleared(self):
+        for enc_type in ("none", "tpm2-luks"):
+            with self.subTest(enc_type=enc_type):
+                obj = self._make_obj("a", "b", selected=enc_type)
+
+                obj._BootcDefaultEncryption__on_password_changed()
+
+                self.assertFalse(obj.password_filled)
+                obj.encryption_pass_entry.remove_css_class.assert_called_with("error")
+                obj.encryption_pass_entry_confirm.remove_css_class.assert_called_with("error")
+                obj.strength_label.set_visible.assert_called_with(False)
+                obj.confirm_error_label.set_visible.assert_called_with(False)
+                obj.btn_next.set_sensitive.assert_called_with(True)
 
 
 if __name__ == "__main__":

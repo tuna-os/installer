@@ -93,8 +93,7 @@
         "encryption"
       ],
       "matched_keywords": [
-        "disk encryption",
-        "encrypt this disk"
+        "disk encryption"
       ]
     },
     "summary": {
@@ -191,10 +190,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545849802371541,
-      "ink": 0.03666666666666667,
-      "stddev": 0.1531341650031661,
-      "sha256": "06c6b956638bcaae8a13e3846722fe5387bf1e47485120c3f699d81ed9473e6d",
+      "flat": 0.8545454545454545,
+      "ink": 0.03665349143610013,
+      "stddev": 0.1531358014747791,
+      "sha256": "3367646083b0ef47ea8c5831388d3ac088dc7f8b1c9ccf44f11cc423d5714ef1",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -212,22 +211,22 @@
       "name": "encryption",
       "png": "docs/screenshots/08-encryption.png",
       "rendered": true,
-      "colours": 281,
-      "flat": 0.7030698287220026,
-      "ink": 0.021752305665349143,
-      "stddev": 0.10577376363828922,
-      "sha256": "0e326e699b0b52e37c75f1c1dc543c3e51e362f62132fa8488393e05af56b54c",
-      "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. Encrypt this disk You'll type it at every boot. Encrypt this disk You'll type it at every boot. Password Password Password Confirm Password Confirm Password Confirm Password Use h"
+      "colours": 241,
+      "flat": 0.6593017127799736,
+      "ink": 0.018353096179183136,
+      "stddev": 0.10092919112853292,
+      "sha256": "6d0e8129eb5eb33b4d60a3b90b0ddd3cff1dee0fee09accf521e3c6f3582bdc0",
+      "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. No encryption Anyone with the disk can read your files. No encryption Anyone with the disk can read your files. Passphrase You'll type it at every boot. Passphrase You'll type it "
     },
     {
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 324,
-      "flat": 0.7092094861660079,
-      "ink": 0.020579710144927536,
-      "stddev": 0.07683406987267666,
-      "sha256": "40ac576db08a8f3a0cc2acdf90b82eef31a2c8b3f879d8cac352b93f41883d5a",
+      "colours": 326,
+      "flat": 0.6897891963109355,
+      "ink": 0.013557312252964427,
+      "stddev": 0.07060617683934986,
+      "sha256": "62a14a8e526f27916f75a8afe3f29c27a759d505c9f8b9bd1f69aa14d2a054a6",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -236,9 +235,9 @@
       "rendered": true,
       "colours": 355,
       "flat": 0.557536231884058,
-      "ink": 0.010329380764163372,
-      "stddev": 0.06952903508670868,
-      "sha256": "12f6e59092b63cda85b63e381b92a35f672aff9728141e992cca9b9062773516",
+      "ink": 0.010382081686429512,
+      "stddev": 0.06969595600918296,
+      "sha256": "b7be7efbc50982615d290a062c51d30ddf43d7f5afbc3095f97b3283182ab0d8",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -259,8 +258,8 @@
       "colours": 256,
       "flat": 0.8902371541501977,
       "ink": 0.01785243741765481,
-      "stddev": 0.09072438481569614,
-      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907",
+      "stddev": 0.09072446218336834,
+      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf I have saved "
     },
     {
@@ -280,12 +279,12 @@
     28076,
     29442,
     25157,
-    71220,
-    64102,
-    46736,
-    43781,
-    42487,
-    37569,
+    71223,
+    64104,
+    44806,
+    45278,
+    44188,
+    37596,
     38819,
     44061
   ],

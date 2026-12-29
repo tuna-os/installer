@@ -59,7 +59,9 @@ template $BootcDefaultUsers: Adw.Bin {
             title: _("Username");
             input-purpose: name;
           }
+        }
 
+        Adw.PreferencesGroup {
           Adw.PasswordEntryRow password_entry {
             title: _("Password");
             input-purpose: password;
@@ -81,9 +83,37 @@ template $BootcDefaultUsers: Adw.Bin {
             }
           }
 
+          Label password_length_error {
+            visible: false;
+            wrap: true;
+            xalign: 0;
+            margin-start: 12;
+            margin-top: 4;
+            margin-bottom: 4;
+
+            styles [
+              "error",
+            ]
+          }
+        }
+
+        Adw.PreferencesGroup {
           Adw.PasswordEntryRow password_confirmation {
             title: _("Confirm Password");
             input-purpose: password;
+          }
+
+          Label password_confirm_error {
+            visible: false;
+            wrap: true;
+            xalign: 0;
+            margin-start: 12;
+            margin-top: 4;
+            margin-bottom: 4;
+
+            styles [
+              "error",
+            ]
           }
         }
       }

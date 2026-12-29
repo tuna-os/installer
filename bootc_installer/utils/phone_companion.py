@@ -24,6 +24,7 @@ from gettext import gettext as _
 from urllib.parse import parse_qs, urlparse
 
 from bootc_installer.utils.host import Scope, default_executor
+from bootc_installer.utils.user_step import MIN_PASSWORD_LENGTH
 
 logger = logging.getLogger("Installer::PhoneCompanion")
 
@@ -68,6 +69,8 @@ def sanitize_config(raw):
     config["hostname"] = config["hostname"].strip().lower()
     config["username"] = config["username"].strip()
     if any(not config[key] for key in _REQUIRED_FIELDS):
+        return None
+    if len(config["password"]) < MIN_PASSWORD_LENGTH:
         return None
     if not _USERNAME_RE.match(config["username"]):
         return None
@@ -148,6 +151,7 @@ def _companion_strings():
         "done_body": _("You can now look back at the installer screen to confirm "
                        "and finish the installation."),
         "err_required": _("Please fill out all required fields."),
+        "err_short_password": _("Password must be at least %d characters.") % MIN_PASSWORD_LENGTH,
         "err_mismatch": _("The passwords do not match."),
         "err_rejected": _("Submission failed, please try again."),
         "err_connection": _("Connection error."),
@@ -178,6 +182,7 @@ def render_companion_html(name=None, hostname=None):
         {k: v for k, v in strings.items() if k.startswith("err_")}
     ).replace("</", "<\\/")
     return (page.replace("__JS_STRINGS__", script_strings)
+            .replace("__MIN_PASSWORD_LENGTH__", str(MIN_PASSWORD_LENGTH))
             .replace("__HOSTNAME__", html.escape(hostname, quote=True)))
 
 
@@ -364,7 +369,7 @@ COMPANION_HTML = """<!DOCTYPE html>
 
             <div class="form-group">
                 <label for="password">__T_PASSWORD__</label>
-                <input type="password" id="password" autocomplete="new-password" placeholder="__T_PASSWORD_HINT__" required>
+                <input type="password" id="password" autocomplete="new-password" minlength="__MIN_PASSWORD_LENGTH__" placeholder="__T_PASSWORD_HINT__" required>
             </div>
 
             <div class="form-group">
@@ -397,6 +402,7 @@ COMPANION_HTML = """<!DOCTYPE html>
 
     <script>
         const T = __JS_STRINGS__;
+        const MIN_PASSWORD_LENGTH = __MIN_PASSWORD_LENGTH__;
 
         // The QR code carries the session token in ?token= so the page itself
         // can be fetched. Keep it in memory only and drop it from the address
@@ -426,15 +432,29 @@ COMPANION_HTML = """<!DOCTYPE html>
             confirmation.type = type;
         });
 
+        function passwordLongEnough() {
+            const ok = password.value.length >= MIN_PASSWORD_LENGTH;
+            password.classList.toggle('invalid', !ok && password.value !== '');
+            return ok;
+        }
         function passwordsMatch() {
             const ok = password.value === confirmation.value;
             confirmation.classList.toggle('invalid', !ok && confirmation.value !== '');
             return ok;
         }
-        password.addEventListener('input', passwordsMatch);
-        confirmation.addEventListener('input', function() {
-            if (passwordsMatch()) { formError.textContent = ''; }
-        });
+        function refreshPasswordError() {
+            const longEnough = passwordLongEnough();
+            const matched = passwordsMatch();
+            if (password.value !== '' && !longEnough) {
+                formError.textContent = T.err_short_password;
+            } else if (confirmation.value !== '' && !matched) {
+                formError.textContent = T.err_mismatch;
+            } else if (formError.textContent === T.err_short_password || formError.textContent === T.err_mismatch) {
+                formError.textContent = '';
+            }
+        }
+        password.addEventListener('input', refreshPasswordError);
+        confirmation.addEventListener('input', refreshPasswordError);
 
         field('form-state').addEventListener('submit', function(e) {
             e.preventDefault();
@@ -451,6 +471,11 @@ COMPANION_HTML = """<!DOCTYPE html>
 
             if (!payload.fullname || !payload.username || !payload.password || !payload.hostname) {
                 formError.textContent = T.err_required;
+                return;
+            }
+            if (!passwordLongEnough()) {
+                formError.textContent = T.err_short_password;
+                password.focus();
                 return;
             }
             // The password is typed blind on a phone keyboard: it must be
