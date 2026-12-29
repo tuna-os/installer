@@ -36,14 +36,14 @@ msgid "The live media names no image, so no entry in the image catalog matches."
 msgstr ""
 
 msgid "The recipe names no installation disk."
-msgstr ""
+msgstr "La recette n’indique aucun disque d’installation."
 
 msgid "The installer did not accept these settings."
 msgstr ""
 
 #, python-brace-format
 msgid "The image reference '{imgref}' matches no entry in the image catalog."
-msgstr ""
+msgstr "La référence d’image « {imgref} » ne correspond à aucune entrée du catalogue d’images."
 
 #, python-brace-format
 msgid "{bus} disk"
@@ -101,22 +101,22 @@ msgid "Power off"
 msgstr ""
 
 msgid "Copied"
-msgstr ""
+msgstr "Copié"
 
 msgid "Exit Installer?"
-msgstr ""
+msgstr "Quitter l’installateur ?"
 
 msgid "Any progress will be lost."
-msgstr ""
+msgstr "Toute la progression sera perdue."
 
 msgid "Cancel"
 msgstr "Annuler"
 
 msgid "Exit"
-msgstr ""
+msgstr "Quitter"
 
 msgid "Cancel the installation?"
-msgstr ""
+msgstr "Annuler l’installation ?"
 
 msgid "Continue installing"
 msgstr ""
@@ -134,7 +134,7 @@ msgid "Firmware setup"
 msgstr ""
 
 msgid "Log not available."
-msgstr ""
+msgstr "Journal non disponible."
 
 msgid "Copy"
 msgstr ""
@@ -172,7 +172,7 @@ msgid "Handoff"
 msgstr ""
 
 msgid "Installing"
-msgstr ""
+msgstr "Installation"
 
 msgid "Recovery key"
 msgstr ""
@@ -193,7 +193,7 @@ msgid "Not now"
 msgstr ""
 
 msgid "Continue"
-msgstr ""
+msgstr "Continuer"
 
 msgid "The system is installed. The live session becomes the installed system: nothing restarts, and what is open stays open."
 msgstr ""
@@ -217,7 +217,7 @@ msgid "View install log"
 msgstr ""
 
 msgid "Restart now"
-msgstr ""
+msgstr "Redémarrer maintenant"
 
 msgid "The recovery key could not be saved to the disk. It does not unlock the disk yet. Press Done to try again."
 msgstr ""
@@ -240,7 +240,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Full log: {path}"
-msgstr ""
+msgstr "Journal complet : {path}"
 
 msgid "Disk encryption"
 msgstr ""
@@ -267,7 +267,7 @@ msgid "Account"
 msgstr ""
 
 msgid "Hostname"
-msgstr ""
+msgstr "Nom d’hôte"
 
 msgid "User name"
 msgstr ""
@@ -282,13 +282,13 @@ msgid "Confirm password"
 msgstr ""
 
 msgid "The passwords do not match."
-msgstr ""
+msgstr "Les mots de passe ne correspondent pas."
 
 msgid "Confirm"
 msgstr ""
 
 msgid "Summary"
-msgstr ""
+msgstr "Résumé"
 
 msgid "Checking network connection…"
 msgstr ""
@@ -306,7 +306,7 @@ msgid "Sign in automatically"
 msgstr ""
 
 msgid "Network settings"
-msgstr ""
+msgstr "Paramètres réseau"
 
 msgid "Recheck"
 msgstr ""
@@ -315,13 +315,13 @@ msgid "this live system"
 msgstr ""
 
 msgid "Target disk"
-msgstr ""
+msgstr "Disque cible"
 
 msgid "Encryption"
-msgstr ""
+msgstr "Chiffrement"
 
 msgid "Image"
-msgstr ""
+msgstr "Image"
 
 msgid "Language"
 msgstr "Langue"
@@ -330,10 +330,10 @@ msgid "Keyboard"
 msgstr "Clavier"
 
 msgid "Time zone"
-msgstr ""
+msgstr "Fuseau horaire"
 
 msgid "Filesystem"
-msgstr ""
+msgstr "Système de fichiers"
 
 msgid "Username"
 msgstr "Nom d'utilisateur"

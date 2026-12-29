@@ -13,7 +13,7 @@
     </message>
     <message>
         <source>Network settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Paramètres réseau</translation>
     </message>
     <message>
         <source>Recheck</source>
@@ -44,7 +44,7 @@
     </message>
     <message>
         <source>Encryption</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiffrement</translation>
     </message>
     <message>
         <source>Account</source>
@@ -56,7 +56,7 @@
     </message>
     <message>
         <source>Installing</source>
-        <translation type="unfinished"></translation>
+        <translation>Installation</translation>
     </message>
     <message>
         <source>Done</source>
@@ -108,7 +108,7 @@
     </message>
     <message>
         <source>Installation complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Installation terminée</translation>
     </message>
     <message>
         <source>ERROR: %1</source>
@@ -188,7 +188,7 @@
     </message>
     <message>
         <source>Network settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Paramètres réseau</translation>
     </message>
     <message>
         <source>Recheck</source>
@@ -216,7 +216,7 @@
     </message>
     <message>
         <source>Continue</source>
-        <translation type="unfinished"></translation>
+        <translation>Continuer</translation>
     </message>
     <message>
         <source>What do you want to install?</source>
@@ -324,7 +324,7 @@
     </message>
     <message>
         <source>Filesystem</source>
-        <translation type="unfinished"></translation>
+        <translation>Système de fichiers</translation>
     </message>
     <message>
         <source>Create btrfs subvolumes (@, @home, @snapshots)</source>
@@ -368,19 +368,19 @@
     </message>
     <message>
         <source>Show passwords</source>
-        <translation type="unfinished"></translation>
+        <translation>Afficher les mots de passe</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation type="unfinished"></translation>
+        <translation>Résumé</translation>
     </message>
     <message>
         <source>Target disk</source>
-        <translation type="unfinished"></translation>
+        <translation>Disque cible</translation>
     </message>
     <message>
         <source>Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Image</translation>
     </message>
     <message>
         <source>%1  (this system, no download)</source>
@@ -404,11 +404,11 @@
     </message>
     <message>
         <source>Hostname</source>
-        <translation type="unfinished"></translation>
+        <translation>Nom d’hôte</translation>
     </message>
     <message>
         <source>Selected image</source>
-        <translation type="unfinished"></translation>
+        <translation>Image sélectionnée</translation>
     </message>
     <message>
         <source>Step %1 of %2 — %3</source>

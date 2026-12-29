@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vanilla-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 21:29+0000\n"
+"POT-Creation-Date: 2026-12-29 21:09+0000\n"
 "PO-Revision-Date: 2024-01-01 14:07+0000\n"
 "Last-Translator: Nacho Colorado <nachocolorado04@gmail.com>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/vanilla-os/"
@@ -24,61 +24,62 @@ msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
 #: data/org.bootcinstaller.Installer.desktop.in:2
-#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:616
-#, fuzzy
+#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:443
+#: bootc_installer/windows/main_window.py:638
 msgid "bootc Installer"
-msgstr "No instalar"
+msgstr "Instalador bootc"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:7
 msgid "Install an operating system on your computer"
-msgstr ""
+msgstr "Instale un sistema operativo en su equipo"
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:9
 msgid "A graphical installer for bootc-based operating systems."
-msgstr ""
+msgstr "Un instalador gráfico para sistemas operativos basados en bootc."
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:24
 msgid "First release"
-msgstr "Primer lanzamiento"
+msgstr "Primera versión"
 
-#: bootc_installer/gtk/confirm.blp:20
-#, fuzzy
+#: bootc_installer/gtk/confirm.blp:23 bootc_installer/views/confirm.py:840
 msgid "Confirm installation"
-msgstr "Confirmar instalación"
+msgstr "Confirmar la instalación"
 
-#: bootc_installer/gtk/confirm.blp:47
+#: bootc_installer/gtk/confirm.blp:50 bootc_installer/views/confirm.py:841
 msgid "Summary"
-msgstr ""
+msgstr "Resumen"
 
-#: bootc_installer/gtk/confirm.blp:83
+#: bootc_installer/gtk/confirm.blp:73 bootc_installer/views/confirm.py:842
+msgid "Selected image"
+msgstr "Imagen seleccionada"
+
+#: bootc_installer/gtk/confirm.blp:98
 #: bootc_installer/gtk/default-welcome.blp:23
-#: bootc_installer/views/confirm.py:487
+#: bootc_installer/views/confirm.py:499 bootc_installer/views/confirm.py:843
 msgid "Install"
 msgstr "Instalar"
 
-#: bootc_installer/gtk/confirm.blp:102
-#, fuzzy
-msgid "Selected image"
-msgstr "Seleccione una unidad de almacenamiento"
-
 #: bootc_installer/gtk/default-conn-check.blp:19
-#: bootc_installer/defaults/conn_check.py:190
-#, fuzzy
+#: bootc_installer/defaults/conn_check.py:114
+#: bootc_installer/defaults/conn_check.py:200
 msgid "Checking Connection"
-msgstr "Revisando la conexión…"
+msgstr "Comprobando la conexión"
 
 #: bootc_installer/gtk/default-conn-check.blp:20
-#: bootc_installer/defaults/conn_check.py:192
+#: bootc_installer/defaults/conn_check.py:115
+#: bootc_installer/defaults/conn_check.py:202
 msgid "Please wait until the connection check is done"
 msgstr "Por favor espere hasta que se termine el test de conexión"
 
 #: bootc_installer/gtk/default-conn-check.blp:31
+#: bootc_installer/defaults/conn_check.py:108
 msgid "Network settings"
-msgstr ""
+msgstr "Configuración de red"
 
 #: bootc_installer/gtk/default-conn-check.blp:41
+#: bootc_installer/defaults/conn_check.py:109
 msgid "Check Again"
-msgstr ""
+msgstr "Comprobar de nuevo"
 
 #: bootc_installer/gtk/default-disk.blp:22
 #: bootc_installer/gtk/default-encryption.blp:21
@@ -87,245 +88,275 @@ msgstr ""
 #: bootc_installer/gtk/default-language.blp:20
 #: bootc_installer/gtk/default-timezone.blp:23
 #: bootc_installer/gtk/default-users.blp:21 bootc_installer/gtk/window.blp:66
-#: bootc_installer/gtk/window.blp:67
+#: bootc_installer/gtk/window.blp:67 bootc_installer/defaults/disk.py:721
+#: bootc_installer/defaults/encryption.py:342
+#: bootc_installer/defaults/image.py:502
+#: bootc_installer/defaults/keyboard.py:139
+#: bootc_installer/defaults/language.py:167
+#: bootc_installer/defaults/timezone.py:222
+#: bootc_installer/defaults/user.py:222
+#: bootc_installer/windows/main_window.py:448
+#: bootc_installer/windows/main_window.py:449
 msgid "Next"
 msgstr "Siguiente"
 
-#: bootc_installer/gtk/default-disk.blp:37
-#, fuzzy
+#: bootc_installer/gtk/default-disk.blp:37 bootc_installer/defaults/disk.py:722
 msgid "Exit installer"
-msgstr "No instalar"
+msgstr "Salir del instalador"
 
-#: bootc_installer/gtk/default-disk.blp:53
+#: bootc_installer/gtk/default-disk.blp:53 bootc_installer/defaults/disk.py:700
 msgid "Computer is not plugged in — connect power before installing"
-msgstr ""
+msgstr "El equipo no está enchufado: conéctelo a la corriente antes de instalar"
 
-#: bootc_installer/gtk/default-disk.blp:63
+#: bootc_installer/gtk/default-disk.blp:63 bootc_installer/defaults/disk.py:695
 msgid "Install Location"
 msgstr "Ubicación de la instalación"
 
-#: bootc_installer/gtk/default-disk.blp:65
-#, fuzzy
+#: bootc_installer/gtk/default-disk.blp:65 bootc_installer/defaults/disk.py:697
 msgid ""
 "Select the disk where you want to install. All data on the selected disk "
 "will be permanently erased."
-msgstr ""
-"Seleccione el disco en el que desea instalar Vanilla OS. Alternativamente, "
-"puede seleccionar uno o más discos para configurarlos manualmente."
+msgstr "Seleccione el disco en el que desea instalar. Todos los datos del disco seleccionado se borrarán permanentemente."
 
-#: bootc_installer/gtk/default-disk.blp:73
+#: bootc_installer/gtk/default-disk.blp:73 bootc_installer/defaults/disk.py:702
 msgid "System"
-msgstr ""
+msgstr "Sistema"
 
-#: bootc_installer/gtk/default-disk.blp:76
+#: bootc_installer/gtk/default-disk.blp:76 bootc_installer/defaults/disk.py:703
 msgid "Root Filesystem"
-msgstr ""
+msgstr "Sistema de archivos raíz"
 
-#: bootc_installer/gtk/default-disk.blp:91
+#: bootc_installer/gtk/default-disk.blp:91 bootc_installer/defaults/disk.py:704
 msgid "Device Name"
-msgstr ""
+msgstr "Nombre del dispositivo"
 
-#: bootc_installer/gtk/default-disk.blp:92
+#: bootc_installer/gtk/default-disk.blp:92 bootc_installer/defaults/disk.py:706
 msgid "Choose a unique name to identify this computer on your network."
-msgstr ""
+msgstr "Elija un nombre único para identificar este equipo en su red."
 
-#: bootc_installer/gtk/default-disk.blp:95
-#: bootc_installer/utils/phone_companion.py:144
-#: bootc_installer/views/confirm.py:355
-#, fuzzy
+#: bootc_installer/gtk/default-disk.blp:95 bootc_installer/defaults/disk.py:708
+#: bootc_installer/utils/phone_companion.py:147
+#: bootc_installer/views/confirm.py:367
 msgid "Hostname"
-msgstr "Nombre de usuario"
+msgstr "Nombre del equipo"
 
 #: bootc_installer/gtk/default-disk.blp:100
+#: bootc_installer/defaults/disk.py:709
 msgid "Data disk (/var) — optional"
-msgstr ""
+msgstr "Disco de datos (/var): opcional"
 
 #: bootc_installer/gtk/default-disk.blp:101
+#: bootc_installer/defaults/disk.py:712
 msgid ""
 "Use a second disk for home directories, applications, and containers. You "
 "can reinstall the OS without losing your data."
-msgstr ""
+msgstr "Use un segundo disco para las carpetas personales, las aplicaciones y los contenedores. Podrá reinstalar el sistema operativo sin perder sus datos."
 
 #: bootc_installer/gtk/default-disk.blp:104
+#: bootc_installer/defaults/disk.py:715
 msgid "Use a separate data disk"
-msgstr ""
+msgstr "Usar un disco de datos independiente"
 
 #: bootc_installer/gtk/default-disk.blp:109
-#, fuzzy
+#: bootc_installer/defaults/disk.py:716
 msgid "Select data disk"
-msgstr "Seleccione una unidad de almacenamiento"
+msgstr "Seleccionar disco de datos"
 
 #: bootc_installer/gtk/default-disk.blp:117
+#: bootc_installer/defaults/disk.py:717
 msgid "Keep existing data"
-msgstr ""
+msgstr "Conservar los datos existentes"
 
 #: bootc_installer/gtk/default-disk.blp:118
+#: bootc_installer/defaults/disk.py:719
 msgid "Mount the disk as-is — files in /var will be preserved"
-msgstr ""
-
-#: bootc_installer/gtk/default-disk.blp:137
-msgid "Use Entire Disk"
-msgstr "Utilizar todo el disco"
+msgstr "Montar el disco tal cual: se conservarán los archivos de /var"
 
 #: bootc_installer/gtk/default-encryption.blp:38
-#, fuzzy
+#: bootc_installer/defaults/encryption.py:338
 msgid "Disk Encryption"
-msgstr "Cifrado de dispositivos"
+msgstr "Cifrado del disco"
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:222
-#, fuzzy
+#: bootc_installer/defaults/encryption.py:339
 msgid "Choose how to protect the data on your disk."
-msgstr "Seleccione la unidad donde quiere instalar Vanilla OS."
+msgstr "Elija cómo proteger los datos de su disco."
 
-#: bootc_installer/gtk/default-encryption.blp:47
-msgid "Encrypt this disk"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:59
-#: bootc_installer/gtk/default-users.blp:64
-#: bootc_installer/utils/phone_companion.py:139
+#: bootc_installer/gtk/default-encryption.blp:52
+#: bootc_installer/gtk/default-users.blp:66
+#: bootc_installer/defaults/encryption.py:340
+#: bootc_installer/defaults/user.py:220
+#: bootc_installer/utils/phone_companion.py:142
 msgid "Password"
 msgstr "Contraseña"
 
-#: bootc_installer/gtk/default-encryption.blp:64
-#: bootc_installer/gtk/default-users.blp:85
-#: bootc_installer/utils/phone_companion.py:141
+#: bootc_installer/gtk/default-encryption.blp:56
+#: bootc_installer/gtk/default-users.blp:86
+#: bootc_installer/defaults/encryption.py:341
+#: bootc_installer/defaults/user.py:221
+#: bootc_installer/utils/phone_companion.py:144
 msgid "Confirm Password"
 msgstr "Confirmar contraseña"
 
-#: bootc_installer/gtk/default-encryption.blp:81
-msgid "Use hardware-backed encryption"
-msgstr ""
-
 #: bootc_installer/gtk/default-image.blp:40
+#: bootc_installer/defaults/image.py:494
 msgid "Choose an Image"
-msgstr ""
+msgstr "Elegir una imagen"
 
 #: bootc_installer/gtk/default-image.blp:41
+#: bootc_installer/defaults/image.py:496
 msgid ""
 "Select an image to install, or enter a custom bootc-compatible image URL."
-msgstr ""
+msgstr "Seleccione una imagen para instalar o introduzca la URL de una imagen personalizada compatible con bootc."
 
 #: bootc_installer/gtk/default-image.blp:54
-#, fuzzy
+#: bootc_installer/defaults/image.py:498
 msgid "Search images…"
-msgstr "Buscar idiomas"
+msgstr "Buscar imágenes…"
 
 #: bootc_installer/gtk/default-image.blp:83
+#: bootc_installer/defaults/image.py:499
 msgid "Custom bootc image"
-msgstr ""
+msgstr "Imagen bootc personalizada"
 
 #: bootc_installer/gtk/default-image.blp:84
+#: bootc_installer/defaults/image.py:500
 msgid "Enter any OCI image reference"
-msgstr ""
+msgstr "Introduzca cualquier referencia de imagen OCI"
 
 #: bootc_installer/gtk/default-image.blp:87
+#: bootc_installer/defaults/image.py:501
 msgid "Image URL"
-msgstr ""
+msgstr "URL de la imagen"
 
 #: bootc_installer/gtk/default-keyboard.blp:45
+#: bootc_installer/defaults/keyboard.py:134
 msgid "Keyboard Layout"
 msgstr "Distribución de teclado"
 
 #: bootc_installer/gtk/default-keyboard.blp:46
+#: bootc_installer/defaults/keyboard.py:135
 msgid "Select your preferred keyboard layout"
 msgstr "Seleccione su distribución de teclado preferida"
 
 #: bootc_installer/gtk/default-keyboard.blp:53
+#: bootc_installer/defaults/keyboard.py:137
 msgid "Search keyboard layouts"
-msgstr "Buscar diseños de teclado"
+msgstr "Buscar distribuciones de teclado"
 
 #: bootc_installer/gtk/default-language.blp:37
 #: bootc_installer/gtk/widget-language.blp:13
-#: bootc_installer/views/confirm.py:249
+#: bootc_installer/defaults/language.py:162
+#: bootc_installer/views/confirm.py:260
 msgid "Language"
 msgstr "Idioma"
 
 #: bootc_installer/gtk/default-language.blp:38
+#: bootc_installer/defaults/language.py:163
 msgid "Select your language"
 msgstr "Elija su idioma"
 
 #: bootc_installer/gtk/default-language.blp:45
+#: bootc_installer/defaults/language.py:165
 msgid "Search languages"
 msgstr "Buscar idiomas"
 
 #: bootc_installer/gtk/default-timezone.blp:40
+#: bootc_installer/defaults/timezone.py:217
 msgid "Date & Time"
 msgstr "Fecha y hora"
 
 #: bootc_installer/gtk/default-timezone.blp:41
+#: bootc_installer/defaults/timezone.py:218
 msgid "Select your preferred timezone"
 msgstr "Seleccione su zona horaria preferida"
 
 #: bootc_installer/gtk/default-timezone.blp:48
+#: bootc_installer/defaults/timezone.py:220
 msgid "Search timezones"
 msgstr "Buscar zonas horarias"
 
 #: bootc_installer/gtk/default-timezone.blp:90
+#: bootc_installer/defaults/timezone.py:226
 msgid "Current timezone: "
-msgstr ""
+msgstr "Zona horaria actual: "
 
 #: bootc_installer/gtk/default-users.blp:38
+#: bootc_installer/defaults/user.py:216
 msgid "Create User"
 msgstr "Crear usuario"
 
 #: bootc_installer/gtk/default-users.blp:39
+#: bootc_installer/defaults/user.py:217
 msgid "Provide details for your user account"
 msgstr "Proporcione los detalles de su cuenta de usuario"
 
 #: bootc_installer/gtk/default-users.blp:54
+#: bootc_installer/defaults/user.py:218
 msgid "Name"
 msgstr "Nombre"
 
 #: bootc_installer/gtk/default-users.blp:59
-#: bootc_installer/utils/phone_companion.py:137
+#: bootc_installer/defaults/user.py:219
+#: bootc_installer/utils/phone_companion.py:140
 msgid "Username"
 msgstr "Nombre de usuario"
 
 #: bootc_installer/gtk/default-welcome.blp:24
-msgid "Installs to your internal disk. Takes about 5–10 minutes."
-msgstr ""
+msgid "Installs to your internal disk. Requires a disk of at least 50 GiB."
+msgstr "Se instala en el disco interno. Requiere un disco de al menos 50 GiB."
 
 #: bootc_installer/gtk/default-welcome.blp:40
+#: bootc_installer/defaults/welcome.py:176
 msgid "Connect Bluetooth Devices"
-msgstr ""
+msgstr "Conectar dispositivos Bluetooth"
 
 #: bootc_installer/gtk/default-welcome.blp:41
+#: bootc_installer/defaults/welcome.py:177
 msgid "Pair your keyboard or mouse to continue"
-msgstr ""
+msgstr "Empareje su teclado o ratón para continuar"
 
 #: bootc_installer/gtk/default-welcome.blp:58
 #: bootc_installer/gtk/dialog-poweroff.blp:5
 #: bootc_installer/gtk/dialog-poweroff.blp:16
 #: bootc_installer/gtk/window-unsupported.blp:52
+#: bootc_installer/defaults/welcome.py:178
+#: bootc_installer/windows/dialog_poweroff.py:43
+#: bootc_installer/windows/dialog_poweroff.py:44
 msgid "Power Off"
 msgstr "Apagar"
 
 #: bootc_installer/gtk/default-welcome.blp:76
+#: bootc_installer/defaults/welcome.py:181
 msgid "Press Super+Alt+S to enable the screen reader"
-msgstr ""
+msgstr "Pulse Super+Alt+S para activar el lector de pantalla"
 
 #: bootc_installer/gtk/default-welcome.blp:87
 #: bootc_installer/gtk/dialog-credits.blp:5 bootc_installer/gtk/window.blp:56
+#: bootc_installer/defaults/welcome.py:182
 #: bootc_installer/windows/dialog_credits.py:210
 #: bootc_installer/windows/dialog_credits.py:216
+#: bootc_installer/windows/main_window.py:447
 msgid "Credits"
-msgstr ""
+msgstr "Créditos"
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:5
 #: bootc_installer/gtk/dialog-disk-confirm.blp:21
 #: bootc_installer/gtk/dialog-disk-confirm.blp:33
+#: bootc_installer/defaults/disk.py:102 bootc_installer/defaults/disk.py:104
+#: bootc_installer/defaults/disk.py:106
 msgid "Confirm Changes"
 msgstr "Confirmar cambios"
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
-#: bootc_installer/gtk/progress.blp:328
-#: bootc_installer/windows/main_window.py:662
+#: bootc_installer/gtk/progress.blp:319 bootc_installer/defaults/disk.py:103
+#: bootc_installer/views/progress.py:1031
+#: bootc_installer/windows/main_window.py:684
 msgid "Cancel"
 msgstr "Cancelar"
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:22
+#: bootc_installer/defaults/disk.py:108
 msgid ""
 "The following changes will be made to your disk. Please review them "
 "carefully."
@@ -334,464 +365,511 @@ msgstr ""
 "favor revíselos cuidadosamente."
 
 #: bootc_installer/gtk/dialog-output.blp:5
+#: bootc_installer/windows/dialog_output.py:90
 msgid "Log"
 msgstr "Registro"
 
+#: bootc_installer/gtk/dialog-output.blp:14
 #: bootc_installer/gtk/dialog-output.blp:15
+#: bootc_installer/windows/dialog_output.py:92
+#: bootc_installer/windows/dialog_output.py:93
+#: bootc_installer/windows/dialog_output.py:125
+msgid "Save Log"
+msgstr "Guardar registro"
+
+#: bootc_installer/gtk/dialog-output.blp:25
+#: bootc_installer/windows/dialog_output.py:91
 msgid "Copy All"
-msgstr ""
+msgstr "Copiar todo"
 
 #: bootc_installer/gtk/dialog-poweroff.blp:32
+#: bootc_installer/windows/dialog_poweroff.py:45
 msgid "Restart"
 msgstr "Reiniciar"
 
 #: bootc_installer/gtk/dialog-poweroff.blp:48
-#, fuzzy
+#: bootc_installer/windows/dialog_poweroff.py:46
 msgid "Restart Into Firmware Setup"
-msgstr "Reinicie la configuración del firmware"
+msgstr "Reiniciar en la configuración del firmware"
 
-#: bootc_installer/gtk/done.blp:19
+#: bootc_installer/gtk/done.blp:19 bootc_installer/views/done.py:262
 msgid "Finished!"
 msgstr "¡Terminado!"
 
-#: bootc_installer/gtk/done.blp:20
-#, fuzzy
+#: bootc_installer/gtk/done.blp:20 bootc_installer/views/done.py:264
 msgid "Restart your device to enjoy your new experience"
-msgstr "Reinicie su dispositivo para disfrutar su experiencia en {}."
+msgstr "Reinicie su dispositivo para disfrutar de su nueva experiencia"
 
-#: bootc_installer/gtk/done.blp:47
+#: bootc_installer/gtk/done.blp:47 bootc_installer/views/done.py:257
 msgid "Show Log"
 msgstr "Mostrar registro"
 
-#: bootc_installer/gtk/done.blp:56
+#: bootc_installer/gtk/done.blp:56 bootc_installer/views/done.py:258
 msgid "Try Again"
-msgstr ""
+msgstr "Intentar de nuevo"
 
-#: bootc_installer/gtk/done.blp:66
+#: bootc_installer/gtk/done.blp:66 bootc_installer/views/done.py:266
 msgid "Reboot Now"
 msgstr "Reiniciar ahora"
 
-#: bootc_installer/gtk/done.blp:76 bootc_installer/windows/dialog.py:31
+#: bootc_installer/gtk/done.blp:76 bootc_installer/views/done.py:259
+#: bootc_installer/windows/dialog.py:31
 msgid "Close"
 msgstr "Cerrar"
 
-#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:109
+#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:87
+#: bootc_installer/views/done.py:267 bootc_installer/views/progress.py:1027
 msgid "Visit the store"
-msgstr ""
+msgstr "Visitar la tienda"
 
 #: bootc_installer/gtk/layout-yes-no.blp:37
 msgid "Enable"
-msgstr ""
+msgstr "Activar"
 
+#. The other text of this page comes from the recipe.
 #: bootc_installer/gtk/layout-yes-no.blp:48
-#, fuzzy
+#: bootc_installer/layouts/yes_no.py:60
 msgid "More Information"
-msgstr "Mostrando detalles"
+msgstr "Más información"
 
-#: bootc_installer/gtk/progress.blp:77
-msgid "Installation Video Coming Soon!"
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:87
-msgid "Installation will continue normally. Feel free to browse around. Rawr."
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:859
-#: bootc_installer/views/progress.py:936
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:920
+#: bootc_installer/views/progress.py:999 bootc_installer/views/progress.py:1033
 msgid "Installing"
-msgstr "Instalando..."
+msgstr "Instalando"
 
-#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:867
+#: bootc_installer/gtk/progress.blp:232 bootc_installer/views/progress.py:929
+#: bootc_installer/views/progress.py:1034
 msgid "0:00 elapsed"
-msgstr ""
+msgstr "0:00 transcurridos"
 
-#: bootc_installer/gtk/progress.blp:296
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:287 bootc_installer/views/progress.py:1028
 msgid "Copy Console Log"
-msgstr "Mostrar la salida de la consola"
+msgstr "Copiar registro de la consola"
 
-#: bootc_installer/gtk/progress.blp:306
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:297 bootc_installer/views/progress.py:1029
 msgid "Show Console Output"
 msgstr "Mostrar la salida de la consola"
 
-#: bootc_installer/gtk/progress.blp:316
-#, fuzzy
+#: bootc_installer/gtk/progress.blp:307 bootc_installer/views/progress.py:1030
 msgid "Show Installation Media"
-msgstr "Confirmar instalación"
+msgstr "Mostrar la presentación de la instalación"
 
 #: bootc_installer/gtk/widget-keyboard.blp:13
 msgid "key"
-msgstr "clave"
+msgstr "tecla"
 
 #: bootc_installer/gtk/window-cpu.blp:32
 msgid "Not Enough CPU Cores"
-msgstr ""
+msgstr "Núcleos de CPU insuficientes"
 
 #. Continue is a plain control label, not a line in the product's
 #. voice, and GNOME is the one frontend with this button (the others
 #. gate their Restart button instead), so it is not a contract key.
 #: bootc_installer/gtk/window-cpu.blp:52 bootc_installer/gtk/window-ram.blp:52
-#: bootc_installer/views/recovery_key.py:60
+#: bootc_installer/views/recovery_key.py:64
 msgid "Continue"
-msgstr ""
+msgstr "Continuar"
 
 #: bootc_installer/gtk/window-ram.blp:32
 msgid "Not Enough RAM"
-msgstr ""
+msgstr "RAM insuficiente"
 
 #: bootc_installer/gtk/window-unsupported.blp:32
-#, fuzzy
 msgid "Cannot Install"
-msgstr "No instalar"
+msgstr "No se puede instalar"
 
-#: bootc_installer/gtk/window.blp:20
+#: bootc_installer/gtk/window.blp:20 bootc_installer/windows/main_window.py:444
 msgid "Back"
 msgstr "Regresar"
 
-#: bootc_installer/gtk/window.blp:36
-#, fuzzy
+#: bootc_installer/gtk/window.blp:36 bootc_installer/windows/main_window.py:445
 msgid "Exit Installer"
-msgstr "Instalar"
+msgstr "Salir del instalador"
 
-#: bootc_installer/gtk/window.blp:46
+#: bootc_installer/gtk/window.blp:46 bootc_installer/windows/main_window.py:446
 msgid "About"
-msgstr ""
+msgstr "Acerca de"
 
-#: bootc_installer/defaults/conn_check.py:173
+#: bootc_installer/defaults/conn_check.py:111
+#: bootc_installer/defaults/conn_check.py:183
 msgid "No Internet Connection!"
-msgstr ""
+msgstr "¡No hay conexión a Internet!"
 
-#: bootc_installer/defaults/conn_check.py:175
+#: bootc_installer/defaults/conn_check.py:112
+#: bootc_installer/defaults/conn_check.py:185
 msgid "Installer requires an active internet connection"
-msgstr ""
+msgstr "El instalador requiere una conexión activa a Internet"
 
-#: bootc_installer/defaults/disk.py:112
+#: bootc_installer/defaults/disk.py:122
 msgid "Entire disk will be used."
 msgstr "Se usará toda la unidad de almacenamiento."
 
-#: bootc_installer/defaults/disk.py:116
+#: bootc_installer/defaults/disk.py:126
 #, python-format
 msgid "LVM volume group: %s"
-msgstr ""
+msgstr "Grupo de volúmenes LVM: %s"
 
-#: bootc_installer/defaults/disk.py:117
-#, fuzzy
+#: bootc_installer/defaults/disk.py:127
 msgid "Volume group will be removed."
-msgstr "No se almacenará ningún registro."
+msgstr "Se eliminará el grupo de volúmenes."
 
-#: bootc_installer/defaults/disk.py:121
+#: bootc_installer/defaults/disk.py:131
 #, python-format
 msgid "LVM physical volume: %s"
-msgstr ""
+msgstr "Volumen físico LVM: %s"
 
-#: bootc_installer/defaults/disk.py:122
+#: bootc_installer/defaults/disk.py:132
 msgid "Physical volume will be removed."
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:188
-msgid "Could not detect disks"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:191
-msgid "No disks detected"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:193
-msgid ""
-"Connect a disk of at least 50 GiB to install to. Nothing can be installed "
-"until one is available."
-msgstr ""
+msgstr "Se eliminará el volumen físico."
 
 #. ZFS is experimental in fisherman (no VM test boots it): the
 #. branding copy says so.
 #: bootc_installer/defaults/disk.py:347
 msgid "Btrfs (with subvolumes)"
-msgstr ""
+msgstr "Btrfs (con subvolúmenes)"
 
-#: bootc_installer/defaults/disk.py:383
+#: bootc_installer/defaults/disk.py:377
 #, python-brace-format
 msgid "Install the \"{}\" package on the host to use this filesystem"
-msgstr ""
+msgstr "Instale el paquete «{}» en el sistema anfitrión para usar este sistema de archivos"
 
-#: bootc_installer/defaults/disk.py:386
+#: bootc_installer/defaults/disk.py:380
 #, python-brace-format
 msgid "Missing host tool: \"{}\" — install the \"{}\" package"
-msgstr ""
+msgstr "Falta una herramienta en el anfitrión: «{}». Instale el paquete «{}»"
 
-#: bootc_installer/defaults/disk.py:466
+#: bootc_installer/defaults/disk.py:426
+msgid "Minimum 50 GiB required"
+msgstr "Se requieren al menos 50 GiB"
+
+#: bootc_installer/defaults/disk.py:456
+msgid "Could not detect disks"
+msgstr "No se pudieron detectar los discos"
+
+#: bootc_installer/defaults/disk.py:460
+msgid "No eligible disks"
+msgstr "No hay discos aptos"
+
+#: bootc_installer/defaults/disk.py:460
+msgid "No disks detected"
+msgstr "No se detectaron discos"
+
+#: bootc_installer/defaults/disk.py:463
+msgid ""
+"Connect a disk of at least 50 GiB to install to. Nothing can be installed "
+"until one is available."
+msgstr "Conecte un disco de al menos 50 GiB en el que instalar. No se puede instalar nada hasta que haya uno disponible."
+
+#: bootc_installer/defaults/disk.py:539
 msgid "Virtual disk (for VMs / testing)"
-msgstr ""
+msgstr "Disco virtual (para máquinas virtuales o pruebas)"
 
-#: bootc_installer/defaults/disk.py:468
+#: bootc_installer/defaults/disk.py:541
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
-msgstr ""
+msgstr "Crea una imagen de disco de %s y la conecta como dispositivo de bucle"
 
-#: bootc_installer/defaults/disk.py:604
+#: bootc_installer/defaults/disk.py:636
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
-msgstr ""
+msgstr "Seleccione el disco para /var o desactive «Usar un disco de datos independiente»."
 
-#: bootc_installer/defaults/disk.py:606
+#: bootc_installer/defaults/disk.py:638
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
-msgstr ""
+msgstr "No hay ningún otro disco. Desactive «Usar un disco de datos independiente» para continuar."
 
-#: bootc_installer/defaults/encryption.py:215
-#: bootc_installer/defaults/encryption.py:221
-#, fuzzy
-msgid "Encryption type"
-msgstr "Cifrado de dispositivos"
+#: bootc_installer/defaults/encryption.py:195
+msgid "Encryption options unavailable"
+msgstr "Opciones de cifrado no disponibles"
 
-#: bootc_installer/defaults/encryption.py:319
+#: bootc_installer/defaults/encryption.py:197
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr "No se pudo cargar la configuración de cifrado. La instalación no puede continuar."
+
+#: bootc_installer/defaults/encryption.py:275
+#: bootc_installer/defaults/user.py:157
+#: bootc_installer/utils/phone_companion.py:155
+msgid "The passwords do not match."
+msgstr "Las contraseñas no coinciden."
+
+#: bootc_installer/defaults/encryption.py:289
+#, python-format
+msgid "Passphrase must be at least %d characters."
+msgstr "La frase de contraseña debe tener al menos %d caracteres."
+
+#: bootc_installer/defaults/encryption.py:305
 msgid "Weak — make it longer or more complex"
-msgstr ""
+msgstr "Débil: hágala más larga o compleja"
 
-#: bootc_installer/defaults/encryption.py:324
+#: bootc_installer/defaults/encryption.py:310
 msgid "Fair — consider making it longer"
-msgstr ""
+msgstr "Aceptable: considere alargarla"
 
-#: bootc_installer/defaults/encryption.py:329
+#: bootc_installer/defaults/encryption.py:315
 msgid "Strong passphrase"
-msgstr ""
+msgstr "Frase de contraseña segura"
 
-#: bootc_installer/defaults/image.py:276
+#: bootc_installer/defaults/image.py:279 bootc_installer/defaults/image.py:504
 msgid "Recipe Images"
-msgstr ""
+msgstr "Imágenes de la receta"
 
-#: bootc_installer/defaults/qr_companion.py:163
+#: bootc_installer/defaults/qr_companion.py:164
+#: bootc_installer/defaults/qr_companion.py:471
 msgid "Set Up From Your Phone"
-msgstr ""
+msgstr "Configurar desde el teléfono"
 
-#: bootc_installer/defaults/qr_companion.py:169
+#: bootc_installer/defaults/qr_companion.py:170
+#: bootc_installer/defaults/qr_companion.py:473
 msgid ""
 "Type your account details on your phone instead of this keyboard. Both "
 "devices need to be on the same network."
-msgstr ""
+msgstr "Escriba los datos de su cuenta en el teléfono en lugar de en este teclado. Ambos dispositivos deben estar en la misma red."
 
-#: bootc_installer/defaults/qr_companion.py:194
+#: bootc_installer/defaults/qr_companion.py:195
+#: bootc_installer/defaults/qr_companion.py:495
 msgid "QR code for the phone setup page"
-msgstr ""
+msgstr "Código QR de la página de configuración en el teléfono"
 
-#: bootc_installer/defaults/qr_companion.py:218
+#: bootc_installer/defaults/qr_companion.py:219
+#: bootc_installer/defaults/qr_companion.py:476
 msgid "No QR code on this system. Copy the link and open it on your phone."
-msgstr ""
-
-#: bootc_installer/defaults/qr_companion.py:235
-msgid "Open the camera on your phone"
-msgstr ""
+msgstr "Este sistema no dispone de código QR. Copie el enlace y ábralo en su teléfono."
 
 #: bootc_installer/defaults/qr_companion.py:236
-msgid "Point it at the code and open the link"
-msgstr ""
+#: bootc_installer/defaults/qr_companion.py:478
+msgid "Open the camera on your phone"
+msgstr "Abra la cámara de su teléfono"
 
 #: bootc_installer/defaults/qr_companion.py:237
+#: bootc_installer/defaults/qr_companion.py:479
+msgid "Point it at the code and open the link"
+msgstr "Apunte al código y abra el enlace"
+
+#: bootc_installer/defaults/qr_companion.py:238
+#: bootc_installer/defaults/qr_companion.py:480
 msgid "Fill in the form and send it. This screen moves on by itself."
-msgstr ""
+msgstr "Rellene el formulario y envíelo. Esta pantalla avanza sola."
 
-#: bootc_installer/defaults/qr_companion.py:263
+#: bootc_installer/defaults/qr_companion.py:264
+#: bootc_installer/defaults/qr_companion.py:484
 msgid "Waiting for your phone…"
-msgstr ""
+msgstr "Esperando a su teléfono…"
 
-#: bootc_installer/defaults/qr_companion.py:271
+#: bootc_installer/defaults/qr_companion.py:272
+#: bootc_installer/defaults/qr_companion.py:486
 msgid "Can't scan?"
-msgstr ""
+msgstr "¿No puede escanearlo?"
 
-#: bootc_installer/defaults/qr_companion.py:280
-#: bootc_installer/defaults/qr_companion.py:456
+#: bootc_installer/defaults/qr_companion.py:281
+#: bootc_installer/defaults/qr_companion.py:462
+#: bootc_installer/defaults/qr_companion.py:487
 msgid "Copy link"
-msgstr ""
+msgstr "Copiar enlace"
 
-#: bootc_installer/defaults/qr_companion.py:291
+#: bootc_installer/defaults/qr_companion.py:292
+#: bootc_installer/defaults/qr_companion.py:488
 msgid "Skip"
 msgstr "Omitir"
 
-#: bootc_installer/defaults/qr_companion.py:294
+#: bootc_installer/defaults/qr_companion.py:295
+#: bootc_installer/defaults/qr_companion.py:489
 msgid "Enter your details on this computer instead"
-msgstr ""
+msgstr "Introducir los datos en este equipo"
 
-#: bootc_installer/defaults/qr_companion.py:309
-#, fuzzy
+#: bootc_installer/defaults/qr_companion.py:310
+#: bootc_installer/defaults/qr_companion.py:490
 msgid "Phone Setup Unavailable"
-msgstr "No está disponible"
+msgstr "Configuración desde el teléfono no disponible"
 
-#: bootc_installer/defaults/qr_companion.py:311
+#: bootc_installer/defaults/qr_companion.py:312
 #: bootc_installer/defaults/qr_companion.py:366
 msgid ""
 "This computer can't open a secure connection for your phone. Continue to "
 "enter your details here instead."
-msgstr ""
+msgstr "Este equipo no puede abrir una conexión segura para su teléfono. Continúe para introducir sus datos aquí."
 
-#: bootc_installer/defaults/qr_companion.py:313
+#: bootc_installer/defaults/qr_companion.py:314
+#: bootc_installer/defaults/qr_companion.py:492
 msgid "Continue on This Computer"
-msgstr ""
+msgstr "Continuar en este equipo"
 
 #: bootc_installer/defaults/qr_companion.py:362
 msgid ""
 "This computer is not connected to a network your phone can reach. Continue "
 "to enter your details here instead."
-msgstr ""
+msgstr "Este equipo no está conectado a una red a la que pueda acceder su teléfono. Continúe para introducir sus datos aquí."
 
-#: bootc_installer/defaults/qr_companion.py:452
+#: bootc_installer/defaults/qr_companion.py:458
 msgid "Copied"
-msgstr ""
+msgstr "Copiado"
 
-#: bootc_installer/defaults/timezone.py:232
+#: bootc_installer/defaults/timezone.py:229
+#: bootc_installer/defaults/timezone.py:284
 #, python-format
 msgid "(at %s, %s)"
-msgstr ""
+msgstr "(en %s, %s)"
 
-#: bootc_installer/defaults/user.py:167
+#: bootc_installer/defaults/user.py:146
+#: bootc_installer/utils/phone_companion.py:154
+#, python-format
+msgid "Password must be at least %d characters."
+msgstr "La contraseña debe tener al menos %d caracteres."
+
+#: bootc_installer/defaults/user.py:186
 msgid "Weak"
-msgstr ""
+msgstr "Débil"
 
-#: bootc_installer/defaults/user.py:169
+#: bootc_installer/defaults/user.py:188
 msgid "Fair"
-msgstr ""
+msgstr "Aceptable"
 
-#: bootc_installer/defaults/user.py:171
+#: bootc_installer/defaults/user.py:190
 msgid "Good"
-msgstr ""
+msgstr "Buena"
 
-#: bootc_installer/defaults/user.py:173
+#: bootc_installer/defaults/user.py:192
 msgid "Strong"
-msgstr ""
+msgstr "Segura"
+
+#: bootc_installer/defaults/welcome.py:72
+msgid "Requires a disk of at least 50 GiB."
+msgstr "Requiere un disco de al menos 50 GiB."
 
 #: bootc_installer/utils/builder.py:89
 #, python-format
 msgid "(%s) Processing step..."
-msgstr ""
+msgstr "(%s) Procesando paso..."
 
 #: bootc_installer/utils/builder.py:93
 #, python-format
 msgid "(%s) Display-conditions found"
-msgstr ""
+msgstr "(%s) Se encontraron condiciones de visualización"
 
 #: bootc_installer/utils/builder.py:97
-#, fuzzy, python-format
+#, python-format
 msgid "(%s) Performing display-condition: %s"
-msgstr "Ejecutando condición de visualización: %s"
+msgstr "(%s) Ejecutando condición de visualización: %s"
 
 #: bootc_installer/utils/builder.py:101
 #, python-format
 msgid "Step %s skipped due to display-conditions"
-msgstr "Paso %s omitido debido a condiciones-de-pantalla"
+msgstr "Paso %s omitido debido a las condiciones de visualización"
 
 #: bootc_installer/utils/builder.py:104
-#, fuzzy, python-format
+#, python-format
 msgid "(%s) Display-conditions met"
-msgstr "Ejecutando condición de visualización: %s"
+msgstr "(%s) Se cumplen las condiciones de visualización"
 
 #: bootc_installer/utils/builder.py:113
 #, python-format
 msgid "(%s) Initializing widgets for template: %s"
-msgstr ""
+msgstr "(%s) Inicializando widgets de la plantilla: %s"
 
 #: bootc_installer/utils/builder.py:120
 #, python-format
 msgid "(%s) Widgets initialized"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:132
-#, fuzzy, python-brace-format
-msgid "{name} Installer Companion"
-msgstr "Ubicación de la instalación"
-
-#: bootc_installer/utils/phone_companion.py:133
-#, python-brace-format
-msgid "{name} Setup"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:134
-msgid "Complete your installation settings from your phone"
-msgstr ""
+msgstr "(%s) Widgets inicializados"
 
 #: bootc_installer/utils/phone_companion.py:135
-#, fuzzy
-msgid "Full Name"
-msgstr "Nombre"
+#, python-brace-format
+msgid "{name} Installer Companion"
+msgstr "Asistente del instalador de {name}"
 
 #: bootc_installer/utils/phone_companion.py:136
-msgid "e.g. John Doe"
-msgstr ""
+#, python-brace-format
+msgid "{name} Setup"
+msgstr "Configuración de {name}"
+
+#: bootc_installer/utils/phone_companion.py:137
+msgid "Complete your installation settings from your phone"
+msgstr "Complete los ajustes de instalación desde su teléfono"
 
 #: bootc_installer/utils/phone_companion.py:138
+msgid "Full Name"
+msgstr "Nombre completo"
+
+#: bootc_installer/utils/phone_companion.py:139
+msgid "e.g. John Doe"
+msgstr "p. ej., Juan Pérez"
+
+#: bootc_installer/utils/phone_companion.py:141
 msgid "e.g. johndoe"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:140
-#, fuzzy
-msgid "Create user password"
-msgstr "Crear usuario"
-
-#: bootc_installer/utils/phone_companion.py:142
-msgid "Type the password again"
-msgstr ""
+msgstr "p. ej., juanperez"
 
 #: bootc_installer/utils/phone_companion.py:143
-#, fuzzy
-msgid "Show passwords"
-msgstr "Contraseña"
+msgid "Create user password"
+msgstr "Cree la contraseña del usuario"
 
 #: bootc_installer/utils/phone_companion.py:145
-#, python-brace-format
-msgid "e.g. {hostname}-desktop"
-msgstr ""
+msgid "Type the password again"
+msgstr "Escriba de nuevo la contraseña"
 
 #: bootc_installer/utils/phone_companion.py:146
-msgid "Submit Setup"
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:147
-msgid "Setup Completed!"
-msgstr ""
+msgid "Show passwords"
+msgstr "Mostrar contraseñas"
 
 #: bootc_installer/utils/phone_companion.py:148
+#, python-brace-format
+msgid "e.g. {hostname}-desktop"
+msgstr "p. ej., {hostname}-desktop"
+
+#: bootc_installer/utils/phone_companion.py:149
+msgid "Submit Setup"
+msgstr "Enviar configuración"
+
+#: bootc_installer/utils/phone_companion.py:150
+msgid "Setup Completed!"
+msgstr "¡Configuración completada!"
+
+#: bootc_installer/utils/phone_companion.py:151
 msgid ""
 "You can now look back at the installer screen to confirm and finish the "
 "installation."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:150
-msgid "Please fill out all required fields."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:151
-msgid "The passwords do not match."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:152
-msgid "Submission failed, please try again."
-msgstr ""
+msgstr "Ya puede volver a la pantalla del instalador para confirmar y finalizar la instalación."
 
 #: bootc_installer/utils/phone_companion.py:153
-#, fuzzy
+msgid "Please fill out all required fields."
+msgstr "Rellene todos los campos obligatorios."
+
+#: bootc_installer/utils/phone_companion.py:156
+msgid "Submission failed, please try again."
+msgstr "No se pudo enviar; inténtelo de nuevo."
+
+#: bootc_installer/utils/phone_companion.py:157
 msgid "Connection error."
-msgstr "Conexión fallida"
+msgstr "Error de conexión."
+
+#: bootc_installer/utils/processor.py:44
+#, python-brace-format
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
+msgstr "La referencia de imagen «{imgref}» no coincide con ninguna entrada del catálogo de imágenes."
+
+#: bootc_installer/utils/processor.py:46
+msgid "No image was selected and the live recipe names no image."
+msgstr "No se seleccionó ninguna imagen y la receta del sistema en vivo no indica ninguna."
 
 #: bootc_installer/utils/recipe.py:138
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Installing {name}"
-msgstr "Instalando..."
+msgstr "Instalando {name}"
 
 #: bootc_installer/utils/recipe.py:139
-#, fuzzy
 msgid "This will take a few minutes."
-msgstr "Esto borrará todos los datos de la unidad."
+msgstr "Esto tardará unos minutos."
 
 #: bootc_installer/utils/recipe.py:143
-#, fuzzy
 msgid "Installation complete"
-msgstr "Instalación-confirmada"
+msgstr "Instalación completada"
 
 #: bootc_installer/utils/recipe.py:144
 msgid "Your system is ready to use."
-msgstr ""
+msgstr "Su sistema está listo para usarse."
 
 #: bootc_installer/utils/recipe.py:201
 msgid "Recipe is not a dictionary"
-msgstr "Una receta no es un diccionario"
+msgstr "La receta no es un diccionario"
 
 #: bootc_installer/utils/recipe.py:206
 #, python-brace-format
@@ -799,71 +877,67 @@ msgid "Recipe is missing the '{key}' key"
 msgstr "La receta no contiene la clave '{key}'"
 
 #: bootc_installer/utils/recipe.py:210
-#, fuzzy
 msgid "Recipe steps is not a dictionary"
-msgstr "Una receta no es un diccionario"
+msgstr "Los pasos de la receta no son un diccionario"
 
 #: bootc_installer/utils/recipe.py:215
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Step {step_key} is not a dictionary"
-msgstr "El paso {step} no es un diccionario"
+msgstr "El paso {step_key} no es un diccionario"
 
 #: bootc_installer/views/confirm.py:96
-#, fuzzy
 msgid "will be erased"
-msgstr "No se almacenará ningún registro."
+msgstr "se borrará"
 
 #: bootc_installer/views/confirm.py:96
 msgid "kept, its data is not erased"
-msgstr ""
+msgstr "se conserva; sus datos no se borran"
 
 #: bootc_installer/views/confirm.py:131
 #, python-brace-format
 msgid "{first} and {second}"
-msgstr ""
+msgstr "{first} y {second}"
 
-#: bootc_installer/views/confirm.py:257
+#: bootc_installer/views/confirm.py:268
 msgid "Keyboard"
-msgstr "Distribución de teclado"
+msgstr "Teclado"
 
-#: bootc_installer/views/confirm.py:263
-#, fuzzy
+#: bootc_installer/views/confirm.py:274
 msgid "Time zone"
 msgstr "Zona horaria"
 
-#: bootc_installer/views/confirm.py:275
+#: bootc_installer/views/confirm.py:286
 msgid "Users"
 msgstr "Usuarios"
 
-#: bootc_installer/views/confirm.py:286
+#: bootc_installer/views/confirm.py:297
 msgid "/var disk"
-msgstr ""
+msgstr "Disco para /var"
 
-#: bootc_installer/views/confirm.py:299 bootc_installer/views/confirm.py:327
+#: bootc_installer/views/confirm.py:310 bootc_installer/views/confirm.py:339
 msgid "Target disk"
-msgstr ""
+msgstr "Disco de destino"
 
-#: bootc_installer/views/confirm.py:308
+#: bootc_installer/views/confirm.py:320
 msgid "Filesystem"
-msgstr ""
+msgstr "Sistema de archivos"
 
-#: bootc_installer/views/confirm.py:348
-#, fuzzy
+#: bootc_installer/views/confirm.py:360
 msgid "Encryption"
-msgstr "Cifrado de dispositivos"
+msgstr "Cifrado"
 
-#: bootc_installer/views/confirm.py:376 bootc_installer/views/confirm.py:384
-#: bootc_installer/views/confirm.py:402 bootc_installer/views/confirm.py:420
+#: bootc_installer/views/confirm.py:388 bootc_installer/views/confirm.py:396
+#: bootc_installer/views/confirm.py:414 bootc_installer/views/confirm.py:432
 msgid "Image"
-msgstr ""
+msgstr "Imagen"
 
-#: bootc_installer/views/confirm.py:428
+#: bootc_installer/views/confirm.py:440
 msgid "Updates follow"
-msgstr ""
+msgstr "Las actualizaciones siguen"
 
-#: bootc_installer/views/confirm.py:445
+#: bootc_installer/views/confirm.py:457
 msgid "Graphics"
-msgstr ""
+msgstr "Gráficos"
 
 #. Destructive action warning: the branding contract's confirm_warning,
 #. with {disk} filled in, in a row of its own above the summary. Plain
@@ -876,239 +950,263 @@ msgstr ""
 #. A second disk for /var that is formatted is named too (#313): in
 #. the same sentence, or in a sentence of its own after the
 #. removable-drive line, which is about one disk.
-#: bootc_installer/views/confirm.py:462
+#: bootc_installer/views/confirm.py:474
 msgid "All data on this disk will be erased. This cannot be undone."
-msgstr ""
+msgstr "Se borrarán todos los datos de este disco. Esta acción no se puede deshacer."
 
-#: bootc_installer/views/done.py:108
-msgid ""
-"The administrator password prompt was closed, or the installer helper cannot "
-"run. Nothing was changed on the disk. Try again."
-msgstr ""
+#: bootc_installer/views/confirm.py:589
+msgid "Image not in catalog"
+msgstr "Imagen fuera del catálogo"
+
+#: bootc_installer/views/confirm.py:589
+msgid "No image selected"
+msgstr "No se ha seleccionado ninguna imagen"
 
 #: bootc_installer/views/done.py:111
 msgid ""
-"The installer did not get administrator rights, or its helper program is "
-"missing. Nothing was changed on the disk."
-msgstr ""
+"The administrator password prompt was closed, or the installer helper cannot "
+"run. Nothing was changed on the disk. Try again."
+msgstr "Se cerró la petición de contraseña de administrador o no se puede ejecutar el asistente del instalador. No se ha cambiado nada en el disco. Inténtelo de nuevo."
 
 #: bootc_installer/views/done.py:114
 msgid ""
+"The installer did not get administrator rights, or its helper program is "
+"missing. Nothing was changed on the disk."
+msgstr "El instalador no obtuvo permisos de administrador o falta su programa auxiliar. No se ha cambiado nada en el disco."
+
+#: bootc_installer/views/done.py:117
+msgid ""
 "The installation was stopped before it finished. The disk can hold a partial "
 "system that does not start."
-msgstr ""
+msgstr "La instalación se detuvo antes de terminar. El disco puede contener un sistema incompleto que no arranque."
 
-#: bootc_installer/views/done.py:140 bootc_installer/views/done.py:340
+#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:418
 #, python-brace-format
 msgid "Error: {}"
-msgstr ""
+msgstr "Error: {}"
 
-#: bootc_installer/views/done.py:219
-#, fuzzy, python-format
+#: bootc_installer/views/done.py:299
+#, python-format
 msgid "Installed in %s. "
-msgstr "Instalando..."
+msgstr "Instalado en %s. "
 
-#: bootc_installer/views/done.py:228
-#, fuzzy
+#: bootc_installer/views/done.py:308
 msgid "Restart now"
-msgstr "Reiniciar"
+msgstr "Reiniciar ahora"
 
-#: bootc_installer/views/done.py:252
-#, fuzzy
+#: bootc_installer/views/done.py:332
 msgid "Installation cancelled"
-msgstr "Instalación-confirmada"
+msgstr "Instalación cancelada"
 
-#: bootc_installer/views/done.py:263
-#, fuzzy
+#: bootc_installer/views/done.py:343
 msgid "Installation failed"
-msgstr "Instalación-confirmada"
+msgstr "La instalación ha fallado"
 
-#: bootc_installer/views/done.py:310
+#: bootc_installer/views/done.py:392
 msgid "Check the log for details. Click 'Show Log' below."
-msgstr ""
+msgstr "Consulte el registro para más detalles. Haga clic en «Mostrar registro» más abajo."
 
-#: bootc_installer/views/done.py:319
+#: bootc_installer/views/done.py:396 bootc_installer/views/done.py:417
 msgid "The installer exited unexpectedly. Check the log for details."
-msgstr ""
+msgstr "El instalador se cerró inesperadamente. Consulte el registro para más detalles."
 
-#: bootc_installer/views/done.py:324
+#: bootc_installer/views/done.py:401
 msgid ""
 "A required system tool is missing. Ensure you are running from the official "
 "live media."
-msgstr ""
+msgstr "Falta una herramienta necesaria del sistema. Asegúrese de estar usando el medio en vivo oficial."
 
-#: bootc_installer/views/done.py:326
+#: bootc_installer/views/done.py:403
 msgid ""
 "Network error during image download. Check your internet connection and try "
 "again."
-msgstr ""
+msgstr "Error de red durante la descarga de la imagen. Compruebe su conexión a Internet e inténtelo de nuevo."
 
-#: bootc_installer/views/done.py:328
+#: bootc_installer/views/done.py:405
 msgid "Not enough disk space. Select a larger disk or free up space."
-msgstr ""
+msgstr "No hay suficiente espacio en disco. Seleccione un disco más grande o libere espacio."
 
-#: bootc_installer/views/done.py:330
+#: bootc_installer/views/done.py:407
 msgid "Permission denied. The installer needs administrator access to proceed."
-msgstr ""
+msgstr "Permiso denegado. El instalador necesita acceso de administrador para continuar."
 
-#: bootc_installer/views/done.py:332
+#: bootc_installer/views/done.py:409
 msgid ""
 "Disk encryption setup failed. Try disabling encryption or check your "
 "passphrase."
-msgstr ""
+msgstr "Falló la configuración del cifrado del disco. Pruebe a desactivar el cifrado o revise su frase de contraseña."
 
-#: bootc_installer/views/done.py:334
+#: bootc_installer/views/done.py:411
 msgid "Disk partitioning failed. The disk may be in use or damaged."
-msgstr ""
+msgstr "Falló el particionado del disco. El disco puede estar en uso o dañado."
 
-#: bootc_installer/views/done.py:336
+#: bootc_installer/views/done.py:413
 msgid "Filesystem mount failed. The disk may be in use by another process."
-msgstr ""
+msgstr "Falló el montaje del sistema de archivos. Puede que otro proceso esté usando el disco."
 
-#: bootc_installer/views/done.py:351
+#: bootc_installer/views/done.py:429
 msgid "Could not reboot"
-msgstr ""
+msgstr "No se pudo reiniciar"
 
-#: bootc_installer/views/done.py:352
+#: bootc_installer/views/done.py:430
 msgid "Please reboot manually by running: systemctl reboot"
-msgstr ""
+msgstr "Reinicie manualmente ejecutando: systemctl reboot"
 
-#: bootc_installer/views/done.py:354
+#: bootc_installer/views/done.py:432
 msgid "OK"
-msgstr ""
+msgstr "Aceptar"
 
-#: bootc_installer/views/progress.py:198
+#: bootc_installer/views/progress.py:240
 #, python-format
 msgid "Downloading… (%s of %s parts)"
-msgstr ""
+msgstr "Descargando… (%s de %s partes)"
 
-#: bootc_installer/views/progress.py:200 bootc_installer/views/progress.py:202
+#: bootc_installer/views/progress.py:242 bootc_installer/views/progress.py:244
 msgid "Downloading system image…"
-msgstr ""
+msgstr "Descargando la imagen del sistema…"
 
-#: bootc_installer/views/progress.py:204
+#: bootc_installer/views/progress.py:246
 msgid "Compressing…"
-msgstr ""
+msgstr "Comprimiendo…"
 
-#: bootc_installer/views/progress.py:206
+#: bootc_installer/views/progress.py:248
 msgid "Optimizing drive…"
-msgstr ""
+msgstr "Optimizando la unidad…"
 
-#: bootc_installer/views/progress.py:330
-#, fuzzy
+#: bootc_installer/views/progress.py:366
+#, python-format
+msgid "Step %d of %d"
+msgstr "Paso %d de %d"
+
+#: bootc_installer/views/progress.py:386
 msgid "Stopping the installation…"
-msgstr "Confirmar instalación"
+msgstr "Deteniendo la instalación…"
 
-#: bootc_installer/views/progress.py:610
+#: bootc_installer/views/progress.py:668
 #, python-format
 msgid "~%d sec remaining"
-msgstr ""
+msgstr "Quedan ~%d s"
 
-#: bootc_installer/views/progress.py:613
+#: bootc_installer/views/progress.py:671
 #, python-format
 msgid "~%d min remaining"
-msgstr ""
+msgstr "Quedan ~%d min"
 
-#: bootc_installer/views/progress.py:620
+#: bootc_installer/views/progress.py:678
 #, python-format
 msgid "%s elapsed"
-msgstr ""
+msgstr "%s transcurridos"
 
-#: bootc_installer/views/recovery_key.py:10
+#. Translated when shown: the language can change after import.
+#: bootc_installer/views/recovery_key.py:14
 msgid "Recovery key will be displayed here once the installer reports it."
-msgstr ""
+msgstr "La clave de recuperación se mostrará aquí cuando el instalador la comunique."
 
-#: bootc_installer/views/recovery_key.py:54
+#: bootc_installer/views/recovery_key.py:58
 msgid "Copy to clipboard"
-msgstr ""
+msgstr "Copiar al portapapeles"
 
-#: bootc_installer/views/recovery_key.py:56
+#: bootc_installer/views/recovery_key.py:60
 msgid "I have saved my recovery key"
-msgstr ""
+msgstr "He guardado mi clave de recuperación"
 
 #: bootc_installer/windows/dialog_credits.py:211
-#, fuzzy
 msgid "Data not available"
-msgstr "No está disponible"
+msgstr "Datos no disponibles"
 
-#: bootc_installer/windows/dialog_output.py:24
-#, fuzzy
+#: bootc_installer/windows/dialog_output.py:101
 msgid "Log not available."
-msgstr "No está disponible"
+msgstr "Registro no disponible."
 
-#: bootc_installer/windows/main_window.py:556
+#. A user cannot guess the path in a Flatpak.
+#: bootc_installer/windows/dialog_output.py:104
+#, python-brace-format
+msgid "Full log: {path}"
+msgstr "Registro completo: {path}"
+
+#: bootc_installer/windows/dialog_output.py:157
+#, python-brace-format
+msgid "Could not save log: {error}"
+msgstr "No se pudo guardar el registro: {error}"
+
+#: bootc_installer/windows/dialog_output.py:177
+msgid "Write did not complete"
+msgstr "La escritura no se completó"
+
+#: bootc_installer/windows/main_window.py:578
 #, python-brace-format
 msgid "The recipe file {path} cannot be read: {error}"
-msgstr ""
+msgstr "No se puede leer el archivo de receta {path}: {error}"
 
-#: bootc_installer/windows/main_window.py:561
+#: bootc_installer/windows/main_window.py:583
 #, python-brace-format
 msgid "The recipe file {path} is not valid JSON: {error}"
-msgstr ""
+msgstr "El archivo de receta {path} no es un JSON válido: {error}"
 
-#: bootc_installer/windows/main_window.py:564
+#: bootc_installer/windows/main_window.py:586
 #, python-brace-format
 msgid "The recipe file {path} does not hold a JSON object."
-msgstr ""
+msgstr "El archivo de receta {path} no contiene un objeto JSON."
 
-#: bootc_installer/windows/main_window.py:582
-#, fuzzy
+#: bootc_installer/windows/main_window.py:604
 msgid "The recipe names no installation disk."
-msgstr "Modifique su instalación de Vanilla OS."
+msgstr "La receta no indica ningún disco de instalación."
 
-#: bootc_installer/windows/main_window.py:602
-msgid "fisherman did not accept the recipe."
-msgstr ""
+#: bootc_installer/windows/main_window.py:624
+msgid "The installation settings are not valid."
+msgstr "Los ajustes de instalación no son válidos."
 
-#: bootc_installer/windows/main_window.py:657
-#, fuzzy
+#: bootc_installer/windows/main_window.py:679
 msgid "Exit Installer?"
-msgstr "Instalar"
+msgstr "¿Salir del instalador?"
 
-#: bootc_installer/windows/main_window.py:658
+#: bootc_installer/windows/main_window.py:680
 msgid ""
 "An installation is in progress. If you exit now, the installer stops it, and "
 "the disk can be left without a system that starts."
-msgstr ""
+msgstr "Hay una instalación en curso. Si sale ahora, el instalador la detendrá y el disco puede quedar sin un sistema que arranque."
 
-#: bootc_installer/windows/main_window.py:660
-#, fuzzy
+#: bootc_installer/windows/main_window.py:682
 msgid "Any progress will be lost."
-msgstr "No se almacenará ningún registro."
+msgstr "Se perderá todo el progreso."
 
-#: bootc_installer/windows/main_window.py:663
+#: bootc_installer/windows/main_window.py:685
 msgid "Exit"
-msgstr ""
+msgstr "Salir"
 
-#: bootc_installer/windows/main_window.py:696
-#, fuzzy
+#: bootc_installer/windows/main_window.py:718
 msgid "Cancel the installation?"
-msgstr "Confirmar instalación"
+msgstr "¿Cancelar la instalación?"
 
-#: bootc_installer/windows/main_window.py:697
+#: bootc_installer/windows/main_window.py:719
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
-msgstr ""
+msgstr "El instalador detiene el trabajo en el disco. El disco puede quedar sin un sistema que arranque."
 
-#: bootc_installer/windows/main_window.py:700
-#, fuzzy
+#: bootc_installer/windows/main_window.py:722
 msgid "Continue Installation"
-msgstr "Confirmar instalación"
+msgstr "Continuar la instalación"
 
-#: bootc_installer/windows/main_window.py:701
-#, fuzzy
+#: bootc_installer/windows/main_window.py:723
 msgid "Cancel Installation"
-msgstr "Confirmar instalación"
+msgstr "Cancelar la instalación"
 
-#: bootc_installer/windows/main_window.py:761
+#: bootc_installer/windows/main_window.py:788
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
-msgstr ""
+msgstr "La configuración de almacenamiento de la instalación no es válida. Revise la receta del sistema."
 
-#: bootc_installer/windows/main_window.py:770
+#: bootc_installer/windows/main_window.py:797
 msgid "No installation disk is selected. Go back and choose a disk."
-msgstr ""
+msgstr "No se ha seleccionado ningún disco de instalación. Vuelva atrás y elija un disco."
+
+#~ msgid "Use Entire Disk"
+#~ msgstr "Utilizar todo el disco"
+
+#, fuzzy
+#~ msgid "Encryption type"
+#~ msgstr "Cifrado de dispositivos"
 
 #~ msgid "Power Off..."
 #~ msgstr "Apagar..."
@@ -1359,14 +1457,8 @@ msgstr ""
 #~ msgstr ""
 #~ "GParted ya se está ejecutando. Solo se permite una instancia de GParted."
 
-#~ msgid "Partition must be at least {}"
-#~ msgstr "La partición debe tener al menos {}"
-
 #~ msgid "Partition must EXACTLY {}"
 #~ msgstr "La partición debe ser EXACTAMENTE {}"
-
-#~ msgid "No partition selected"
-#~ msgstr "Ninguna partición seleccionada"
 
 #~ msgid "Partitions have changed. Current selections have been cleared."
 #~ msgstr ""

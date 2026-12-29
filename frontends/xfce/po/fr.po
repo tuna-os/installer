@@ -36,14 +36,14 @@ msgid "The live media names no image, so no entry in the image catalog matches."
 msgstr ""
 
 msgid "The recipe names no installation disk."
-msgstr ""
+msgstr "La recette n’indique aucun disque d’installation."
 
 msgid "The installer did not accept these settings."
 msgstr ""
 
 #, python-brace-format
 msgid "The image reference '{imgref}' matches no entry in the image catalog."
-msgstr ""
+msgstr "La référence d’image « {imgref} » ne correspond à aucune entrée du catalogue d’images."
 
 #, python-brace-format
 msgid "{bus} disk"
@@ -101,10 +101,10 @@ msgid "_Power off"
 msgstr ""
 
 msgid "Copied"
-msgstr ""
+msgstr "Copié"
 
 msgid "Any progress will be lost."
-msgstr ""
+msgstr "Toute la progression sera perdue."
 
 msgid "Power off"
 msgstr ""
@@ -119,13 +119,13 @@ msgid "Install log"
 msgstr ""
 
 msgid "Log not available."
-msgstr ""
+msgstr "Journal non disponible."
 
 msgid "Co_py"
 msgstr ""
 
 msgid "Exit Installer?"
-msgstr ""
+msgstr "Quitter l’installateur ?"
 
 msgid "Cancel"
 msgstr "Annuler"
@@ -134,7 +134,7 @@ msgid "E_xit"
 msgstr ""
 
 msgid "Cancel the installation?"
-msgstr ""
+msgstr "Annuler l’installation ?"
 
 msgid "The installation stops and the disk is left incomplete. You can start again afterwards."
 msgstr ""
@@ -175,7 +175,7 @@ msgid "Search keyboards"
 msgstr ""
 
 msgid "Time zone"
-msgstr ""
+msgstr "Fuseau horaire"
 
 msgid "Search time zones"
 msgstr ""
@@ -232,7 +232,7 @@ msgid "Pick the closest city. The installer never detects the location; the choi
 msgstr ""
 
 msgid "Network settings"
-msgstr ""
+msgstr "Paramètres réseau"
 
 msgid "Recheck"
 msgstr ""
@@ -247,7 +247,7 @@ msgid "Welcome"
 msgstr ""
 
 msgid "Image"
-msgstr ""
+msgstr "Image"
 
 msgid "Search images"
 msgstr ""
@@ -275,7 +275,7 @@ msgid "Account"
 msgstr ""
 
 msgid "Hostname"
-msgstr ""
+msgstr "Nom d’hôte"
 
 msgid "User name"
 msgstr ""
@@ -290,16 +290,16 @@ msgid "Confirm password"
 msgstr ""
 
 msgid "The passwords do not match."
-msgstr ""
+msgstr "Les mots de passe ne correspondent pas."
 
 msgid "Confirm"
 msgstr ""
 
 msgid "Summary"
-msgstr ""
+msgstr "Résumé"
 
 msgid "Installing"
-msgstr ""
+msgstr "Installation"
 
 msgid "Installation progress"
 msgstr ""
@@ -320,7 +320,7 @@ msgid "Not now"
 msgstr ""
 
 msgid "Continue"
-msgstr ""
+msgstr "Continuer"
 
 msgid "The system is installed. The live session becomes the installed system: nothing restarts, and what is open stays open."
 msgstr ""
@@ -359,7 +359,7 @@ msgid "_Advanced"
 msgstr ""
 
 msgid "Filesystem"
-msgstr ""
+msgstr "Système de fichiers"
 
 msgid "Create btrfs subvolumes (@, @home, @snapshots)"
 msgstr ""
@@ -380,10 +380,10 @@ msgid "this live system"
 msgstr ""
 
 msgid "Target disk"
-msgstr ""
+msgstr "Disque cible"
 
 msgid "Encryption"
-msgstr ""
+msgstr "Chiffrement"
 
 msgid "Keyboard"
 msgstr "Clavier"
@@ -446,7 +446,7 @@ msgid "_Continue"
 msgstr ""
 
 msgid "Restart now"
-msgstr ""
+msgstr "Redémarrer maintenant"
 
 msgid "The installer may have changed the disk."
 msgstr ""
@@ -498,7 +498,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Full log: {path}"
-msgstr ""
+msgstr "Journal complet : {path}"
 
 msgid "Previous slide"
 msgstr ""
