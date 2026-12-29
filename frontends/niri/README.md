@@ -233,22 +233,46 @@ captures and the logs of weston, niri, Quickshell and fishermand.
 
 The job needs the `tuna-iso-gpu` runner set. Its runner group and the
 job-started hook allowlist (tuna-os/cluster#91) admit tuna-os/installer. Run
-52352935390 was the first on the GPU. The logs showed weston using
-`/dev/dri/renderD128` (AMD Radeon 8060S, radeonsi), niri starting on it,
-Quickshell loading `installer.qml` against the mock fishermand, and
-`ConfigureTarget` reaching the daemon. Of its 24 captures, pages 1 to 4
-(Welcome, Session, Source, Disk) were distinct and 5 to 24 were the same Disk
-page: Enter does nothing there until a disk is picked, so the capture never
-left it. Niri's "Important Hotkeys" overlay also covered each frame. `run.sh`
-now turns that overlay off, tracks Quickshell's PID so it never captures a
-blank compositor frame after exit, and walks the `happy` scenario step by step
-(picking a disk, filling the Account fields, waiting for the mock install to
-settle on Recovery key and acknowledging it, and clicking Not now on Handoff
-to capture Done without activating Close, Power off, or Restart). It fails if
-any step stalls or fewer than 9 distinct pages were captured, and `ci.sh` fails
-on uniform or consecutive duplicate frames. The captures after the Disk page
-have not been seen yet. The seven-stage bonito:niri cell run stays in the
-image-installer track (tuna-os/tunaos#5879).
+52406189118 (2026-12-29) verified the full GPU capture from Welcome through
+Done:
+
+- **GPU and render path**: `weston` 15.0.2 headless GL renderer on
+  `/dev/dri/renderD128` (AMD Radeon 8060S Graphics, `radeonsi`, Mesa 26.3.2),
+  running `niri` 26.04 and `quickshell` against the mock `fishermand` (`happy`
+  scenario). `ConfigureTarget`, `install`, `cryptenroll`, and `handoff` all
+  reached the mock daemon cleanly, and `quickshell.log` had no QML warnings or
+  unexpected exits.
+- **Captured pages**: 14 distinct `1280x800` PNGs (`page-01.png` to
+  `page-14.png`), with niri's "Important Hotkeys" overlay absent and no black or
+  duplicate frames:
+  1. `page-01.png`: Welcome
+  2. `page-02.png`: Session
+  3. `page-03.png`: Source
+  4. `page-04.png`–`page-05.png`: Disk (unselected, then NVMe selected)
+  5. `page-06.png`: Encryption
+  6. `page-07.png`–`page-08.png`: Account (empty, then filled)
+  7. `page-09.png`: Confirm
+  8. `page-10.png`: Installing (`Step 1 of 10`)
+  9. `page-11.png`–`page-12.png`: Recovery key (unacknowledged, then acknowledged)
+  10. `page-13.png`: Handoff (`Install finished`)
+  11. `page-14.png`: Done
+- **Defects found and fixed**: `page-01.png`, `page-09.png`, `page-12.png`, and
+  `page-14.png` showed missing-glyph boxes for `⬢`, `⚠`, and `✓` because the
+  minimal container lacked symbol fonts (`frontends/niri/tests/gpu/ci.sh` now
+  installs DejaVu and Noto Symbols fonts), and `page-05.png` showed the Disk
+  row focus ring clipped by `ListView { clip: true }`
+  (`frontends/niri/ui/DListItem.qml` now draws its focus ring inside the row
+  bounds).
+- **Remaining caveats**: Keyboard, Language, and Timezone on Session
+  (`page-02.png`, and consequently Timezone on Confirm `page-09.png`) are empty
+  in the container because `systemd`/`localectl`/`timedatectl` are not running;
+  the window renders at niri's half-width tiled size because
+  `frontends/niri/tests/gpu/run.sh` does not apply the live-image `window-rule`.
+
+`frontends/niri/tests/gpu/run.sh` fails if any step stalls or fewer than 9
+distinct pages are captured, and `frontends/niri/tests/gpu/ci.sh` fails on
+uniform or consecutive duplicate frames. The seven-stage `bonito:niri` cell run
+stays in the image-installer track (tuna-os/tunaos#5879).
 
 ## niri window rule
 

@@ -4,8 +4,11 @@
 # the tools, build the mock fishermand and the backend, capture every page
 # with run.sh, then audit the pixels. The checkout is mounted at the working
 # directory, with tuna-os/fisherman in fishermand-src/.
-# Run 52352935390 ran it on the GPU: niri and Quickshell rendered and the
-# capture reached the Disk page; run.sh now walks the happy flow to Done.
+# Run 52406189118 (2026-12-29) ran the full flow on the GPU (/dev/dri/renderD128,
+# AMD Radeon 8060S / radeonsi): 14 distinct 1280x800 captures from Welcome to Done
+# with no hotkey overlay, no black/duplicate frames, and clean logs. Inspection
+# revealed tofu boxes for Unicode symbols (fixed below by installing symbol
+# fonts) and a clipped focus ring in DListItem.
 set -euo pipefail
 
 cd "$(dirname "$0")/../../../.."
@@ -15,6 +18,8 @@ trap 'rm -rf "$work"' EXIT
 
 dnf -y install --setopt=install_weak_deps=False \
   niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
+  dejavu-sans-fonts dejavu-sans-mono-fonts \
+  google-noto-sans-symbols-fonts google-noto-sans-symbols-2-fonts \
   dnf-plugins-core
 if ! dnf -y install quickshell; then
   dnf -y copr enable errornointernet/quickshell
