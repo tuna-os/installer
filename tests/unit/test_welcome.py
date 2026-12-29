@@ -220,6 +220,16 @@ class TestWelcomeBluetoothLogic(unittest.TestCase):
         fake = object.__new__(self.mod.BootcDefaultWelcome)
         self.assertTrue(fake.should_show({}))
 
+    def test_install_subtitle_states_50_gib_minimum(self):
+        subtitle = self.mod._format_install_subtitle("Installs to your internal disk.")
+        self.assertIn("Installs to your internal disk.", subtitle)
+        self.assertIn("50 GiB", subtitle)
+
+    def test_install_subtitle_handles_empty_and_existing_minimum(self):
+        self.assertIn("50 GiB", self.mod._format_install_subtitle(""))
+        existing = "Installs to a disk of at least 50 GiB."
+        self.assertEqual(self.mod._format_install_subtitle(existing), existing)
+
 
 if __name__ == "__main__":
     unittest.main()

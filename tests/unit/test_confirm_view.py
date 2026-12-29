@@ -405,8 +405,8 @@ class TestConfirmFilesystemRow(unittest.TestCase):
         self._check({"images": [{"imgref": self.IMAGE, "filesystem": "xfs"}]}, "xfs")
 
     def test_image_step_after_a_skipped_disk_page(self):
-        # A single disk skips the disk page, which then still holds its
-        # first default.
+        # When the disk page was omitted or not visited, it still holds its
+        # initial default ("btrfs"), which the image step overrides.
         self._check({}, "xfs", image_step={
             "selected_image": self.IMAGE, "image_filesystem": "xfs",
             "supported_filesystems": ["xfs"]})

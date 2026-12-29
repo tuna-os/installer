@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:47+0000\n"
+"POT-Creation-Date: 2026-12-29 13:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -257,7 +257,7 @@ msgid "Username"
 msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:24
-msgid "Installs to your internal disk. Takes about 5–10 minutes."
+msgid "Installs to your internal disk. Requires a disk of at least 50 GiB."
 msgstr ""
 
 #: bootc_installer/gtk/default-welcome.blp:40
@@ -443,50 +443,58 @@ msgstr ""
 msgid "Physical volume will be removed."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:188
+#. ZFS is experimental in fisherman (no VM test boots it): the
+#. branding copy says so.
+#: bootc_installer/defaults/disk.py:324
+msgid "Btrfs (with subvolumes)"
+msgstr ""
+
+#: bootc_installer/defaults/disk.py:360
+#, python-brace-format
+msgid "Install the \"{}\" package on the host to use this filesystem"
+msgstr ""
+
+#: bootc_installer/defaults/disk.py:363
+#, python-brace-format
+msgid "Missing host tool: \"{}\" — install the \"{}\" package"
+msgstr ""
+
+#: bootc_installer/defaults/disk.py:398
+msgid "Minimum 50 GiB required"
+msgstr ""
+
+#: bootc_installer/defaults/disk.py:419
 msgid "Could not detect disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:191
+#: bootc_installer/defaults/disk.py:423
+msgid "No eligible disks"
+msgstr ""
+
+#: bootc_installer/defaults/disk.py:423
 msgid "No disks detected"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:193
+#: bootc_installer/defaults/disk.py:426
 msgid ""
 "Connect a disk of at least 50 GiB to install to. Nothing can be installed "
 "until one is available."
 msgstr ""
 
-#. ZFS is experimental in fisherman (no VM test boots it): the
-#. branding copy says so.
-#: bootc_installer/defaults/disk.py:347
-msgid "Btrfs (with subvolumes)"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:383
-#, python-brace-format
-msgid "Install the \"{}\" package on the host to use this filesystem"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:386
-#, python-brace-format
-msgid "Missing host tool: \"{}\" — install the \"{}\" package"
-msgstr ""
-
-#: bootc_installer/defaults/disk.py:466
+#: bootc_installer/defaults/disk.py:491
 msgid "Virtual disk (for VMs / testing)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:468
+#: bootc_installer/defaults/disk.py:493
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:604
+#: bootc_installer/defaults/disk.py:629
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:606
+#: bootc_installer/defaults/disk.py:631
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
@@ -629,6 +637,10 @@ msgstr ""
 
 #: bootc_installer/defaults/user.py:191
 msgid "Strong"
+msgstr ""
+
+#: bootc_installer/defaults/welcome.py:72
+msgid "Requires a disk of at least 50 GiB."
 msgstr ""
 
 #: bootc_installer/utils/builder.py:89

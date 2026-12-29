@@ -235,9 +235,10 @@ class Processor:
             if not (len(choices) > 1 and picked in choices):
                 return required
             return picked
-        # The disk page offers an image's choices only after the image step,
-        # and a single disk skips the page: its value is then no pick. An
-        # EL10 leaf lists [xfs, ext4], and btrfs is neither (#692).
+        # The disk page offers an image's choices only when an image step
+        # provides them; if the disk page was omitted or not visited, its
+        # default value is not a user pick. An EL10 leaf lists [xfs, ext4],
+        # and btrfs is neither (#692).
         offered = merged.get("supported_filesystems")
         choices = offered or metadata.get("filesystems")
         if (isinstance(choices, list) and choices
@@ -252,8 +253,8 @@ class Processor:
     @staticmethod
     def planned_filesystem(finals: list, sys_recipe: dict) -> str:
         """root_filesystem() of the finals, for the confirm page: the disk
-        page does not know the system recipe's value, and a single disk
-        skips that page altogether (#692)."""
+        page does not know the system recipe's value, and custom recipes may
+        omit the disk step (#692)."""
         merged = {}
         for step_finals in finals:
             if isinstance(step_finals, dict):
