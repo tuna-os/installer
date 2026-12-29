@@ -18,8 +18,8 @@ class TestDiskStepShouldShow:
         # #154: the page must appear and explain, not be skipped.
         assert BootcDefaultDisk.should_show(object(), {"disk_count": 0})
 
-    def test_hidden_when_single_disk(self):
-        assert not BootcDefaultDisk.should_show(object(), {"disk_count": 1})
+    def test_visible_when_single_disk(self):
+        assert BootcDefaultDisk.should_show(object(), {"disk_count": 1})
 
     def test_visible_when_multiple_disks(self):
         assert BootcDefaultDisk.should_show(object(), {"disk_count": 2})
@@ -36,6 +36,9 @@ class TestDiskStepShouldShow:
 
             def all_disks(self):
                 return [self._disk]
+
+            def too_small_disks(self):
+                return []
 
         class FakeCheckButton:
             def __init__(self, callback):
