@@ -19,6 +19,7 @@ logger = logging.getLogger("Installer::User")
 class BootcDefaultUsers(Adw.Bin):
     __gtype_name__ = "BootcDefaultUsers"
 
+    page_header        = Gtk.Template.Child()
     btn_next           = Gtk.Template.Child()
     fullname_entry     = Gtk.Template.Child()
     username_entry     = Gtk.Template.Child()
@@ -190,3 +191,13 @@ class BootcDefaultUsers(Adw.Bin):
         passwords_match = password == confirm and bool(password)
 
         self.btn_next.set_sensitive(username_ok and passwords_match)
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Create User")
+            self.page_header.subtitle = _("Provide details for your user account")
+        self.fullname_entry.set_title(_("Name"))
+        self.username_entry.set_title(_("Username"))
+        self.password_entry.set_title(_("Password"))
+        self.password_confirmation.set_title(_("Confirm Password"))
+        self.btn_next.set_tooltip_text(_("Next"))

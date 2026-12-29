@@ -810,3 +810,9 @@ class BootcConfirm(Adw.Bin):
         start (an invalid recipe, no disk), so the user can correct the
         problem on this page and confirm again."""
         self._armed = True
+
+    def retranslate(self):
+        self.page_header.title = copy_text.text(self.__window, "confirm_title") or _("Confirm installation")
+        self.group_changes.set_title(_("Summary"))
+        self.group_source.set_title(_("Selected image"))
+        self.btn_confirm.set_label(copy_text.text(self.__window, "confirm_button") or _("Install"))

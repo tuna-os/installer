@@ -91,3 +91,10 @@ class BootcRecoveryKey(Adw.Bin):
 
     def __on_continue(self, *args):
         self.emit("recovery-key-acknowledged")
+
+    def retranslate(self):
+        self.__apply_copy()
+        if not self.copy_button.get_sensitive():
+            self.key_label.set_label(
+                _("Recovery key will be displayed here once the installer reports it.")
+            )

@@ -204,6 +204,7 @@ def _make_icon(icon_spec: str, size: int = 32) -> "Gtk.Image | None":
 class BootcDefaultImage(Adw.Bin):
     __gtype_name__ = "BootcDefaultImage"
 
+    page_header     = Gtk.Template.Child()
     btn_next        = Gtk.Template.Child()
     search_entry    = Gtk.Template.Child()
     list_images     = Gtk.Template.Child()
@@ -484,6 +485,18 @@ class BootcDefaultImage(Adw.Bin):
 
     def test_auto_advance(self):
         self.btn_next.emit("clicked")
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Choose an Image")
+            self.page_header.subtitle = _(
+                "Select an image to install, or enter a custom bootc-compatible image URL."
+            )
+        self.search_entry.set_placeholder_text(_("Search images…"))
+        self.row_custom.set_title(_("Custom bootc image"))
+        self.row_custom.set_subtitle(_("Enter any OCI image reference"))
+        self.image_url_entry.set_title(_("Image URL"))
+        self.btn_next.set_tooltip_text(_("Next"))
 
     def get_finals(self):
         if self.row_custom.get_expanded():

@@ -16,6 +16,7 @@
 
 import logging
 import pathlib
+from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
 
@@ -155,6 +156,15 @@ class BootcDefaultWelcome(Adw.Bin):
 
     def should_show(self, context: dict) -> bool:
         return True
+
+    def retranslate(self):
+        self.row_bluetooth.set_title(_("Connect Bluetooth Devices"))
+        self.row_bluetooth.set_subtitle(_("Pair your keyboard or mouse to continue"))
+        self.row_poweroff.set_title(_("Power Off"))
+        screen_reader = self.btn_credits.get_prev_sibling()
+        if screen_reader is not None and hasattr(screen_reader, "set_label"):
+            screen_reader.set_label(_("Press Super+Alt+S to enable the screen reader"))
+        self.btn_credits.set_label(_("Credits"))
 
     def test_auto_advance(self):
         self.row_install.emit("activated")

@@ -364,5 +364,79 @@ class TestBootcDefaultKeyboardDeltas(unittest.TestCase):
         obj.all_keyboards_group.remove_all.assert_called_once_with()
 
 
+class TestBootcDefaultKeyboardSearchRanking(unittest.TestCase):
+    def setUp(self):
+        self.mod = _import_keyboard_fresh()
+
+    def _make_row(self, title, subtitle, key, layout, variant=""):
+        row = self.mod.KeyboardRow.__new__(self.mod.KeyboardRow)
+        row._KeyboardRow__title = title
+        row._KeyboardRow__subtitle = subtitle
+        row._KeyboardRow__layout = layout
+        row._KeyboardRow__variant = variant
+        row._KeyboardRow__key = key
+        row.get_title = MagicMock(return_value=title)
+        row.get_subtitle = MagicMock(return_value=subtitle)
+        row.suffix_bin = MagicMock()
+        row.suffix_bin.get_label.return_value = key
+        row.set_visible = MagicMock()
+        return row
+
+    def test_search_us_ranks_exact_us_ahead_of_abkhazian_russia(self):
+        abkhaz = self._make_row("Abkhazian (Russia)", "Abkhazian", "ru+ab", "ru", "ab")
+        us_intl = self._make_row("English (US, intl., with dead keys)", "English", "us+intl", "us", "intl")
+        us_plain = self._make_row("English (US)", "English", "us", "us", "")
+        de_row = self._make_row("German", "German", "de", "de", "")
+
+        obj = self.mod.BootcDefaultKeyboard.__new__(self.mod.BootcDefaultKeyboard)
+        obj._BootcDefaultKeyboard__keyboard_rows = [abkhaz, de_row, us_intl, us_plain]
+        obj._BootcDefaultKeyboard__row_order = {
+            id(r): i for i, r in enumerate([abkhaz, de_row, us_intl, us_plain])
+        }
+        obj._BootcDefaultKeyboard__search_query = ""
+        obj.entry_search_keyboard = MagicMock()
+        obj.entry_search_keyboard.get_text.return_value = "us"
+        obj.all_keyboards_group = MagicMock()
+        obj.all_keyboards_group.__iter__ = lambda _self: iter([abkhaz, de_row, us_intl, us_plain])
+
+        getattr(obj, "_BootcDefaultKeyboard__on_search_key_pressed")()
+
+        abkhaz.set_visible.assert_called_with(True)
+        us_intl.set_visible.assert_called_with(True)
+        us_plain.set_visible.assert_called_with(True)
+        de_row.set_visible.assert_called_with(False)
+        obj.all_keyboards_group.invalidate_sort.assert_called_once_with()
+
+        ordered = sorted(
+            [abkhaz, de_row, us_intl, us_plain],
+            key=lambda r: obj._BootcDefaultKeyboard__row_sort_key(r),
+        )
+        self.assertEqual(ordered[:3], [us_plain, us_intl, abkhaz])
+        self.assertIs(ordered[3], de_row)
+
+    def test_clearing_search_restores_original_order(self):
+        abkhaz = self._make_row("Abkhazian (Russia)", "Abkhazian", "ru+ab", "ru", "ab")
+        us_plain = self._make_row("English (US)", "English", "us", "us", "")
+
+        obj = self.mod.BootcDefaultKeyboard.__new__(self.mod.BootcDefaultKeyboard)
+        obj._BootcDefaultKeyboard__keyboard_rows = [abkhaz, us_plain]
+        obj._BootcDefaultKeyboard__row_order = {id(abkhaz): 0, id(us_plain): 1}
+        obj._BootcDefaultKeyboard__search_query = "us"
+        obj.entry_search_keyboard = MagicMock()
+        obj.entry_search_keyboard.get_text.return_value = ""
+        obj.all_keyboards_group = MagicMock()
+        obj.all_keyboards_group.__iter__ = lambda _self: iter([abkhaz, us_plain])
+
+        getattr(obj, "_BootcDefaultKeyboard__on_search_key_pressed")()
+
+        abkhaz.set_visible.assert_called_with(True)
+        us_plain.set_visible.assert_called_with(True)
+        ordered = sorted(
+            [us_plain, abkhaz],
+            key=lambda r: obj._BootcDefaultKeyboard__row_sort_key(r),
+        )
+        self.assertEqual(ordered, [abkhaz, us_plain])
+
+
 if __name__ == "__main__":
     unittest.main()

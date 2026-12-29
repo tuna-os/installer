@@ -440,6 +440,30 @@ class BootcWindow(Adw.ApplicationWindow):
                 return index
         return -1
 
+    def retranslate(self):
+        """Refresh visible window and page strings after a runtime language change."""
+        self.set_title(_("bootc Installer"))
+        self.btn_back.set_tooltip_text(_("Back"))
+        self.btn_exit.set_tooltip_text(_("Exit Installer"))
+        self.btn_about.set_tooltip_text(_("About"))
+        self.btn_credits.set_tooltip_text(_("Credits"))
+        self.btn_next.set_label(_("Next"))
+        self.btn_next.set_tooltip_text(_("Next"))
+
+        for widget in self.__builder.widgets:
+            fn = getattr(widget, "retranslate", None)
+            if callable(fn):
+                fn()
+        for view in (
+            self.__view_confirm,
+            self.__view_progress,
+            self.__view_recovery_key,
+            self.__view_done,
+        ):
+            fn = getattr(view, "retranslate", None)
+            if callable(fn):
+                fn()
+
     def __go_to_page(self, target_page, animate=True):
         if target_page is None:
             return

@@ -136,6 +136,7 @@ class BootcDefaultDiskConfirmModal(Adw.Dialog):
 class BootcDefaultDisk(Adw.Bin):
     __gtype_name__ = "BootcDefaultDisk"
 
+    page_header = Gtk.Template.Child()
     btn_next = Gtk.Template.Child()
     btn_auto = Gtk.Template.Child()
     btn_exit = Gtk.Template.Child()
@@ -637,3 +638,24 @@ class BootcDefaultDisk(Adw.Bin):
     def confirm_partition_changes(self):
         modal = BootcDefaultDiskConfirmModal(self.__window, self.__partition_recipe)
         modal.present(self.__window)
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Install Location")
+            self.page_header.subtitle = _(
+                "Select the disk where you want to install. All data on the selected disk will be permanently erased."
+            )
+        self.battery_banner.set_title(
+            _("Computer is not plugged in — connect power before installing")
+        )
+        self.filesystem_row.set_title(_("Root Filesystem"))
+        self.hostname_entry.set_title(_("Hostname"))
+        self.var_disk_switch.set_title(_("Use a separate data disk"))
+        self.group_var_disks.set_title(_("Select data disk"))
+        self.var_disk_keep_row.set_title(_("Keep existing data"))
+        self.var_disk_keep_row.set_subtitle(
+            _("Mount the disk as-is — files in /var will be preserved")
+        )
+        self.btn_auto.set_label(_("Use Entire Disk"))
+        self.btn_next.set_tooltip_text(_("Next"))
+        self.btn_exit.set_tooltip_text(_("Exit installer"))

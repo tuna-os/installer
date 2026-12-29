@@ -107,6 +107,27 @@ def test_bind_makes_the_modules_underscore_translate(tmp_path, monkeypatch):
         gettext.textdomain(before)
 
 
+def test_set_language_switches_gettext_immediately_and_back(tmp_path, monkeypatch):
+    _write_mo(tmp_path / "de" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo", {"Next": "Weiter"})
+    monkeypatch.delenv("LANGUAGE", raising=False)
+    before = gettext.textdomain()
+    try:
+        i18n.bind(str(tmp_path))
+        i18n.set_language("de_DE.UTF-8")
+        assert gettext.gettext("Next") == "Weiter"
+        i18n.set_language("en_US.UTF-8")
+        assert gettext.gettext("Next") == "Next"
+    finally:
+        gettext.textdomain(before)
+
+
+def test_language_candidates_include_chinese_scripts():
+    assert i18n.language_candidates("de_DE.UTF-8") == ["de_DE", "de"]
+    assert i18n.language_candidates("zh_CN.UTF-8") == ["zh_CN", "zh_Hans", "zh"]
+    assert i18n.language_candidates("zh_TW.UTF-8") == ["zh_TW", "zh_Hant", "zh"]
+    assert i18n.language_candidates("C.UTF-8") == []
+
+
 # ── POTFILES and the template ────────────────────────────────────────────────
 
 def test_every_path_in_potfiles_exists():

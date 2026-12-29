@@ -87,6 +87,7 @@ class TimezoneRow(Adw.ActionRow):
 class BootcDefaultTimezone(Adw.Bin):
     __gtype_name__ = "BootcDefaultTimezone"
 
+    page_header = Gtk.Template.Child()
     btn_next = Gtk.Template.Child()
     entry_search_timezone = Gtk.Template.Child()
     all_timezones_group = Gtk.Template.Child()
@@ -181,6 +182,19 @@ class BootcDefaultTimezone(Adw.Bin):
         """BOOTC_TEST and the demo tests: move on with what is selected
         now, which may be nothing (the image keeps its own value)."""
         self.__window.next()
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Date & Time")
+            self.page_header.subtitle = _("Select your preferred timezone")
+        if getattr(self, "entry_search_timezone", None) is not None:
+            self.entry_search_timezone.set_placeholder_text(_("Search timezones"))
+        if getattr(self, "btn_next", None) is not None:
+            self.btn_next.set_tooltip_text(_("Next"))
+        if getattr(self, "current_tz_label", None) is not None:
+            prefix = self.current_tz_label.get_prev_sibling()
+            if prefix is not None and hasattr(prefix, "set_label"):
+                prefix.set_label(_("Current timezone: "))
 
     def get_finals(self):
         """`timezone` is the IANA name of the selected row. No key when no

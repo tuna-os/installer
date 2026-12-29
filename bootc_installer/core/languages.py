@@ -1,8 +1,9 @@
 """The locales the language step offers, with their names.
 
-GnomeDesktop names a locale in its own language ("Deutsch (Deutschland)").
-It is optional: without its typelib the row shows the locale itself. Each
-row's value is the locale name, the recipe's `locale`.
+Rows show each locale's native and English names ("Deutsch (Deutschland) —
+German (Germany)") without requiring GnomeDesktop, and preselect the live
+session's locale or `DEFAULT_LOCALE` ("en_US.UTF-8") when the session uses
+C/POSIX. Each row's value is the locale name, the recipe's `locale`.
 """
 
 import locale
@@ -14,6 +15,317 @@ try:
     from gi.repository import GnomeDesktop
 except (ImportError, ValueError, AttributeError):
     GnomeDesktop = None
+
+DEFAULT_LOCALE = "en_US.UTF-8"
+
+# ISO 639 code -> (native name, English name).
+_LANGUAGE_NAMES = {
+    "aa": ("Qafaraf", "Afar"),
+    "ab": ("Аԥсуа бызшәа", "Abkhazian"),
+    "af": ("Afrikaans", "Afrikaans"),
+    "ak": ("Akan", "Akan"),
+    "am": ("አማርኛ", "Amharic"),
+    "an": ("Aragonés", "Aragonese"),
+    "ar": ("العربية", "Arabic"),
+    "as": ("অসমীয়া", "Assamese"),
+    "az": ("Azərbaycanca", "Azerbaijani"),
+    "be": ("Беларуская", "Belarusian"),
+    "bg": ("Български", "Bulgarian"),
+    "bi": ("Bislama", "Bislama"),
+    "bn": ("বাংলা", "Bengali"),
+    "bo": ("བོད་སྐད", "Tibetan"),
+    "br": ("Brezhoneg", "Breton"),
+    "bs": ("Bosanski", "Bosnian"),
+    "ca": ("Català", "Catalan"),
+    "ce": ("Нохчийн мотт", "Chechen"),
+    "cs": ("Čeština", "Czech"),
+    "cv": ("Чӑвашла", "Chuvash"),
+    "cy": ("Cymraeg", "Welsh"),
+    "da": ("Dansk", "Danish"),
+    "de": ("Deutsch", "German"),
+    "dv": ("ދިވެހި", "Divehi"),
+    "dz": ("རྫོང་ཁ", "Dzongkha"),
+    "el": ("Ελληνικά", "Greek"),
+    "en": ("English", "English"),
+    "eo": ("Esperanto", "Esperanto"),
+    "es": ("Español", "Spanish"),
+    "et": ("Eesti", "Estonian"),
+    "eu": ("Euskara", "Basque"),
+    "fa": ("فارسی", "Persian"),
+    "ff": ("Fulfulde", "Fulah"),
+    "fi": ("Suomi", "Finnish"),
+    "fo": ("Føroyskt", "Faroese"),
+    "fr": ("Français", "French"),
+    "fy": ("Frysk", "Western Frisian"),
+    "ga": ("Gaeilge", "Irish"),
+    "gd": ("Gàidhlig", "Scottish Gaelic"),
+    "gl": ("Galego", "Galician"),
+    "gu": ("ગુજરાતી", "Gujarati"),
+    "gv": ("Gaelg", "Manx"),
+    "ha": ("Hausa", "Hausa"),
+    "he": ("עברית", "Hebrew"),
+    "hi": ("हिन्दी", "Hindi"),
+    "hif": ("Fiji Hindi", "Fiji Hindi"),
+    "hr": ("Hrvatski", "Croatian"),
+    "ht": ("Kreyòl ayisyen", "Haitian Creole"),
+    "hu": ("Magyar", "Hungarian"),
+    "hy": ("Հայերեն", "Armenian"),
+    "ia": ("Interlingua", "Interlingua"),
+    "id": ("Bahasa Indonesia", "Indonesian"),
+    "ig": ("Asụsụ Igbo", "Igbo"),
+    "ik": ("Iñupiatun", "Inupiaq"),
+    "is": ("Íslenska", "Icelandic"),
+    "it": ("Italiano", "Italian"),
+    "iu": ("ᐃᓄᒃᑎᑐᑦ", "Inuktitut"),
+    "ja": ("日本語", "Japanese"),
+    "ka": ("ქართული", "Georgian"),
+    "kk": ("Қазақша", "Kazakh"),
+    "kl": ("Kalaallisut", "Greenlandic"),
+    "km": ("ខ្មែរ", "Khmer"),
+    "kn": ("ಕನ್ನಡ", "Kannada"),
+    "ko": ("한국어", "Korean"),
+    "ks": ("कॉशुर", "Kashmiri"),
+    "ku": ("Kurdî", "Kurdish"),
+    "kw": ("Kernowek", "Cornish"),
+    "ky": ("Кыргызча", "Kyrgyz"),
+    "lb": ("Lëtzebuergesch", "Luxembourgish"),
+    "lg": ("Luganda", "Ganda"),
+    "li": ("Limburgs", "Limburgish"),
+    "ln": ("Lingála", "Lingala"),
+    "lo": ("ລາວ", "Lao"),
+    "lt": ("Lietuvių", "Lithuanian"),
+    "lv": ("Latviešu", "Latvian"),
+    "mg": ("Malagasy", "Malagasy"),
+    "mi": ("Te Reo Māori", "Maori"),
+    "mk": ("Македонски", "Macedonian"),
+    "ml": ("മലയാളം", "Malayalam"),
+    "mn": ("Монгол", "Mongolian"),
+    "mr": ("मराठी", "Marathi"),
+    "ms": ("Bahasa Melayu", "Malay"),
+    "mt": ("Malti", "Maltese"),
+    "my": ("မြန်မာ", "Burmese"),
+    "nb": ("Norsk bokmål", "Norwegian Bokmål"),
+    "ne": ("नेपाली", "Nepali"),
+    "nl": ("Nederlands", "Dutch"),
+    "nn": ("Norsk nynorsk", "Norwegian Nynorsk"),
+    "no": ("Norsk", "Norwegian"),
+    "nr": ("isiNdebele", "South Ndebele"),
+    "oc": ("Occitan", "Occitan"),
+    "om": ("Oromoo", "Oromo"),
+    "or": ("ଓଡ଼ିଆ", "Odia"),
+    "os": ("Ирон", "Ossetian"),
+    "pa": ("ਪੰਜਾਬੀ", "Punjabi"),
+    "pl": ("Polski", "Polish"),
+    "ps": ("پښتو", "Pashto"),
+    "pt": ("Português", "Portuguese"),
+    "ro": ("Română", "Romanian"),
+    "ru": ("Русский", "Russian"),
+    "rw": ("Kinyarwanda", "Kinyarwanda"),
+    "sa": ("संस्कृतम्", "Sanskrit"),
+    "sc": ("Sardu", "Sardinian"),
+    "sd": ("سنڌي", "Sindhi"),
+    "se": ("Davvisámegiella", "Northern Sami"),
+    "si": ("සිංහල", "Sinhala"),
+    "sk": ("Slovenčina", "Slovak"),
+    "sl": ("Slovenščina", "Slovenian"),
+    "sm": ("Gagana Samoa", "Samoan"),
+    "so": ("Soomaali", "Somali"),
+    "sq": ("Shqip", "Albanian"),
+    "sr": ("Српски", "Serbian"),
+    "ss": ("SiSwati", "Swati"),
+    "st": ("Sesotho", "Southern Sotho"),
+    "sv": ("Svenska", "Swedish"),
+    "sw": ("Kiswahili", "Swahili"),
+    "ta": ("தமிழ்", "Tamil"),
+    "te": ("తెలుగు", "Telugu"),
+    "tg": ("Тоҷикӣ", "Tajik"),
+    "th": ("ไทย", "Thai"),
+    "ti": ("ትግርኛ", "Tigrinya"),
+    "tk": ("Türkmençe", "Turkmen"),
+    "tl": ("Tagalog", "Tagalog"),
+    "tn": ("Setswana", "Tswana"),
+    "to": ("Lea fakatonga", "Tongan"),
+    "tr": ("Türkçe", "Turkish"),
+    "ts": ("Xitsonga", "Tsonga"),
+    "tt": ("Татарча", "Tatar"),
+    "ug": ("ئۇيغۇرچە", "Uyghur"),
+    "uk": ("Українська", "Ukrainian"),
+    "ur": ("اردو", "Urdu"),
+    "uz": ("Oʻzbekcha", "Uzbek"),
+    "ve": ("Tshivenḓa", "Venda"),
+    "vi": ("Tiếng Việt", "Vietnamese"),
+    "wa": ("Walon", "Walloon"),
+    "wo": ("Wolof", "Wolof"),
+    "xh": ("isiXhosa", "Xhosa"),
+    "yi": ("ייִדיש", "Yiddish"),
+    "yo": ("Èdè Yorùbá", "Yoruba"),
+    "zh": ("中文", "Chinese"),
+    "zu": ("isiZulu", "Zulu"),
+}
+
+# ISO 3166-1 alpha-2 country code -> English country name.
+_COUNTRY_NAMES = {
+    "AE": "United Arab Emirates",
+    "AF": "Afghanistan",
+    "AL": "Albania",
+    "AM": "Armenia",
+    "AZ": "Azerbaijan",
+    "BA": "Bosnia and Herzegovina",
+    "BD": "Bangladesh",
+    "BE": "Belgium",
+    "BG": "Bulgaria",
+    "BH": "Bahrain",
+    "BR": "Brazil",
+    "BT": "Bhutan",
+    "BY": "Belarus",
+    "CA": "Canada",
+    "CD": "DR Congo",
+    "CH": "Switzerland",
+    "CN": "China",
+    "CO": "Colombia",
+    "CR": "Costa Rica",
+    "CU": "Cuba",
+    "CZ": "Czechia",
+    "DE": "Germany",
+    "DJ": "Djibouti",
+    "DK": "Denmark",
+    "EE": "Estonia",
+    "EG": "Egypt",
+    "ER": "Eritrea",
+    "ES": "Spain",
+    "ET": "Ethiopia",
+    "FI": "Finland",
+    "FJ": "Fiji",
+    "FO": "Faroe Islands",
+    "FR": "France",
+    "GB": "United Kingdom",
+    "GE": "Georgia",
+    "GH": "Ghana",
+    "GL": "Greenland",
+    "GR": "Greece",
+    "HR": "Croatia",
+    "HT": "Haiti",
+    "HU": "Hungary",
+    "ID": "Indonesia",
+    "IE": "Ireland",
+    "IL": "Israel",
+    "IN": "India",
+    "IR": "Iran",
+    "IS": "Iceland",
+    "IT": "Italy",
+    "JP": "Japan",
+    "KE": "Kenya",
+    "KG": "Kyrgyzstan",
+    "KH": "Cambodia",
+    "KR": "South Korea",
+    "KZ": "Kazakhstan",
+    "LA": "Laos",
+    "LK": "Sri Lanka",
+    "LT": "Lithuania",
+    "LU": "Luxembourg",
+    "LV": "Latvia",
+    "MG": "Madagascar",
+    "MK": "North Macedonia",
+    "MM": "Myanmar",
+    "MN": "Mongolia",
+    "MT": "Malta",
+    "MV": "Maldives",
+    "MY": "Malaysia",
+    "NG": "Nigeria",
+    "NL": "Netherlands",
+    "NO": "Norway",
+    "NP": "Nepal",
+    "NZ": "New Zealand",
+    "PH": "Philippines",
+    "PK": "Pakistan",
+    "PL": "Poland",
+    "PT": "Portugal",
+    "RO": "Romania",
+    "RS": "Serbia",
+    "RU": "Russia",
+    "RW": "Rwanda",
+    "SE": "Sweden",
+    "SG": "Singapore",
+    "SI": "Slovenia",
+    "SK": "Slovakia",
+    "SN": "Senegal",
+    "SO": "Somalia",
+    "TH": "Thailand",
+    "TJ": "Tajikistan",
+    "TM": "Turkmenistan",
+    "TO": "Tonga",
+    "TR": "Turkey",
+    "TW": "Taiwan",
+    "UA": "Ukraine",
+    "UG": "Uganda",
+    "US": "United States",
+    "UZ": "Uzbekistan",
+    "VN": "Vietnam",
+    "VU": "Vanuatu",
+    "WS": "Samoa",
+    "ZA": "South Africa",
+}
+
+# Native territory names where they differ noticeably from English.
+_NATIVE_COUNTRIES = {
+    "AL": "Shqipëri",
+    "AM": "Հայաստան",
+    "AT": "Österreich",
+    "AZ": "Azərbaycan",
+    "BA": "Bosna i Hercegovina",
+    "BE": "België",
+    "BG": "България",
+    "BR": "Brasil",
+    "BY": "Беларусь",
+    "CH": "Schweiz",
+    "CN": "中国",
+    "CZ": "Česko",
+    "DE": "Deutschland",
+    "DK": "Danmark",
+    "EE": "Eesti",
+    "EG": "مصر",
+    "ES": "España",
+    "FI": "Suomi",
+    "FO": "Føroyar",
+    "GE": "საქართველო",
+    "GR": "Ελλάδα",
+    "HR": "Hrvatska",
+    "HU": "Magyarország",
+    "IL": "ישראל",
+    "IN": "भारत",
+    "IR": "ایران",
+    "IS": "Ísland",
+    "IT": "Italia",
+    "JP": "日本",
+    "KR": "대한민국",
+    "KZ": "Қазақстан",
+    "LT": "Lietuva",
+    "LU": "Lëtzebuerg",
+    "LV": "Latvija",
+    "MK": "Северна Македонија",
+    "MN": "Монгол",
+    "NL": "Nederland",
+    "NO": "Norge",
+    "PL": "Polska",
+    "RO": "România",
+    "RS": "Србија",
+    "RU": "Россия",
+    "SE": "Sverige",
+    "SI": "Slovenija",
+    "SK": "Slovensko",
+    "TR": "Türkiye",
+    "TW": "台灣",
+    "UA": "Україна",
+    "VN": "Việt Nam",
+}
+
+_LOCALE_OVERRIDES = {
+    "fr_LU": ("Français (Luxembourg)", "French (Luxembourg)"),
+    "zh_CN": ("简体中文 (中国)", "Chinese (Simplified, China)"),
+    "zh_TW": ("繁體中文 (台灣)", "Chinese (Traditional, Taiwan)"),
+    "ks_IN@devanagari": ("कॉशुर (भारत)", "Kashmiri (India, Devanagari)"),
+    "uz_UZ@cyrillic": ("Ўзбекча (Ўзбекистон)", "Uzbek (Uzbekistan, Cyrillic)"),
+}
 
 all_locale = [
     "ab_GE.UTF-8",
@@ -181,25 +493,69 @@ all_locale = [
 ]
 
 
-def language_name(code):
-    """The name of a locale, or the locale itself when nothing names it."""
+def language_names(code):
+    """Return `(native_name, english_name)` for a locale code."""
+    if not code:
+        return ("", "")
+    base_no_enc = code.split(".", 1)[0]
+    base, _, modifier = base_no_enc.partition("@")
+    lookup_key = f"{base}@{modifier}" if modifier else base
+    if lookup_key in _LOCALE_OVERRIDES:
+        return _LOCALE_OVERRIDES[lookup_key]
+
+    lang, _, country = base.partition("_")
+    pair = _LANGUAGE_NAMES.get(lang)
+    if pair is not None:
+        nat_lang, eng_lang = pair
+        if country:
+            eng_country = _COUNTRY_NAMES.get(country, country)
+            nat_country = eng_country if lang == "en" else _NATIVE_COUNTRIES.get(country, eng_country)
+            nat = f"{nat_lang} ({nat_country})"
+            eng = f"{eng_lang} ({eng_country})"
+        else:
+            nat, eng = nat_lang, eng_lang
+        if modifier:
+            mod_label = modifier.capitalize()
+            nat = f"{nat} ({mod_label})"
+            eng = f"{eng} ({mod_label})"
+        return (nat, eng)
+
     if GnomeDesktop is not None:
         try:
             name = GnomeDesktop.get_language_from_locale(code, None)
         except Exception:  # noqa: BLE001 - a typelib error must not stop the step
             name = None
         if name:
-            return name
-    return code
+            return (name, name)
+    return (code, code)
+
+
+def language_name(code):
+    """Native and English name of a locale, or the locale itself if unknown."""
+    nat, eng = language_names(code)
+    if not nat:
+        return code
+    if nat.casefold() == eng.casefold():
+        return nat
+    return f"{nat} — {eng}"
 
 
 def session_locale():
     """The live session's locale ("en_US.UTF-8"), or "" when it has none
     that the list could hold (C, POSIX, or nothing set)."""
     name, encoding = locale.getlocale()
-    if not name or name in ("C", "POSIX"):
+    if not name or name in ("C", "POSIX", "C.UTF-8"):
         return ""
-    return f"{name}.{encoding}" if encoding else name
+    if encoding:
+        norm_enc = "UTF-8" if encoding.lower().replace("-", "") == "utf8" else encoding
+        return f"{name}.{norm_enc}"
+    utf8 = f"{name}.UTF-8"
+    return utf8 if utf8 in all_locale else name
+
+
+def default_locale():
+    """The preselected locale: the live session's locale, else DEFAULT_LOCALE."""
+    return session_locale() or DEFAULT_LOCALE
 
 
 all_languages = {}
@@ -207,5 +563,5 @@ all_languages = {}
 for _locale in all_locale:
     all_languages[_locale] = language_name(_locale)
 
-all_languages = dict(sorted(all_languages.items(), key=lambda item: item[1]))
-current_language = session_locale()
+all_languages = dict(sorted(all_languages.items(), key=lambda item: item[1].casefold()))
+current_language = default_locale()

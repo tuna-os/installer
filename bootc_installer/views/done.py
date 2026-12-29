@@ -188,6 +188,13 @@ class BootcDone(Adw.Bin):
 
         parent.prepend(self.store_qr)
 
+    def retranslate(self):
+        self.btn_log.set_label(_("Show Log"))
+        self.btn_retry.set_label(_("Try Again"))
+        self.btn_reboot.set_label(_("Reboot Now"))
+        self.btn_close.set_label(_("Close"))
+        self.lbl_store.set_label(_("Visit the store"))
+
     def set_result(self, result, terminal, boot_id="", elapsed_secs=0, image_ref=None,
                    exit_code=None, cancelled=False, message=None, error=None,
                    receipt=None):

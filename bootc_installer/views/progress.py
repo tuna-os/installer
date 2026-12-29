@@ -1002,3 +1002,13 @@ class BootcProgress(Gtk.Box):
         if self.__session is None:
             return
         self.__session.terminate()
+
+    def retranslate(self):
+        self.lbl_store.set_label(_("Visit the store"))
+        self.copy_log_button.set_tooltip_text(_("Copy Console Log"))
+        self.console_button.set_tooltip_text(_("Show Console Output"))
+        self.media_button.set_tooltip_text(_("Show Installation Media"))
+        self.btn_cancel.set_label(_("Cancel"))
+        if not self.is_running():
+            self.progressbar_text.set_label(_("Installing"))
+            self.progress_elapsed.set_label(_("0:00 elapsed"))

@@ -288,6 +288,87 @@ class TestBootcDefaultLanguage(unittest.TestCase):
         row_one.set_visible.assert_called_once_with(True)
         row_two.set_visible.assert_called_once_with(False)
 
+    def test_generate_language_list_widgets_falls_back_to_en_us_when_current_is_empty(self):
+        obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+        setattr(obj, "_BootcDefaultLanguage__language_rows", [])
+        obj.selected_language = {"language_title": None, "language_subtitle": None}
+        de_row = types.SimpleNamespace(select_button=MagicMock(), _LanguageRow__subtitle="de_DE.UTF-8",
+                                       _LanguageRow__title="Deutsch (Deutschland) — German (Germany)")
+        en_row = types.SimpleNamespace(select_button=MagicMock(), _LanguageRow__subtitle="en_US.UTF-8",
+                                       _LanguageRow__title="English (United States)")
+
+        with patch.object(
+            self.mod,
+            "all_languages",
+            {
+                "de_DE.UTF-8": "Deutsch (Deutschland) — German (Germany)",
+                "en_US.UTF-8": "English (United States)",
+            },
+        ), patch.object(self.mod, "current_language", ""), patch.object(
+            self.mod,
+            "LanguageRow",
+            side_effect=[de_row, en_row],
+        ):
+            getattr(obj, "_BootcDefaultLanguage__generate_language_list_widgets")()
+
+        en_row.select_button.set_active.assert_called_once_with(True)
+        self.assertEqual(obj.selected_language["language_subtitle"], "en_US.UTF-8")
+
+    def test_search_matches_english_native_accents_and_non_latin(self):
+        obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+        obj.entry_search_language = MagicMock()
+
+        de_row = MagicMock()
+        de_row.get_title.return_value = "Deutsch (Deutschland) — German (Germany)"
+        de_row.suffix_bin.get_label.return_value = "de_DE.UTF-8"
+
+        fr_row = MagicMock()
+        fr_row.get_title.return_value = "Français (France) — French (France)"
+        fr_row.suffix_bin.get_label.return_value = "fr_FR.UTF-8"
+
+        ja_row = MagicMock()
+        ja_row.get_title.return_value = "日本語 (日本) — Japanese (Japan)"
+        ja_row.suffix_bin.get_label.return_value = "ja_JP.UTF-8"
+
+        obj.all_languages_group = [de_row, fr_row, ja_row]
+
+        for query, expected in (
+            ("German", (True, False, False)),
+            ("Deutsch", (True, False, False)),
+            ("francais", (False, True, False)),
+            ("Français", (False, True, False)),
+            ("日本語", (False, False, True)),
+        ):
+            for row in (de_row, fr_row, ja_row):
+                row.set_visible.reset_mock()
+            obj.entry_search_language.get_text.return_value = query
+            getattr(obj, "_BootcDefaultLanguage__on_search_key_pressed")()
+            self.assertEqual(
+                (
+                    de_row.set_visible.call_args[0][0],
+                    fr_row.set_visible.call_args[0][0],
+                    ja_row.set_visible.call_args[0][0],
+                ),
+                expected,
+                query,
+            )
+
+    def test_on_selection_changed_applies_i18n_and_retranslates_window(self):
+        obj = self.mod.BootcDefaultLanguage.__new__(self.mod.BootcDefaultLanguage)
+        obj.selected_language = {
+            "language_title": "Deutsch (Deutschland) — German (Germany)",
+            "language_subtitle": "de_DE.UTF-8",
+        }
+        obj.btn_next = MagicMock()
+        obj.check = MagicMock(ok=True)
+        obj._BootcDefaultLanguage__window = MagicMock()
+
+        with patch.object(self.mod.i18n, "set_language") as set_lang:
+            getattr(obj, "_BootcDefaultLanguage__on_selection_changed")()
+
+        set_lang.assert_called_once_with("de_DE.UTF-8")
+        obj._BootcDefaultLanguage__window.retranslate.assert_called_once_with()
+
 
 if __name__ == "__main__":
     unittest.main()

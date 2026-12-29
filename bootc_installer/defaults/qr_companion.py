@@ -460,3 +460,27 @@ class BootcDefaultQrCompanion(Adw.Bin):
         logger.info("Companion setup skipped by the user.")
         self.__stop_companion()
         self.__window.next()
+
+    def retranslate(self):
+        self.title_label.set_label(_("Set Up From Your Phone"))
+        self.description_label.set_label(_(
+            "Type your account details on your phone instead of this keyboard. "
+            "Both devices need to be on the same network."))
+        self.nocode_label.set_label(_(
+            "No QR code on this system. Copy the link and open it on your phone."))
+        steps = (
+            _("Open the camera on your phone"),
+            _("Point it at the code and open the link"),
+            _("Fill in the form and send it. This screen moves on by itself."),
+        )
+        for label, text in zip(self.step_labels, steps):
+            label.set_label(text)
+        self.waiting_label.set_label(_("Waiting for your phone…"))
+        self.copy_button.set_label(_("Copy link"))
+        self.btn_next.set_label(_("Skip"))
+        self.btn_next.set_tooltip_text(_("Enter your details on this computer instead"))
+        self.unavailable_page.set_title(_("Phone Setup Unavailable"))
+        self.unavailable_page.set_description(_(
+            "This computer can't open a secure connection for your phone. "
+            "Continue to enter your details here instead."))
+        self.unavailable_button.set_label(_("Continue on This Computer"))

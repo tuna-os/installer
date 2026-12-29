@@ -19,10 +19,21 @@
 installed system. With no row selected the recipe has no `locale`, and the
 image keeps its own. fisherman checks the name (`validate --partial`)."""
 
-import re
+import unicodedata
+from gettext import gettext as _
 from gi.repository import Adw, Gtk
 from bootc_installer.core.languages import all_languages, current_language
+from bootc_installer.utils import i18n
 from bootc_installer.utils.field_check import ChoiceCheck, drop_focus_inside
+
+_DEFAULT_LOCALE = "en_US.UTF-8"
+
+
+def _normalize_search(text: str) -> str:
+    """Case-fold and strip accents/punctuation while keeping non-Latin letters."""
+    decomposed = unicodedata.normalize("NFKD", (text or "").casefold())
+    folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return "".join(ch for ch in folded if ch.isalnum() or ch == " ").strip()
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/widget-language.ui")
@@ -58,6 +69,7 @@ class LanguageRow(Adw.ActionRow):
 class BootcDefaultLanguage(Adw.Bin):
     __gtype_name__ = "BootcDefaultLanguage"
 
+    page_header = Gtk.Template.Child()
     btn_next = Gtk.Template.Child()
     entry_search_language = Gtk.Template.Child()
     all_languages_group = Gtk.Template.Child()
@@ -79,6 +91,7 @@ class BootcDefaultLanguage(Adw.Bin):
                                  on_change=self.__language_verify)
         self.__generate_language_list_widgets()
         self.__submit()
+        self.__language_verify()
 
         # signals
         self.btn_next.connect("clicked", self.__window.next)
@@ -91,6 +104,7 @@ class BootcDefaultLanguage(Adw.Bin):
 
         self.search_controller.connect("key-released", self.__on_search_key_pressed)
         self.entry_search_language.add_controller(self.search_controller)
+        self.entry_search_language.connect("search-changed", self.__on_search_key_pressed)
 
 
     def gen_deltas(self):
@@ -108,7 +122,28 @@ class BootcDefaultLanguage(Adw.Bin):
         if code:
             self.check.submit({"locale": code})
 
+    def __apply_language(self):
+        code = self.selected_language.get("language_subtitle")
+        if not code:
+            return
+        i18n.set_language(code)
+        retranslate = getattr(self.__window, "retranslate", None)
+        if callable(retranslate):
+            retranslate()
+        else:
+            self.retranslate()
+
+    def retranslate(self):
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Language")
+            self.page_header.subtitle = _("Select your language")
+        if getattr(self, "entry_search_language", None) is not None:
+            self.entry_search_language.set_placeholder_text(_("Search languages"))
+        if getattr(self, "btn_next", None) is not None:
+            self.btn_next.set_tooltip_text(_("Next"))
+
     def __on_selection_changed(self, *args):
+        self.__apply_language()
         self.__submit()
         self.__language_verify()
 
@@ -119,6 +154,7 @@ class BootcDefaultLanguage(Adw.Bin):
             self.selected_language["language_subtitle"] is not None and ok)
 
     def __generate_language_list_widgets(self):
+        entries = []
         for language_code, language_title in all_languages.items():
             language_row = LanguageRow(
                 language_title, language_code, self.selected_language
@@ -128,11 +164,28 @@ class BootcDefaultLanguage(Adw.Bin):
                 language_row.select_button.set_group(self.__language_rows[0].select_button)
 
             self.__language_rows.append(language_row)
+            entries.append((language_row, language_title, language_code))
 
-            if current_language == language_code:
-                language_row.select_button.set_active(True)
-                self.selected_language["language_title"] = language_title
-                self.selected_language["language_subtitle"] = language_code
+        if not entries:
+            return
+
+        wanted = current_language or _DEFAULT_LOCALE
+        base_wanted = wanted.split(".", 1)[0]
+        match = next((e for e in entries if e[2] == wanted), None)
+        if match is None and base_wanted:
+            match = next((e for e in entries if e[2].split(".", 1)[0] == base_wanted), None)
+        if match is None:
+            default_base = _DEFAULT_LOCALE.split(".", 1)[0]
+            match = next((e for e in entries if e[2] == _DEFAULT_LOCALE), None) or next(
+                (e for e in entries if e[2].split(".", 1)[0] == default_base), None
+            )
+        if match is None:
+            match = entries[0]
+
+        row, title, code = match
+        row.select_button.set_active(True)
+        self.selected_language["language_title"] = title
+        self.selected_language["language_subtitle"] = code
 
     def test_auto_advance(self):
         """BOOTC_TEST and the demo tests: move on with what is selected
@@ -146,14 +199,11 @@ class BootcDefaultLanguage(Adw.Bin):
         return {"language": code} if code else {}
 
     def __on_search_key_pressed(self, *args):
-        keywords = re.sub(
-            r"[^a-zA-Z0-9 ]", "", self.entry_search_language.get_text().lower()
-        )
+        keywords = _normalize_search(self.entry_search_language.get_text())
 
         for row in self.all_languages_group:
-            row_title = re.sub(r"[^a-zA-Z0-9 ]", "", row.get_title().lower())
-            row_subtitle = re.sub(
-                r"[^a-zA-Z0-9 ]", "", row.suffix_bin.get_label().lower()
-            )
-            search_text = row_title + " " + row_subtitle
-            row.set_visible(re.search(keywords, search_text, re.IGNORECASE) is not None)
+            title = row.get_title() or ""
+            code = row.suffix_bin.get_label() or ""
+            spaced_code = code.replace("_", " ").replace(".", " ").replace("-", " ")
+            search_text = f"{_normalize_search(title)} {_normalize_search(code)} {_normalize_search(spaced_code)}"
+            row.set_visible(not keywords or keywords in search_text)

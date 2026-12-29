@@ -16,6 +16,8 @@ class BootcDialogOutput(Adw.Dialog):
 
     def __init__(self, window, **kwargs):
         super().__init__(**kwargs)
+        self.set_title(_("Log"))
+        self.btn_copy.set_tooltip_text(_("Copy All"))
 
         # This run only, without the TPM recovery key: this text is what a
         # user copies into a bug report (#316). The file has the earlier runs.
