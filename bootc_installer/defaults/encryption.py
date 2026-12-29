@@ -28,12 +28,13 @@ from bootc_installer.utils import copy as copy_text
 # The encryption types in display order, with needs_passphrase and
 # needs_tpm2: fisherman's data/encryption-choices.json, read through the
 # shared reader (shared/recipe/encryption-choices.json, which the build
-# installs with the bootc_shared package). [] when the file is missing, so
-# the page offers no row instead of crashing the import; get_finals() then
-# writes no encryption.
+# installs with the bootc_shared package). [] when the file is missing or
+# unreadable, so the page shows an error and blocks Next instead of
+# crashing the import or silently installing unencrypted.
 try:
     ENCRYPTION_CHOICES = fisherman_validate.load_choices()
-except OSError:
+except (OSError, ValueError) as exc:
+    logger.error("Failed to load encryption choices: %s", exc)
     ENCRYPTION_CHOICES = []
 
 
@@ -51,10 +52,13 @@ def offered_encryption_types(has_tpm2):
 def needs_passphrase_for(enc_type):
     """Whether `enc_type` takes a passphrase (needs_passphrase in the file).
 
-    True when the choices are unknown: a passphrase demanded in error only
-    holds Next, while one skipped in error writes an unusable recipe.
+    True when the choices are unknown or none is selected: a passphrase
+    demanded in error only holds Next, while one skipped in error writes an
+    unusable recipe.
     """
-    if not ENCRYPTION_CHOICES:
+    if not ENCRYPTION_CHOICES or not enc_type:
+        return True
+    if fisherman_validate.choice(enc_type, ENCRYPTION_CHOICES) is None:
         return True
     return fisherman_validate.needs_passphrase(enc_type, ENCRYPTION_CHOICES)
 
@@ -64,12 +68,17 @@ def default_encryption_type(offered):
     encrypts and keeps a passphrase. That is the TPM choice with a
     passphrase fallback on a machine with a TPM 2.0 and plain passphrase
     encryption on one without, as the two switches defaulted before. "none"
-    when no offered choice qualifies.
+    when no offered choice qualifies, else the first offered choice, or
+    None when nothing is offered.
     """
     fit = [t for t in offered
            if (fisherman_validate.choice(t, ENCRYPTION_CHOICES) or {}).get("encrypted")
            and needs_passphrase_for(t)]
-    return fit[-1] if fit else ("none" if "none" in offered else None)
+    if fit:
+        return fit[-1]
+    if "none" in offered:
+        return "none"
+    return offered[0] if offered else None
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/default-encryption.ui")
@@ -123,11 +132,17 @@ class BootcDefaultEncryption(Adw.Bin):
         from bootc_installer.core.system import Systeminfo
         self.has_tpm2 = Systeminfo.has_tpm2()
         self.offered_types = offered_encryption_types(self.has_tpm2)
-        self.__build_choice_rows(window)
+        if self.offered_types:
+            self.__build_choice_rows(window)
+        else:
+            self.__build_choices_error_row()
 
         default = default_encryption_type(self.offered_types)
         if default is not None:
             self.select_type(default)
+        else:
+            self.encryption_pass_entry.set_sensitive(False)
+            self.encryption_pass_entry_confirm.set_sensitive(False)
         self.__update_btn_next()
 
     def should_show(self, context: dict) -> bool:
@@ -137,7 +152,8 @@ class BootcDefaultEncryption(Adw.Bin):
         # Ensure encryption is off — TPM2 won't work on virtual/loop disks
         if "none" in self.offered_types:
             self.select_type("none")
-        self.btn_next.emit("clicked")
+        if self.selected_type in self.offered_types:
+            self.btn_next.emit("clicked")
 
     def get_finals(self):
         # The ids come from the choices file, never from a literal here.
@@ -161,6 +177,18 @@ class BootcDefaultEncryption(Adw.Bin):
         if layout:
             finals["passphrase_keyboard"] = layout
         return finals
+
+    def __build_choices_error_row(self):
+        row = Adw.ActionRow(
+            title=_("Encryption options unavailable"),
+            subtitle=_(
+                "The encryption configuration could not be loaded. "
+                "Installation cannot continue."
+            ),
+        )
+        row.add_prefix(Gtk.Image.new_from_icon_name("dialog-error-symbolic"))
+        row.add_css_class("error")
+        self.choices_group.add(row)
 
     def __build_choice_rows(self, window):
         anchor = None
@@ -253,9 +281,12 @@ class BootcDefaultEncryption(Adw.Bin):
 
     def __update_btn_next(self):
         # A chosen type that takes no passphrase (none, the TPM-only
-        # choice) needs no typed-twice password before Next.
+        # choice) needs no typed-twice password before Next. When no valid
+        # choice is offered or selected, Next stays disabled.
         selected = self.selected_type
-        if selected in self.offered_types and not needs_passphrase_for(selected):
+        if selected not in self.offered_types:
+            rule = False
+        elif not needs_passphrase_for(selected):
             rule = True
         else:
             rule = self.password_filled

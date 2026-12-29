@@ -156,12 +156,16 @@ class _FakeRow:
         self.props = kwargs
         self.prefix = None
         self.activatable = None
+        self.css_classes = []
 
     def add_prefix(self, widget):
         self.prefix = widget
 
     def set_activatable_widget(self, widget):
         self.activatable = widget
+
+    def add_css_class(self, css_class):
+        self.css_classes.append(css_class)
 
 
 def _copy_of(window, enc_type, suffix):
@@ -353,6 +357,75 @@ class TestBootcDefaultEncryptionChoiceList(unittest.TestCase):
 
         self.assertEqual(obj.selected_type, "none")
         obj.btn_next.emit.assert_called_once_with("clicked")
+
+    def test_empty_choices_shows_error_disables_passphrase_and_blocks_next(self):
+        from unittest.mock import patch
+
+        with patch.object(self.mod, "ENCRYPTION_CHOICES", []):
+            obj = _make_page(self.mod, has_tpm2=True)
+
+            self.assertEqual(obj.offered_types, [])
+            self.assertIsNone(obj.selected_type)
+            self.assertEqual(obj.choice_checks, {})
+            self.assertEqual(obj.choices_group.add.call_count, 1)
+            row = obj.choices_group.add.call_args.args[0]
+            self.assertIsInstance(row, _FakeRow)
+            self.assertIn("error", row.css_classes)
+            self.assertTrue(row.props.get("title"))
+            self.assertTrue(row.props.get("subtitle"))
+            self.assertNotIsInstance(row.prefix, _FakeCheck)
+            obj.encryption_pass_entry.set_sensitive.assert_called_with(False)
+            obj.encryption_pass_entry_confirm.set_sensitive.assert_called_with(False)
+            self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+
+            obj.encryption_pass_entry.get_text.return_value = "Abcd1234!xyz"
+            obj.encryption_pass_entry_confirm.get_text.return_value = "Abcd1234!xyz"
+            obj._BootcDefaultEncryption__on_password_changed()
+            self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+
+            obj.test_auto_advance()
+            obj.btn_next.emit.assert_not_called()
+
+    def test_no_offered_types_without_tpm_shows_error_and_blocks_next(self):
+        from unittest.mock import patch
+
+        tpm_only = [
+            {"type": "tpm2-luks", "encrypted": True,
+             "needs_passphrase": False, "needs_tpm2": True}
+        ]
+        with patch.object(self.mod, "ENCRYPTION_CHOICES", tpm_only):
+            obj = _make_page(self.mod, has_tpm2=False)
+
+            self.assertEqual(obj.offered_types, [])
+            self.assertIsNone(obj.selected_type)
+            self.assertEqual(obj.choices_group.add.call_count, 1)
+            row = obj.choices_group.add.call_args.args[0]
+            self.assertIn("error", row.css_classes)
+            obj.encryption_pass_entry.set_sensitive.assert_called_with(False)
+            obj.encryption_pass_entry_confirm.set_sensitive.assert_called_with(False)
+            self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+
+    def test_default_type_falls_back_to_first_offered_without_none_or_passphrase(self):
+        self.assertEqual(self.mod.default_encryption_type(["tpm2-luks"]), "tpm2-luks")
+        self.assertIsNone(self.mod.default_encryption_type([]))
+
+    def test_needs_passphrase_for_unknown_or_empty_is_true(self):
+        from unittest.mock import patch
+
+        self.assertTrue(self.mod.needs_passphrase_for(None))
+        self.assertTrue(self.mod.needs_passphrase_for("unknown-type"))
+        with patch.object(self.mod, "ENCRYPTION_CHOICES", []):
+            self.assertTrue(self.mod.needs_passphrase_for("none"))
+            self.assertTrue(self.mod.needs_passphrase_for(None))
+
+    def test_invalid_or_missing_choices_file_sets_empty_choices(self):
+        from unittest.mock import patch
+
+        for exc in (FileNotFoundError("missing"), ValueError("bad json")):
+            with self.subTest(exc=type(exc).__name__):
+                with patch("bootc_shared.validate.load_choices", side_effect=exc):
+                    mod = _import_encryption_fresh()
+                    self.assertEqual(mod.ENCRYPTION_CHOICES, [])
 
     def test_blueprint_has_one_choice_group_and_no_switch_or_combo(self):
         blp = os.path.join(

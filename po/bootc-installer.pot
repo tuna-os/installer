@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 07:44+0000\n"
+"POT-Creation-Date: 2026-12-29 08:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -499,15 +499,25 @@ msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:234
+#: bootc_installer/defaults/encryption.py:183
+msgid "Encryption options unavailable"
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:185
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:262
 msgid "Weak — make it longer or more complex"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:239
+#: bootc_installer/defaults/encryption.py:267
 msgid "Fair — consider making it longer"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:244
+#: bootc_installer/defaults/encryption.py:272
 msgid "Strong passphrase"
 msgstr ""
 
