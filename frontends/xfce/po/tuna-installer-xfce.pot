@@ -368,9 +368,6 @@ msgstr ""
 msgid "Sign in automatically"
 msgstr ""
 
-msgid "Network _settings"
-msgstr ""
-
 msgid "_Recheck"
 msgstr ""
 
@@ -438,9 +435,6 @@ msgid "Updates from"
 msgstr ""
 
 msgid "User"
-msgstr ""
-
-msgid "_Continue"
 msgstr ""
 
 msgid "Restart now"

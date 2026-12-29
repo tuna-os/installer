@@ -437,7 +437,7 @@ class NetworkPage(Page):
         bar = Gtk.Box(spacing=8)
         bar.set_halign(Gtk.Align.END)
         self.settings_btn = a11y_name(
-            Gtk.Button(label=_("Network _settings"), use_underline=True), _("Network settings"))
+            Gtk.Button(label=_("Network settings")), _("Network settings"))
         self.settings_btn.connect("clicked", self._on_settings)
         bar.pack_start(self.settings_btn, False, False, 0)
         self.recheck_btn = a11y_name(
@@ -1429,7 +1429,7 @@ class ConfirmPage(Page):
         netbar.set_halign(Gtk.Align.END)
         # Help to get online, not only a verdict (#301): the desktop's own
         # network tool, opened on the host.
-        self.net_settings = Gtk.Button(label=_("Network _settings"), use_underline=True)
+        self.net_settings = Gtk.Button(label=_("Network settings"))
         self.net_settings.connect("clicked", self._on_network_settings)
         self.net_settings.set_no_show_all(True)
         netbar.pack_start(self.net_settings, False, False, 0)
@@ -2241,7 +2241,7 @@ class HandoffPage(Page):
         self.not_now_btn.connect("clicked", lambda *_a: self.win.go(+1))
         bar.pack_start(self.not_now_btn, False, False, 0)
         self.continue_btn = a11y_name(
-            Gtk.Button(label=_("_Continue"), use_underline=True), _("Continue"))
+            Gtk.Button(label=_("Continue")), _("Continue"))
         self.continue_btn.get_style_context().add_class("suggested-action")
         self.continue_btn.connect("clicked", self._on_continue)
         bar.pack_start(self.continue_btn, False, False, 0)
