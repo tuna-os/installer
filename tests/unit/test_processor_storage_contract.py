@@ -58,7 +58,10 @@ def test_matching_image_metadata_not_first_unrelated_row():
 
 
 def test_unrelated_image_does_not_supply_backend():
-    recipe = generate({"images": [{"imgref": "unrelated", "composefs": True, "filesystem": "btrfs"}]})
+    system = {"images": [{"imgref": "unrelated", "composefs": True, "filesystem": "btrfs"}]}
+    with pytest.raises(ValueError, match="matches no entry"):
+        generate(system)
+    recipe = generate(system, selection={"custom_image": REF})
     assert (recipe["filesystem"], recipe["composeFsBackend"]) == ("xfs", False)
 
 
@@ -109,8 +112,11 @@ def test_falsey_non_string_metadata_fails_closed(key, value):
 
 
 def test_unrelated_nested_catalog_cannot_supply_parent_metadata():
-    recipe = generate({"images": [{"registry": "unrelated/image", "composefs": True,
-                                   "filesystem": "btrfs", "children": [{"tag": "latest"}]}]})
+    system = {"images": [{"registry": "unrelated/image", "composefs": True,
+                          "filesystem": "btrfs", "children": [{"tag": "latest"}]}]}
+    with pytest.raises(ValueError, match="matches no entry"):
+        generate(system)
+    recipe = generate(system, selection={"custom_image": REF})
     assert (recipe["filesystem"], recipe["composeFsBackend"]) == ("xfs", False)
 
 

@@ -129,15 +129,19 @@ class Processor:
         return image
 
     @staticmethod
-    def image_metadata(sys_recipe: dict, imgref: str) -> tuple[dict, dict]:
-        """(the catalog metadata of `imgref`, the catalog's aliases): from
-        the system recipe's `images`, else from the system catalog."""
+    def _image_metadata_with_source(sys_recipe: dict, imgref: str) -> tuple[dict, dict, bool]:
+        """(catalog metadata of `imgref`, aliases, whether a catalog was present).
+
+        Reads from the system recipe's `images`, else from the system catalog.
+        """
         recipe_images = sys_recipe.get("images", [])
         if not isinstance(recipe_images, list):
             raise ValueError("System recipe images must be a list")  # noqa: TRY004 - invalid serialized recipe, surfaced in UI
         metadata_aliases = {}
+        has_catalog = False
         if recipe_images:
             candidates = recipe_images
+            has_catalog = True
         else:
             # The system catalog, then the legacy name of the same file
             # (shared/catalog/README.md). A file that is there and cannot
@@ -155,6 +159,7 @@ class Processor:
                     candidates = host_catalog.get("images", [host_catalog])
                     if isinstance(host_catalog.get("aliases"), dict):
                         metadata_aliases = host_catalog["aliases"]
+                    has_catalog = True
                     break
                 except FileNotFoundError:
                     continue
@@ -167,6 +172,15 @@ class Processor:
         # the leaf of this image, stops the install (CatalogError is a
         # ValueError); it must not go on with a default backend.
         metadata = Processor.find_metadata(candidates, metadata_aliases, imgref)
+        return metadata, metadata_aliases, has_catalog
+
+    @staticmethod
+    def image_metadata(sys_recipe: dict, imgref: str) -> tuple[dict, dict]:
+        """(the catalog metadata of `imgref`, the catalog's aliases): from
+        the system recipe's `images`, else from the system catalog."""
+        metadata, metadata_aliases, _ = Processor._image_metadata_with_source(
+            sys_recipe, imgref
+        )
         return metadata, metadata_aliases
 
     @staticmethod
@@ -409,7 +423,19 @@ class Processor:
         # is meaningful; missing filesystem metadata must not replace it with
         # the first catalog image's backend. Live media skips the image step,
         # so canonical top-level system-recipe fields are the next source.
-        metadata, metadata_aliases = Processor.image_metadata(sys_recipe, metadata_imgref)
+        metadata, metadata_aliases, has_catalog = Processor._image_metadata_with_source(
+            sys_recipe, metadata_imgref
+        )
+        custom_image = merged.get("custom_image", "")
+        is_custom_image = bool(
+            custom_image.strip() if isinstance(custom_image, str) else custom_image
+        )
+        if has_catalog and not is_custom_image and not metadata:
+            raise ValueError(
+                f"Image reference {metadata_imgref!r} matches no entry in the image catalog"
+                if metadata_imgref
+                else "No image reference matches any entry in the image catalog"
+            )
 
         def field(ui_key, system_key, image_key, default):
             for source, key in ((merged, ui_key), (sys_recipe, system_key),

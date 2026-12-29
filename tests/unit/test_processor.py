@@ -941,6 +941,115 @@ class TestLiveISOFallback:
         assert path  # recipe file still written
 
 
+class TestCatalogMatchGuard:
+    """#717: Refuse to build a recipe when a catalog exists and a non-custom
+    image reference matches no entry in it."""
+
+    _CATALOG = {
+        "images": [
+            {
+                "imgref": "ghcr.io/tuna-os/ohio:stable",
+                "composefs": True,
+                "filesystem": "btrfs",
+                "bootloader": "systemd",
+            }
+        ]
+    }
+
+    def _mock_host_catalog(self, monkeypatch, content=None):
+        import io
+        import json as _json
+
+        payload = _json.dumps(self._CATALOG if content is None else content)
+        monkeypatch.setattr("os.path.exists", lambda p: False)
+        real_open = open
+
+        def fake_open(path, *args, **kwargs):
+            if path == "/etc/bootc-installer/images.json":
+                return io.StringIO(payload)
+            return real_open(path, *args, **kwargs)
+
+        monkeypatch.setattr("builtins.open", fake_open)
+
+    def _minimal_finals(self, **extra):
+        entry = {
+            "disk": {"auto": {"disk": "/dev/vda"}},
+            "hostname": "testhost",
+            "encryption": {"use_encryption": False},
+        }
+        entry.update(extra)
+        return [entry]
+
+    def test_unmatched_selected_image_raises_against_system_catalog(self, monkeypatch):
+        self._mock_host_catalog(monkeypatch)
+        finals = self._minimal_finals(selected_image="ghcr.io/tuna-os/ohio:unknown")
+        with pytest.raises(ValueError, match="matches no entry"):
+            Processor.gen_install_recipe("log", finals, {})
+
+    @pytest.mark.parametrize("sys_recipe", [
+        {"imgref": "ghcr.io/tuna-os/ohio:unknown"},
+        {},
+    ])
+    def test_unmatched_or_missing_live_imgref_raises_against_system_catalog(
+        self, monkeypatch, sys_recipe
+    ):
+        self._mock_host_catalog(monkeypatch)
+        finals = self._minimal_finals()
+        with pytest.raises(ValueError, match="entry in the image catalog"):
+            Processor.gen_install_recipe("log", finals, sys_recipe)
+
+    def test_unmatched_imgref_raises_against_recipe_images(self, monkeypatch):
+        monkeypatch.setattr("os.path.exists", lambda p: False)
+        sys_recipe = {
+            "imgref": "ghcr.io/tuna-os/ohio:unknown",
+            "images": list(self._CATALOG["images"]),
+        }
+        finals = self._minimal_finals()
+        with pytest.raises(ValueError, match="matches no entry"):
+            Processor.gen_install_recipe("log", finals, sys_recipe)
+
+    def test_matched_imgref_from_catalog_or_live_recipe_builds_recipe(self, monkeypatch):
+        self._mock_host_catalog(monkeypatch)
+        picker_recipe = Processor.gen_install_recipe(
+            "log",
+            self._minimal_finals(selected_image="ghcr.io/tuna-os/ohio:stable"),
+            {},
+        )
+        assert picker_recipe["composeFsBackend"] is True
+        assert picker_recipe["filesystem"] == "btrfs"
+        assert picker_recipe["bootloader"] == "systemd"
+        assert picker_recipe["targetImgref"] == "ghcr.io/tuna-os/ohio:stable"
+
+        live_recipe = Processor.gen_install_recipe(
+            "log",
+            self._minimal_finals(),
+            {"imgref": "ghcr.io/tuna-os/ohio:stable"},
+        )
+        assert live_recipe["composeFsBackend"] is True
+        assert live_recipe["filesystem"] == "btrfs"
+        assert live_recipe["bootloader"] == "systemd"
+        assert live_recipe["targetImgref"] == "ghcr.io/tuna-os/ohio:stable"
+
+    def test_custom_image_still_builds_recipe_when_unmatched(self, monkeypatch):
+        self._mock_host_catalog(monkeypatch)
+        custom_ref = "ghcr.io/custom/my-image:latest"
+        recipe = Processor.gen_install_recipe(
+            "log",
+            self._minimal_finals(custom_image=custom_ref),
+            {},
+        )
+        assert recipe["image"] == custom_ref
+        assert recipe["targetImgref"] == custom_ref
+
+        recipe_with_sys_images = Processor.gen_install_recipe(
+            "log",
+            self._minimal_finals(custom_image=custom_ref),
+            {"images": list(self._CATALOG["images"])},
+        )
+        assert recipe_with_sys_images["image"] == custom_ref
+        assert recipe_with_sys_images["targetImgref"] == custom_ref
+
+
 
 
 class TestRecipeNamesDisk:
