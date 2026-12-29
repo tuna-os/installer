@@ -229,6 +229,30 @@ class TestLogDialog:
         assert "[1/8] Partitioning disk" in written
         assert "ERROR: disk busy" in written
         assert key not in written
+        assert not dialog.save_banner.get_revealed()
+
+    def test_save_failure_reveals_error_banner_until_next_save_succeeds(self, host_window, tmp_path):
+        log = tmp_path / "install.log"
+        log.write_text("=== install started: b ===\nline\n")
+        with patch.object(dialog_output, "_LOG_PATH", str(log)):
+            dialog = dialog_output.BootcDialogOutput(host_window)
+        assert not dialog.save_banner.get_revealed()
+
+        mock_fd = MagicMock()
+        bad_gfile = MagicMock()
+        bad_gfile.get_path.return_value = str(tmp_path)  # directory -> IsADirectoryError
+        mock_fd.save_finish.return_value = bad_gfile
+        dialog._BootcDialogOutput__on_save_finish(mock_fd, MagicMock())
+        assert dialog.save_banner.get_revealed()
+        assert "Could not save log" in dialog.save_banner.get_title()
+
+        good_dest = tmp_path / "ok.log"
+        good_gfile = MagicMock()
+        good_gfile.get_path.return_value = str(good_dest)
+        mock_fd.save_finish.return_value = good_gfile
+        dialog._BootcDialogOutput__on_save_finish(mock_fd, MagicMock())
+        assert not dialog.save_banner.get_revealed()
+        assert good_dest.read_text(encoding="utf-8") == "=== install started: b ===\nline\n"
 
 
 class TestCreditsWindow:

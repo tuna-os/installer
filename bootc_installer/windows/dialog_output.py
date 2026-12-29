@@ -55,6 +55,7 @@ class BootcDialogOutput(Adw.Dialog):
     log_view = Gtk.Template.Child()
     btn_copy = Gtk.Template.Child()
     btn_save = Gtk.Template.Child()
+    save_banner = Gtk.Template.Child()
     lbl_path = Gtk.Template.Child()
 
     def __init__(self, window, **kwargs):
@@ -110,6 +111,7 @@ class BootcDialogOutput(Adw.Dialog):
         self._write_log_file(gfile)
 
     def _write_log_file(self, gfile):
+        self.save_banner.set_revealed(False)
         text = self._current_log_text()
         path = gfile.get_path() if hasattr(gfile, "get_path") else None
         try:
@@ -117,12 +119,17 @@ class BootcDialogOutput(Adw.Dialog):
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write(text)
             else:
-                gfile.replace_contents(
+                result = gfile.replace_contents(
                     text.encode("utf-8"),
                     None,
                     False,
                     Gio.FileCreateFlags.REPLACE_DESTINATION,
                     None,
                 )
+                if isinstance(result, tuple) and result and result[0] is False:
+                    raise OSError(_("Write did not complete"))
         except Exception as exc:
             logger.warning("Failed to save install log: %s", exc)
+            detail = " ".join(str(exc).split()) or type(exc).__name__
+            self.save_banner.set_title(_("Could not save log: {error}").format(error=detail))
+            self.save_banner.set_revealed(True)

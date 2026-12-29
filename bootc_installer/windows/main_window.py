@@ -88,9 +88,6 @@ class BootcWindow(Adw.ApplicationWindow):
 
         self.__install_is_encrypted = False
         self.__install_recovery_key = ""
-        # The `code` of the last failed install's `error` event: Try Again
-        # plans again first when the plan that bound it is stale.
-        self.__last_failure_code = ""
         # The exit or cancel dialog that is open, so a second Ctrl+Q does
         # not stack another one.
         self.__open_dialog = None
@@ -785,7 +782,6 @@ class BootcWindow(Adw.ApplicationWindow):
         # Return interactive installs to the confirm summary page so the user
         # reviews the refreshed plan and explicitly confirms before erasing a
         # disk again (including after plan_stale / disk_identity_mismatch).
-        self.__last_failure_code = ""
         self.update_finals()
         self.__go_to_page(self.__view_confirm)
 
@@ -875,7 +871,6 @@ class BootcWindow(Adw.ApplicationWindow):
             logger.error("Installation failed! (exit code %s)", exit_code)
 
         self.__install_recovery_key = recovery_key or self.__install_recovery_key
-        self.__last_failure_code = "" if result else ((error or {}).get("code") or "")
 
         # Pass installed image ref to done screen so it can schedule a registry warmup.
         image_ref = None

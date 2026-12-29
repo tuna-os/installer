@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:42+0000\n"
+"POT-Creation-Date: 2026-12-29 09:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,7 +19,7 @@ msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
 #: data/org.bootcinstaller.Installer.desktop.in:2
-#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:612
+#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:609
 msgid "bootc Installer"
 msgstr ""
 
@@ -157,28 +157,19 @@ msgid "Disk Encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:222
 msgid "Choose how to protect the data on your disk."
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:47
-msgid "Encrypt this disk"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:59
+#: bootc_installer/gtk/default-encryption.blp:52
 #: bootc_installer/gtk/default-users.blp:64
 #: bootc_installer/utils/phone_companion.py:139
 msgid "Password"
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:64
+#: bootc_installer/gtk/default-encryption.blp:56
 #: bootc_installer/gtk/default-users.blp:85
 #: bootc_installer/utils/phone_companion.py:141
 msgid "Confirm Password"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:81
-msgid "Use hardware-backed encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:40
@@ -303,7 +294,7 @@ msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
 #: bootc_installer/gtk/progress.blp:306
-#: bootc_installer/windows/main_window.py:658
+#: bootc_installer/windows/main_window.py:655
 msgid "Cancel"
 msgstr ""
 
@@ -319,7 +310,7 @@ msgstr ""
 
 #: bootc_installer/gtk/dialog-output.blp:14
 #: bootc_installer/gtk/dialog-output.blp:15
-#: bootc_installer/windows/dialog_output.py:91
+#: bootc_installer/windows/dialog_output.py:92
 msgid "Save Log"
 msgstr ""
 
@@ -506,20 +497,25 @@ msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:215
-#: bootc_installer/defaults/encryption.py:221
-msgid "Encryption type"
+#: bootc_installer/defaults/encryption.py:183
+msgid "Encryption options unavailable"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:319
+#: bootc_installer/defaults/encryption.py:185
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:262
 msgid "Weak — make it longer or more complex"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:324
+#: bootc_installer/defaults/encryption.py:267
 msgid "Fair — consider making it longer"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:329
+#: bootc_installer/defaults/encryption.py:272
 msgid "Strong passphrase"
 msgstr ""
 
@@ -854,79 +850,79 @@ msgid ""
 "system that does not start."
 msgstr ""
 
-#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:395
+#: bootc_installer/views/done.py:143 bootc_installer/views/done.py:398
 #, python-brace-format
 msgid "Error: {}"
 msgstr ""
 
-#: bootc_installer/views/done.py:279
+#: bootc_installer/views/done.py:282
 #, python-format
 msgid "Installed in %s. "
 msgstr ""
 
-#: bootc_installer/views/done.py:288
+#: bootc_installer/views/done.py:291
 msgid "Restart now"
 msgstr ""
 
-#: bootc_installer/views/done.py:312
+#: bootc_installer/views/done.py:315
 msgid "Installation cancelled"
 msgstr ""
 
-#: bootc_installer/views/done.py:323
+#: bootc_installer/views/done.py:326
 msgid "Installation failed"
 msgstr ""
 
-#: bootc_installer/views/done.py:369
+#: bootc_installer/views/done.py:372
 msgid "Check the log for details. Click 'Show Log' below."
 msgstr ""
 
-#: bootc_installer/views/done.py:373 bootc_installer/views/done.py:394
+#: bootc_installer/views/done.py:376 bootc_installer/views/done.py:397
 msgid "The installer exited unexpectedly. Check the log for details."
 msgstr ""
 
-#: bootc_installer/views/done.py:378
+#: bootc_installer/views/done.py:381
 msgid ""
 "A required system tool is missing. Ensure you are running from the official "
 "live media."
 msgstr ""
 
-#: bootc_installer/views/done.py:380
+#: bootc_installer/views/done.py:383
 msgid ""
 "Network error during image download. Check your internet connection and try "
 "again."
 msgstr ""
 
-#: bootc_installer/views/done.py:382
+#: bootc_installer/views/done.py:385
 msgid "Not enough disk space. Select a larger disk or free up space."
 msgstr ""
 
-#: bootc_installer/views/done.py:384
+#: bootc_installer/views/done.py:387
 msgid "Permission denied. The installer needs administrator access to proceed."
 msgstr ""
 
-#: bootc_installer/views/done.py:386
+#: bootc_installer/views/done.py:389
 msgid ""
 "Disk encryption setup failed. Try disabling encryption or check your "
 "passphrase."
 msgstr ""
 
-#: bootc_installer/views/done.py:388
+#: bootc_installer/views/done.py:391
 msgid "Disk partitioning failed. The disk may be in use or damaged."
 msgstr ""
 
-#: bootc_installer/views/done.py:390
+#: bootc_installer/views/done.py:393
 msgid "Filesystem mount failed. The disk may be in use by another process."
 msgstr ""
 
-#: bootc_installer/views/done.py:406
+#: bootc_installer/views/done.py:409
 msgid "Could not reboot"
 msgstr ""
 
-#: bootc_installer/views/done.py:407
+#: bootc_installer/views/done.py:410
 msgid "Please reboot manually by running: systemctl reboot"
 msgstr ""
 
-#: bootc_installer/views/done.py:409
+#: bootc_installer/views/done.py:412
 msgid "OK"
 msgstr ""
 
@@ -982,80 +978,89 @@ msgstr ""
 msgid "Data not available"
 msgstr ""
 
-#: bootc_installer/windows/dialog_output.py:67
+#: bootc_installer/windows/dialog_output.py:68
 msgid "Log not available."
 msgstr ""
 
 #. A user cannot guess the path in a Flatpak.
-#: bootc_installer/windows/dialog_output.py:70
+#: bootc_installer/windows/dialog_output.py:71
 #, python-brace-format
 msgid "Full log: {path}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:552
+#: bootc_installer/windows/dialog_output.py:130
+msgid "Write did not complete"
+msgstr ""
+
+#: bootc_installer/windows/dialog_output.py:134
+#, python-brace-format
+msgid "Could not save log: {error}"
+msgstr ""
+
+#: bootc_installer/windows/main_window.py:549
 #, python-brace-format
 msgid "The recipe file {path} cannot be read: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:557
+#: bootc_installer/windows/main_window.py:554
 #, python-brace-format
 msgid "The recipe file {path} is not valid JSON: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:560
+#: bootc_installer/windows/main_window.py:557
 #, python-brace-format
 msgid "The recipe file {path} does not hold a JSON object."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:578
+#: bootc_installer/windows/main_window.py:575
 msgid "The recipe names no installation disk."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:598
+#: bootc_installer/windows/main_window.py:595
 msgid "fisherman did not accept the recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:653
+#: bootc_installer/windows/main_window.py:650
 msgid "Exit Installer?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:654
+#: bootc_installer/windows/main_window.py:651
 msgid ""
 "An installation is in progress. If you exit now, the installer stops it, and "
 "the disk can be left without a system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:656
+#: bootc_installer/windows/main_window.py:653
 msgid "Any progress will be lost."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:659
+#: bootc_installer/windows/main_window.py:656
 msgid "Exit"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:692
+#: bootc_installer/windows/main_window.py:689
 msgid "Cancel the installation?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:693
+#: bootc_installer/windows/main_window.py:690
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:696
+#: bootc_installer/windows/main_window.py:693
 msgid "Continue Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:697
+#: bootc_installer/windows/main_window.py:694
 msgid "Cancel Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:757
+#: bootc_installer/windows/main_window.py:754
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:766
+#: bootc_installer/windows/main_window.py:763
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""

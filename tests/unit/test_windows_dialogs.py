@@ -200,6 +200,7 @@ class TestDialogOutputInit(unittest.TestCase):
         obj.log_view = MagicMock()
         obj.btn_copy = MagicMock()
         obj.btn_save = MagicMock()
+        obj.save_banner = MagicMock()
         obj.lbl_path = MagicMock()
         buf = MagicMock()
         obj.log_view.get_buffer.return_value = buf
@@ -263,6 +264,7 @@ class TestDialogOutputSave(unittest.TestCase):
         obj.log_view = MagicMock()
         obj.btn_copy = MagicMock()
         obj.btn_save = MagicMock()
+        obj.save_banner = MagicMock()
         buf = MagicMock()
         buf.get_bounds.return_value = (MagicMock(), MagicMock())
         buf.get_text.return_value = buffer_text
@@ -302,6 +304,44 @@ class TestDialogOutputSave(unittest.TestCase):
         file_dialog.save_finish.side_effect = RuntimeError("dismissed")
         obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
         file_dialog.save_finish.assert_called_once()
+        obj.save_banner.set_revealed.assert_not_called()
+
+    def test_save_finish_shows_feedback_when_path_write_fails(self):
+        obj = self._make_obj("log text")
+        with tempfile.TemporaryDirectory() as tmp:
+            gfile = MagicMock()
+            # Writing to a directory path raises IsADirectoryError
+            gfile.get_path.return_value = tmp
+            file_dialog = MagicMock()
+            file_dialog.save_finish.return_value = gfile
+            obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+        obj.save_banner.set_title.assert_called_once()
+        self.assertIn("Could not save log", obj.save_banner.set_title.call_args[0][0])
+        obj.save_banner.set_revealed.assert_any_call(True)
+
+    def test_save_finish_shows_feedback_when_gfile_write_fails(self):
+        obj = self._make_obj("log text")
+        gfile = MagicMock()
+        gfile.get_path.return_value = None
+        gfile.replace_contents.side_effect = PermissionError("read-only target")
+        file_dialog = MagicMock()
+        file_dialog.save_finish.return_value = gfile
+        obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+        obj.save_banner.set_title.assert_called_once()
+        self.assertIn("read-only target", obj.save_banner.set_title.call_args[0][0])
+        obj.save_banner.set_revealed.assert_any_call(True)
+
+    def test_save_finish_hides_banner_on_subsequent_success(self):
+        obj = self._make_obj("log text")
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "ok.log")
+            gfile = MagicMock()
+            gfile.get_path.return_value = dest
+            file_dialog = MagicMock()
+            file_dialog.save_finish.return_value = gfile
+            obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+        obj.save_banner.set_revealed.assert_called_once_with(False)
+        obj.save_banner.set_title.assert_not_called()
 
 
 class TestDialogOutputCopy(unittest.TestCase):

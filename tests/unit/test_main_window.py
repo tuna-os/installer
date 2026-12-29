@@ -144,11 +144,10 @@ def _import_main_window_fresh():
 class TestRetryInstallation(unittest.TestCase):
     """Verify retry_installation returns interactive installs to confirm summary."""
 
-    def _make_window(self, mod, *, running=False, autoinstall=None, failure_code=""):
+    def _make_window(self, mod, *, running=False, autoinstall=None):
         win = mod.BootcWindow.__new__(mod.BootcWindow)
         win.install_running = MagicMock(return_value=running)
         win._BootcWindow__autoinstall_recipe = autoinstall
-        win._BootcWindow__last_failure_code = failure_code
         win._BootcWindow__view_confirm = MagicMock()
         win.update_finals = MagicMock()
         win._BootcWindow__go_to_page = MagicMock()
@@ -158,12 +157,14 @@ class TestRetryInstallation(unittest.TestCase):
 
     def test_interactive_retry_returns_to_confirm_without_reinstalling(self):
         mod = _import_main_window_fresh()
-        win = self._make_window(mod, failure_code="unknown")
+        win = self._make_window(mod)
         mod.BootcWindow.retry_installation(win)
         win.update_finals.assert_called_once_with()
         win._BootcWindow__go_to_page.assert_called_once_with(win._BootcWindow__view_confirm)
         win.on_installation_confirmed.assert_not_called()
-        self.assertEqual(win._BootcWindow__last_failure_code, "")
+        self.assertFalse(hasattr(mod, "REPLAN_CODES"))
+        with open(_MAIN_WINDOW_PATH, encoding="utf-8") as fh:
+            self.assertNotIn("__last_failure_code", fh.read())
 
     def test_autoinstall_retry_restarts_autoinstall(self):
         mod = _import_main_window_fresh()

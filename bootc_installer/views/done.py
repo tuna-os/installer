@@ -144,7 +144,8 @@ def error_event_hint(error, text=None) -> str:
 
 
 _RE_ERROR_LINE = re.compile(r"(?:^|\b)(?:error|err|panic|traceback|exception)\s*:", re.IGNORECASE)
-_RE_TOOL_STDERR = re.compile(r"^[A-Za-z0-9_./-]+:\s+\S")
+_RE_BENIGN_PREFIX = re.compile(r"^(?:info|warn(?:ing)?|debug|notice)\s*:", re.IGNORECASE)
+_RE_XTRACE_LINE = re.compile(r"^\++\s")
 _FAILURE_KEYWORDS = (
     "failed", "failure", "cannot ", "could not ", "unable to ", "denied",
     "no space", "enospc", "not found", "missing", "timeout", "timed out",
@@ -172,17 +173,19 @@ def _extract_failure_line(text: str) -> str:
             except (json.JSONDecodeError, ValueError):
                 event = None
             if isinstance(event, dict) and event.get("type"):
-                if event.get("type") == "error" and event.get("message"):
-                    json_error_msg = str(event["message"]).strip()
+                if event.get("type") == "error":
+                    msg = str(event.get("message") or "").strip()
+                    if msg:
+                        json_error_msg = msg
                 continue
-        if line.startswith("+ "):
+        if _RE_XTRACE_LINE.match(line) or _RE_BENIGN_PREFIX.match(line):
             continue
         lower = line.lower()
         if "fatal:" in lower:
             fatal_msg = line
         elif _RE_ERROR_LINE.search(line):
             error_msg = line
-        elif any(kw in lower for kw in _FAILURE_KEYWORDS) or _RE_TOOL_STDERR.match(line):
+        elif any(kw in lower for kw in _FAILURE_KEYWORDS):
             stderr_msg = line
 
     return fatal_msg or json_error_msg or error_msg or stderr_msg
@@ -191,7 +194,7 @@ def _extract_failure_line(text: str) -> str:
 def _clean_failure_summary(candidate: str) -> str:
     """Strip log prefixes, collapse to one line, and bound length."""
     if "fatal:" in candidate.lower():
-        msg = re.split(r"fatal\s*:\s*", candidate, flags=re.IGNORECASE)[-1]
+        msg = re.split(r"fatal\s*:\s*", candidate, maxsplit=1, flags=re.IGNORECASE)[-1]
     else:
         msg = re.sub(r"^(?:error|err)\s*:\s*", "", candidate, flags=re.IGNORECASE)
     msg = " ".join(msg.split())
@@ -413,8 +416,8 @@ class BootcDone(Adw.Bin):
         self.__window.close()
 
     def __on_retry_clicked(self, button):
-        """Run the install again. The window goes to the progress page
-        first and refuses while an install is running (#307)."""
+        """Retry the install via the window's retry path, refusing while
+        an install is running (#307)."""
         self.__window.retry_installation()
 
     def __on_log_clicked(self, button):

@@ -371,6 +371,37 @@ class TestFailureHintFromTheLog(unittest.TestCase):
         self.assertEqual(hint, "Error: tar: Unexpected EOF in archive")
         self.assertNotIn("\n", hint)
 
+    def test_benign_trailing_word_colon_lines_do_not_hide_real_failure(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            "tar: Unexpected EOF in archive\n"
+            "Warning: cleanup failed: busy\n"
+            "INFO: cleanup: done\n"
+            "Warning: foo: bar\n"
+            "unmount: /mnt ok\n"
+        )
+        self.assertEqual(self._hint(log), "Error: tar: Unexpected EOF in archive")
+
+    def test_only_benign_word_colon_lines_use_generic_fallback(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            "INFO: cleanup: done\n"
+            "Warning: foo: bar\n"
+            "unmount: /mnt ok\n"
+        )
+        self.assertEqual(
+            self._hint(log),
+            "The installer exited unexpectedly. Check the log for details.",
+        )
+
+    def test_nested_xtrace_lines_are_skipped(self):
+        from bootc_installer.views.done import _extract_failure_line
+        self.assertEqual(_extract_failure_line("++ test -e /missing\nok\n"), "")
+        self.assertEqual(
+            _extract_failure_line("+++ rm -f /tmp/failed\ntar: Unexpected EOF in archive\n"),
+            "tar: Unexpected EOF in archive",
+        )
+
     def test_long_failure_line_is_one_concise_line(self):
         log = "=== install started ===\nERROR: " + ("x" * 250) + "\n"
         hint = self._hint(log)
