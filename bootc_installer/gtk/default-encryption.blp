@@ -40,29 +40,20 @@ template $BootcDefaultEncryption: Adw.Bin {
           }
         }
 
+        // One radio row per encryption choice, built in encryption.py from
+        // shared/recipe/encryption-choices.json: the label and the boot
+        // description of each choice are branding copy.
+        Adw.PreferencesGroup choices_group {}
+
         Adw.PreferencesGroup {
-          // Subtitles are branding copy, set in encryption.py: this row is
-          // the luks-passphrase choice, the TPM row tpm2-luks-passphrase.
-          Adw.ActionRow encryption_row {
-            title: _("Encrypt this disk");
-
-            [suffix]
-            Switch use_encryption_switch {
-              valign: center;
-              active: true;
-            }
-
-            activatable-widget: use_encryption_switch;
-          }
-
+          // Only a choice that takes a passphrase (needs_passphrase) leaves
+          // these two usable; encryption.py sets `sensitive`.
           Adw.PasswordEntryRow encryption_pass_entry {
             title: _("Password");
-            sensitive: bind use_encryption_switch.active;
           }
 
           Adw.PasswordEntryRow encryption_pass_entry_confirm {
             title: _("Confirm Password");
-            sensitive: bind use_encryption_switch.active;
           }
 
           Label strength_label {
@@ -71,22 +62,6 @@ template $BootcDefaultEncryption: Adw.Bin {
             margin-start: 12;
             margin-top: 4;
             margin-bottom: 4;
-          }
-
-          // Hidden, not just defaulted off, when there is no TPM 2.0
-          // (shared/tpm/README.md): encryption.py sets `visible` from
-          // Systeminfo.has_tpm2(), as the other four frontends do.
-          Adw.ActionRow tpm2_row {
-            visible: false;
-            title: _("Use hardware-backed encryption");
-            sensitive: bind use_encryption_switch.active;
-
-            [suffix]
-            Switch tpm2_switch {
-              valign: center;
-            }
-
-            activatable-widget: tpm2_switch;
           }
         }
       }
