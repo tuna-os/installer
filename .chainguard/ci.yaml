@@ -1,0 +1,26 @@
+# Chainguard Checks pilot: a copy of .github/workflows/go-test.yml, run next to
+# it to compare time-to-result. Advisory, so it never blocks a merge.
+version: 1
+environment:
+  packages: [bash, build-base, ca-certificates-bundle, gawk, git, go-1.22]
+  vars:
+    GOTOOLCHAIN: local
+checks:
+  go-test:
+    advisory: true
+    resources: medium # 4 vCPU, the same as the GitHub runner
+    timeout: 10m
+    network:
+      egress: [github.com, proxy.golang.org, sum.golang.org, storage.googleapis.com]
+    script: |
+      set -euo pipefail
+      # Checks leaves submodules empty.
+      git submodule update --init --depth 1 fisherman
+      cd fisherman/fisherman
+      go version
+      go vet ./...
+      go test -count=1 -timeout=60s -coverprofile=/var/tmp/coverage.out -covermode=atomic ./...
+      pct=$(go tool cover -func=/var/tmp/coverage.out | awk '/total:/ {gsub("%",""); print $NF}')
+      echo "Coverage: ${pct}%"
+      awk "BEGIN {exit !(${pct} >= 20)}"
+      go test -race -count=1 -timeout=60s ./...
