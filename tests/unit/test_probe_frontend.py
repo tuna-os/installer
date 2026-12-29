@@ -108,6 +108,22 @@ class TestFixtures(_ProbeIsolation):
         self.assertEqual([d.disk for d in DisksManager().all_disks()],
                          [d["path"] for d in want["disks"]])
 
+    def test_too_small_disks_returns_only_too_small_entries(self):
+        self._with_fixture("laptop")
+        manager = DisksManager()
+        self.assertEqual([d.disk for d in manager.too_small_disks()], ["/dev/mmcblk0", "/dev/sde"])
+        self.assertEqual([d.pretty_size for d in manager.too_small_disks()], ["29.7 GiB", "0 B"])
+
+        _reset()
+        self._with_fixture("pure-live-oci")
+        manager = DisksManager()
+        self.assertEqual([d.disk for d in manager.too_small_disks()], ["/dev/sdb"])
+        self.assertEqual([d.disk for d in manager.all_disks()], ["/dev/nvme0n1"])
+
+        _reset()
+        self._with_fixture("vm")
+        self.assertEqual(DisksManager().too_small_disks(), [])
+
 
 
 class TestProbeFailure(_ProbeIsolation):
@@ -120,6 +136,7 @@ class TestProbeFailure(_ProbeIsolation):
             os.environ.pop(fisherman_probe.FAKE_ENV, None)
             manager = DisksManager()
         self.assertEqual(manager.all_disks(), [])
+        self.assertEqual(manager.too_small_disks(), [])
         self.assertIn("unknown command", manager.error)
 
     def test_never_blocks_and_hides_tpm(self):

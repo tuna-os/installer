@@ -251,6 +251,64 @@ class TestDiskStepWithNoDisks:
         # Offered, still not chosen for the user.
         assert not dev._BootcDefaultDisk__use_virtual_disk
 
+
+class TestDiskStepWithTooSmallDisks:
+    @staticmethod
+    def _disk(name, path, size_label, size_gb):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(
+            display_name=name, disk=path, pretty_size=size_label,
+            transport_label="VirtIO", size=size_gb * 1024**3,
+            model=name, is_removable=False,
+        )
+
+    def _make(self, eligible_disks, small_disks):
+        from unittest.mock import MagicMock, patch
+
+        from bootc_installer.defaults.disk import BootcDefaultDisk
+
+        try:
+            Adw.ButtonRow  # noqa: B018
+        except AttributeError:
+            pytest.skip("Adw.ButtonRow requires libadwaita >= 1.6")
+
+        mock_window = MagicMock()
+        mock_window.recipe = {"min_disk_size": 51200}
+        with patch("bootc_installer.defaults.disk.DisksManager") as MockDM:
+            MockDM.return_value.all_disks.return_value = eligible_disks
+            MockDM.return_value.too_small_disks.return_value = small_disks
+            MockDM.return_value.error = None
+            widget = BootcDefaultDisk(mock_window, {}, "disk", {})
+            _pump()
+        return widget
+
+    def test_single_eligible_and_small_disk_shows_page_preselects_and_greys_small(self):
+        widget = self._make(
+            [self._disk("Target Disk", "/dev/vdb", "64 GiB", 64)],
+            [self._disk("Small Disk", "/dev/vda", "16 GiB", 16)],
+        )
+        assert widget.should_show({"disk_count": 1})
+        assert widget.installable_disk_count == 1
+        assert widget.get_finals()["disk"]["auto"]["disk"] == "/dev/vdb"
+        rows = widget._BootcDefaultDisk__too_small_rows
+        assert len(rows) == 1
+        assert not rows[0].get_sensitive()
+        assert not rows[0].get_activatable()
+        assert "50 GiB" in rows[0].get_subtitle()
+
+    def test_only_small_disk_shows_no_eligible_and_blocks_install(self):
+        widget = self._make([], [self._disk("Small Disk", "/dev/vda", "16 GiB", 16)])
+        no_disks_row = widget._BootcDefaultDisk__no_disks_row
+        assert no_disks_row is not None
+        assert no_disks_row.get_title() == "No eligible disks"
+        rows = widget._BootcDefaultDisk__too_small_rows
+        assert len(rows) == 1
+        assert not rows[0].get_sensitive()
+        assert "50 GiB" in rows[0].get_subtitle()
+        assert not widget.btn_next.get_sensitive()
+        assert not widget.btn_auto.get_sensitive()
+
 class TestDiskStepFsToolCheck:
     """fs_tool_error_banner shows when the required mkfs tool is missing on the host."""
 

@@ -232,8 +232,14 @@ class DisksManager:
             self.__error = Systeminfo.probe_error() if probe_result is None else None
         else:
             self.__error = None
+        disks = (probe_result or {}).get("disks") or []
         self.__disks = [
             Disk(d) for d in fisherman_probe.eligible_disks(probe_result or {})
+        ]
+        self.__too_small_disks = [
+            Disk(d)
+            for d in disks
+            if d.get("eligible") is not True and d.get("excluded_reason") == "too_small"
         ]
 
     @property
@@ -242,6 +248,10 @@ class DisksManager:
 
     def all_disks(self):
         return list(self.__disks)
+
+    def too_small_disks(self):
+        """Disks excluded by the probe because they are under the minimum size."""
+        return list(self.__too_small_disks)
 
     def get_disk(self, path: str):
         for disk in self.__disks:
