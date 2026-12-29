@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:20+0000\n"
+"POT-Creation-Date: 2026-12-29 08:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -157,28 +157,19 @@ msgid "Disk Encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:222
 msgid "Choose how to protect the data on your disk."
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:47
-msgid "Encrypt this disk"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:59
+#: bootc_installer/gtk/default-encryption.blp:52
 #: bootc_installer/gtk/default-users.blp:64
 #: bootc_installer/utils/phone_companion.py:139
 msgid "Password"
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:64
+#: bootc_installer/gtk/default-encryption.blp:56
 #: bootc_installer/gtk/default-users.blp:85
 #: bootc_installer/utils/phone_companion.py:141
 msgid "Confirm Password"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:81
-msgid "Use hardware-backed encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:40
@@ -365,12 +356,12 @@ msgstr ""
 msgid "More Information"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:903
-#: bootc_installer/views/progress.py:980
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:904
+#: bootc_installer/views/progress.py:981
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:911
+#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:912
 msgid "0:00 elapsed"
 msgstr ""
 
@@ -500,20 +491,25 @@ msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:215
-#: bootc_installer/defaults/encryption.py:221
-msgid "Encryption type"
+#: bootc_installer/defaults/encryption.py:183
+msgid "Encryption options unavailable"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:319
+#: bootc_installer/defaults/encryption.py:185
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:262
 msgid "Weak — make it longer or more complex"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:324
+#: bootc_installer/defaults/encryption.py:267
 msgid "Fair — consider making it longer"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:329
+#: bootc_installer/defaults/encryption.py:272
 msgid "Strong passphrase"
 msgstr ""
 
@@ -924,38 +920,38 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: bootc_installer/views/progress.py:239
+#: bootc_installer/views/progress.py:240
 #, python-format
 msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
-#: bootc_installer/views/progress.py:241 bootc_installer/views/progress.py:243
+#: bootc_installer/views/progress.py:242 bootc_installer/views/progress.py:244
 msgid "Downloading system image…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:245
+#: bootc_installer/views/progress.py:246
 msgid "Compressing…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:247
+#: bootc_installer/views/progress.py:248
 msgid "Optimizing drive…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:372
+#: bootc_installer/views/progress.py:373
 msgid "Stopping the installation…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:653
+#: bootc_installer/views/progress.py:654
 #, python-format
 msgid "~%d sec remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:656
+#: bootc_installer/views/progress.py:657
 #, python-format
 msgid "~%d min remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:663
+#: bootc_installer/views/progress.py:664
 #, python-format
 msgid "%s elapsed"
 msgstr ""
