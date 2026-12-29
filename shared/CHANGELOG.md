@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-29: count changed pixels the same on ImageMagick 6 and 7 (#743)
+
+- Fixed: `changed_pixels()` in `walkthrough/parity_report.py` read the output
+  of `compare -metric AE` as a pixel count. ImageMagick 7.1.2 prints another
+  quantity. The pixels are now counted from a difference image, with `magick`
+  or `convert`. All six frontends get the new counts in their next report.
+
+Contracts version: `2.7.1`
+Contracts sha256: `8d8b65fbf91d64844df42b4ce1763881e766c803c1eb337c1fd791e1a91884f9`
+
 ## 2026-12-29: refuse a live image the catalog lacks, XFCE and Pantheon (#717)
 
 - Added: `CatalogMatchError` and `check_live_image` in
