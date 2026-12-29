@@ -102,6 +102,7 @@ pub mod copy {
     pub const CONFIRM_SUBTITLE: &str = "The last screen before anything is written.";
     pub const CONFIRM_SUMMARY: &str = "Summary";
     pub const CONFIRM_SELECTED_IMAGE: &str = "Selected image";
+    pub const CONFIRM_UNLISTED_LIVE: &str = "The image reference '{imgref}' of this live system matches no entry in the image catalog. The installer cannot install it.";
     pub const CONFIRM_TARGET_DISK: &str = "Target disk";
     pub const CONFIRM_IMAGE: &str = "Image";
     // The catalog label of the image: product and channel.
@@ -766,6 +767,7 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
             if app.forced_erase() {
                 t.push(with_product(&tr(CONFIRM_FORCED_ERASE)));
             }
+            t.extend(unlisted_live_line(app));
             for problem in app.confirm_problems() {
                 t.push(problem.render());
             }
@@ -797,7 +799,10 @@ pub fn page_text(app: &TunaInstaller) -> Vec<String> {
                 }
             }
             t.push(tr(BACK));
-            if !app.source_blocked() && app.confirm_problems().is_empty() {
+            if !app.source_blocked()
+                && app.confirm_problems().is_empty()
+                && app.unlisted_live_image().is_none()
+            {
                 t.push(confirm_button_text(app));
             }
             t
@@ -2805,6 +2810,11 @@ fn account(app: &TunaInstaller) -> Element<'_, Message> {
     )
 }
 
+fn unlisted_live_line(app: &TunaInstaller) -> Option<String> {
+    app.unlisted_live_image()
+        .map(|live| tr_with(CONFIRM_UNLISTED_LIVE, &[("imgref", live)]))
+}
+
 fn confirm(app: &TunaInstaller) -> Element<'_, Message> {
     let spacing = cosmic::theme::active().cosmic().spacing;
     let recipe = app.recipe();
@@ -2891,6 +2901,14 @@ fn confirm(app: &TunaInstaller) -> Element<'_, Message> {
     .width(Length::Fill);
 
     let mut parts = vec![warning.into()];
+    // Why Install is off: the catalog does not have this live system.
+    if let Some(line) = unlisted_live_line(app) {
+        parts.push(
+            widget::text::body(line)
+                .class(cosmic::theme::Text::Color(theme.cosmic().destructive_text_color().into()))
+                .into(),
+        );
+    }
     // The daemon's problems with the whole config, above the summary so
     // that no scroll hides them. Each holds Install.
     for problem in app.confirm_problems() {
@@ -2980,6 +2998,7 @@ fn confirm(app: &TunaInstaller) -> Element<'_, Message> {
             Some((confirm_button_text(app), Message::StartInstall, true)),
             !app.source_blocked()
                 && app.confirm_problems().is_empty()
+                && app.unlisted_live_image().is_none()
                 && app.erase_countdown() == 0,
         ),
     )

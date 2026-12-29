@@ -1219,6 +1219,19 @@ impl TunaInstaller {
             self.selected_leaf(),
         )
     }
+    /// The booted reference (it can be empty) of a live medium whose
+    /// system cannot be installed: a catalog that is not the packaged one
+    /// has no entry for it, and the operator recipe does not name the whole
+    /// layout. A guess of the layout would erase the disk for a system that
+    /// may not install or boot. `None` when the install can start.
+    pub fn unlisted_live_image(&self) -> Option<&str> {
+        let live = self.live_image.as_deref()?;
+        let refused = !self.capturing()
+            && self.catalog.operator
+            && self.catalog.find(live).is_none()
+            && !image_catalog::names_whole_layout(self.operator_recipe.as_ref());
+        refused.then_some(live)
+    }
     /// The tour slides: the selected leaf's carousel, or none (and then
     /// the tour page is skipped).
     pub fn tour_slides(&self) -> Vec<tour::Slide> {
@@ -2859,6 +2872,10 @@ impl cosmic::Application for TunaInstaller {
                 }
                 // A forced erase is still in its countdown.
                 if self.erase_countdown > 0 {
+                    return Task::none();
+                }
+                // A live system that the catalog does not have.
+                if self.unlisted_live_image().is_some() {
                     return Task::none();
                 }
                 // The daemon refused the config on the confirm page.

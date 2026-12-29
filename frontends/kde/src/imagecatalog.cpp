@@ -287,6 +287,19 @@ Leaf liveLeaf(const Leaf *catalogLeaf, const QByteArray &operatorRecipe)
     return leaf;
 }
 
+bool refusesLiveImage(const Catalog &catalog, const QString &liveImage,
+                      const QByteArray &operatorRecipe, const QString &packagedPath)
+{
+    if (!catalog.valid || catalog.path == packagedPath || catalog.find(liveImage))
+        return false;
+    const QJsonObject recipe = QJsonDocument::fromJson(operatorRecipe).object();
+    const auto named = [&recipe](const char *key) {
+        return !recipe.value(QLatin1String(key)).toString().trimmed().isEmpty();
+    };
+    return !(named("imgref") && named("bootloader") && named("filesystem")
+             && recipe.value(QLatin1String("composeFsBackend")).isBool());
+}
+
 bool hasNvidiaGpu(const QString &sysRoot)
 {
     return hasNvidiaGpuInDevices(sysRoot + QStringLiteral("/bus/pci/devices"));
@@ -363,9 +376,11 @@ Catalog loadFirst(const QStringList &paths)
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly))
             continue;
-        const Catalog catalog = parse(f.readAll());
-        if (catalog.valid)
+        Catalog catalog = parse(f.readAll());
+        if (catalog.valid) {
+            catalog.path = path;
             return catalog;
+        }
     }
     return Catalog{};
 }

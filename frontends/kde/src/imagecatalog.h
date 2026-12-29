@@ -69,6 +69,7 @@ struct Catalog {
     bool valid = false;        // a JSON object with an `images` list
     QString defaultImage;
     QList<Leaf> leaves;
+    QString path;              // the file loadFirst() read, or ""
 
     // The leaf for a reference, or nullptr.
     const Leaf *find(const QString &imgref) const;
@@ -100,6 +101,14 @@ ImageChoice sourceAndTarget(const Leaf &leaf, bool hasNvidia, bool isLive,
 // down bootc's ostree path (tuna-os/tunaOS#4485, XFCE #343). A `filesystem`
 // is the one choice, as for a leaf that names one.
 Leaf liveLeaf(const Leaf *catalogLeaf, const QByteArray &operatorRecipe);
+
+// Whether "install this system" must be refused (shared/recipe/README.md,
+// the live-media storage adapter): a catalog other than `packagedPath` is
+// loaded and has no leaf for `liveImage`, so nothing says how to install
+// the running image. An operator recipe that names `imgref`,
+// `composeFsBackend`, `bootloader` and `filesystem` says it.
+bool refusesLiveImage(const Catalog &catalog, const QString &liveImage,
+                      const QByteArray &operatorRecipe, const QString &packagedPath);
 
 // True when a PCI display device of vendor 0x10de is below
 // `<sysRoot>/bus/pci/devices`. The probe does not report the GPU yet.

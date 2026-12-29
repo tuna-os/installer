@@ -104,9 +104,8 @@ InstallerController::InstallerController(QObject *parent)
     // The ISO builder's recipe (shared/account/README.md): the first
     // account's groups, the shared default list unless it names
     // `user.groups`, and on live media the running image's layout.
-    const QByteArray operatorRecipe =
-        account::readOperatorRecipe(account::operatorRecipePath(offline::inFlatpak()));
-    m_recipe.user.groups = account::groups(operatorRecipe);
+    m_operatorRecipe = account::readOperatorRecipe(account::operatorRecipePath(offline::inFlatpak()));
+    m_recipe.user.groups = account::groups(m_operatorRecipe);
     m_seededHostname = m_recipe.hostname;
     m_filesystemChoices = ownFilesystems();
     // The probe does not report the GPU yet (shared/catalog/README.md).
@@ -135,7 +134,7 @@ InstallerController::InstallerController(QObject *parent)
         // image the catalog does not have needs an account.
         m_needsUser = m_catalog.needsUserCreation(m_liveImage);
         m_recipe.userRequired = m_needsUser && !firstBootOwnsAccount();
-        applyLeaf(imagecatalog::liveLeaf(m_catalog.find(m_liveImage), operatorRecipe));
+        applyLeaf(imagecatalog::liveLeaf(m_catalog.find(m_liveImage), m_operatorRecipe));
     }
 
     // Region & language: what has the check mark is what the install sends
@@ -355,6 +354,17 @@ QString InstallerController::outcomeOf(int exitCode, bool crashed, bool cancelRe
     if (cancelRequested && (crashed || exitCode > 128))
         return QStringLiteral("cancelled");
     return QStringLiteral("failed");
+}
+
+QString InstallerController::catalogProblem() const
+{
+    const QString packaged = imagecatalog::searchPaths(offline::inFlatpak(), QString()).last();
+    if (!m_recipe.liveMode
+        || !imagecatalog::refusesLiveImage(m_catalog, m_liveImage, m_operatorRecipe, packaged))
+        return {};
+    if (m_liveImage.isEmpty())
+        return tr("The live system names no image, so it has no entry in the image catalog.");
+    return tr("The image reference '%1' matches no entry in the image catalog.").arg(m_liveImage);
 }
 
 QJsonObject InstallerController::installRecipe() const
@@ -1671,6 +1681,20 @@ void InstallerController::startInstall()
 {
     if (m_process || m_stream || m_daemonStarting)
         return;
+    // Before either backend: nothing starts for an image the catalog does
+    // not have.
+    const QString refusal = catalogProblem();
+    if (!refusal.isEmpty()) {
+        m_log.clear();
+        m_finished = false;
+        m_cancelled = false;
+        openLogFile();
+        resetProgress();
+        m_installError = QVariantMap{{QStringLiteral("disk_changed"), false}};
+        m_failureMessage = refusal;
+        fail(refusal);
+        return;
+    }
     if (daemonBackend()) {
         startDaemonInstall();
         return;

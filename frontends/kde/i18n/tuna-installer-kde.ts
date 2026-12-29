@@ -4,6 +4,14 @@
 <context>
     <name>InstallerController</name>
     <message>
+        <source>The live system names no image, so it has no entry in the image catalog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The image reference &apos;%1&apos; matches no entry in the image catalog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cancelling installation...</source>
         <translation type="unfinished"></translation>
     </message>

@@ -228,6 +228,9 @@ Encryption types come from `../../shared/recipe/encryption-choices.json`
 live media (the probe's `live.is_live`, `InstallerController.isLive`)
 `image` is left out and fisherman installs the running system. Never fill
 `additionalImageStores`: fisherman exposes the host's offline stores.
+On live media, a catalog other than the packaged one that has no leaf for the
+running image holds Install (`InstallerController::catalogProblem`, the
+live-media storage adapter of `../../shared/recipe/README.md`).
 
 ## Validation is fisherman's
 

@@ -137,6 +137,11 @@ use ext4 with either bootc storage backend, as specified by the image producer.
 `local_imgref` changes the install source only (including an `oci:/...` source);
 `targetImgref` continues to identify the selected update-tracking image.
 
+KDE has the same refusal on live media, on both of its backends. It matches the
+probe's `live.live_image` against the catalog it loaded (an exact `imgref` or
+`nvidia_imgref`), and refuses when that catalog is not the packaged one. The
+operator recipe exemption takes the same four fields.
+
 ## Install from the bootc storage of this computer
 
 `sourceReuse` (`store` `bootc`, `digest`, `platform`) tells fisherman to

@@ -529,3 +529,91 @@ fn wizard_or_skip_second(first: Wizard, scenario: &str) -> Wizard {
     drop(first);
     Wizard::start(scenario).expect("the mock binary was there for the first wizard")
 }
+
+/// A live medium on the confirm page: `live` is the booted reference,
+/// `operator` says that the catalog is not the packaged one.
+fn live_confirm(daemon: bool, live: &str, operator: bool, recipe: Option<serde_json::Value>) -> Wizard {
+    let mut w = Wizard::start_without_daemon(daemon);
+    w.app.catalog = crate::image_catalog::parse_manifest(
+        r#"{"images": [{"name": "A", "imgref": "registry.example/os/a:1",
+            "nvidia_imgref": "registry.example/os/a-nvidia:1"}]}"#,
+    )
+    .unwrap();
+    w.app.catalog.operator = operator;
+    w.app.operator_recipe = recipe;
+    w.app.live_image = Some(live.into());
+    w.app.sync_image();
+    w.app.confirm_problems.clear();
+    w.app.erase_countdown = 0;
+    w.app.page = Page::Confirm;
+    w
+}
+
+/// Presses Install and drops the task, so that nothing runs.
+fn press_install(w: &mut Wizard) -> bool {
+    let _guard = w.runtime.enter();
+    drop(cosmic::Application::update(&mut w.app, Message::StartInstall));
+    w.app.installing
+}
+
+fn layout() -> serde_json::Value {
+    serde_json::json!({"imgref": "registry.example/os/own:1", "composeFsBackend": false,
+        "bootloader": "grub2", "filesystem": "xfs"})
+}
+
+#[test]
+fn an_unmatched_live_reference_starts_no_install() {
+    for daemon in [false, true] {
+        for live in ["", "registry.example/os/other:1"] {
+            let mut partial = vec![None];
+            for key in ["imgref", "composeFsBackend", "bootloader", "filesystem"] {
+                let mut recipe = layout();
+                recipe.as_object_mut().unwrap().remove(key);
+                partial.push(Some(recipe));
+            }
+            for recipe in partial {
+                let case = format!("daemon {daemon}, live {live:?}, recipe {recipe:?}");
+                let mut w = live_confirm(daemon, live, true, recipe);
+                assert!(!press_install(&mut w), "{case}");
+                assert_eq!(w.app.page(), Page::Confirm, "{case}");
+                let text = crate::ui::page_text(&w.app).join("\n");
+                assert!(text.contains("image catalog"), "{case}: {text}");
+                assert!(text.contains(live), "{case}: {text}");
+                assert!(!text.lines().any(|l| l == "Install"), "{case}: {text}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_known_live_system_still_installs() {
+    let other = "registry.example/os/other:1";
+    for daemon in [false, true] {
+        for (live, operator, recipe) in [
+            ("registry.example/os/a:1", true, None),
+            ("registry.example/os/a-nvidia:1", true, None),
+            (other, false, None),
+            ("", false, None),
+            (other, true, Some(layout())),
+            ("", true, Some(layout())),
+        ] {
+            let case = format!("daemon {daemon}, live {live:?}, operator {operator}");
+            let mut w = live_confirm(daemon, live, operator, recipe);
+            assert!(press_install(&mut w), "{case}");
+        }
+    }
+    // Off live media a typed image that the catalog does not have installs.
+    let mut w = live_confirm(false, other, true, None);
+    w.app.live_image = None;
+    w.app.custom_image = other.into();
+    w.app.sync_image();
+    assert!(press_install(&mut w));
+}
+
+/// An operator layout on a medium that does not name its image: updates
+/// follow the recipe's `imgref`.
+#[test]
+fn an_operator_layout_gives_an_unnamed_medium_its_update_target() {
+    let w = live_confirm(false, "", true, Some(layout()));
+    assert_eq!(w.app.recipe().target_imgref, "registry.example/os/own:1");
+}
