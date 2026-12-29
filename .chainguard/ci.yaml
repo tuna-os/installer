@@ -2,7 +2,7 @@
 # time-to-result. All advisory, so none blocks a merge.
 version: 1
 environment:
-  packages: [bash, build-base, ca-certificates-bundle, coreutils, curl, gawk, git, go-1.22, imagemagick, lsblk, openssl, py3.12-pip, python-3.12, tzdata]
+  packages: [bash, build-base, ca-certificates-bundle, coreutils, curl, font-dejavu, fontconfig, gawk, git, go-1.22, imagemagick, lsblk, openssl, py3.12-pip, python-3.12, tzdata]
   vars:
     GOTOOLCHAIN: local
 checks:
