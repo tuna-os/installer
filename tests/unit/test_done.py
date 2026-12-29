@@ -343,6 +343,84 @@ class TestFailureHintFromTheLog(unittest.TestCase):
         self.assertIn("Disk partitioning failed", self._hint(
             old + "=== install started ===\nfatal: sfdisk failed\n"))
 
+    def test_error_prefixed_line_without_fatal_is_extracted(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            '{"type":"step","step":5,"total_steps":8,"step_name":"Installing OS"}\n'
+            "ERROR: bootc install failed: missing ostree signature\n"
+        )
+        hint = self._hint(log)
+        self.assertEqual(hint, "Error: bootc install failed: missing ostree signature")
+
+    def test_ndjson_error_event_in_log_is_extracted(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            '{"type":"step","step":1,"total_steps":8,"step_name":"Partitioning disk"}\n'
+            '{"type":"error","message":"target device disappeared"}\n'
+        )
+        hint = self._hint(log)
+        self.assertEqual(hint, "Error: target device disappeared")
+
+    def test_plain_stderr_failure_without_fatal_or_error_prefix_is_extracted(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            '{"type":"step","step":5,"total_steps":8,"step_name":"Installing OS"}\n'
+            "+ podman pull ghcr.io/example/os:latest\n"
+            "tar: Unexpected EOF in archive\n"
+        )
+        hint = self._hint(log)
+        self.assertEqual(hint, "Error: tar: Unexpected EOF in archive")
+        self.assertNotIn("\n", hint)
+
+    def test_benign_trailing_word_colon_lines_do_not_hide_real_failure(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            "tar: Unexpected EOF in archive\n"
+            "Warning: cleanup failed: busy\n"
+            "INFO: cleanup: done\n"
+            "Warning: foo: bar\n"
+            "unmount: /mnt ok\n"
+        )
+        self.assertEqual(self._hint(log), "Error: tar: Unexpected EOF in archive")
+
+    def test_only_benign_word_colon_lines_use_generic_fallback(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            "INFO: cleanup: done\n"
+            "Warning: foo: bar\n"
+            "unmount: /mnt ok\n"
+        )
+        self.assertEqual(
+            self._hint(log),
+            "The installer exited unexpectedly. Check the log for details.",
+        )
+
+    def test_nested_xtrace_lines_are_skipped(self):
+        from bootc_installer.views.done import _extract_failure_line
+        self.assertEqual(_extract_failure_line("++ test -e /missing\nok\n"), "")
+        self.assertEqual(
+            _extract_failure_line("+++ rm -f /tmp/failed\ntar: Unexpected EOF in archive\n"),
+            "tar: Unexpected EOF in archive",
+        )
+
+    def test_long_failure_line_is_one_concise_line(self):
+        log = "=== install started ===\nERROR: " + ("x" * 250) + "\n"
+        hint = self._hint(log)
+        self.assertNotIn("\n", hint)
+        self.assertLessEqual(len(hint), 180)
+        self.assertTrue(hint.endswith("…"))
+
+    def test_repeated_recovery_key_in_error_line_is_redacted_from_hint(self):
+        key = "mkta-rdcw-nnhu-fnbx"
+        log = (
+            "=== install started ===\n"
+            f'{{"type":"recovery_key","key":"{key}"}}\n'
+            f"ERROR: failed with key {key}\n"
+        )
+        hint = self._hint(log)
+        self.assertNotIn(key, hint)
+        self.assertEqual(hint, "Error: failed with key [redacted]")
+
 
 class TestFailureDiskAndCleanupLines(unittest.TestCase):
     """tuna-os/fisherman#449: the failure page says whether the disk was

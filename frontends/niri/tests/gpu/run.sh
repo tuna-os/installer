@@ -3,10 +3,11 @@
 # grim capture per page. Run by frontends/niri/tests/gpu/ci.sh in a Fedora
 # container with the render node. Usage: run.sh <fishermand> <out-dir>
 # The output of each process goes to <out-dir>/*.log; a failure prints the
-# tails. Run 52406189118 (2026-12-29) of screenshots-niri-gpu.yml verified all
-# 14 distinct 1280x800 captures from Welcome through Done on the GPU render node
-# (/dev/dri/renderD128, AMD Radeon 8060S / radeonsi) with niri's hotkey overlay
-# suppressed and clean logs. This script steps through the happy scenario page by
+# tails. Run 52480827971 (2026-12-29, post-PR #714) of screenshots-niri-gpu.yml
+# verified all 14 distinct 1280x800 captures from Welcome through Done on the
+# GPU render node (/dev/dri/renderD128, AMD Radeon 8060S / radeonsi) with niri's
+# hotkey overlay suppressed, clean symbol glyphs and unclipped focus ring, and
+# clean logs. This script steps through the happy scenario page by
 # page (picking a disk, filling the Account fields, waiting for the mock install
 # to settle on Recovery key and acknowledging it, and choosing Not now on
 # Handoff to reach Done) while tracking Quickshell's PID so it never captures a
