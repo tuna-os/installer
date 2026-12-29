@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52556983371",
+    "run_id": "52560245402",
     "attempt": 1,
     "session": "screenshots-gnome",
-    "source_revision": "d079f0bc743b2682c8d0a43b911df6e7998f3563",
-    "harness_revision": "d079f0bc743b2682c8d0a43b911df6e7998f3563",
+    "source_revision": "f146b02100c0cb5e034788bb2f46f537dc104d1b",
+    "harness_revision": "f146b02100c0cb5e034788bb2f46f537dc104d1b",
     "image": {}
   },
   "observation": {
@@ -82,12 +82,12 @@
     {
       "name": "02-language.png",
       "mandatory": true,
-      "sha256": "f2b9e1a91d279a04b3da46cea4379b9bc267a95a335b8e081c4efe3b9c44c83b"
+      "sha256": "5ce3201bafbb200f814515a6cd6050246781398bf28c6564f06177b17134c4fa"
     },
     {
       "name": "03-keyboard.png",
       "mandatory": true,
-      "sha256": "fa4a4b846bf1ecc4dcd978e8193d0b3057a782b19b8a132a530f65886819240d"
+      "sha256": "a5674f48f51d8f831ea6eca391c6a482d6c3b5278512b9ffdb4f533fdb37ca8b"
     },
     {
       "name": "04-timezone.png",
@@ -102,12 +102,12 @@
     {
       "name": "06-qr_companion.png",
       "mandatory": true,
-      "sha256": "318769ff3b323ad67fbb18924f032a3866ddf7d57a7a265862e85081c07d5a53"
+      "sha256": "571175c831395ae5d5e308c7cd8703526f31a300430404bba34785cfbdbc4d58"
     },
     {
       "name": "07-disk.png",
       "mandatory": true,
-      "sha256": "fa62822cbc09e5d9bb077ab4b95bb1e293895a2a169714840939d23ec4cfdbcc"
+      "sha256": "676cad8a0234dfb2013037439aa719d8a15270d121e9d2eb3993596e82792b14"
     },
     {
       "name": "08-encryption.png",
@@ -117,12 +117,12 @@
     {
       "name": "09-user.png",
       "mandatory": true,
-      "sha256": "c2db7ae12e43ceaa14513859c5da0c62e42afad28bcd1f16ba8b7b2e13830d1c"
+      "sha256": "e662e837e6d71952a92dfe74f1efd4f0b8491707c27e1339fafb8b5f372def49"
     },
     {
       "name": "10-confirm.png",
       "mandatory": true,
-      "sha256": "5684260fb1208fd81ebff9f43f81e28026b46ed6ccaf67da595d09b1810b9ba8"
+      "sha256": "50e4a4e85c5b521c7aaad491039098ddfbf88e510204d52e66cf051af93a7e0f"
     },
     {
       "name": "11-progress.png",

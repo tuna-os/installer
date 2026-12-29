@@ -145,12 +145,12 @@
       "name": "language",
       "png": "docs/screenshots/02-language.png",
       "rendered": true,
-      "colours": 222,
-      "flat": 0.6471541501976285,
-      "ink": 0.018023715415019764,
-      "stddev": 0.09782497460843484,
-      "sha256": "f2b9e1a91d279a04b3da46cea4379b9bc267a95a335b8e081c4efe3b9c44c83b",
-      "text_excerpt": "Language Select your language Search languages aa_DJ.UTF-8 aa_DJ.UTF-8 aa_DJ.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 af_ZA.UTF-8 af_ZA.UTF-8 af_ZA.UTF-8 ak_GH.UTF-8 ak_GH.UTF-8 ak_GH.UTF-8 am_ET.UTF-8 am_ET.UTF-8 am_ET.UTF-8 an_ES.UTF-8 a"
+      "colours": 230,
+      "flat": 0.6473781291172596,
+      "ink": 0.024387351778656127,
+      "stddev": 0.10525115702484604,
+      "sha256": "5ce3201bafbb200f814515a6cd6050246781398bf28c6564f06177b17134c4fa",
+      "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
       "name": "keyboard",
@@ -159,8 +159,8 @@
       "colours": 232,
       "flat": 0.6416073781291173,
       "ink": 0.0216600790513834,
-      "stddev": 0.10774581285544543,
-      "sha256": "fa4a4b846bf1ecc4dcd978e8193d0b3057a782b19b8a132a530f65886819240d",
+      "stddev": 0.1077458561073472,
+      "sha256": "a5674f48f51d8f831ea6eca391c6a482d6c3b5278512b9ffdb4f533fdb37ca8b",
       "text_excerpt": "Keyboard Layout Select your preferred keyboard layout Search keyboard layouts Abkhazian (Russia) Abkhazian Abkhazian (Russia) Abkhazian ru+ab Akan Akan Akan Akan gh+akan Albanian Albanian Albanian Albanian al Albanian (Plisi) Albanian Alban"
     },
     {
@@ -190,10 +190,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545454545454545,
-      "ink": 0.03666666666666667,
-      "stddev": 0.15313893199600137,
-      "sha256": "318769ff3b323ad67fbb18924f032a3866ddf7d57a7a265862e85081c07d5a53",
+      "flat": 0.8545849802371541,
+      "ink": 0.0366798418972332,
+      "stddev": 0.15316287198935527,
+      "sha256": "571175c831395ae5d5e308c7cd8703526f31a300430404bba34785cfbdbc4d58",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -204,7 +204,7 @@
       "flat": 0.6682345191040843,
       "ink": 0.020303030303030302,
       "stddev": 0.10643390082192386,
-      "sha256": "fa62822cbc09e5d9bb077ab4b95bb1e293895a2a169714840939d23ec4cfdbcc",
+      "sha256": "676cad8a0234dfb2013037439aa719d8a15270d121e9d2eb3993596e82792b14",
       "text_excerpt": "Computer is not plugged in \u2014 connect power before installing Install Location Select the disk where you want to install. All data on the selected disk will be permanently erased. Samsung SSD 870 EVO 500GB /dev/sda \u00b7 465.8 GiB \u00b7 SATA Samsung"
     },
     {
@@ -224,20 +224,20 @@
       "rendered": true,
       "colours": 327,
       "flat": 0.6897891963109355,
-      "ink": 0.004980237154150198,
-      "stddev": 0.06066555472240931,
-      "sha256": "c2db7ae12e43ceaa14513859c5da0c62e42afad28bcd1f16ba8b7b2e13830d1c",
+      "ink": 0.020658761528326745,
+      "stddev": 0.08164681862902504,
+      "sha256": "e662e837e6d71952a92dfe74f1efd4f0b8491707c27e1339fafb8b5f372def49",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
       "name": "confirm",
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
-      "colours": 356,
-      "flat": 0.557536231884058,
-      "ink": 0.010368906455862978,
-      "stddev": 0.06962207853759748,
-      "sha256": "5684260fb1208fd81ebff9f43f81e28026b46ed6ccaf67da595d09b1810b9ba8",
+      "colours": 355,
+      "flat": 0.5575625823451911,
+      "ink": 0.010316205533596839,
+      "stddev": 0.06950041653348626,
+      "sha256": "50e4a4e85c5b521c7aaad491039098ddfbf88e510204d52e66cf051af93a7e0f",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -275,16 +275,16 @@
     }
   ],
   "transition_pixels": [
-    49959,
-    28076,
+    56538,
+    37101,
     29442,
     25157,
-    71220,
-    64893,
-    44759,
-    45279,
-    44172,
-    37579,
+    71221,
+    64894,
+    44758,
+    45280,
+    44187,
+    37589,
     38819,
     44061
   ],
