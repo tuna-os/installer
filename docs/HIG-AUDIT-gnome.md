@@ -14,7 +14,7 @@ Method: `scripts/lint-app.sh <worktree>` (its output covered all five frontends,
 |---|---|---|
 | critical | 0 | 0 |
 | major | 5 | 0 |
-| minor | 11 | 5 |
+| minor | 10 | 6 |
 | tradeoff (documented or probable) | 6 | - |
 
 ## Findings (open, ranked)
@@ -35,7 +35,7 @@ Method: `scripts/lint-app.sh <worktree>` (its output covered all five frontends,
 |---|---|---|---|---|
 | m1 | `.dim-label` at `gtk/default-welcome.blp:81`, `widget-timezone.blp:13`, `confirm.blp:78`, `progress.blp:94,104,114,205,221,244,256,282`, `widget-keyboard.blp:17`, `widget-language.blp:17`, `done.blp:36,113`, `default-timezone.blp:114`, `dialog-credits.blp:60`; Python `defaults/qr_companion.py:171,215,222,264,272`, `windows/dialog_credits.py:276` | `.dim-label` is deprecated since libadwaita 1.7. Runtime 50 is 1.9, so `.dimmed` is available. Lint downgraded it to a warning only because of lint bug S1 (see spec bugs). Not changed: the app has no declared floor, and a native run on libadwaita below 1.7 (the live ISO) would lose the dimming. | `reference/versions.md` (deprecated table), `tokens/style-classes.md` | Declare `dependency('libadwaita-1', version: '>= 1.7')` in `meson.build`, then replace with `dimmed`. |
 | m2 | `gtk/done.blp:19`, `:66`, `views/done.py:228` | Title "Finished!" (exclamation, and it is not literal copy), and "Reboot Now" in the template vs "Restart now" in the code fallback vs "Restart" in the power-off dialog. GNOME uses Restart. Sentence case for a button the code sets (`Restart now`) vs Header Case "Reboot Now". | `reference/hig/writing-style.md` | Template `Restart Now`, and "Installation complete" (or the branding key). Changes msgids, so translators must follow; not changed. |
-| m3 | `gtk/progress.blp:77-87` | "Installation Video Coming Soon!" and "Feel free to browse around. Rawr." are placeholder copy, shown as a card in the live install. Not a branding key. Product tone, so judgement (DESIGN-AUDIT already questions the Destiny joke on the confirm page). | `reference/hig/writing-style.md` | Remove the fallback card, or move both lines to `copy` keys. |
+| m3 | `bootc_installer/gtk/progress.blp` | Fixed (#712): removed the placeholder labels ("Installation Video Coming Soon!" and "Feel free to browse around. Rawr.") from `video_fallback_box`, keeping the dino image and store QR code. | `reference/hig/writing-style.md` | Fixed. |
 | m4 | `gtk/default-timezone.blp:90-98` | "Current timezone: " is a label glued to two data labels (translators cannot reorder; trailing colon and space in a msgid). | `reference/hig/i18n` | One label with `_("Current timezone: %s (%s)")`. |
 | m5 | `gtk/dialog-poweroff.blp:25,40,55` and every `Image { styles ["flat"] }` suffix chevron (`default-welcome.blp:21,32,45`) | `flat` on a `GtkImage` does nothing. Navigation chevrons: use the row's `activatable` plus `go-next-symbolic` is fine, but the class is noise. `application-x-executable-symbolic` for firmware setup is a poor metaphor. | `tokens/style-classes.md` | Remove the class. Use `system-run-symbolic` or `computer-symbolic`. |
 | m6 | `gtk/dialog.blp:15-21` | `BootcDialog` content is a `Label` with ad hoc margins 10/10/10/20 (off the 6/12/18/24 scale), and the title "Showing Information" is a stub. | `tokens/spacing.md` | Becomes an `AdwAlertDialog` (see M1). |

@@ -182,6 +182,52 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 
 
+class EtaTracker:
+    """Estimate the seconds left from the bar and the time spent.
+
+    Elapsed over fraction grows for as long as the bar stands still, so a
+    long step read "3 min remaining" and later "13 min". While the bar has
+    not moved, the estimate counts down from the last one instead, and returns
+    None once the countdown is exhausted so the UI clears the ETA label.
+    When the bar advances, the fresh estimate is blended with the countdown in
+    proportion to the progress step so a tiny advance after a long stall
+    cannot jump by a large factor.
+    """
+
+    MIN_FRACTION = 0.05
+    MIN_ELAPSED = 5.0
+    BLEND_SPAN = 0.10
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self._fraction = None
+        self._remaining = None
+        self._at = None
+
+    def update(self, fraction: float, elapsed: float):
+        """Seconds left, or None when there is too little data or exhausted."""
+        if fraction < self.MIN_FRACTION or elapsed < self.MIN_ELAPSED or fraction >= 1.0:
+            return None
+        fresh = (elapsed / fraction) * (1.0 - fraction)
+        if self._fraction is not None:
+            counted_down = max(0.0, self._remaining - max(0.0, elapsed - self._at))
+            if fraction <= self._fraction:
+                # Keep the anchor and high-water mark while stuck or moving backwards.
+                remaining = int(counted_down)
+                return remaining if remaining > 0 else None
+            df = fraction - self._fraction
+            alpha = 1.0 if df >= self.BLEND_SPAN - 1e-9 else df / self.BLEND_SPAN
+            remaining = int(alpha * fresh + (1.0 - alpha) * counted_down)
+        else:
+            remaining = int(fresh)
+        if remaining <= 0:
+            return None
+        self._fraction, self._remaining, self._at = fraction, remaining, elapsed
+        return remaining
+
+
 def _friendly_substep(msg: str) -> str:
     """Convert a raw fisherman substep message to human-friendly text.
 
@@ -263,6 +309,7 @@ class BootcProgress(Gtk.Box):
         self.__start_time = None
         self.__elapsed_timer_id = None
         self.__last_fraction = 0.0  # for ETA computation
+        self.__eta = EtaTracker()
         self._video_configured = False
         self._video_fallback_timeout_id = None
 
@@ -594,15 +641,15 @@ class BootcProgress(Gtk.Box):
 
     def __update_eta(self, fraction: float):
         """Compute and display estimated time remaining."""
-        if self.__start_time is None or fraction < 0.05:
+        if self.__start_time is None or fraction < EtaTracker.MIN_FRACTION:
             # Not enough data to estimate yet
             self.progress_eta.set_label("")
             return
         elapsed = time.monotonic() - self.__start_time
-        if elapsed < 5:
-            return  # wait at least 5s before showing ETA
-        remaining = (elapsed / fraction) * (1.0 - fraction)
-        remaining = max(0, int(remaining))
+        remaining = self.__eta.update(fraction, elapsed)
+        if remaining is None:
+            self.progress_eta.set_label("")
+            return
         if remaining < 60:
             eta_text = _("~%d sec remaining") % remaining
         else:
@@ -622,6 +669,7 @@ class BootcProgress(Gtk.Box):
     def __start_elapsed_timer(self):
         self.__stop_elapsed_timer(clear_start_time=False)
         self.__start_time = time.monotonic()
+        self.__eta.reset()
         self.__update_elapsed_label()
         self.__elapsed_timer_id = GLib.timeout_add(1000, self.__update_elapsed_label)
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:21+0000\n"
+"POT-Creation-Date: 2026-12-29 08:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -293,7 +293,7 @@ msgid "Confirm Changes"
 msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
-#: bootc_installer/gtk/progress.blp:328
+#: bootc_installer/gtk/progress.blp:306
 #: bootc_installer/windows/main_window.py:662
 msgid "Cancel"
 msgstr ""
@@ -344,7 +344,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:109
+#: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:87
 msgid "Visit the store"
 msgstr ""
 
@@ -356,32 +356,24 @@ msgstr ""
 msgid "More Information"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:77
-msgid "Installation Video Coming Soon!"
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:87
-msgid "Installation will continue normally. Feel free to browse around. Rawr."
-msgstr ""
-
-#: bootc_installer/gtk/progress.blp:191 bootc_installer/views/progress.py:856
-#: bootc_installer/views/progress.py:933
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:904
+#: bootc_installer/views/progress.py:981
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:241 bootc_installer/views/progress.py:864
+#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:912
 msgid "0:00 elapsed"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:296
+#: bootc_installer/gtk/progress.blp:274
 msgid "Copy Console Log"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:306
+#: bootc_installer/gtk/progress.blp:284
 msgid "Show Console Output"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:316
+#: bootc_installer/gtk/progress.blp:294
 msgid "Show Installation Media"
 msgstr ""
 
@@ -928,38 +920,38 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: bootc_installer/views/progress.py:194
+#: bootc_installer/views/progress.py:240
 #, python-format
 msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
-#: bootc_installer/views/progress.py:196 bootc_installer/views/progress.py:198
+#: bootc_installer/views/progress.py:242 bootc_installer/views/progress.py:244
 msgid "Downloading system image…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:200
+#: bootc_installer/views/progress.py:246
 msgid "Compressing…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:202
+#: bootc_installer/views/progress.py:248
 msgid "Optimizing drive…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:326
+#: bootc_installer/views/progress.py:373
 msgid "Stopping the installation…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:607
+#: bootc_installer/views/progress.py:654
 #, python-format
 msgid "~%d sec remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:610
+#: bootc_installer/views/progress.py:657
 #, python-format
 msgid "~%d min remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:617
+#: bootc_installer/views/progress.py:664
 #, python-format
 msgid "%s elapsed"
 msgstr ""
