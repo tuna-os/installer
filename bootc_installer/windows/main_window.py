@@ -41,10 +41,6 @@ except ImportError:
 
 logger = logging.getLogger("Installer::Window")
 
-# fisherman refusals that mean the plan the confirm page showed no longer
-# matches the machine: another device at the disk path, or a changed plan.
-REPLAN_CODES = frozenset({"plan_stale", "disk_identity_mismatch"})
-
 
 # The app's own symbolic icons live in the gresource under this path.
 # GTK only searches "<resource base path>/icons" on its own, and that base
@@ -92,9 +88,6 @@ class BootcWindow(Adw.ApplicationWindow):
 
         self.__install_is_encrypted = False
         self.__install_recovery_key = ""
-        # The `code` of the last failed install's `error` event: Try Again
-        # plans again first when the plan that bound it is stale.
-        self.__last_failure_code = ""
         # The exit or cancel dialog that is open, so a second Ctrl+Q does
         # not stack another one.
         self.__open_dialog = None
@@ -415,6 +408,11 @@ class BootcWindow(Adw.ApplicationWindow):
     def __on_close_request(self, *args):
         self.request_quit()
         return True  # block the default close; dialog will quit() if confirmed
+
+    @property
+    def install_recovery_key(self) -> str:
+        """Recovery key emitted by the most recent install attempt, if any."""
+        return self.__install_recovery_key
 
     def install_running(self) -> bool:
         """Whether fisherman (or the demo replay) is running now."""
@@ -777,7 +775,8 @@ class BootcWindow(Adw.ApplicationWindow):
         self.__view_progress.start(recipe)
 
     def retry_installation(self, *args):
-        """Try Again on the done page: the same install once more."""
+        """Try Again on the done page: return to the confirm summary, or
+        restart an autoinstall."""
         if self.install_running():
             logger.warning("Install already running: ignoring Try Again")
             return
@@ -785,18 +784,11 @@ class BootcWindow(Adw.ApplicationWindow):
             # No wizard ran, so there are no finals to build a recipe from.
             self._start_autoinstall()
             return
-        if self.__last_failure_code in REPLAN_CODES:
-            # The recipe is bound to the plan the confirm page showed, and
-            # fisherman said the machine no longer matches it. The same
-            # recipe fails the same way, so plan again on the confirm page,
-            # which shows the new plan and waits for one more confirmation
-            # (tuna-os/fisherman#371).
-            logger.info("Try Again after %s: planning again", self.__last_failure_code)
-            self.__last_failure_code = ""
-            self.update_finals()
-            self.__go_to_page(self.__view_confirm)
-            return
-        self.on_installation_confirmed()
+        # Return interactive installs to the confirm summary page so the user
+        # reviews the refreshed plan and explicitly confirms before erasing a
+        # disk again (including after plan_stale / disk_identity_mismatch).
+        self.update_finals()
+        self.__go_to_page(self.__view_confirm)
 
     def _start_autoinstall(self):
         """Called via GLib.idle_add when --autoinstall was passed.
@@ -884,7 +876,6 @@ class BootcWindow(Adw.ApplicationWindow):
             logger.error("Installation failed! (exit code %s)", exit_code)
 
         self.__install_recovery_key = recovery_key or self.__install_recovery_key
-        self.__last_failure_code = "" if result else ((error or {}).get("code") or "")
 
         # Pass installed image ref to done screen so it can schedule a registry warmup.
         image_ref = None

@@ -73,13 +73,50 @@ def current_run(text: str) -> str:
     return text[_current_run_start(text):]
 
 
+def collect_recovery_keys(text: str, known_key: str = "") -> tuple[str, ...]:
+    """Return distinct recovery keys from `known_key` and `recovery_key` events in `text`."""
+    keys = []
+    if isinstance(known_key, str):
+        stripped = known_key.strip()
+        if stripped and stripped != REDACTED:
+            keys.append(stripped)
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if '"recovery_key"' not in line or not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "recovery_key":
+            key = event.get("key")
+            if isinstance(key, str):
+                stripped = key.strip()
+                if stripped and stripped != REDACTED and stripped not in keys:
+                    keys.append(stripped)
+    return tuple(keys)
+
+
+def redact_with_keys(text: str, keys: tuple[str, ...] = ()) -> str:
+    """Redact all `recovery_key` forms and every key in `keys` from `text`."""
+    if not keys:
+        return redact_recovery_key(text)
+    for key in keys:
+        text = redact_recovery_key(text, key)
+    return text
+
+
 def read_current_run(path: str, known_key: str = ""):
     """The current run's part of the log at `path`, without the recovery
     key. None when the log cannot be read or the run has none."""
     if path in _WITHOUT_CURRENT_RUN:
         return None
-    text = read_log_redacted(path, known_key)
-    return None if text is None else current_run(text)
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            run_text = current_run(fh.read())
+    except OSError:
+        return None
+    return redact_with_keys(run_text, collect_recovery_keys(run_text, known_key))
 
 
 def scrub_current_run(path: str, known_key: str = "") -> bool:
