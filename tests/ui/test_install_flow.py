@@ -113,7 +113,7 @@ class _FakeDisksManager:
     error = None
 
     def __init__(self):
-        # Two disks: with one, the wizard selects it and has no disk page.
+        # Two disks: with one, the wizard auto-selects it before choose_disk() runs.
         self._disks = [
             SimpleNamespace(
                 display_name=f"Test Disk {letter}", disk=f"/dev/vd{letter}",
@@ -124,6 +124,9 @@ class _FakeDisksManager:
 
     def all_disks(self):
         return list(self._disks)
+
+    def too_small_disks(self):
+        return []
 
 
 def _view(window, name):

@@ -216,12 +216,15 @@ class Partition:
 
 
 class DisksManager:
-    """The disks fisherman offers, in fisherman's order.
+    """The disks fisherman reports, in fisherman's order.
 
-    No filter here: zram, the live USB, optical drives and too-small disks
-    are already excluded by the probe, and removable disks are offered
-    (shared/probe/README.md). When the probe failed there are no disks and
-    `error` says why; there is no fallback scan.
+    `all_disks()` returns the eligible disks (zram, the live USB, optical
+    drives and too-small disks are marked ineligible by the probe, and
+    removable eligible disks are offered per shared/probe/README.md).
+    `too_small_disks()` returns disks marked ineligible with
+    `excluded_reason == "too_small"` so the UI can show them as unusable.
+    When the probe failed there are no disks and `error` says why; there is
+    no fallback scan.
     """
 
     def __init__(self, probe_result=None):
@@ -232,8 +235,14 @@ class DisksManager:
             self.__error = Systeminfo.probe_error() if probe_result is None else None
         else:
             self.__error = None
+        disks = (probe_result or {}).get("disks") or []
         self.__disks = [
             Disk(d) for d in fisherman_probe.eligible_disks(probe_result or {})
+        ]
+        self.__too_small_disks = [
+            Disk(d)
+            for d in disks
+            if d.get("eligible") is not True and d.get("excluded_reason") == "too_small"
         ]
 
     @property
@@ -242,6 +251,10 @@ class DisksManager:
 
     def all_disks(self):
         return list(self.__disks)
+
+    def too_small_disks(self):
+        """Disks excluded by the probe because they are under the minimum size."""
+        return list(self.__too_small_disks)
 
     def get_disk(self, path: str):
         for disk in self.__disks:

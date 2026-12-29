@@ -160,6 +160,7 @@ class BootcDefaultDisk(Adw.Bin):
         self.__step = step
         self.delta = False
         self.__registry_disks = []
+        self.__too_small_rows = []
         self.__selected_disks = []
         self.__disks = DisksManager()
         self.__partition_recipe = None
@@ -168,33 +169,9 @@ class BootcDefaultDisk(Adw.Bin):
         self.__fs_tool_ok = True  # optimistic default; updated by __check_fs_tool
         self.__var_disk_selected = None  # Disk object for the optional /var disk
         self.__var_registry_disks = []   # BootcDefaultDiskEntry rows for var picker
-
-        # The disks fisherman offers, in its order (shared/probe/README.md).
-        # No minimum size and no removable-disk filter here: fisherman
-        # already excluded disks under 50 GiB and the live USB, and an
-        # external disk is a legitimate target.
-        for disk in self.__disks.all_disks():
-            entry = BootcDefaultDiskEntry(self, disk)
-            self.group_disks.add(entry)
-            self.__registry_disks.append(entry)
-
-        # With no disk to install to, say so here rather than skipping the
-        # page. Skipping it is what let a user reach Install with an empty
-        # disk recipe and only learn from fisherman's "disk is required" (#154).
         self.__no_disks_row = None
-        if not self.__registry_disks:
-            self.__no_disks_row = Adw.ActionRow()
-            if self.__disks.error:
-                self.__no_disks_row.set_title(_("Could not detect disks"))
-                self.__no_disks_row.set_subtitle(self.__disks.error)
-            else:
-                self.__no_disks_row.set_title(_("No disks detected"))
-                self.__no_disks_row.set_subtitle(
-                    _("Connect a disk of at least 50 GiB to install to. "
-                      "Nothing can be installed until one is available.")
-                )
-            self.__no_disks_row.add_prefix(Gtk.Image.new_from_icon_name("dialog-warning-symbolic"))
-            self.group_disks.add(self.__no_disks_row)
+
+        self._populate_disk_group()
 
         # The virtual disk is a developer aid for testing in a VM. It is only
         # offered when BOOTC_VIRTUAL_DISK names a loop device set up outside
@@ -409,10 +386,57 @@ class BootcDefaultDisk(Adw.Bin):
     def __on_btn_exit_clicked(self, button):
         self.__window.quit_application()
 
+    @staticmethod
+    def _build_too_small_disk_row(disk) -> Adw.ActionRow:
+        """Build a greyed-out, non-selectable row for a disk below the 50 GiB minimum."""
+        row = Adw.ActionRow()
+        row.set_title(disk.display_name)
+        bits = [
+            disk.disk,
+            disk.pretty_size,
+            getattr(disk, "transport_label", ""),
+            _("Minimum 50 GiB required"),
+        ]
+        row.set_subtitle(" · ".join(b for b in bits if b))
+        row.set_sensitive(False)
+        row.set_activatable(False)
+        return row
+
+    def _populate_disk_group(self):
+        """Populate group_disks with eligible disks, an empty-state row if none qualify,
+        and any disks excluded as too small."""
+        for disk in self.__disks.all_disks():
+            entry = BootcDefaultDiskEntry(self, disk)
+            self.group_disks.add(entry)
+            self.__registry_disks.append(entry)
+
+        too_small_disks = self.__disks.too_small_disks()
+
+        if not self.__registry_disks:
+            self.__no_disks_row = Adw.ActionRow()
+            if self.__disks.error:
+                self.__no_disks_row.set_title(_("Could not detect disks"))
+                self.__no_disks_row.set_subtitle(self.__disks.error)
+            else:
+                self.__no_disks_row.set_title(
+                    _("No eligible disks") if too_small_disks else _("No disks detected")
+                )
+                self.__no_disks_row.set_subtitle(
+                    _("Connect a disk of at least 50 GiB to install to. "
+                      "Nothing can be installed until one is available.")
+                )
+            self.__no_disks_row.add_prefix(Gtk.Image.new_from_icon_name("dialog-warning-symbolic"))
+            self.group_disks.add(self.__no_disks_row)
+
+        for disk in too_small_disks:
+            row = self._build_too_small_disk_row(disk)
+            self.group_disks.add(row)
+            self.__too_small_rows.append(row)
+
     def should_show(self, context: dict) -> bool:
-        # Skip only when exactly one disk was found and pre-selected. With
-        # none, the page has to appear to explain why Install is unavailable.
-        return context.get("disk_count", 2) != 1
+        # Always show the disk page so the user sees which disk was chosen
+        # (and any disks excluded as too small) before erasing anything.
+        return True
 
     def _set_auto_partition_recipe(self, disk):
         self.__partition_recipe = build_auto_partition_recipe(disk)
