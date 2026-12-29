@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52560245652",
+    "run_id": "52595440392",
     "attempt": 1,
     "session": "screenshots-kde",
-    "source_revision": "f146b02100c0cb5e034788bb2f46f537dc104d1b",
-    "harness_revision": "f146b02100c0cb5e034788bb2f46f537dc104d1b",
+    "source_revision": "77262fd2133e2d44610fdefa275ca5053e79046d",
+    "harness_revision": "77262fd2133e2d44610fdefa275ca5053e79046d",
     "image": {}
   },
   "observation": {
