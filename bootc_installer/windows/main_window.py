@@ -28,7 +28,7 @@ from bootc_installer.core.system import Systeminfo
 from bootc_installer.utils import copy as copy_text
 from bootc_installer.utils.builder import Builder
 from bootc_installer.utils.finals import _extract_icon_and_name
-from bootc_installer.utils.processor import Processor
+from bootc_installer.utils.processor import CatalogMatchError, Processor
 from bootc_installer.views.confirm import BootcConfirm
 from bootc_installer.views.done import BootcDone
 from bootc_installer.views.progress import BootcProgress
@@ -754,6 +754,11 @@ class BootcWindow(Adw.ApplicationWindow):
             # (disk_identity_mismatch) or the plan changed (plan_stale,
             # tuna-os/fisherman#371).
             recipe = self.__view_confirm.bind_disk(recipe)
+        except CatalogMatchError as error:
+            logger.error("Refusing unmatched catalog image: %s", error)
+            self.toast(error.user_message(), timeout=6)
+            self.__view_confirm.rearm()
+            return
         except ValueError as error:
             logger.error("Refusing invalid installation recipe: %s", error)
             self.toast(_("The installation storage configuration is invalid. Check the system recipe."), timeout=6)

@@ -111,6 +111,18 @@ inheritance and registry/tag shorthand; unrelated first rows never choose the
 backend. Matching uses the selected reference before NVIDIA and local-source
 overrides. Empty strings fall through; malformed types and unsupported
 filesystem/bootloader names stop recipe generation before fisherman launches.
+Image-catalog metadata comes from the system-recipe `images` list when that is
+non-empty, else from the system catalog (`/etc/bootc-installer/images.json` or
+`/etc/tuna-installer/images.json`). A reference that is not there is looked up in
+the catalog that offers it: for an image picked on the image page, the catalog
+that page loaded (the bundled one included); without an image step, the first
+catalog file of the [shared search](../catalog/README.md#where-the-catalog-is).
+When an `images` list or one of those catalog files is present, a reference that
+none of these sources has, or a missing reference, stops recipe generation with
+`CatalogMatchError` (a `ValueError`) before fisherman launches unless `custom_image`
+is set, or the image step is absent and the top-level system recipe names a
+non-empty `imgref` together with explicit `composeFsBackend`, `bootloader`, and
+`filesystem` values.
 
 Root filesystem values are the existing fisherman schema values (`xfs`,
 `ext4`, `btrfs`, `zfs`); an image requirement overrides the disk picker and clears
