@@ -85,6 +85,32 @@ template $BootcDefaultUsers: Adw.Bin {
             title: _("Confirm Password");
             input-purpose: password;
           }
+
+          Label password_length_error {
+            visible: false;
+            wrap: true;
+            xalign: 0;
+            margin-start: 12;
+            margin-top: 4;
+            margin-bottom: 4;
+
+            styles [
+              "error",
+            ]
+          }
+
+          Label password_confirm_error {
+            visible: false;
+            wrap: true;
+            xalign: 0;
+            margin-start: 12;
+            margin-top: 4;
+            margin-bottom: 4;
+
+            styles [
+              "error",
+            ]
+          }
         }
       }
     }

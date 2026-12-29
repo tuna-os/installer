@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 08:20+0000\n"
+"POT-Creation-Date: 2026-12-29 08:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -157,7 +157,7 @@ msgid "Disk Encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:222
+#: bootc_installer/defaults/encryption.py:226
 msgid "Choose how to protect the data on your disk."
 msgstr ""
 
@@ -177,7 +177,7 @@ msgstr ""
 msgid "Confirm Password"
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:81
+#: bootc_installer/gtk/default-encryption.blp:101
 msgid "Use hardware-backed encryption"
 msgstr ""
 
@@ -365,12 +365,12 @@ msgstr ""
 msgid "More Information"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:903
-#: bootc_installer/views/progress.py:980
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:904
+#: bootc_installer/views/progress.py:981
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:911
+#: bootc_installer/gtk/progress.blp:219 bootc_installer/views/progress.py:912
 msgid "0:00 elapsed"
 msgstr ""
 
@@ -500,20 +500,31 @@ msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:215
-#: bootc_installer/defaults/encryption.py:221
+#: bootc_installer/defaults/encryption.py:219
+#: bootc_installer/defaults/encryption.py:225
 msgid "Encryption type"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:319
+#: bootc_installer/defaults/encryption.py:309
+#: bootc_installer/defaults/user.py:159
+#: bootc_installer/utils/phone_companion.py:151
+msgid "The passwords do not match."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:323
+#, python-format
+msgid "Passphrase must be at least %d characters."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:339
 msgid "Weak — make it longer or more complex"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:324
+#: bootc_installer/defaults/encryption.py:344
 msgid "Fair — consider making it longer"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:329
+#: bootc_installer/defaults/encryption.py:349
 msgid "Strong passphrase"
 msgstr ""
 
@@ -602,19 +613,24 @@ msgstr ""
 msgid "(at %s, %s)"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:167
+#: bootc_installer/defaults/user.py:148
+#, python-format
+msgid "Password must be at least %d characters."
+msgstr ""
+
+#: bootc_installer/defaults/user.py:188
 msgid "Weak"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:169
+#: bootc_installer/defaults/user.py:190
 msgid "Fair"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:171
+#: bootc_installer/defaults/user.py:192
 msgid "Good"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:173
+#: bootc_installer/defaults/user.py:194
 msgid "Strong"
 msgstr ""
 
@@ -712,10 +728,6 @@ msgstr ""
 
 #: bootc_installer/utils/phone_companion.py:150
 msgid "Please fill out all required fields."
-msgstr ""
-
-#: bootc_installer/utils/phone_companion.py:151
-msgid "The passwords do not match."
 msgstr ""
 
 #: bootc_installer/utils/phone_companion.py:152
@@ -924,38 +936,38 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: bootc_installer/views/progress.py:239
+#: bootc_installer/views/progress.py:240
 #, python-format
 msgid "Downloading… (%s of %s parts)"
 msgstr ""
 
-#: bootc_installer/views/progress.py:241 bootc_installer/views/progress.py:243
+#: bootc_installer/views/progress.py:242 bootc_installer/views/progress.py:244
 msgid "Downloading system image…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:245
+#: bootc_installer/views/progress.py:246
 msgid "Compressing…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:247
+#: bootc_installer/views/progress.py:248
 msgid "Optimizing drive…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:372
+#: bootc_installer/views/progress.py:373
 msgid "Stopping the installation…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:653
+#: bootc_installer/views/progress.py:654
 #, python-format
 msgid "~%d sec remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:656
+#: bootc_installer/views/progress.py:657
 #, python-format
 msgid "~%d min remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:663
+#: bootc_installer/views/progress.py:664
 #, python-format
 msgid "%s elapsed"
 msgstr ""

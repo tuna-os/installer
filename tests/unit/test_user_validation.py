@@ -56,10 +56,14 @@ class _FakeRow:
 class _FakeLabel:
     def __init__(self):
         self.label = None
+        self.visible = None
         self.css_classes = set()
 
     def set_label(self, label):
         self.label = label
+
+    def set_visible(self, visible):
+        self.visible = visible
 
     def add_css_class(self, css_class):
         self.css_classes.add(css_class)
@@ -126,6 +130,8 @@ def _make_user_step(mod, *, fullname="", username="", password="", confirm=""):
         password_confirmation=_FakeEntry(confirm),
         password_strength_row=_FakeRow(),
         password_strength_label=_FakeLabel(),
+        password_length_error=_FakeLabel(),
+        password_confirm_error=_FakeLabel(),
         btn_next=_FakeButton(),
         # fisherman's answer for the username (FieldCheck); no problem known.
         username_check=SimpleNamespace(ok=True),
@@ -192,21 +198,21 @@ class TestUsernameValidation(unittest.TestCase):
 
     def test_a_problem_fisherman_reports_disables_next(self):
         with _import_user_module_fresh() as mod:
-            step = _make_user_step(mod, username="root", password="abc", confirm="abc")
+            step = _make_user_step(mod, username="root", password="abcdefgh", confirm="abcdefgh")
             step.username_check = SimpleNamespace(ok=False)
             step._BootcDefaultUsers__on_field_changed()
             self.assertFalse(step.btn_next.sensitive)
 
     def test_single_character_username_is_accepted(self):
         with _import_user_module_fresh() as mod:
-            step = _make_user_step(mod, username="a", password="abc", confirm="abc")
+            step = _make_user_step(mod, username="a", password="abcdefgh", confirm="abcdefgh")
             step._BootcDefaultUsers__on_field_changed()
             self.assertNotIn("error", step.username_entry.css_classes)
             self.assertTrue(step.btn_next.sensitive)
 
     def test_an_empty_username_disables_next(self):
         with _import_user_module_fresh() as mod:
-            step = _make_user_step(mod, username="", password="abc", confirm="abc")
+            step = _make_user_step(mod, username="", password="abcdefgh", confirm="abcdefgh")
             step._BootcDefaultUsers__on_field_changed()
             self.assertFalse(step.btn_next.sensitive)
 
@@ -246,14 +252,60 @@ class TestPasswordStrength(unittest.TestCase):
             step = _make_user_step(mod, username="jane", password="Valid1!A", confirm="nope")
             step._BootcDefaultUsers__on_field_changed()
             self.assertIn("error", step.password_confirmation.css_classes)
+            self.assertTrue(step.password_confirm_error.visible)
+            self.assertEqual(step.password_confirm_error.label, "The passwords do not match.")
             self.assertFalse(step.btn_next.sensitive)
 
-    def test_short_matching_password_still_enables_next_but_shows_weak_strength(self):
+    def test_short_matching_password_disables_next_and_shows_length_error(self):
         with _import_user_module_fresh() as mod:
-            step = _make_user_step(mod, username="jane", password="abc", confirm="abc")
+            for short in ("a", "abc", "1234567"):
+                with self.subTest(short=short):
+                    step = _make_user_step(mod, username="jane", password=short, confirm=short)
+                    step._BootcDefaultUsers__on_field_changed()
+                    self.assertIn("error", step.password_entry.css_classes)
+                    self.assertTrue(step.password_length_error.visible)
+                    self.assertEqual(
+                        step.password_length_error.label,
+                        "Password must be at least 8 characters.",
+                    )
+                    self.assertFalse(step.password_confirm_error.visible)
+                    self.assertEqual(step.password_strength_label.label, "Weak")
+                    self.assertFalse(step.btn_next.sensitive)
+
+    def test_eight_char_matching_password_clears_length_error_and_enables_next(self):
+        with _import_user_module_fresh() as mod:
+            step = _make_user_step(mod, username="jane", password="abcdefgh", confirm="abcdefgh")
             step._BootcDefaultUsers__on_field_changed()
-            self.assertEqual(step.password_strength_label.label, "Weak")
+            self.assertNotIn("error", step.password_entry.css_classes)
+            self.assertFalse(step.password_length_error.visible)
+            self.assertFalse(step.password_confirm_error.visible)
             self.assertTrue(step.btn_next.sensitive)
+
+    def test_short_mismatched_passwords_show_both_length_and_mismatch_errors(self):
+        with _import_user_module_fresh() as mod:
+            step = _make_user_step(mod, username="jane", password="a", confirm="b")
+            step._BootcDefaultUsers__on_field_changed()
+            self.assertTrue(step.password_length_error.visible)
+            self.assertTrue(step.password_confirm_error.visible)
+            self.assertEqual(step.password_confirm_error.label, "The passwords do not match.")
+            self.assertFalse(step.btn_next.sensitive)
+
+    def test_matching_after_mismatch_hides_confirm_error(self):
+        with _import_user_module_fresh() as mod:
+            step = _make_user_step(mod, username="jane", password="Valid1!A", confirm="nope")
+            step._BootcDefaultUsers__on_field_changed()
+            self.assertTrue(step.password_confirm_error.visible)
+
+            step.password_confirmation.set_text("Valid1!A")
+            step._BootcDefaultUsers__on_field_changed()
+            self.assertNotIn("error", step.password_confirmation.css_classes)
+            self.assertFalse(step.password_confirm_error.visible)
+            self.assertEqual(step.password_confirm_error.label, "")
+            self.assertTrue(step.btn_next.sensitive)
+
+    def test_minimum_password_length_constant_matches_threshold(self):
+        with _import_user_module_fresh() as mod:
+            self.assertEqual(mod.MIN_PASSWORD_LENGTH, 8)
 
 
 class TestGetFinals(unittest.TestCase):

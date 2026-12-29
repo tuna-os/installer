@@ -68,10 +68,30 @@ template $BootcDefaultEncryption: Adw.Bin {
           Label strength_label {
             visible: false;
             halign: start;
+            xalign: 0;
+            wrap: true;
             margin-start: 12;
             margin-top: 4;
             margin-bottom: 4;
           }
+
+          Label confirm_error_label {
+            visible: false;
+            halign: start;
+            xalign: 0;
+            wrap: true;
+            margin-start: 12;
+            margin-top: 4;
+            margin-bottom: 4;
+
+            styles [
+              "error",
+            ]
+          }
+        }
+
+        Adw.PreferencesGroup {
+          visible: bind tpm2_row.visible;
 
           // Hidden, not just defaulted off, when there is no TPM 2.0
           // (shared/tpm/README.md): encryption.py sets `visible` from

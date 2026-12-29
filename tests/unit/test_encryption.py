@@ -223,6 +223,7 @@ class TestBootcDefaultEncryptionTpmRow(unittest.TestCase):
             "encryption_pass_entry",
             "encryption_pass_entry_confirm",
             "strength_label",
+            "confirm_error_label",
         ):
             setattr(obj, child, MagicMock())
         with patch(
@@ -281,6 +282,7 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
         obj.encryption_pass_entry_confirm = MagicMock()
         obj.encryption_pass_entry_confirm.get_text.return_value = confirm
         obj.strength_label = MagicMock()
+        obj.confirm_error_label = MagicMock()
         obj.use_encryption_switch = MagicMock()
         obj.use_encryption_switch.get_active.return_value = use_encryption
         obj.btn_next = MagicMock()
@@ -294,21 +296,42 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
 
         self.assertFalse(obj.password_filled)
         obj.strength_label.set_visible.assert_called_once_with(False)
+        obj.confirm_error_label.set_visible.assert_called_once_with(False)
+        obj.encryption_pass_entry.remove_css_class.assert_called_once_with("error")
         obj.encryption_pass_entry_confirm.remove_css_class.assert_called_once_with("error")
         obj.btn_next.set_sensitive.assert_called_once_with(False)
 
-    def test_password_changed_marks_short_simple_password_as_weak(self):
-        obj = self._make_obj("abc123", "abc123")
+    def test_password_changed_rejects_short_passphrase_and_explains_minimum(self):
+        for short in ("a", "abc123", "1234567"):
+            with self.subTest(short=short):
+                obj = self._make_obj(short, short)
+
+                obj._BootcDefaultEncryption__on_password_changed()
+
+                self.assertFalse(obj.password_filled)
+                obj.encryption_pass_entry.add_css_class.assert_called_once_with("error")
+                obj.strength_label.set_text.assert_called_once_with(
+                    "Passphrase must be at least 8 characters."
+                )
+                obj.strength_label.add_css_class.assert_called_once_with("error")
+                obj.strength_label.set_visible.assert_called_once_with(True)
+                obj.confirm_error_label.set_visible.assert_called_once_with(False)
+                obj.btn_next.set_sensitive.assert_called_once_with(False)
+
+    def test_password_changed_marks_eight_char_simple_password_as_weak_and_valid(self):
+        obj = self._make_obj("abcdefgh", "abcdefgh")
 
         obj._BootcDefaultEncryption__on_password_changed()
 
         self.assertTrue(obj.password_filled)
+        obj.encryption_pass_entry.remove_css_class.assert_called_once_with("error")
         obj.strength_label.set_text.assert_called_once_with(
             "Weak — make it longer or more complex"
         )
         obj.strength_label.add_css_class.assert_called_once_with("error")
         obj.strength_label.set_visible.assert_called_once_with(True)
         obj.encryption_pass_entry_confirm.remove_css_class.assert_called_once_with("error")
+        obj.confirm_error_label.set_visible.assert_called_once_with(False)
         obj.btn_next.set_sensitive.assert_called_once_with(True)
 
     def test_password_changed_marks_medium_password_as_fair(self):
@@ -335,14 +358,19 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
         obj.strength_label.set_visible.assert_called_once_with(True)
         obj.btn_next.set_sensitive.assert_called_once_with(True)
 
-    def test_password_changed_marks_nonmatching_confirmation_invalid(self):
-        obj = self._make_obj("hunter2", "not-hunter2")
+    def test_password_changed_marks_nonmatching_confirmation_invalid_with_label(self):
+        obj = self._make_obj("hunter20", "not-hunter20")
 
         obj._BootcDefaultEncryption__on_password_changed()
 
         self.assertFalse(obj.password_filled)
         obj.encryption_pass_entry_confirm.add_css_class.assert_called_once_with("error")
+        obj.confirm_error_label.set_text.assert_called_once_with("The passwords do not match.")
+        obj.confirm_error_label.set_visible.assert_called_once_with(True)
         obj.btn_next.set_sensitive.assert_called_once_with(False)
+
+    def test_minimum_passphrase_length_constant_matches_threshold(self):
+        self.assertEqual(self.mod.MIN_PASSPHRASE_LENGTH, 8)
 
 
 if __name__ == "__main__":
