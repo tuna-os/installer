@@ -171,6 +171,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Checking…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Network</source>
         <translation type="unfinished"></translation>
     </message>
@@ -180,10 +184,6 @@
     </message>
     <message>
         <source>Offline — you can install only an image that is on this media.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Checking…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -248,6 +248,10 @@
     </message>
     <message>
         <source>No image catalog found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This system cannot be installed: its image is not in the image catalog. Choose another image.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

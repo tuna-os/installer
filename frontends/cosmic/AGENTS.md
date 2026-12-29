@@ -147,6 +147,11 @@ leaf and each recipe with `expected.json`.
 - `flatpaks` is in the recipe only for a list that resolves offline. Do not
   download a list and do not read `fallback_flatpaks`.
 
+- Live media with a catalog that is not the packaged one
+  (`Catalog::operator`) and has no entry for the booted reference holds
+  Install (`unlisted_live_image`), on both backends. An operator recipe with
+  `imgref`, `composeFsBackend`, `bootloader` and `filesystem` lifts it.
+
 ## Strings
 
 Every user-facing line is a branding copy key (`branding::text`) or a

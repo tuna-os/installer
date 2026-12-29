@@ -850,7 +850,7 @@ class TestInstallPlan(unittest.TestCase):
         obj, rows = self._make_obj()
         self._answer(obj, (self._golden("loop-image"), None))
         obj._BootcConfirm__start_plan(self._recipe("/dev/loop0"))
-        self.assertEqual(rows[0].title, "Installs to unknown")
+        self.assertEqual(rows[0].title, "Installs to /dev/loop0")
         self.assertIn("serial number unknown", rows[0].subtitle)
         self.assertIn(confirm_mod.copy_text.text(obj._BootcConfirm__window, "confirm_plan_unbound"),
                       [r.title for r in rows])

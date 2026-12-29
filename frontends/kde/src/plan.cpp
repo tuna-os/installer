@@ -213,10 +213,11 @@ Rows targetRows(const QJsonObject &plan, const branding::Branding &copy)
         unknown = QLatin1String(UNKNOWN);
     const QString disk = target(plan).value(QLatin1String("disk")).toString();
     const qint64 size = sizeOf(ident.value(QLatin1String("size_bytes")));
+    const QString shownDisk = disk.isEmpty() ? unknown : disk;
     const QHash<QString, QString> values{
-        {QStringLiteral("disk"), disk.isEmpty() ? unknown : disk},
+        {QStringLiteral("disk"), shownDisk},
         {QStringLiteral("model"),
-         known(ident.value(QLatin1String("model"))) ? ident.value(QLatin1String("model")).toString() : unknown},
+         known(ident.value(QLatin1String("model"))) ? ident.value(QLatin1String("model")).toString() : shownDisk},
         {QStringLiteral("size"), size > 0 ? formatSize(size) : unknown},
         {QStringLiteral("serial"),
          known(ident.value(QLatin1String("serial"))) ? ident.value(QLatin1String("serial")).toString() : unknown},

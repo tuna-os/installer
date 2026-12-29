@@ -195,15 +195,17 @@ def target_rows(plan, text):
     """[(title, detail)] of the target disk for a confirmation page, in
     the words of the copy keys read through `text(key, **values)`: the
     model, size and serial, each "unknown" when the disk does not report
-    it, and whether the install is bound to it. [] for a manual layout."""
+    it (a model is its device path then), and whether the install is bound
+    to it. [] for a manual layout."""
     ident = identity(plan)
     if not ident:
         return []
     unknown = text(COPY_PREFIX + "unknown") or UNKNOWN
     size = ident.get("size_bytes")
+    disk = _target(plan).get("disk") or unknown
     values = {
-        "disk": _target(plan).get("disk") or unknown,
-        "model": ident["model"] if known(ident.get("model")) else unknown,
+        "disk": disk,
+        "model": ident["model"] if known(ident.get("model")) else disk,
         "size": format_size(size) if isinstance(size, int) and size > 0 else unknown,
         "serial": ident["serial"] if known(ident.get("serial")) else unknown,
     }

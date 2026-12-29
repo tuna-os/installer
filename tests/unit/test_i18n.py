@@ -360,3 +360,73 @@ def test_right_to_left_locales():
     ltr = ("en_US.UTF-8", "de_DE", "pa_IN", "ks_IN@devanagari", "sd_IN@devanagari", "", "C.UTF-8")
     assert [c for c in rtl if not i18n.is_rtl(c)] == []
     assert [c for c in ltr if i18n.is_rtl(c)] == []
+
+
+# ── finished catalogs ────────────────────────────────────────────────────────
+
+# A language is added here once its catalog is finished (#734). The floor is
+# below 100% so that a change that adds an English string does not have to
+# bring its translations with it.
+FINISHED_LANGUAGES = ("de",)
+FINISHED_FLOOR = 0.9
+
+_PLACEHOLDER = re.compile(r"%(?:\(\w+\))?[-+#0-9.]*[sdif]|\{\w*\}")
+
+
+def _same_placeholders(msgid, msgstr):
+    """A named or numbered placeholder may move; `%s`, `%d` and `{}` are
+    filled in order, so they keep theirs."""
+    def split(text):
+        found = _PLACEHOLDER.findall(text)
+        ordered = [p for p in found
+                   if p == "{}" or (p[0] == "%" and p[1] != "(")]
+        return ordered, sorted(p for p in found if p not in ordered)
+    return split(msgid) == split(msgstr)
+
+
+def _entries(path):
+    """(msgid, msgstr, fuzzy) of every live message in a .po or .pot file."""
+    for block in path.read_text(encoding="utf-8").split("\n\n"):
+        values, key, fuzzy = {}, None, False
+        for line in block.splitlines():
+            if line.startswith("#"):
+                fuzzy = fuzzy or (line.startswith("#,") and "fuzzy" in line)
+            elif line.startswith('"'):
+                values[key] += ast.literal_eval(line)
+            else:
+                key, _, rest = line.partition(" ")
+                values[key] = ast.literal_eval(rest)
+        if values.get("msgid"):
+            yield values["msgid"], values.get("msgstr", ""), fuzzy
+
+
+@pytest.mark.parametrize("language", FINISHED_LANGUAGES)
+def test_a_finished_catalog_stays_translated(language):
+    """gettext shows English for an untranslated and for a fuzzy message."""
+    translated = {msgid for msgid, msgstr, fuzzy in _entries(PO / f"{language}.po")
+                  if msgstr and not fuzzy}
+    template = {msgid for msgid, _msgstr, _fuzzy in _entries(PO / f"{i18n.DOMAIN}.pot")}
+    assert len(template & translated) / len(template) >= FINISHED_FLOOR
+
+
+@pytest.mark.parametrize("language", FINISHED_LANGUAGES)
+def test_a_finished_catalog_keeps_the_placeholders(language):
+    """`msgfmt --check` only looks at messages flagged as a format string."""
+    wrong = [msgid for msgid, msgstr, fuzzy in _entries(PO / f"{language}.po")
+             if msgstr and not fuzzy and not _same_placeholders(msgid, msgstr)]
+    assert wrong == []
+
+
+@pytest.mark.parametrize("msgid, msgstr, same", [
+    ("{path}: {error}", "{error} ({path})", True),
+    ("%(used)s of %(total)s", "%(total)s, %(used)s", True),
+    ("{0} of {1}", "{1}, {0}", True),
+    ("%s has %d", "%s: %d", True),
+    ("%s has %d", "%d: %s", False),
+    ("{} of {}", "{}", False),
+    ("{path}: {error}", "{error}", False),
+    ("{path}", "{chemin}", False),
+    ("{path}", "{path} {path}", False),
+])
+def test_only_named_placeholders_may_move(msgid, msgstr, same):
+    assert _same_placeholders(msgid, msgstr) is same

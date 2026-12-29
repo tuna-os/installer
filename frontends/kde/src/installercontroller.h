@@ -184,6 +184,8 @@ class InstallerController : public QObject
     // `image` empty and fisherman installs the running system.
     Q_PROPERTY(bool isLive READ isLive NOTIFY factsChanged)
     Q_PROPERTY(QString liveImage READ liveImage NOTIFY factsChanged)
+    // Why the live system cannot be installed (no catalog entry for it), or "".
+    Q_PROPERTY(QString catalogProblem READ catalogProblem NOTIFY factsChanged)
 
     // Region & language preflight (the GNOME language/keyboard/timezone
     // steps, folded into the welcome step to keep the seven-module shape).
@@ -527,6 +529,7 @@ public:
     Q_INVOKABLE bool needsTpm2(const QString &type) const { return Recipe::needsTpm2(type); }
     bool isLive() const { return m_recipe.liveMode; }
     QString liveImage() const { return m_liveImage; }
+    QString catalogProblem() const;
     QString hostnameProblem() const { return problemText(QStringLiteral("hostname")); }
     QString encryptionProblem() const { return problemText(QStringLiteral("encryption")); }
     QString usernameProblem() const { return problemText(QStringLiteral("user.username")); }
@@ -788,6 +791,7 @@ private:
     // applies when the user has not picked their own yet.
     QString m_defaultHostname;
     imagecatalog::Catalog m_catalog;
+    QByteArray m_operatorRecipe; // the ISO builder's recipe.json, or empty
     int m_catalogIndex = -1;
     bool m_needsUser = true;
     bool m_hasNvidia = false;

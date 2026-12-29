@@ -150,6 +150,11 @@ fisherman's probe (`live.live_image`), look in the
 does not load matches nothing, and share the decision
 (`bootc_shared.catalog.check_live_image`). The GNOME sources are above.
 
+KDE has the same refusal on live media, on both of its backends. It matches the
+probe's `live.live_image` against the catalog it loaded (an exact `imgref` or
+`nvidia_imgref`), and refuses when that catalog is not the packaged one. The
+operator recipe exemption takes the same four fields.
+
 ## Install from the bootc storage of this computer
 
 `sourceReuse` (`store` `bootc`, `digest`, `platform`) tells fisherman to

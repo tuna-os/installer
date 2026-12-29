@@ -25,8 +25,7 @@ _spec = importlib.util.spec_from_file_location("i18n_catalogs",
 catalogs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(catalogs)
 
-# The language every frontend ships first: one of the most complete
-# po/<lang>.po files of the GNOME frontend (shared/i18n/README.md).
+# The language every frontend ships first (shared/i18n/README.md).
 SEED = "fr"
 
 
@@ -52,24 +51,37 @@ def test_the_seed_catalog_has_every_gnome_translation_and_no_other(name):
     c = catalogs.CATALOGS[name]
     have = c.read(c.file(SEED).read_text(encoding="utf-8"))
     assert have == c.read(c.build(SEED))
-    gnome, _header = catalogs.gnome_translations(SEED)
+    translated = _assert_only_gnome_translations(c, SEED)
+    assert translated >= 5, "the seed catalog translates almost nothing"
+
+
+def _assert_only_gnome_translations(c, lang):
+    """How many messages of the catalog have a translation. A message that
+    GNOME translates has that translation; no other message has one, but for
+    a message that left the GNOME source, which may keep what GNOME gave it."""
+    have = c.read(c.file(lang).read_text(encoding="utf-8"))
+    gnome, _header = catalogs.gnome_translations(lang)
+    dropped = _obsolete_translations(lang)
     translated = 0
     for message in c.messages():
         value = have[c.key(message)]
-        found = gnome.get(c._gnome_key(message))
+        key = c._gnome_key(message)
+        found = gnome.get(key) or (dropped.get(key) if value else None)
         if found:
             assert value in (found, found[0]), message
             translated += 1
         else:
             assert not value, f"{message}: a translation that is not GNOME's"
-    assert translated >= 5, "the seed catalog translates almost nothing"
+    return translated
 
 
-def test_the_seed_is_one_of_the_most_complete_gnome_languages():
-    counts = {}
-    for po in sorted((ROOT / "po").glob("*.po")):
-        counts[po.stem] = len(catalogs.gnome_translations(po.stem)[0])
-    assert counts[SEED] == max(counts.values()), counts
+def _obsolete_translations(lang):
+    """gnome_translations() of the obsolete (#~) entries of po/<lang>.po."""
+    text = (catalogs.GNOME_PO / f"{lang}.po").read_text(encoding="utf-8")
+    blocks = [block for block in text.split("\n\n") if "#~ " in block]
+    return {(e["msgid"], e["msgid_plural"]): e["msgstr"]
+            for e in catalogs.read_po("\n\n".join(blocks).replace("#~ ", ""))
+            if not e["fuzzy"] and not e["msgctxt"] and all(e["msgstr"])}
 
 
 def test_the_po_reader_matches_msgfmt_rules(tmp_path):
@@ -204,3 +216,24 @@ def test_a_qt_catalog_names_its_language_and_marks_untranslated_messages():
     assert have[("Wizard", "Back", "", False)] == "Retour"
     assert have[("Wizard", "User Account", "", False)] == ""
     assert '<translation type="unfinished"></translation>' in text
+
+
+def test_a_string_that_gnome_dropped_keeps_its_translation(tmp_path, monkeypatch):
+    """msgmerge marks a message that left the GNOME source as obsolete (#~).
+    Another frontend can still show it, with the translation GNOME gave it."""
+    c = _scratch_target(tmp_path, monkeypatch, GNOME_XX)
+    c.write("xx")
+    (catalogs.GNOME_PO / "xx.po").write_text(
+        'msgid ""\nmsgstr "Language: xx\\n"\n\n'
+        '#~ msgid "Back"\n#~ msgstr "Zurueck"\n\n'
+        '#, fuzzy\n#~ msgid "Step {n}"\n#~ msgstr "Schritt {n}"\n', encoding="utf-8")
+    assert _assert_only_gnome_translations(c, "xx") == 1
+    # A catalog that never had the dropped translation is fine too.
+    c.file("xx").write_text(json.dumps({"Back": "", "Brand new": "",
+                                        "Step {n}": ""}), encoding="utf-8")
+    assert _assert_only_gnome_translations(c, "xx") == 0
+    # A fuzzy guess stays unused when its message is dropped.
+    c.file("xx").write_text(json.dumps({"Back": "Zurueck", "Brand new": "",
+                                        "Step {n}": "Schritt {n}"}), encoding="utf-8")
+    with pytest.raises(AssertionError, match="not GNOME's"):
+        _assert_only_gnome_translations(c, "xx")

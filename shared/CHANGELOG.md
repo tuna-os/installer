@@ -22,13 +22,24 @@ schema only.
 
 - Added: `CatalogMatchError` and `check_live_image` in
   `python/bootc_shared/catalog.py`. XFCE and Pantheon use them; GNOME has its
-  own check with the same rule. KDE, COSMIC and Niri do not have the check yet.
+  own check with the same rule. KDE, COSMIC and Niri have their own checks too.
 - Changed, XFCE and Pantheon: "Install this system" no longer starts when a
   catalog file is there and has no leaf for the live image
   (recipe/README.md, "Refuse a live image the catalog lacks").
 
 Contracts version: `2.7.0`
-Contracts sha256: `dcf7b18780a4a63d997512b628e84dbca2730550e2f22bb4faf17e9c6e0c008f`
+Contracts sha256: `d892ef845223123ae7043fb67641bd4cf7ca03161ba44131aa15bb383701c6f7`
+
+## 2026-12-29: an unnamed disk is named by its path
+
+- Changed, all six frontends: when the plan reports no model for the target
+  disk, `confirm_plan_target` gets the disk's device path as `{model}`, not
+  `confirm_plan_unknown` (#712). That word is left for a disk with no path.
+- Changed: `source_check_reason_host_not_bootc` is in plain words. No key is
+  added or removed.
+
+Contracts version: `2.6.2`
+Contracts sha256: `3eeaa4bd26d8768fbecf7ecc68ab1f67a0c37a911d762bb8f1b9f41593339cef`
 
 ## 2026-12-23: contract and capability declarations, KDE
 
