@@ -1,7 +1,7 @@
 {
   "screens": {
     "welcome": {
-      "gnome": "yes",
+      "gnome": "pending",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
@@ -9,7 +9,7 @@
       "pantheon": "yes"
     },
     "disk": {
-      "gnome": "yes",
+      "gnome": "pending",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
@@ -17,7 +17,7 @@
       "pantheon": "yes"
     },
     "encryption": {
-      "gnome": "yes",
+      "gnome": "pending",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
@@ -25,7 +25,7 @@
       "pantheon": "yes"
     },
     "summary": {
-      "gnome": "yes",
+      "gnome": "pending",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
@@ -33,7 +33,7 @@
       "pantheon": "yes"
     },
     "install": {
-      "gnome": "yes",
+      "gnome": "pending",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
@@ -41,7 +41,7 @@
       "pantheon": "yes"
     },
     "done": {
-      "gnome": "yes",
+      "gnome": "pending",
       "kde": "yes",
       "cosmic": "yes",
       "niri": "yes",
@@ -51,9 +51,9 @@
   },
   "frontends": {
     "gnome": {
-      "frames": 13,
-      "report": true,
-      "kind": "strict"
+      "frames": 0,
+      "report": false,
+      "kind": "pending"
     },
     "kde": {
       "frames": 22,
