@@ -48,8 +48,11 @@ AbstractButton {
         }
         Rectangle {
             anchors.fill: parent
-            anchors.margins: -Theme.focusRingOffset
-            radius: Theme.groupedListOuterRadius + Theme.focusRingOffset
+            radius: parent.radius
+            topLeftRadius: parent.topLeftRadius
+            topRightRadius: parent.topRightRadius
+            bottomLeftRadius: parent.bottomLeftRadius
+            bottomRightRadius: parent.bottomRightRadius
             color: "transparent"
             border.color: Theme.primary
             border.width: Theme.focusRingWidth

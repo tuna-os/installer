@@ -15,6 +15,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "screenshots-niri-gpu.yml"
 GPU = REPO / "frontends" / "niri" / "tests" / "gpu"
+UI = REPO / "frontends" / "niri" / "ui"
 
 
 def test_the_job_starts_its_container_with_podman():
@@ -371,3 +372,21 @@ def test_the_capture_stops_cleanly_when_exited_quickshell_is_an_unreaped_zombie(
     contents = [p.read_text(encoding="utf-8").strip() for p in shots]
     assert contents[-1] == "page handoff mode=migrate", contents
     assert all("BLANK COMPOSITOR FRAME" not in c for c in contents)
+
+
+def test_ci_installs_symbol_fonts_for_ui_glyphs():
+    ci = (GPU / "ci.sh").read_text(encoding="utf-8")
+    for pkg in (
+        "dejavu-sans-fonts",
+        "google-noto-sans-symbols-fonts",
+        "google-noto-sans-symbols-2-fonts",
+    ):
+        assert pkg in ci, f"missing font package {pkg} in ci.sh"
+
+
+def test_dlistitem_focus_ring_stays_inside_clipped_list_bounds():
+    text = (UI / "DListItem.qml").read_text(encoding="utf-8")
+    assert "-Theme.focusRingOffset" not in text
+    assert "border.color: Theme.primary" in text
+    assert "topLeftRadius: parent.topLeftRadius" in text
+    assert "bottomLeftRadius: parent.bottomLeftRadius" in text
