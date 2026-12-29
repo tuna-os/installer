@@ -149,7 +149,7 @@
       "flat": 0.6473781291172596,
       "ink": 0.024387351778656127,
       "stddev": 0.10654880305274253,
-      "sha256": "97d36c9f2e6deaf28a25241419e0c4ae976e4e66d902c2624bf5fc9782c3e678",
+      "sha256": "5a1c0f53c2066400a4fef1a7a1829f9deba9a2c186602aca877d7e8556a9f495",
       "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
@@ -190,10 +190,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545849802371541,
+      "flat": 0.8545718050065876,
       "ink": 0.03666666666666667,
-      "stddev": 0.1531536365735308,
-      "sha256": "c62eae067cf8358215795213835fef5996c708568ae29fa5b881fdaeb1d71d9c",
+      "stddev": 0.1531508320824308,
+      "sha256": "0a3184043047c6631c2b7c55dc8d9cf3cddb2144c5edaaa171dbbfa4aabf7f63",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -234,10 +234,10 @@
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
       "colours": 391,
-      "flat": 0.6097364953886693,
-      "ink": 0.015428194993412385,
-      "stddev": 0.08265817618082112,
-      "sha256": "f57741872637a1560e2c00184afe278d9e4ec3419bf8dbf21b71233a75169167",
+      "flat": 0.6097496706192358,
+      "ink": 0.01541501976284585,
+      "stddev": 0.08276886073218277,
+      "sha256": "2ab03ab8290f36ecf7a9f88d6791192bad59a11dc0d09764af54cfbb5bbcfc19",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -258,8 +258,8 @@
       "colours": 256,
       "flat": 0.8902371541501977,
       "ink": 0.01785243741765481,
-      "stddev": 0.09072446218336834,
-      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147",
+      "stddev": 0.09072438481569614,
+      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf I have saved "
     },
     {
@@ -276,15 +276,15 @@
   ],
   "transition_pixels": [
     56571,
-    39516,
+    39503,
     29442,
     25157,
-    71220,
-    64567,
+    71218,
+    64570,
     44507,
     45150,
-    47192,
-    40991,
+    47211,
+    41018,
     40796,
     44061
   ],
