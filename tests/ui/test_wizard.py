@@ -478,6 +478,162 @@ class TestDiskStepBatteryBanner:
         )
 
 
+class TestEncryptionStepValidation:
+    def _make_encryption_widget(self, *, has_tpm2=False):
+        from unittest.mock import MagicMock, patch
+
+        from bootc_installer.defaults.encryption import BootcDefaultEncryption
+        from bootc_installer.widgets.page_header import BootcPageHeader  # noqa: F401
+
+        mock_window = MagicMock()
+        mock_window.recipe = {}
+        with patch(
+            "bootc_installer.core.system.Systeminfo.has_tpm2",
+            return_value=has_tpm2,
+        ):
+            widget = BootcDefaultEncryption(mock_window, {}, "encryption", {})
+            _pump()
+        return widget
+
+    def test_mismatch_shows_error_label_and_disables_next(self):
+        widget = self._make_encryption_widget()
+        widget.encryption_pass_entry.set_text("abcdefgh")
+        widget.encryption_pass_entry_confirm.set_text("different")
+        _pump()
+
+        assert not widget.btn_next.get_sensitive()
+        assert widget.encryption_pass_entry_confirm.has_css_class("error")
+        assert widget.confirm_error_label.get_visible()
+        assert widget.confirm_error_label.get_text() == "The passwords do not match."
+
+        widget.encryption_pass_entry_confirm.set_text("abcdefgh")
+        _pump()
+
+        assert widget.btn_next.get_sensitive()
+        assert not widget.encryption_pass_entry_confirm.has_css_class("error")
+        assert not widget.confirm_error_label.get_visible()
+
+    def test_short_passphrase_disables_next_until_eight_characters(self):
+        widget = self._make_encryption_widget()
+        widget.encryption_pass_entry.set_text("a")
+        widget.encryption_pass_entry_confirm.set_text("a")
+        _pump()
+
+        assert not widget.btn_next.get_sensitive()
+        assert widget.encryption_pass_entry.has_css_class("error")
+        assert widget.strength_label.get_visible()
+        assert "8" in widget.strength_label.get_text()
+        assert not widget.confirm_error_label.get_visible()
+
+        widget.encryption_pass_entry.set_text("abcdefgh")
+        widget.encryption_pass_entry_confirm.set_text("abcdefgh")
+        _pump()
+
+        assert widget.btn_next.get_sensitive()
+        assert not widget.encryption_pass_entry.has_css_class("error")
+
+    def test_switching_to_no_passphrase_type_clears_stale_errors(self):
+        widget = self._make_encryption_widget(has_tpm2=True)
+        widget.encryption_pass_entry.set_text("a")
+        widget.encryption_pass_entry_confirm.set_text("b")
+        _pump()
+
+        assert not widget.btn_next.get_sensitive()
+        assert widget.encryption_pass_entry.has_css_class("error")
+        assert widget.encryption_pass_entry_confirm.has_css_class("error")
+        assert widget.strength_label.get_visible()
+        assert widget.confirm_error_label.get_visible()
+
+        for no_pass_type in ("none", "tpm2-luks"):
+            widget.select_type("luks-passphrase")
+            _pump()
+            assert not widget.btn_next.get_sensitive()
+            assert widget.encryption_pass_entry.has_css_class("error")
+            assert widget.strength_label.get_visible()
+            assert widget.confirm_error_label.get_visible()
+
+            widget.select_type(no_pass_type)
+            _pump()
+            assert widget.btn_next.get_sensitive()
+            assert not widget.encryption_pass_entry.has_css_class("error")
+            assert not widget.encryption_pass_entry_confirm.has_css_class("error")
+            assert not widget.strength_label.get_visible()
+            assert not widget.confirm_error_label.get_visible()
+
+        widget.select_type("luks-passphrase")
+        _pump()
+        assert not widget.btn_next.get_sensitive()
+        assert widget.encryption_pass_entry.has_css_class("error")
+        assert widget.strength_label.get_visible()
+        assert widget.confirm_error_label.get_visible()
+
+
+class TestUserStepValidation:
+    def _make_user_widget(self):
+        from unittest.mock import MagicMock, patch
+
+        from bootc_installer.defaults.user import BootcDefaultUsers
+        from bootc_installer.widgets.page_header import BootcPageHeader  # noqa: F401
+
+        mock_window = MagicMock()
+        mock_window.companion_config = None
+        with patch("bootc_shared.validate.LiveCheck.submit"):
+            widget = BootcDefaultUsers(mock_window, {}, "user", {})
+            widget.username_entry.set_text("jane")
+            _pump()
+        return widget
+
+    def test_mismatch_shows_error_label_and_disables_next(self):
+        widget = self._make_user_widget()
+        widget.password_entry.set_text("Valid1!A")
+        widget.password_confirmation.set_text("mismatch")
+        _pump()
+
+        assert not widget.btn_next.get_sensitive()
+        assert widget.password_confirmation.has_css_class("error")
+        assert widget.password_confirm_error.get_visible()
+        assert widget.password_confirm_error.get_text() == "The passwords do not match."
+
+        widget.password_confirmation.set_text("Valid1!A")
+        _pump()
+
+        assert widget.btn_next.get_sensitive()
+        assert not widget.password_confirmation.has_css_class("error")
+        assert not widget.password_confirm_error.get_visible()
+
+    def test_short_password_disables_next_until_eight_characters(self):
+        widget = self._make_user_widget()
+        widget.password_entry.set_text("a")
+        widget.password_confirmation.set_text("a")
+        _pump()
+
+        assert not widget.btn_next.get_sensitive()
+        assert widget.password_entry.has_css_class("error")
+        assert widget.password_length_error.get_visible()
+        assert "8" in widget.password_length_error.get_text()
+        assert not widget.password_confirm_error.get_visible()
+
+        widget.password_entry.set_text("abcdefgh")
+        widget.password_confirmation.set_text("abcdefgh")
+        _pump()
+
+        assert widget.btn_next.get_sensitive()
+        assert not widget.password_entry.has_css_class("error")
+        assert not widget.password_length_error.get_visible()
+
+    def test_length_error_sits_in_password_group_before_confirmation(self):
+        widget = self._make_user_widget()
+        pw_group = widget.password_entry.get_ancestor(Adw.PreferencesGroup)
+        confirm_group = widget.password_confirmation.get_ancestor(Adw.PreferencesGroup)
+        user_group = widget.username_entry.get_ancestor(Adw.PreferencesGroup)
+
+        assert pw_group is not None
+        assert pw_group is not user_group
+        assert pw_group is not confirm_group
+        assert widget.password_length_error.get_ancestor(Adw.PreferencesGroup) is pw_group
+        assert widget.password_confirm_error.get_ancestor(Adw.PreferencesGroup) is confirm_group
+
+
 class TestWizardNavigation:
     def test_can_advance_from_image_step(self, window):
         """Clicking Next on the image step rebuilds downstream UI and advances."""
