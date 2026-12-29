@@ -122,6 +122,9 @@ strings to the frontends. French is the choice from that group. The test
 the strings that GNOME has translated have a French translation. The other
 strings show English until a translator adds them.
 
+German was finished later (#734) and the test leaves it out. The other
+frontends do not ship a German catalog yet.
+
 COSMIC keeps its `tr()` shim and does not use Fluent (`fl!`). The JSON
 catalog uses the English text as the key, the same as gettext and Qt, so
 the script fills it from `po/` of GNOME. Fluent uses a second name for each

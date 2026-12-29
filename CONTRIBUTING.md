@@ -92,6 +92,26 @@ workflow: GitHub leaves skipped PR workflows pending.
 - Follow [Conventional Commits](https://www.conventionalcommits.org/) for commit messages
 - PR title format: `feat:`, `fix:`, `docs:`, `chore:`, `ci:`
 
+## Translations
+
+The GNOME frontend's catalogs are `po/<lang>.po`. A translation is contributed
+as a pull request that edits one of them. `gettext` shows English for a message
+that is untranslated or marked `#, fuzzy`.
+
+```bash
+python3 po/update-pot.py --no-merge   # refresh the template from the source
+msgmerge --update --backup=none po/<lang>.po po/bootc-installer.pot
+# edit po/<lang>.po: fill each empty msgstr; correct each fuzzy one and remove its "fuzzy" flag
+msgfmt --check --statistics -o /dev/null po/<lang>.po
+pytest tests/unit/test_i18n.py -q
+```
+
+- A fuzzy entry is a guess copied from a similar string, and it is often wrong. Read it against the `msgid` before you remove the flag.
+- Keep placeholders (`%s`, `%d`, `{}`, `{name}`) as they are, and the `%` ones in the same order.
+- For a new language, create the file with `msginit -i po/bootc-installer.pot -l <lang> -o po/<lang>.po` and add the code to `po/LINGUAS`.
+- Review is the normal pull request review. Say in the description whether you speak the language or used machine translation, so the reviewer knows what still needs a reader.
+- When a catalog is finished, add its code to `FINISHED_LANGUAGES` in `tests/unit/test_i18n.py`.
+
 ## Adding images to the catalog
 
 The image catalog lives in [`fisherman/data/images.json`](https://github.com/tuna-os/fisherman/blob/dev/data/images.json). Refer to [the guidebook](docs/guide/customising.md#add-an-image-to-the-default-catalog) for the JSON schema.
