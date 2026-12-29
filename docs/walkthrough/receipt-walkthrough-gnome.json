@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52560245402",
+    "run_id": "52566821212",
     "attempt": 1,
     "session": "screenshots-gnome",
-    "source_revision": "f146b02100c0cb5e034788bb2f46f537dc104d1b",
-    "harness_revision": "f146b02100c0cb5e034788bb2f46f537dc104d1b",
+    "source_revision": "464e31109efd9c410b1bdc5dfc8b0a52c1d08ccd",
+    "harness_revision": "464e31109efd9c410b1bdc5dfc8b0a52c1d08ccd",
     "image": {}
   },
   "observation": {
@@ -82,7 +82,7 @@
     {
       "name": "02-language.png",
       "mandatory": true,
-      "sha256": "5ce3201bafbb200f814515a6cd6050246781398bf28c6564f06177b17134c4fa"
+      "sha256": "97d36c9f2e6deaf28a25241419e0c4ae976e4e66d902c2624bf5fc9782c3e678"
     },
     {
       "name": "03-keyboard.png",
@@ -102,12 +102,12 @@
     {
       "name": "06-qr_companion.png",
       "mandatory": true,
-      "sha256": "571175c831395ae5d5e308c7cd8703526f31a300430404bba34785cfbdbc4d58"
+      "sha256": "13ec9cc1f465e1860ea897f8f6cbb3e128b87ed9d7e779a0a6c59f3678b71126"
     },
     {
       "name": "07-disk.png",
       "mandatory": true,
-      "sha256": "676cad8a0234dfb2013037439aa719d8a15270d121e9d2eb3993596e82792b14"
+      "sha256": "d5e8b163af4580e426cc22d86d220be0a369eb9edbf838330efcc09a0f8d9bde"
     },
     {
       "name": "08-encryption.png",
@@ -117,17 +117,17 @@
     {
       "name": "09-user.png",
       "mandatory": true,
-      "sha256": "e662e837e6d71952a92dfe74f1efd4f0b8491707c27e1339fafb8b5f372def49"
+      "sha256": "f77612714a6a5bda5f1e7d2dfafc85abb5f591129ae1ae97bef04aa285570dd5"
     },
     {
       "name": "10-confirm.png",
       "mandatory": true,
-      "sha256": "50e4a4e85c5b521c7aaad491039098ddfbf88e510204d52e66cf051af93a7e0f"
+      "sha256": "72a1dcac3326148f046a8f160e4ec423d86ca269773818230cfca36ae2eb01e3"
     },
     {
       "name": "11-progress.png",
       "mandatory": true,
-      "sha256": "689eb2f3c04368ef2cc749942813a4ee7a1e97e43dd9ba65d2c4765596ba1793"
+      "sha256": "1eaf4b907df7addedf990935e6dbfbc45f5934724cf31ec267794d50ef8aa10f"
     },
     {
       "name": "12-recovery-key.png",
