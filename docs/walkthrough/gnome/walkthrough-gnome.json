@@ -149,7 +149,7 @@
       "flat": 0.6473781291172596,
       "ink": 0.024387351778656127,
       "stddev": 0.10654880305274253,
-      "sha256": "18a09f7ef937122fb79ff308a3167eb9352edeba1b1a7fa4ec2b1a103f3f0e4d",
+      "sha256": "ae423e1e827730b061ada612535fbe1451b661c23ee73306d5819d8bb81d6455",
       "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
@@ -191,9 +191,9 @@
       "rendered": true,
       "colours": 289,
       "flat": 0.8545718050065876,
-      "ink": 0.03665349143610013,
-      "stddev": 0.15313052615678713,
-      "sha256": "18e4425060842661ab7dbf1c110defc17f2f11ffd01c6ca09360cf68f8835141",
+      "ink": 0.0366798418972332,
+      "stddev": 0.15315936897040944,
+      "sha256": "2bbff43ec160c6b1d0a142b6bba47b22002ee9b84d1efb5afea171a8d95f2bb1",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -222,11 +222,11 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 324,
+      "colours": 327,
       "flat": 0.6898155467720685,
-      "ink": 0.020579710144927536,
-      "stddev": 0.07683699337282199,
-      "sha256": "adc3555f2bb1b144f306cc798c45c667ab2b9bf21df358f023c6da158e6ed115",
+      "ink": 0.01160737812911726,
+      "stddev": 0.06783754348466157,
+      "sha256": "d23a7fe49980d8d10c617d20a998e9d1d614608be30f83ccc5febddc527c8b3b",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -234,10 +234,10 @@
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
       "colours": 392,
-      "flat": 0.6097364953886693,
-      "ink": 0.015375494071146245,
-      "stddev": 0.08259805677471097,
-      "sha256": "21dbcd7b2f3d2cfd5631950e1ef90dd240d278c163e7c04ca87fdaf217ec07b2",
+      "flat": 0.6097496706192358,
+      "ink": 0.015401844532279316,
+      "stddev": 0.08268715486511788,
+      "sha256": "19cf416663b16102cfd694627579f19df558caee8f039f2146398f326d8804ae",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -276,15 +276,15 @@
   ],
   "transition_pixels": [
     56571,
-    39503,
+    39516,
     29442,
     25157,
-    71218,
-    64563,
+    71220,
+    64567,
     44507,
     45150,
-    47202,
-    41003,
+    47203,
+    41009,
     40796,
     44061
   ],
