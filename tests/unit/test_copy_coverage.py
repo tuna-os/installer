@@ -66,8 +66,6 @@ RESOLVERS = re.compile(r"^(branding\.(py|rs|cpp|h|go)|branding_defaults\.h\.in|c
 KNOWN_GAPS = {
     "gnome": {
         "welcome_button": "bootc_installer/gtk/default-welcome.blp hardcodes the button label",
-        "encryption_none_description": "the encryption page is an on/off switch, not a list of choices, so no row describes no encryption",
-        "encryption_tpm2_luks_description": "the page cannot produce tpm2-luks: its TPM switch always keeps the passphrase",
     },
     "kde": {
         "welcome_install": "modules/welcome hardcodes its two body sentences",

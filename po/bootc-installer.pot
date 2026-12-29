@@ -157,28 +157,19 @@ msgid "Disk Encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-encryption.blp:39
-#: bootc_installer/defaults/encryption.py:222
 msgid "Choose how to protect the data on your disk."
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:47
-msgid "Encrypt this disk"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:59
+#: bootc_installer/gtk/default-encryption.blp:52
 #: bootc_installer/gtk/default-users.blp:64
 #: bootc_installer/utils/phone_companion.py:139
 msgid "Password"
 msgstr ""
 
-#: bootc_installer/gtk/default-encryption.blp:64
+#: bootc_installer/gtk/default-encryption.blp:56
 #: bootc_installer/gtk/default-users.blp:85
 #: bootc_installer/utils/phone_companion.py:141
 msgid "Confirm Password"
-msgstr ""
-
-#: bootc_installer/gtk/default-encryption.blp:81
-msgid "Use hardware-backed encryption"
 msgstr ""
 
 #: bootc_installer/gtk/default-image.blp:40
@@ -508,20 +499,25 @@ msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:215
-#: bootc_installer/defaults/encryption.py:221
-msgid "Encryption type"
+#: bootc_installer/defaults/encryption.py:183
+msgid "Encryption options unavailable"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:319
+#: bootc_installer/defaults/encryption.py:185
+msgid ""
+"The encryption configuration could not be loaded. Installation cannot "
+"continue."
+msgstr ""
+
+#: bootc_installer/defaults/encryption.py:262
 msgid "Weak — make it longer or more complex"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:324
+#: bootc_installer/defaults/encryption.py:267
 msgid "Fair — consider making it longer"
 msgstr ""
 
-#: bootc_installer/defaults/encryption.py:329
+#: bootc_installer/defaults/encryption.py:272
 msgid "Strong passphrase"
 msgstr ""
 
