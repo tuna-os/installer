@@ -354,7 +354,7 @@ def test_handler_post_valid_config_updates_global_state_and_event():
     payload = {
         "fullname": "John Doe",
         "username": "johndoe",
-        "password": "secret",
+        "password": "secret12",
         "hostname": "bluefin",
     }
     handler = _make_handler("/api/config", json.dumps(payload).encode("utf-8"), auth="Bearer test-token")
@@ -417,7 +417,7 @@ def test_handler_rejects_oversized_config():
 _GOOD = {
     "fullname": "John Doe",
     "username": "johndoe",
-    "password": "secret",
+    "password": "secret12",
     "hostname": "Bluefin",
 }
 
@@ -535,3 +535,28 @@ def test_page_sends_the_token_in_a_header_and_drops_it_from_the_url():
     assert "'Authorization': 'Bearer ' + companionToken" in COMPANION_HTML
     assert "window.history.replaceState(null, '', window.location.pathname)" in COMPANION_HTML
     assert "/api/config?token=" not in COMPANION_HTML
+
+
+def test_sanitize_enforces_shared_minimum_password_length():
+    from bootc_installer.utils.phone_companion import sanitize_config
+    from bootc_installer.utils.user_step import MIN_PASSWORD_LENGTH
+
+    assert phone_companion.MIN_PASSWORD_LENGTH == MIN_PASSWORD_LENGTH == 8
+    for short in ("a", "1234567"):
+        assert sanitize_config({**_GOOD, "password": short}) is None
+        handler = _post({**_GOOD, "password": short})
+        handler.send_response.assert_called_once_with(400)
+        assert phone_companion.GLOBAL_CONFIG is None
+        assert not CONFIG_RECEIVED_EVENT.is_set()
+
+    accepted = sanitize_config({**_GOOD, "password": "12345678"})
+    assert accepted is not None and accepted["password"] == "12345678"
+
+
+def test_the_form_enforces_minimum_password_length():
+    body = render_companion_html(name="Marlin", hostname="reef")
+    assert "const MIN_PASSWORD_LENGTH = 8;" in body
+    assert '"err_short_password": "Password must be at least 8 characters."' in body
+    assert "T.err_short_password" in body
+    assert body.index("T.err_short_password") < body.index("fetch('/api/config'")
+    assert 'minlength="8"' in body
