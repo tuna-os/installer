@@ -272,8 +272,8 @@
       "colours": 291,
       "flat": 0.6994604540918163,
       "ink": 0.2959549650698603,
-      "stddev": 0.07693866800346366,
-      "sha256": "d2a59e8c5223f1bb490df32e3cb564322fd0df231bbb3965b70a42785aeb5a77",
+      "stddev": 0.07724938082029895,
+      "sha256": "7acadc9d4d6b8833f973d06ef982ea7404cee4f327aacacf7ee11d5c5daded9b",
       "text_excerpt": "Back\n&Back\nNext\n&Next\nStep 9 of 12 \u00b7 User Account\nUser Account\nCreate the account you will sign in with. It can also administer this computer.\nAlex Example\nFull name (optional)\nFull name (optional)\nAlex Example\nalex\nUsername\nUsername\nalex\nP"
     },
     {
@@ -388,8 +388,8 @@
     8692,
     6728,
     8271,
-    12150,
-    11380,
+    12171,
+    11411,
     11718,
     13771,
     8985,
