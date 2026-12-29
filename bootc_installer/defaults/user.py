@@ -201,3 +201,5 @@ class BootcDefaultUsers(Adw.Bin):
         self.password_entry.set_title(_("Password"))
         self.password_confirmation.set_title(_("Confirm Password"))
         self.btn_next.set_tooltip_text(_("Next"))
+        if self.password_entry.get_text():
+            self.__update_password_strength(self.password_entry.get_text())

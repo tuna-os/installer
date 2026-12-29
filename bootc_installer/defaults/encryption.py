@@ -293,10 +293,11 @@ class BootcDefaultEncryption(Adw.Bin):
         self.btn_next.set_sensitive(rule)
 
     def retranslate(self):
-        self.page_header.title = _("Disk Encryption")
-        self.page_header.subtitle = _("Choose how to protect the data on your disk.")
-        self.encryption_row.set_title(_("Encrypt this disk"))
+        if getattr(self, "page_header", None) is not None:
+            self.page_header.title = _("Disk Encryption")
+            self.page_header.subtitle = _("Choose how to protect the data on your disk.")
         self.encryption_pass_entry.set_title(_("Password"))
         self.encryption_pass_entry_confirm.set_title(_("Confirm Password"))
-        self.tpm2_row.set_title(_("Use hardware-backed encryption"))
         self.btn_next.set_tooltip_text(_("Next"))
+        if self.encryption_pass_entry.get_text():
+            self.__on_password_changed()

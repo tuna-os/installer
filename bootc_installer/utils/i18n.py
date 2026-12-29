@@ -25,9 +25,12 @@ _SCRIPT_CANDIDATES = {
 }
 
 
+_C_LOCALES = ("C", "POSIX", "C.UTF-8", "C.utf8")
+
+
 def language_candidates(locale_code: str) -> list[str]:
     """Return gettext LANGUAGE lookup candidates for a locale like `de_DE.UTF-8`."""
-    base = (locale_code or "").split(".", 1)[0].split("@", 1)[0].strip()
+    base = (locale_code or "").partition("@")[0].split(".", 1)[0].strip()
     if not base or base in ("C", "POSIX"):
         return []
     if base in _SCRIPT_CANDIDATES:
@@ -36,17 +39,8 @@ def language_candidates(locale_code: str) -> list[str]:
     return [base, lang] if lang != base else [base]
 
 
-def _bind_domain(localedir: str | None, locale_name: str = "") -> None:
-    """Bind C and Python gettext domains for `locale_name` (default env locale)."""
-    try:
-        locale.setlocale(locale.LC_ALL, locale_name)
-    except locale.Error as e:
-        logger.warning("Unsupported locale, the interface stays in English: %s", e)
-        if locale_name:
-            try:
-                locale.setlocale(locale.LC_ALL, "")
-            except locale.Error:
-                pass
+def _bind_domains(localedir: str | None) -> None:
+    """Bind C and Python gettext domains to `localedir`."""
     # The C library: Gtk.Builder translates the templates through it. A libc
     # without gettext (musl) has none of these; the Python side still works.
     if hasattr(locale, "bindtextdomain"):
@@ -64,16 +58,51 @@ def _bind_domain(localedir: str | None, locale_name: str = "") -> None:
     gettext.install(DOMAIN, localedir)
 
 
+def _set_lc_messages(locale_code: str) -> None:
+    """Switch C/libc LC_MESSAGES without changing LANG, LC_NUMERIC, or LC_CTYPE.
+
+    When `locale_code` is not generated on the live image, keep an existing
+    non-C locale or fall back to en_US.UTF-8 so glibc/Gtk.Builder continues to
+    honour LANGUAGE instead of ignoring it under C/POSIX.
+    """
+    prev = ""
+    try:
+        prev = locale.setlocale(locale.LC_MESSAGES)
+    except locale.Error:
+        pass
+    candidates = []
+    if locale_code:
+        candidates.append(locale_code)
+    if prev and prev not in _C_LOCALES:
+        candidates.append(prev)
+    candidates.append("en_US.UTF-8")
+    for cand in candidates:
+        try:
+            locale.setlocale(locale.LC_MESSAGES, cand)
+            return
+        except locale.Error:
+            continue
+    logger.warning(
+        "Unsupported locale %s and no non-C fallback available; keeping %s",
+        locale_code,
+        prev or "C",
+    )
+
+
 def bind(localedir):
     """Point every gettext user in the process at DOMAIN in `localedir`."""
     global _localedir
     if localedir is not None:
         _localedir = localedir
-    _bind_domain(localedir)
+    try:
+        locale.setlocale(locale.LC_ALL, "")
+    except locale.Error as e:
+        logger.warning("Unsupported locale, the interface stays in English: %s", e)
+    _bind_domains(localedir)
 
 
 def set_language(locale_code: str, localedir: str | None = None) -> None:
-    """Switch the active process language to `locale_code` and rebind gettext."""
+    """Switch message lookup to `locale_code` and rebind gettext."""
     candidates = language_candidates(locale_code)
     if candidates:
         os.environ["LANGUAGE"] = ":".join(candidates)
@@ -81,8 +110,10 @@ def set_language(locale_code: str, localedir: str | None = None) -> None:
         os.environ.pop("LANGUAGE", None)
     if locale_code:
         os.environ["LC_MESSAGES"] = locale_code
-        os.environ["LANG"] = locale_code
+    else:
+        os.environ.pop("LC_MESSAGES", None)
     target_dir = localedir if localedir is not None else _localedir
     if target_dir is None:
         target_dir = gettext.bindtextdomain(DOMAIN)
-    _bind_domain(target_dir, locale_name=locale_code)
+    _set_lc_messages(locale_code)
+    _bind_domains(target_dir)

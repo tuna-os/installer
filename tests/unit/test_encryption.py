@@ -523,6 +523,20 @@ class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
         obj.encryption_pass_entry_confirm.add_css_class.assert_called_once_with("error")
         obj.btn_next.set_sensitive.assert_called_once_with(False)
 
+    def test_retranslate_updates_current_widgets_without_removed_rows(self):
+        obj = self._make_obj("Abcd1234!xyz", "Abcd1234!xyz")
+        obj.page_header = MagicMock()
+        obj.encryption_pass_entry.set_title = MagicMock()
+        obj.encryption_pass_entry_confirm.set_title = MagicMock()
+        obj.btn_next.set_tooltip_text = MagicMock()
+
+        obj.retranslate()
+
+        self.assertEqual(obj.page_header.title, "Disk Encryption")
+        obj.encryption_pass_entry.set_title.assert_called_once_with("Password")
+        obj.encryption_pass_entry_confirm.set_title.assert_called_once_with("Confirm Password")
+        obj.btn_next.set_tooltip_text.assert_called_once_with("Next")
+
 
 if __name__ == "__main__":
     unittest.main()

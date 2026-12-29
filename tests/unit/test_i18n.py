@@ -9,12 +9,15 @@ domain at all.
 import ast
 import gettext
 import importlib.util
+import locale
+import os
 import pathlib
 import re
 import shutil
 import struct
 import subprocess
 import sys
+from unittest.mock import patch
 
 import pytest
 
@@ -89,36 +92,105 @@ def _write_mo(path, catalog):
     path.write_bytes(data + blob)
 
 
-def test_bind_makes_the_modules_underscore_translate(tmp_path, monkeypatch):
+def _snapshot_i18n_state():
+    return {
+        "env": {k: os.environ.get(k) for k in ("LANG", "LANGUAGE", "LC_MESSAGES")},
+        "localedir": i18n._localedir,
+        "gettext_domain": gettext.textdomain(),
+        "gettext_dir": gettext.bindtextdomain(i18n.DOMAIN),
+        "locale_domain": locale.textdomain(None) if hasattr(locale, "textdomain") else None,
+        "locale_dir": (
+            locale.bindtextdomain(i18n.DOMAIN, None)
+            if hasattr(locale, "bindtextdomain")
+            else None
+        ),
+        "lc_all": locale.setlocale(locale.LC_ALL),
+    }
+
+
+def _restore_i18n_state(snap):
+    for key, val in snap["env"].items():
+        if val is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = val
+    i18n._localedir = snap["localedir"]
+    gettext.bindtextdomain(i18n.DOMAIN, snap["gettext_dir"])
+    gettext.textdomain(snap["gettext_domain"])
+    if hasattr(locale, "bindtextdomain") and snap["locale_dir"]:
+        locale.bindtextdomain(i18n.DOMAIN, snap["locale_dir"])
+    if hasattr(locale, "textdomain") and snap["locale_domain"]:
+        locale.textdomain(snap["locale_domain"])
+    try:
+        locale.setlocale(locale.LC_ALL, snap["lc_all"])
+    except locale.Error:
+        pass
+
+
+def test_bind_makes_the_modules_underscore_translate(tmp_path):
     """The modules do `from gettext import gettext as _`. That reads Python's
     default domain, which gettext.install() does not set: with only the old
     three lines in the launcher, this stayed English even with the right
     name."""
     _write_mo(tmp_path / "de" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo", {"Weak": "Schwach"})
-    monkeypatch.setenv("LANGUAGE", "de")
-    before = gettext.textdomain()
+    snap = _snapshot_i18n_state()
     try:
+        os.environ["LANGUAGE"] = "de"
         i18n.bind(str(tmp_path))
         from gettext import gettext as _
         assert gettext.textdomain() == i18n.DOMAIN
         assert _("Weak") == "Schwach"
         assert _("Not in the catalog") == "Not in the catalog"
     finally:
-        gettext.textdomain(before)
+        _restore_i18n_state(snap)
 
 
-def test_set_language_switches_gettext_immediately_and_back(tmp_path, monkeypatch):
+def test_set_language_switches_gettext_immediately_and_back(tmp_path):
     _write_mo(tmp_path / "de" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo", {"Next": "Weiter"})
-    monkeypatch.delenv("LANGUAGE", raising=False)
-    before = gettext.textdomain()
+    snap = _snapshot_i18n_state()
     try:
+        os.environ.pop("LANGUAGE", None)
+        os.environ["LANG"] = "en_US.UTF-8"
         i18n.bind(str(tmp_path))
         i18n.set_language("de_DE.UTF-8")
         assert gettext.gettext("Next") == "Weiter"
+        assert os.environ.get("LANG") == "en_US.UTF-8"
         i18n.set_language("en_US.UTF-8")
         assert gettext.gettext("Next") == "Next"
+        assert os.environ.get("LANG") == "en_US.UTF-8"
     finally:
-        gettext.textdomain(before)
+        _restore_i18n_state(snap)
+
+
+def test_set_language_only_touches_lc_messages_and_keeps_non_c_fallback(tmp_path):
+    _write_mo(tmp_path / "fr" / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo", {"Next": "Suivant"})
+    snap = _snapshot_i18n_state()
+    calls = []
+
+    def fake_setlocale(category, loc=None):
+        calls.append((category, loc))
+        if loc is None:
+            return "en_US.UTF-8"
+        if loc == "fr_FR.UTF-8":
+            raise locale.Error("unsupported locale setting")
+        return loc
+
+    try:
+        os.environ.pop("LANG", None)
+        with patch.object(i18n.locale, "setlocale", side_effect=fake_setlocale):
+            i18n.set_language("fr_FR.UTF-8", localedir=str(tmp_path))
+        assert "LANG" not in os.environ
+        assert os.environ["LANGUAGE"] == "fr_FR:fr"
+        assert all(cat == locale.LC_MESSAGES for cat, _loc in calls)
+        assert (locale.LC_MESSAGES, "en_US.UTF-8") in calls
+        assert gettext.gettext("Next") == "Suivant"
+    finally:
+        _restore_i18n_state(snap)
+
+
+def test_set_language_does_not_leak_env_or_localedir():
+    assert os.environ.get("LANGUAGE") is None or "de_DE" not in os.environ.get("LANGUAGE", "")
+    assert i18n._localedir is None or "pytest" not in i18n._localedir
 
 
 def test_language_candidates_include_chinese_scripts():

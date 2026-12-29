@@ -437,6 +437,34 @@ class TestBootcDefaultKeyboardSearchRanking(unittest.TestCase):
         )
         self.assertEqual(ordered, [abkhaz, us_plain])
 
+    def test_search_matches_multi_word_and_plus_separated_queries(self):
+        us_intl = self._make_row(
+            "English (US, intl., with dead keys)", "English", "us+intl", "us", "intl"
+        )
+        de_nodead = self._make_row("German (no dead keys)", "German", "de+nodeadkeys", "de", "nodeadkeys")
+
+        obj = self.mod.BootcDefaultKeyboard.__new__(self.mod.BootcDefaultKeyboard)
+        obj._BootcDefaultKeyboard__keyboard_rows = [us_intl, de_nodead]
+        obj._BootcDefaultKeyboard__row_order = {id(us_intl): 0, id(de_nodead): 1}
+        obj._BootcDefaultKeyboard__search_query = ""
+        obj.entry_search_keyboard = MagicMock()
+        obj.all_keyboards_group = MagicMock()
+        obj.all_keyboards_group.__iter__ = lambda _self: iter([us_intl, de_nodead])
+
+        for query, expected in (
+            ("us intl", (True, False)),
+            ("german dead", (False, True)),
+        ):
+            us_intl.set_visible.reset_mock()
+            de_nodead.set_visible.reset_mock()
+            obj.entry_search_keyboard.get_text.return_value = query
+            getattr(obj, "_BootcDefaultKeyboard__on_search_key_pressed")()
+            self.assertEqual(
+                (us_intl.set_visible.call_args[0][0], de_nodead.set_visible.call_args[0][0]),
+                expected,
+                query,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

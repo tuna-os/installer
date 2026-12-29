@@ -268,10 +268,10 @@ class BootcDefaultQrCompanion(Adw.Bin):
         # Fallback: the address only. The token-bearing URL goes to the
         # clipboard, never to a label.
         fallback = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        cant_scan = Gtk.Label(label=_("Can't scan?"))
-        cant_scan.add_css_class("dimmed")
-        cant_scan.add_css_class("caption")
-        fallback.append(cant_scan)
+        self.cant_scan_label = Gtk.Label(label=_("Can't scan?"))
+        self.cant_scan_label.add_css_class("dimmed")
+        self.cant_scan_label.add_css_class("caption")
+        fallback.append(self.cant_scan_label)
         self.address_label = Gtk.Label()
         self.address_label.add_css_class("monospace")
         self.address_label.add_css_class("caption")
@@ -476,6 +476,8 @@ class BootcDefaultQrCompanion(Adw.Bin):
         for label, text in zip(self.step_labels, steps):
             label.set_label(text)
         self.waiting_label.set_label(_("Waiting for your phone…"))
+        if hasattr(self, "cant_scan_label"):
+            self.cant_scan_label.set_label(_("Can't scan?"))
         self.copy_button.set_label(_("Copy link"))
         self.btn_next.set_label(_("Skip"))
         self.btn_next.set_tooltip_text(_("Enter your details on this computer instead"))

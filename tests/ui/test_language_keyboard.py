@@ -41,7 +41,16 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
         },
     )
     before_domain = gettext.textdomain()
+    before_gettext_dir = gettext.bindtextdomain(i18n.DOMAIN)
+    before_locale_domain = locale.textdomain(None) if hasattr(locale, "textdomain") else None
+    before_locale_dir = (
+        locale.bindtextdomain(i18n.DOMAIN, None)
+        if hasattr(locale, "bindtextdomain")
+        else None
+    )
     before_localedir = i18n._localedir
+    before_lc_all = locale.setlocale(locale.LC_ALL)
+    before_lang = os.environ.get("LANG")
     with patch.dict(os.environ, {}, clear=False):
         os.environ.pop("LANGUAGE", None)
         try:
@@ -76,9 +85,16 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                     assert "Deutsch" in de_row.get_title()
                     assert "German" in de_row.get_title()
 
-                    # Choosing de_DE.UTF-8 switches the visible UI text immediately.
+                    # Multi-word search across native and English names matches too.
+                    lang_page.entry_search_language.set_text("deutsch german")
+                    pump()
+                    assert de_row.get_visible()
+                    assert not en_row.get_visible()
+
+                    # Choosing de_DE.UTF-8 switches the visible UI text immediately without rewriting LANG.
                     de_row.select_button.set_active(True)
                     pump()
+                    assert os.environ.get("LANG") == before_lang
                     assert lang_page.page_header.title == "Sprache"
                     assert lang_page.page_header.subtitle == "Wählen Sie eine Sprache"
                     assert lang_page.entry_search_language.get_placeholder_text() == "Sprachen durchsuchen"
@@ -86,9 +102,14 @@ def test_language_page_shows_names_preselects_default_searches_and_switches_ui(t
                     assert kbd_page.page_header.title == "Tastaturbelegung"
         finally:
             i18n._localedir = before_localedir
+            gettext.bindtextdomain(i18n.DOMAIN, before_gettext_dir)
             gettext.textdomain(before_domain)
+            if hasattr(locale, "bindtextdomain") and before_locale_dir:
+                locale.bindtextdomain(i18n.DOMAIN, before_locale_dir)
+            if hasattr(locale, "textdomain") and before_locale_domain:
+                locale.textdomain(before_locale_domain)
             try:
-                locale.setlocale(locale.LC_ALL, "")
+                locale.setlocale(locale.LC_ALL, before_lc_all)
             except locale.Error:
                 pass
 

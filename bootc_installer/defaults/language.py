@@ -30,10 +30,16 @@ _DEFAULT_LOCALE = "en_US.UTF-8"
 
 
 def _normalize_search(text: str) -> str:
-    """Case-fold and strip accents/punctuation while keeping non-Latin letters."""
+    """Case-fold, strip accents/punctuation, and collapse whitespace."""
     decomposed = unicodedata.normalize("NFKD", (text or "").casefold())
     folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    return "".join(ch for ch in folded if ch.isalnum() or ch == " ").strip()
+    cleaned = "".join(ch if ch.isalnum() else " " for ch in folded)
+    return " ".join(cleaned.split())
+
+
+def _strip_encoding(code: str) -> str:
+    head, sep, modifier = (code or "").partition("@")
+    return f"{head.split('.', 1)[0]}{sep}{modifier}"
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/widget-language.ui")
@@ -170,14 +176,14 @@ class BootcDefaultLanguage(Adw.Bin):
             return
 
         wanted = current_language or _DEFAULT_LOCALE
-        base_wanted = wanted.split(".", 1)[0]
+        base_wanted = _strip_encoding(wanted)
         match = next((e for e in entries if e[2] == wanted), None)
         if match is None and base_wanted:
-            match = next((e for e in entries if e[2].split(".", 1)[0] == base_wanted), None)
+            match = next((e for e in entries if _strip_encoding(e[2]) == base_wanted), None)
         if match is None:
-            default_base = _DEFAULT_LOCALE.split(".", 1)[0]
+            default_base = _strip_encoding(_DEFAULT_LOCALE)
             match = next((e for e in entries if e[2] == _DEFAULT_LOCALE), None) or next(
-                (e for e in entries if e[2].split(".", 1)[0] == default_base), None
+                (e for e in entries if _strip_encoding(e[2]) == default_base), None
             )
         if match is None:
             match = entries[0]
@@ -200,10 +206,10 @@ class BootcDefaultLanguage(Adw.Bin):
 
     def __on_search_key_pressed(self, *args):
         keywords = _normalize_search(self.entry_search_language.get_text())
+        query_words = keywords.split()
 
         for row in self.all_languages_group:
             title = row.get_title() or ""
             code = row.suffix_bin.get_label() or ""
-            spaced_code = code.replace("_", " ").replace(".", " ").replace("-", " ")
-            search_text = f"{_normalize_search(title)} {_normalize_search(code)} {_normalize_search(spaced_code)}"
-            row.set_visible(not keywords or keywords in search_text)
+            search_text = f"{_normalize_search(title)} {_normalize_search(code)}"
+            row.set_visible(all(word in search_text for word in query_words))

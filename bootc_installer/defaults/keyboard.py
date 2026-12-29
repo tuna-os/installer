@@ -22,6 +22,7 @@ recipe has no `keyboard`, and the image keeps its own."""
 
 import os
 import re
+import unicodedata
 from gettext import gettext as _
 
 from gi.repository import Adw, Gio, GLib, Gtk
@@ -225,34 +226,43 @@ class BootcDefaultKeyboard(Adw.Bin):
         # set the layout
         self.__set_keyboard_layout(self.selected_keyboard)
 
+    @staticmethod
+    def _normalize_query(text: str) -> str:
+        decomposed = unicodedata.normalize("NFKD", (text or "").casefold())
+        folded = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+        cleaned = "".join(ch if ch.isalnum() else " " for ch in folded)
+        return " ".join(cleaned.split())
+
     def _row_match_rank(self, keywords, row):
         """Return `(tier, sub_rank)` when `row` matches `keywords`, else None."""
-        row_title = self.match_regex.sub("", (row.get_title() or "").lower()).strip()
-        row_subtitle = self.match_regex.sub("", (row.get_subtitle() or "").lower()).strip()
-        row_label = self.match_regex.sub("", (row.suffix_bin.get_label() or "").lower()).strip()
-
-        if not keywords:
+        norm_keywords = self._normalize_query(keywords)
+        if not norm_keywords:
             return (0, 0)
 
+        row_title = self._normalize_query(row.get_title() or "")
+        row_subtitle = self._normalize_query(row.get_subtitle() or "")
+        row_label = self._normalize_query(row.suffix_bin.get_label() or "")
+
         search_text = f"{row_title} {row_subtitle} {row_label}"
-        if keywords not in search_text:
+        query_words = norm_keywords.split()
+        if not all(word in search_text for word in query_words):
             return None
 
         raw_layout = getattr(row, "_KeyboardRow__layout", "")
         raw_variant = getattr(row, "_KeyboardRow__variant", "")
-        layout = self.match_regex.sub("", raw_layout.lower()).strip() if isinstance(raw_layout, str) else ""
-        variant = self.match_regex.sub("", raw_variant.lower()).strip() if isinstance(raw_variant, str) else ""
+        layout = self._normalize_query(raw_layout) if isinstance(raw_layout, str) else ""
+        variant = self._normalize_query(raw_variant) if isinstance(raw_variant, str) else ""
         words = set(row_title.split()) | set(row_subtitle.split())
 
-        if keywords == row_label or (keywords == layout and not variant):
+        if norm_keywords == row_label or (norm_keywords == layout and not variant):
             return (0, 0)
-        if keywords == row_title:
+        if norm_keywords == row_title:
             return (0, 1)
-        if keywords == layout or keywords == row_subtitle:
-            return (1, 0 if keywords == layout else 1)
-        if row_title.startswith(keywords) or row_label.startswith(keywords):
+        if norm_keywords == layout or norm_keywords == row_subtitle:
+            return (1, 0 if norm_keywords == layout else 1)
+        if row_title.startswith(norm_keywords) or row_label.startswith(norm_keywords):
             return (2, 0)
-        if row_subtitle.startswith(keywords) or keywords in words:
+        if row_subtitle.startswith(norm_keywords) or norm_keywords in words:
             return (2, 1)
         return (3, 0)
 
@@ -271,9 +281,7 @@ class BootcDefaultKeyboard(Adw.Bin):
         return -1 if k1 < k2 else (1 if k1 > k2 else 0)
 
     def __on_search_key_pressed(self, *args):
-        keywords = self.match_regex.sub(
-            "", self.entry_search_keyboard.get_text().lower()
-        ).strip()
+        keywords = self._normalize_query(self.entry_search_keyboard.get_text())
         self.__search_query = keywords
 
         for row in self.all_keyboards_group:

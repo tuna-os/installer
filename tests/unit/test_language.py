@@ -335,8 +335,12 @@ class TestBootcDefaultLanguage(unittest.TestCase):
         for query, expected in (
             ("German", (True, False, False)),
             ("Deutsch", (True, False, False)),
+            ("deutsch german", (True, False, False)),
+            ("deutschland german", (True, False, False)),
             ("francais", (False, True, False)),
             ("Français", (False, True, False)),
+            ("french france", (False, True, False)),
+            ("de_de", (True, False, False)),
             ("日本語", (False, False, True)),
         ):
             for row in (de_row, fr_row, ja_row):
