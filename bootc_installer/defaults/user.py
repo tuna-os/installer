@@ -6,7 +6,7 @@ from gi.repository import Adw, Gtk
 
 from bootc_shared.account import DEFAULT_GROUPS as _DEFAULT_GROUPS
 from bootc_installer.utils.field_check import FieldCheck
-from bootc_installer.utils.user_step import user_step_shows
+from bootc_installer.utils.user_step import MIN_PASSWORD_LENGTH, user_step_shows
 
 logger = logging.getLogger("Installer::User")
 
@@ -26,6 +26,8 @@ class BootcDefaultUsers(Adw.Bin):
     password_confirmation = Gtk.Template.Child()
     password_strength_row = Gtk.Template.Child()
     password_strength_label = Gtk.Template.Child()
+    password_length_error = Gtk.Template.Child()
+    password_confirm_error = Gtk.Template.Child()
 
     def __init__(self, window, distro_info, key, step, **kwargs):
         super().__init__(**kwargs)
@@ -136,11 +138,27 @@ class BootcDefaultUsers(Adw.Bin):
 
         # The password rules stay here: fisherman accepts any password,
         # including an empty one (VALIDATE.md, "Not fisherman rules").
+        too_short = bool(password) and len(password) < MIN_PASSWORD_LENGTH
+        if too_short:
+            self.password_entry.add_css_class("error")
+            self.password_length_error.set_label(
+                _("Password must be at least %d characters.") % MIN_PASSWORD_LENGTH
+            )
+            self.password_length_error.set_visible(True)
+        else:
+            self.password_entry.remove_css_class("error")
+            self.password_length_error.set_label("")
+            self.password_length_error.set_visible(False)
+
         passwords_match = password == confirm and bool(password)
         if confirm and not passwords_match:
             self.password_confirmation.add_css_class("error")
+            self.password_confirm_error.set_label(_("The passwords do not match."))
+            self.password_confirm_error.set_visible(True)
         else:
             self.password_confirmation.remove_css_class("error")
+            self.password_confirm_error.set_label("")
+            self.password_confirm_error.set_visible(False)
 
         self.__update_password_strength(password)
         self.__update_btn_next()
@@ -152,7 +170,7 @@ class BootcDefaultUsers(Adw.Bin):
             return
         self.password_strength_row.set_visible(True)
         score = 0
-        if len(password) >= 8:
+        if len(password) >= MIN_PASSWORD_LENGTH:
             score += 1
         if len(password) >= 12:
             score += 1
@@ -187,6 +205,6 @@ class BootcDefaultUsers(Adw.Bin):
         # A user page needs a user (the image has no other way to log in);
         # whether the name is acceptable is fisherman's answer.
         username_ok = bool(username) and self.username_check.ok
-        passwords_match = password == confirm and bool(password)
+        password_ok = len(password) >= MIN_PASSWORD_LENGTH and password == confirm
 
-        self.btn_next.set_sensitive(username_ok and passwords_match)
+        self.btn_next.set_sensitive(username_ok and password_ok)

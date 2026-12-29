@@ -5,6 +5,8 @@ __new__ plus manual attribute injection.
 """
 
 import os
+import pathlib
+import re
 import sys
 import tempfile
 import types
@@ -32,11 +34,23 @@ def _build_gi_stubs():
         def __getattr__(self, name):
             return lambda *args, **kwargs: None
 
+    class _FakeGError(Exception):
+        def __init__(self, message="", domain="", code=0):
+            super().__init__(message)
+            self.message = message
+            self.domain = domain
+            self.code = code
+
+        def matches(self, domain, code):
+            return self.domain == domain and self.code == code
+
     gtk_mod = types.ModuleType("gi.repository.Gtk")
     gtk_mod.Template = _Template()
     gtk_mod.Box = _StubBase
     gtk_mod.Window = _StubBase
     gtk_mod.FileDialog = MagicMock()
+    gtk_mod.DialogError = types.SimpleNamespace(FAILED=0, DISMISSED=1)
+    gtk_mod.dialog_error_quark = lambda: "gtk-dialog-error-quark"
 
     adw_mod = types.ModuleType("gi.repository.Adw")
     adw_mod.Window = _StubBase
@@ -50,7 +64,10 @@ def _build_gi_stubs():
 
     gio_mod = types.ModuleType("gi.repository.Gio")
     gio_mod.FileCreateFlags = types.SimpleNamespace(REPLACE_DESTINATION=0)
+    gio_mod.IOErrorEnum = types.SimpleNamespace(FAILED=0, PERMISSION_DENIED=14, CANCELLED=19)
+    gio_mod.io_error_quark = lambda: "g-io-error-quark"
     glib_mod = MagicMock()
+    glib_mod.Error = _FakeGError
 
     for name, mod in [
         ("Gtk", gtk_mod),
@@ -256,6 +273,35 @@ class TestDialogOutputInit(unittest.TestCase):
         formatted = _dialog_output_mod.format_log_for_display(raw)
         self.assertEqual(formatted, "Recovery key: [redacted]\nstderr: [redacted] leaked\n")
 
+    def test_format_log_for_display_keeps_unknown_event_types_and_drops_empty_silent_events(self):
+        raw = (
+            '{"type":"info","message":""}\n'
+            '{"type":"substep","message":""}\n'
+            '{"type":"substep"}\n'
+            '{"type":"recovery_key","key":"secret-recovery-1234"}\n'
+            '{"type":"telemetry","detail":"secret-recovery-1234","ok":true}\n'
+            '{"type":"future_event","count":42}\n'
+        )
+        formatted = _dialog_output_mod.format_log_for_display(raw)
+        self.assertEqual(
+            formatted,
+            "Recovery key: [redacted]\n"
+            '{"type":"telemetry","detail":"[redacted]","ok":true}\n'
+            '{"type":"future_event","count":42}\n',
+        )
+
+    def test_save_banner_disables_pango_markup_in_blueprint(self):
+        blp_path = (
+            pathlib.Path(__file__).resolve().parents[2]
+            / "bootc_installer"
+            / "gtk"
+            / "dialog-output.blp"
+        )
+        text = blp_path.read_text(encoding="utf-8")
+        match = re.search(r"Adw\.Banner\s+save_banner\s*\{(.*?)\}", text, re.DOTALL)
+        self.assertIsNotNone(match)
+        self.assertRegex(match.group(1), r"\buse-markup:\s*false\s*;")
+
 
 class TestDialogOutputSave(unittest.TestCase):
     def _make_obj(self, buffer_text="formatted log"):
@@ -299,12 +345,59 @@ class TestDialogOutputSave(unittest.TestCase):
         self.assertNotIn(key, written)
 
     def test_save_finish_ignores_cancelled_dialog(self):
+        glib_err = _dialog_output_mod.GLib.Error
+        cases = [
+            glib_err(
+                "Dismissed",
+                _dialog_output_mod.Gtk.dialog_error_quark(),
+                _dialog_output_mod.Gtk.DialogError.DISMISSED,
+            ),
+            glib_err(
+                "Cancelled",
+                _dialog_output_mod.Gio.io_error_quark(),
+                _dialog_output_mod.Gio.IOErrorEnum.CANCELLED,
+            ),
+        ]
+        for exc in cases:
+            with self.subTest(domain=exc.domain, code=exc.code):
+                obj = self._make_obj()
+                file_dialog = MagicMock()
+                file_dialog.save_finish.side_effect = exc
+                obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+                file_dialog.save_finish.assert_called_once()
+                obj.save_banner.set_revealed.assert_not_called()
+
+    def test_save_finish_shows_banner_on_non_dismiss_error(self):
+        glib_err = _dialog_output_mod.GLib.Error
         obj = self._make_obj()
         file_dialog = MagicMock()
-        file_dialog.save_finish.side_effect = RuntimeError("dismissed")
+        file_dialog.save_finish.side_effect = glib_err(
+            "Portal failure for '/tmp/a&b.log'",
+            _dialog_output_mod.Gtk.dialog_error_quark(),
+            _dialog_output_mod.Gtk.DialogError.FAILED,
+        )
         obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
-        file_dialog.save_finish.assert_called_once()
-        obj.save_banner.set_revealed.assert_not_called()
+        obj.save_banner.set_title.assert_called_once()
+        title = obj.save_banner.set_title.call_args[0][0]
+        self.assertIn("Could not save log", title)
+        self.assertIn("Portal failure for '/tmp/a&b.log'", title)
+        obj.save_banner.set_revealed.assert_called_once_with(True)
+
+    def test_save_finish_shows_feedback_when_path_with_ampersand_write_fails(self):
+        obj = self._make_obj("log text")
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_dir = os.path.join(tmp, "a&b<c")
+            os.mkdir(bad_dir)
+            gfile = MagicMock()
+            gfile.get_path.return_value = bad_dir
+            file_dialog = MagicMock()
+            file_dialog.save_finish.return_value = gfile
+            obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+        obj.save_banner.set_title.assert_called_once()
+        title = obj.save_banner.set_title.call_args[0][0]
+        self.assertIn("Could not save log", title)
+        self.assertIn("a&b<c", title)
+        obj.save_banner.set_revealed.assert_any_call(True)
 
     def test_save_finish_shows_feedback_when_path_write_fails(self):
         obj = self._make_obj("log text")

@@ -4,7 +4,7 @@ from gettext import gettext as _
 
 from bootc_shared.progress import render_event
 from bootc_shared.redact import LogRedactor, redact_recovery_key
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from bootc_installer.utils.fisherman_runner import LOG_PATH as _LOG_PATH
 from bootc_installer.utils.fisherman_session import read_current_run
@@ -12,23 +12,37 @@ from bootc_installer.utils.fisherman_session import read_current_run
 logger = logging.getLogger("Installer::DialogOutput")
 
 
-def _is_progress_event(line: str) -> bool:
-    """Whether `line` is a JSON event from fisherman's progress protocol."""
+def _is_silent_progress_event(line: str) -> bool:
+    """Whether `line` is a silent info/substep progress event with no message."""
     if not line.startswith("{"):
         return False
     try:
         event = json.loads(line)
     except (json.JSONDecodeError, ValueError):
         return False
-    return isinstance(event, dict) and bool(event.get("type"))
+    return (
+        isinstance(event, dict)
+        and event.get("type") in ("info", "substep")
+        and not event.get("message")
+    )
+
+
+def _is_save_cancelled(exc: BaseException) -> bool:
+    """Whether `exc` means the user dismissed or cancelled the file chooser."""
+    if not isinstance(exc, GLib.Error):
+        return False
+    return (
+        exc.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED)
+        or exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED)
+    )
 
 
 def format_log_for_display(content: str) -> str:
     """Format mixed NDJSON progress events and plain lines for human reading.
 
     Renders known protocol events with bootc_shared.progress.render_event,
-    drops silent protocol events, preserves non-JSON output, and redacts any
-    recovery keys.
+    drops silent empty info/substep protocol events, preserves unknown JSON
+    events and non-JSON output verbatim, and redacts any recovery keys.
     """
     if not content:
         return content
@@ -40,7 +54,7 @@ def format_log_for_display(content: str) -> str:
         stripped = safe_line.strip()
         shown = render_event(stripped)
         if shown is None:
-            if _is_progress_event(stripped):
+            if _is_silent_progress_event(stripped):
                 continue
             formatted.append(safe_line + ending)
         else:
@@ -104,11 +118,25 @@ class BootcDialogOutput(Adw.Dialog):
         try:
             gfile = file_dialog.save_finish(result)
         except Exception as exc:
-            logger.debug("Save log dialog did not complete: %s", exc)
+            if _is_save_cancelled(exc):
+                logger.debug("Save log dialog did not complete: %s", exc)
+                return
+            self._show_save_error(exc)
             return
         if gfile is None:
             return
         self._write_log_file(gfile)
+
+    def _show_save_error(self, exc: BaseException):
+        logger.warning("Failed to save install log: %s", exc)
+        raw_detail = (
+            exc.message
+            if isinstance(exc, GLib.Error) and getattr(exc, "message", "")
+            else str(exc)
+        )
+        detail = " ".join(str(raw_detail).split()) or type(exc).__name__
+        self.save_banner.set_title(_("Could not save log: {error}").format(error=detail))
+        self.save_banner.set_revealed(True)
 
     def _write_log_file(self, gfile):
         self.save_banner.set_revealed(False)
@@ -126,10 +154,7 @@ class BootcDialogOutput(Adw.Dialog):
                     Gio.FileCreateFlags.REPLACE_DESTINATION,
                     None,
                 )
-                if isinstance(result, tuple) and result and result[0] is False:
+                if result is False or (isinstance(result, tuple) and result and result[0] is False):
                     raise OSError(_("Write did not complete"))
         except Exception as exc:
-            logger.warning("Failed to save install log: %s", exc)
-            detail = " ".join(str(exc).split()) or type(exc).__name__
-            self.save_banner.set_title(_("Could not save log: {error}").format(error=detail))
-            self.save_banner.set_revealed(True)
+            self._show_save_error(exc)
