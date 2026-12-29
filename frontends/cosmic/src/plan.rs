@@ -274,8 +274,8 @@ pub fn format_size(n: u64) -> String {
 
 /// The target disk's rows `(title, detail)`, in the words of the copy keys
 /// read through `text(key, values)`: the model, size and serial, each
-/// "unknown" when the disk does not report it, and whether the install is
-/// bound to it. None for a manual layout.
+/// "unknown" when the disk does not report it (a model is its device path
+/// then), and whether the install is bound to it. None for a manual layout.
 pub fn target_rows(plan: Option<&Value>, text: &Text) -> Vec<(String, String)> {
     let Some(ident) = identity(plan) else {
         return Vec::new();
@@ -289,11 +289,12 @@ pub fn target_rows(plan: Option<&Value>, text: &Text) -> Vec<(String, String)> {
     let disk = target(plan)
         .and_then(|t| t.get("disk"))
         .and_then(Value::as_str)
-        .filter(|d| !d.is_empty());
+        .filter(|d| !d.is_empty())
+        .unwrap_or(&unknown);
     let size = size_bytes(ident).map(format_size);
     let values = [
-        ("disk", disk.unwrap_or(&unknown)),
-        ("model", known(ident.get("model")).unwrap_or(&unknown)),
+        ("disk", disk),
+        ("model", known(ident.get("model")).unwrap_or(disk)),
         ("size", size.as_deref().unwrap_or(&unknown)),
         ("serial", known(ident.get("serial")).unwrap_or(&unknown)),
     ];
@@ -819,7 +820,7 @@ mod tests {
         assert_eq!(
             lp[0],
             (
-                "Installs to unknown".to_string(),
+                "Installs to /dev/loop0".to_string(),
                 "/dev/loop0, 8 GiB, serial number unknown".to_string()
             )
         );

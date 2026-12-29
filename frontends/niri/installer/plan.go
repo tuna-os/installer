@@ -201,7 +201,11 @@ func planTargetRows(target map[string]any) []PlanRow {
 	}
 	values := map[string]string{"disk": "", "model": "", "size": "", "serial": ""}
 	values["disk"], _ = target["disk"].(string)
-	values["model"], _ = planKnown(ident["model"])
+	// A disk with no model is named by its device path.
+	var named bool
+	if values["model"], named = planKnown(ident["model"]); !named {
+		values["model"] = values["disk"]
+	}
 	values["serial"], _ = planKnown(ident["serial"])
 	if size, ok := planSize(ident["size_bytes"]); ok {
 		values["size"] = formatSize(size)

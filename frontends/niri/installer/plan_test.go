@@ -157,7 +157,7 @@ func TestPlanLeavesUnknownValuesOutOfTheBinding(t *testing.T) {
 		t.Errorf("bound diskIdentity = %s", ident)
 	}
 	lines := rowLines(got)
-	if lines[0] != [2]string{"Installs to unknown", "/dev/loop0, 8 GiB, serial number unknown"} ||
+	if lines[0] != [2]string{"Installs to /dev/loop0", "/dev/loop0, 8 GiB, serial number unknown"} ||
 		lines[1][0] != copyDefaults()["confirm_plan_unbound"] {
 		t.Errorf("rows = %q", lines)
 	}

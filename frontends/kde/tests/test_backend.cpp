@@ -3862,7 +3862,7 @@ void BackendTest::planTargetRowsMarkUnknownValues()
                                                   QStringLiteral("/dev/sda, 465.8 GiB, serial number FIXTURE-SDA-SERIAL")}));
     QCOMPARE(grub.at(1).first, copy.text(QStringLiteral("confirm_plan_bound")));
     const plan::Rows loop = plan::targetRows(planOf(QStringLiteral("loop-image")), copy);
-    QCOMPARE(loop.at(0), (QPair<QString, QString>{QStringLiteral("Installs to unknown"),
+    QCOMPARE(loop.at(0), (QPair<QString, QString>{QStringLiteral("Installs to /dev/loop0"),
                                                   QStringLiteral("/dev/loop0, 8 GiB, serial number unknown")}));
     QCOMPARE(loop.at(1).first, copy.text(QStringLiteral("confirm_plan_unbound")));
     QVERIFY(plan::targetRows(planOf(QStringLiteral("manual")), copy).isEmpty());
