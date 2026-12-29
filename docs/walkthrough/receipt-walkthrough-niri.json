@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52596498574",
+    "run_id": "52600596480",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "377dd706b24cbbe471054dc43bfe20b6af7200c8",
-    "harness_revision": "377dd706b24cbbe471054dc43bfe20b6af7200c8",
+    "source_revision": "27e07126eeebec133589e9120c0a4b314e91eff9",
+    "harness_revision": "27e07126eeebec133589e9120c0a4b314e91eff9",
     "image": {}
   },
   "observation": {
@@ -167,7 +167,7 @@
     {
       "name": "19-recovery.png",
       "mandatory": true,
-      "sha256": "a3fdfac42480980174ba4f900a5586402408a9a9c98e9139e064677c3f3e0335"
+      "sha256": "346a686d915afb554aa9ebb1346efde47aec98466cc3ea01ddc8c3f87f5fe293"
     },
     {
       "name": "20-handoff.png",
