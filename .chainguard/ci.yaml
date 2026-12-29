@@ -2,7 +2,7 @@
 # it to compare time-to-result. Advisory, so it never blocks a merge.
 version: 1
 environment:
-  packages: [bash, build-base, ca-certificates-bundle, gawk, git, go-1.22]
+  packages: [bash, build-base, ca-certificates-bundle, gawk, git, go-1.22, python-3]
   vars:
     GOTOOLCHAIN: local
 checks:
