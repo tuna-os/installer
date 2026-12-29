@@ -9,6 +9,16 @@ template $BootcDialogOutput: Adw.Dialog {
   child: Adw.ToolbarView {
     [top]
     Adw.HeaderBar {
+      [start]
+      Button btn_save {
+        label: _("Save Log");
+        tooltip-text: _("Save Log");
+
+        styles [
+          "flat",
+        ]
+      }
+
       [end]
       Button btn_copy {
         icon-name: "edit-copy-symbolic";
@@ -22,11 +32,13 @@ template $BootcDialogOutput: Adw.Dialog {
 
     content: ScrolledWindow {
       vexpand: true;
+      hscrollbar-policy: never;
 
       TextView log_view {
         editable: false;
         monospace: true;
         cursor-visible: false;
+        wrap-mode: word_char;
         left-margin: 12;
         right-margin: 12;
         top-margin: 12;

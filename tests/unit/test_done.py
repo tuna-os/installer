@@ -342,6 +342,42 @@ class TestFailureHintFromTheLog(unittest.TestCase):
         self.assertIn("Disk partitioning failed", self._hint(
             old + "=== install started ===\nfatal: sfdisk failed\n"))
 
+    def test_error_prefixed_line_without_fatal_is_extracted(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            '{"type":"step","step":5,"total_steps":8,"step_name":"Installing OS"}\n'
+            "ERROR: bootc install failed: missing ostree signature\n"
+        )
+        hint = self._hint(log)
+        self.assertEqual(hint, "Error: bootc install failed: missing ostree signature")
+
+    def test_ndjson_error_event_in_log_is_extracted(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            '{"type":"step","step":1,"total_steps":8,"step_name":"Partitioning disk"}\n'
+            '{"type":"error","message":"target device disappeared"}\n'
+        )
+        hint = self._hint(log)
+        self.assertEqual(hint, "Error: target device disappeared")
+
+    def test_plain_stderr_failure_without_fatal_or_error_prefix_is_extracted(self):
+        log = (
+            "=== install started: fisherman ===\n"
+            '{"type":"step","step":5,"total_steps":8,"step_name":"Installing OS"}\n'
+            "+ podman pull ghcr.io/example/os:latest\n"
+            "tar: Unexpected EOF in archive\n"
+        )
+        hint = self._hint(log)
+        self.assertEqual(hint, "Error: tar: Unexpected EOF in archive")
+        self.assertNotIn("\n", hint)
+
+    def test_long_failure_line_is_one_concise_line(self):
+        log = "=== install started ===\nERROR: " + ("x" * 250) + "\n"
+        hint = self._hint(log)
+        self.assertNotIn("\n", hint)
+        self.assertLessEqual(len(hint), 180)
+        self.assertTrue(hint.endswith("…"))
+
 
 class TestFailureDiskAndCleanupLines(unittest.TestCase):
     """tuna-os/fisherman#449: the failure page says whether the disk was

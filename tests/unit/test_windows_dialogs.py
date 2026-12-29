@@ -35,6 +35,8 @@ def _build_gi_stubs():
     gtk_mod = types.ModuleType("gi.repository.Gtk")
     gtk_mod.Template = _Template()
     gtk_mod.Box = _StubBase
+    gtk_mod.Window = _StubBase
+    gtk_mod.FileDialog = MagicMock()
 
     adw_mod = types.ModuleType("gi.repository.Adw")
     adw_mod.Window = _StubBase
@@ -47,6 +49,7 @@ def _build_gi_stubs():
     gobject_mod.SignalFlags = types.SimpleNamespace(RUN_FIRST=0)
 
     gio_mod = types.ModuleType("gi.repository.Gio")
+    gio_mod.FileCreateFlags = types.SimpleNamespace(REPLACE_DESTINATION=0)
     glib_mod = MagicMock()
 
     for name, mod in [
@@ -140,6 +143,7 @@ def _import_window_modules():
             # modules from sys.modules between test classes.
             window_cpu_mod,
             window_ram_mod,
+            dialog_output_mod,
         )
     finally:
         # Restore originals so other test files see the real modules.
@@ -160,6 +164,7 @@ def _import_window_modules():
     BootcUnsupportedWindow,
     _window_cpu_mod,
     _window_ram_mod,
+    _dialog_output_mod,
 ) = _import_window_modules()
 
 
@@ -194,6 +199,7 @@ class TestDialogOutputInit(unittest.TestCase):
         obj = BootcDialogOutput.__new__(BootcDialogOutput)
         obj.log_view = MagicMock()
         obj.btn_copy = MagicMock()
+        obj.btn_save = MagicMock()
         obj.lbl_path = MagicMock()
         buf = MagicMock()
         obj.log_view.get_buffer.return_value = buf
@@ -222,6 +228,80 @@ class TestDialogOutputInit(unittest.TestCase):
 
     def test_init_uses_fallback_when_no_log(self):
         self.assertIn("not available", self._init(None).lower())
+
+    def test_init_formats_ndjson_events_and_redacts_recovery_key(self):
+        raw = (
+            "=== install started: b ===\n"
+            '{"type":"step","step":1,"total_steps":8,"step_name":"Partitioning disk"}\n'
+            '{"type":"substep","message":"Creating GPT table"}\n'
+            '{"type":"info","message":""}\n'
+            '{"type":"recovery_key","key":"secret-recovery-1234"}\n'
+            '{"type":"error","message":"disk busy"}\n'
+        )
+        shown = self._init(raw)
+        self.assertIn("[1/8] Partitioning disk", shown)
+        self.assertIn("  Creating GPT table", shown)
+        self.assertIn("Recovery key: [redacted]", shown)
+        self.assertIn("ERROR: disk busy", shown)
+        self.assertNotIn("secret-recovery-1234", shown)
+        self.assertNotIn('"type":"step"', shown)
+        self.assertNotIn('"type":"info"', shown)
+
+    def test_format_log_for_display_redacts_repeated_recovery_key(self):
+        raw = (
+            '{"type":"recovery_key","key":"secret-recovery-1234"}\n'
+            "stderr: secret-recovery-1234 leaked\n"
+        )
+        formatted = _dialog_output_mod.format_log_for_display(raw)
+        self.assertEqual(formatted, "Recovery key: [redacted]\nstderr: [redacted] leaked\n")
+
+
+class TestDialogOutputSave(unittest.TestCase):
+    def _make_obj(self, buffer_text="formatted log"):
+        obj = BootcDialogOutput.__new__(BootcDialogOutput)
+        obj._BootcDialogOutput__window = MagicMock()
+        obj.log_view = MagicMock()
+        obj.btn_copy = MagicMock()
+        obj.btn_save = MagicMock()
+        buf = MagicMock()
+        buf.get_bounds.return_value = (MagicMock(), MagicMock())
+        buf.get_text.return_value = buffer_text
+        obj.log_view.get_buffer.return_value = buf
+        obj.get_root = MagicMock(return_value=None)
+        return obj
+
+    def test_on_save_opens_file_dialog_with_default_filename(self):
+        obj = self._make_obj()
+        mock_dialog = MagicMock()
+        with patch.object(_dialog_output_mod.Gtk, "FileDialog", return_value=mock_dialog) as fd_cls:
+            obj._BootcDialogOutput__on_save(None)
+        fd_cls.assert_called_once_with()
+        mock_dialog.set_initial_name.assert_called_once_with("install.log")
+        mock_dialog.save.assert_called_once()
+
+    def test_save_finish_writes_redacted_log_to_selected_path(self):
+        key = "mkta-rdcw-nnhu-fnbx"
+        obj = self._make_obj(f"[1/8] Step\nRecovery key: {key}\nERROR: boom\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "saved.log")
+            gfile = MagicMock()
+            gfile.get_path.return_value = dest
+            file_dialog = MagicMock()
+            file_dialog.save_finish.return_value = gfile
+            obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+            with open(dest, encoding="utf-8") as fh:
+                written = fh.read()
+        self.assertIn("[1/8] Step", written)
+        self.assertIn("Recovery key: [redacted]", written)
+        self.assertIn("ERROR: boom", written)
+        self.assertNotIn(key, written)
+
+    def test_save_finish_ignores_cancelled_dialog(self):
+        obj = self._make_obj()
+        file_dialog = MagicMock()
+        file_dialog.save_finish.side_effect = RuntimeError("dismissed")
+        obj._BootcDialogOutput__on_save_finish(file_dialog, MagicMock())
+        file_dialog.save_finish.assert_called_once()
 
 
 class TestDialogOutputCopy(unittest.TestCase):

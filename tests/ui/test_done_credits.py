@@ -182,6 +182,7 @@ class TestLogDialog:
         buf = dialog.log_view.get_buffer()
         assert str(path) in dialog.lbl_path.get_label()
         assert dialog.lbl_path.get_selectable()
+        assert dialog.log_view.get_wrap_mode() == Gtk.WrapMode.WORD_CHAR
         return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
 
     def test_it_shows_the_path_and_only_the_current_run(self, host_window, tmp_path):
@@ -192,6 +193,42 @@ class TestLogDialog:
 
     def test_it_shows_the_path_when_there_is_no_log(self, host_window, tmp_path):
         assert self._open(host_window, tmp_path / "install.log") == "Log not available."
+
+    def test_it_formats_ndjson_events_and_saves_redacted_log(self, host_window, tmp_path):
+        log = tmp_path / "install.log"
+        key = "mkta-rdcw-nnhu-fnbx"
+        log.write_text(
+            "=== install started: b ===\n"
+            '{"type":"step","step":1,"total_steps":8,"step_name":"Partitioning disk"}\n'
+            f'{{"type":"recovery_key","key":"{key}"}}\n'
+            '{"type":"error","message":"disk busy"}\n'
+        )
+        with patch.object(dialog_output, "_LOG_PATH", str(log)):
+            dialog = dialog_output.BootcDialogOutput(host_window)
+        buf = dialog.log_view.get_buffer()
+        shown = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+        assert "[1/8] Partitioning disk" in shown
+        assert "ERROR: disk busy" in shown
+        assert "Recovery key: [redacted]" in shown
+        assert key not in shown
+        assert '"type":"step"' not in shown
+        assert dialog.btn_save.get_visible()
+
+        saved = tmp_path / "exported.log"
+        mock_fd = MagicMock()
+        with patch.object(dialog_output.Gtk, "FileDialog", return_value=mock_fd) as fd_cls:
+            dialog.btn_save.emit("clicked")
+            _pump()
+        fd_cls.assert_called_once_with()
+        mock_fd.save.assert_called_once()
+        gfile = MagicMock()
+        gfile.get_path.return_value = str(saved)
+        mock_fd.save_finish.return_value = gfile
+        dialog._BootcDialogOutput__on_save_finish(mock_fd, MagicMock())
+        written = saved.read_text(encoding="utf-8")
+        assert "[1/8] Partitioning disk" in written
+        assert "ERROR: disk busy" in written
+        assert key not in written
 
 
 class TestCreditsWindow:

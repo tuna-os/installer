@@ -41,10 +41,6 @@ except ImportError:
 
 logger = logging.getLogger("Installer::Window")
 
-# fisherman refusals that mean the plan the confirm page showed no longer
-# matches the machine: another device at the disk path, or a changed plan.
-REPLAN_CODES = frozenset({"plan_stale", "disk_identity_mismatch"})
-
 
 # The app's own symbolic icons live in the gresource under this path.
 # GTK only searches "<resource base path>/icons" on its own, and that base
@@ -777,7 +773,8 @@ class BootcWindow(Adw.ApplicationWindow):
         self.__view_progress.start(recipe)
 
     def retry_installation(self, *args):
-        """Try Again on the done page: the same install once more."""
+        """Try Again on the done page: return to the confirm summary, or
+        restart an autoinstall."""
         if self.install_running():
             logger.warning("Install already running: ignoring Try Again")
             return
@@ -785,18 +782,12 @@ class BootcWindow(Adw.ApplicationWindow):
             # No wizard ran, so there are no finals to build a recipe from.
             self._start_autoinstall()
             return
-        if self.__last_failure_code in REPLAN_CODES:
-            # The recipe is bound to the plan the confirm page showed, and
-            # fisherman said the machine no longer matches it. The same
-            # recipe fails the same way, so plan again on the confirm page,
-            # which shows the new plan and waits for one more confirmation
-            # (tuna-os/fisherman#371).
-            logger.info("Try Again after %s: planning again", self.__last_failure_code)
-            self.__last_failure_code = ""
-            self.update_finals()
-            self.__go_to_page(self.__view_confirm)
-            return
-        self.on_installation_confirmed()
+        # Return interactive installs to the confirm summary page so the user
+        # reviews the refreshed plan and explicitly confirms before erasing a
+        # disk again (including after plan_stale / disk_identity_mismatch).
+        self.__last_failure_code = ""
+        self.update_finals()
+        self.__go_to_page(self.__view_confirm)
 
     def _start_autoinstall(self):
         """Called via GLib.idle_add when --autoinstall was passed.
