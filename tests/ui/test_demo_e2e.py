@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import gi
 
@@ -217,25 +217,32 @@ class TestDemoEndToEnd:
         """#353. A rebuild removed every step from the carousel, also the
         ones the last build skipped. That logged Adwaita-CRITICAL for each
         skipped step on every Next of the image page."""
-        window, scheduler, patchers = _make_window({})
-        try:
-            scheduler.drain()
-            builder = getattr(window, "_BootcWindow__builder")
-            pages = {window.carousel.get_nth_page(i)
-                     for i in range(window.carousel.get_n_pages())}
-            skipped = [w for w in builder.widgets if w not in pages]
-            # Without a skipped step this test proves nothing.
-            assert skipped, "the bundled recipe no longer skips a step"
+        # An image that handles its own user setup skips user and qr_companion
+        # (non-protected steps in the bundled recipe, now that disk always shows).
+        with patch(
+            "bootc_installer.defaults.image.BootcDefaultImage.selected_needs_user_creation",
+            new_callable=PropertyMock,
+            return_value=False,
+        ):
+            window, scheduler, patchers = _make_window({})
+            try:
+                scheduler.drain()
+                builder = getattr(window, "_BootcWindow__builder")
+                pages = {window.carousel.get_nth_page(i)
+                         for i in range(window.carousel.get_n_pages())}
+                skipped = [w for w in builder.widgets if w not in pages]
+                # Without a skipped step this test proves nothing.
+                assert skipped, "the bundled recipe no longer skips a step"
 
-            with _Criticals("Adwaita") as criticals:
-                window.rebuild_ui_after_image()
-                window.rebuild_ui_after_image()
-                _pump()
-            assert criticals.messages == []
-            assert window.carousel.get_nth_page(window.carousel.get_n_pages() - 1) \
-                is _view(window, "done")
-        finally:
-            _stop(window, patchers)
+                with _Criticals("Adwaita") as criticals:
+                    window.rebuild_ui_after_image()
+                    window.rebuild_ui_after_image()
+                    _pump()
+                assert criticals.messages == []
+                assert window.carousel.get_nth_page(window.carousel.get_n_pages() - 1) \
+                    is _view(window, "done")
+            finally:
+                _stop(window, patchers)
 
     def test_preview_screen_can_jump_to_confirm(self):
         window, scheduler, patchers = _make_window({"BOOTC_PREVIEW_SCREEN": "confirm"})
