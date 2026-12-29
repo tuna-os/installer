@@ -38,6 +38,7 @@ TunaComponents.SetupModule {
         && !networkGate.blocked
         && !InstallerController.sourceBlocked
         && InstallerController.reuseProblem === ""
+        && InstallerController.catalogProblem === ""
 
     function onPageActivated(): void {
         // This computer's system as a second install source (#267), before
@@ -373,6 +374,16 @@ TunaComponents.SetupModule {
                 type: Kirigami.MessageType.Error
                 visible: text !== ""
                 text: InstallerController.reuseProblem
+
+                Layout.fillWidth: true
+                Layout.maximumWidth: root.cardWidth
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            Kirigami.InlineMessage {
+                type: Kirigami.MessageType.Error
+                visible: text !== ""
+                text: InstallerController.catalogProblem
 
                 Layout.fillWidth: true
                 Layout.maximumWidth: root.cardWidth

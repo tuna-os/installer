@@ -35,6 +35,7 @@
 #include <QCryptographicHash>
 #include <QDirIterator>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
@@ -282,6 +283,8 @@ private slots:
     void catalogLoadSkipsAFileThatIsNoCatalog();
     void catalogLiveMediaReadsTheLeafOfTheLiveImage();
     void liveLeafTakesTheOperatorLayout();
+    void liveImageOutsideTheCatalogStartsNoInstall();
+    void liveImageRefusalRule();
     void catalogSelectionReplacesThePreviousLeaf();
     void catalogNvidiaDetection();
     void nvidiaDetectionFollowsThePciFixture();
@@ -2993,6 +2996,96 @@ void BackendTest::liveLeafTakesTheOperatorLayout()
         const imagecatalog::Leaf bare = imagecatalog::liveLeaf(nullptr, json);
         QVERIFY(bare.bootloader.isEmpty() && !bare.composefs && bare.filesystems.isEmpty());
     }
+}
+
+void BackendTest::liveImageRefusalRule()
+{
+    const QString packaged = QStringLiteral("/usr/share/fisherman/data/images.json");
+    imagecatalog::Catalog catalog = imagecatalog::parse(
+        R"({"images": [{"imgref": "registry.example/os/atlas:1", "nvidia_imgref": "registry.example/os/atlas-nvidia:1"}]})");
+    catalog.path = QStringLiteral("/etc/bootc-installer/images.json");
+    const QString unknown = QStringLiteral("registry.example/os/unknown:1");
+    const auto refused = [&](const QString &image, const QByteArray &recipe = QByteArray()) {
+        return imagecatalog::refusesLiveImage(catalog, image, recipe, packaged);
+    };
+
+    QVERIFY(refused(unknown));
+    QVERIFY(refused(QString()));
+    QVERIFY(!refused(QStringLiteral("registry.example/os/atlas:1")));
+    QVERIFY(!refused(QStringLiteral("registry.example/os/atlas-nvidia:1")));
+
+    // The operator recipe that says how to install it: all four, explicit.
+    const QJsonObject full{{QStringLiteral("imgref"), unknown},
+                           {QStringLiteral("composeFsBackend"), false},
+                           {QStringLiteral("bootloader"), QStringLiteral("grub2")},
+                           {QStringLiteral("filesystem"), QStringLiteral("xfs")}};
+    QVERIFY(!refused(unknown, QJsonDocument(full).toJson()));
+    QVERIFY(!refused(QString(), QJsonDocument(full).toJson()));
+    for (const QString &key : full.keys()) {
+        QJsonObject partial = full;
+        partial.remove(key);
+        QVERIFY2(refused(unknown, QJsonDocument(partial).toJson()), qPrintable(key));
+        partial.insert(key, QString());
+        QVERIFY2(refused(unknown, QJsonDocument(partial).toJson()), qPrintable(key));
+    }
+
+    // Only the packaged catalog, or none at all: live media keeps working.
+    catalog.path = packaged;
+    QVERIFY(!refused(unknown));
+    catalog = imagecatalog::Catalog{};
+    QVERIFY(!refused(unknown));
+}
+
+void BackendTest::liveImageOutsideTheCatalogStartsNoInstall()
+{
+    // #731: fisherman runs through `sudo -n` (live media) or `pkexec`. Both
+    // are fakes that leave a marker, so a start is seen.
+    QTemporaryDir bin;
+    const QString marker = bin.filePath(QStringLiteral("started"));
+    for (const char *name : {"sudo", "pkexec"}) {
+        const QString path = bin.filePath(QLatin1String(name));
+        QVERIFY(writeFile(path, "#!/bin/sh\n: > '" + marker.toUtf8() + "'\ncat > /dev/null\n"));
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    }
+    const QByteArray oldPath = qgetenv("PATH");
+    const QByteArray oldState = qgetenv("XDG_STATE_HOME");
+    qputenv("PATH", bin.path().toUtf8() + ':' + oldPath);
+    qputenv("XDG_STATE_HOME", bin.filePath(QStringLiteral("state")).toUtf8());
+    const auto restore = qScopeGuard([&] {
+        qputenv("PATH", oldPath);
+        oldState.isNull() ? qunsetenv("XDG_STATE_HOME") : qputenv("XDG_STATE_HOME", oldState);
+        qunsetenv("TUNA_INSTALLER_BACKEND");
+    });
+    const QByteArray catalog(R"({"images": [{"name": "Atlas", "imgref": "registry.example/os/atlas:1"}]})");
+    const QString unknown = QStringLiteral("registry.example/os/unknown:1");
+
+    for (const QString &liveImage : {unknown, QString()}) {
+        for (const char *backend : {"legacy", "daemon"}) {
+            Machine machine(catalog, true, liveImage, {}, false);
+            qputenv("TUNA_INSTALLER_BACKEND", "legacy");
+            InstallerController c;
+            // The facts are the fake probe's; the backend of Install varies.
+            qputenv("TUNA_INSTALLER_BACKEND", backend);
+            QSignalSpy done(&c, &InstallerController::installCompleted);
+            c.startInstall();
+            QVERIFY(!c.installing());
+            QCOMPARE(done.count(), 1);
+            QCOMPARE(done.first().first().toInt(), 1);
+            QVERIFY(c.failureMessage().contains(QStringLiteral("image catalog")));
+            QVERIFY(liveImage.isEmpty() || c.failureMessage().contains(liveImage));
+            QVERIFY(c.log().contains(c.failureMessage()));
+            QVERIFY(c.diskUnchanged());
+            QVERIFY(!QFile::exists(marker));
+        }
+    }
+
+    // The control: an image the catalog has does start fisherman.
+    Machine machine(catalog, true, QStringLiteral("registry.example/os/atlas:1"), {}, false);
+    qputenv("TUNA_INSTALLER_BACKEND", "legacy");
+    InstallerController c;
+    c.startInstall();
+    QVERIFY(c.waitForInstall(10000));
+    QVERIFY(QFile::exists(marker));
 }
 
 void BackendTest::catalogSelectionReplacesThePreviousLeaf()
