@@ -125,170 +125,276 @@ class TestBootcDefaultEncryptionShouldShow(unittest.TestCase):
                 self.assertIs(obj.should_show(context), True)
 
 
+class _FakeCheck:
+    """Gtk.CheckButton: a radio that emits toggled on a change."""
+
+    def __init__(self):
+        self.active = False
+        self.group = None
+        self.handlers = []
+
+    def set_group(self, group):
+        self.group = group
+
+    def connect(self, signal, handler, *args):
+        assert signal == "toggled"
+        self.handlers.append((handler, args))
+
+    def get_active(self):
+        return self.active
+
+    def set_active(self, value):
+        if value == self.active:
+            return
+        self.active = value
+        for handler, args in self.handlers:
+            handler(self, *args)
+
+
+class _FakeRow:
+    def __init__(self, **kwargs):
+        self.props = kwargs
+        self.prefix = None
+        self.activatable = None
+
+    def add_prefix(self, widget):
+        self.prefix = widget
+
+    def set_activatable_widget(self, widget):
+        self.activatable = widget
+
+
+def _copy_of(window, enc_type, suffix):
+    return {
+        ("luks-passphrase", "_label"): "Passphrase",
+        ("luks-passphrase", "_description"): "You'll type it at every boot.",
+        ("tpm2-luks", "_label"): "TPM",
+        ("tpm2-luks", "_description"): "Unlocks automatically on this hardware.",
+    }.get((enc_type, suffix), enc_type + suffix)
+
+
+def _make_page(mod, *, has_tpm2, window=None):
+    """A page built through its own __init__ with fake rows."""
+    from unittest.mock import patch
+
+    cls = mod.BootcDefaultEncryption
+    obj = cls.__new__(cls)
+    for child in (
+        "btn_next",
+        "page_header",
+        "choices_group",
+        "encryption_pass_entry",
+        "encryption_pass_entry_confirm",
+        "strength_label",
+    ):
+        setattr(obj, child, MagicMock())
+    with patch("bootc_installer.core.system.Systeminfo.has_tpm2",
+               return_value=has_tpm2), \
+            patch.object(mod, "Adw", MagicMock(ActionRow=_FakeRow)), \
+            patch.object(mod, "Gtk", MagicMock(CheckButton=_FakeCheck)), \
+            patch.object(mod.copy_text, "encryption_text", _copy_of):
+        cls.__init__(obj, window or MagicMock(), {}, "encryption", 0)
+    return obj
+
+
 class TestBootcDefaultEncryptionGetFinals(unittest.TestCase):
     def setUp(self):
         self.mod = _import_encryption_fresh()
 
-    def _make_obj(self, *, use_encryption, use_tpm2, passphrase, has_tpm2=True):
+    def _make_obj(self, *, selected, passphrase, has_tpm2=True):
         obj = self.mod.BootcDefaultEncryption.__new__(self.mod.BootcDefaultEncryption)
         obj.has_tpm2 = has_tpm2
-        obj.use_encryption_switch = MagicMock()
-        obj.use_encryption_switch.get_active.return_value = use_encryption
-        obj.tpm2_switch = MagicMock()
-        obj.tpm2_switch.get_active.return_value = use_tpm2
+        obj.offered_types = self.mod.offered_encryption_types(has_tpm2)
+        obj.selected_type = selected
         obj.encryption_pass_entry = MagicMock()
         obj.encryption_pass_entry.get_text.return_value = passphrase
         return obj
 
-    def test_get_finals_returns_disabled_payload_when_encryption_off(self):
-        obj = self._make_obj(use_encryption=False, use_tpm2=True, passphrase="ignored")
+    def test_get_finals_returns_disabled_payload_for_none(self):
+        obj = self._make_obj(selected="none", passphrase="ignored")
 
         self.assertEqual(
             obj.get_finals(),
             {"encryption": {"use_encryption": False, "encryption_key": ""}},
         )
 
-    def test_get_finals_uses_tpm2_luks_passphrase_when_tpm2_enabled(self):
+    def test_get_finals_tpm2_luks_passphrase(self):
         obj = self._make_obj(
-            use_encryption=True,
-            use_tpm2=True,
+            selected="tpm2-luks-passphrase",
             passphrase="correct horse battery staple",
         )
 
         self.assertEqual(
-            obj.get_finals(),
+            obj.get_finals()["encryption"],
             {
-                "encryption": {
-                    "use_encryption": True,
-                    "type": "tpm2-luks-passphrase",
-                    "encryption_key": "correct horse battery staple",
-                }
+                "use_encryption": True,
+                "type": "tpm2-luks-passphrase",
+                "encryption_key": "correct horse battery staple",
             },
         )
 
-    def test_get_finals_uses_luks_passphrase_when_tpm2_disabled(self):
-        obj = self._make_obj(
-            use_encryption=True,
-            use_tpm2=False,
-            passphrase="hunter2",
+    def test_get_finals_luks_passphrase(self):
+        obj = self._make_obj(selected="luks-passphrase", passphrase="hunter2")
+
+        self.assertEqual(
+            obj.get_finals()["encryption"],
+            {
+                "use_encryption": True,
+                "type": "luks-passphrase",
+                "encryption_key": "hunter2",
+            },
         )
+
+    def test_get_finals_tpm2_luks_has_no_passphrase(self):
+        # The one type the old two switches could not produce.
+        obj = self._make_obj(selected="tpm2-luks", passphrase="typed-then-left")
 
         self.assertEqual(
             obj.get_finals(),
-            {
-                "encryption": {
-                    "use_encryption": True,
-                    "type": "luks-passphrase",
-                    "encryption_key": "hunter2",
-                }
-            },
+            {"encryption": {"use_encryption": True, "type": "tpm2-luks",
+                            "encryption_key": ""}},
         )
-
 
     def test_get_finals_never_writes_tpm2_without_a_tpm(self):
-        # The switch claims on, the machine has no TPM 2.0: the recipe must
-        # not ask fisherman to enrol a TPM that is not there.
-        obj = self._make_obj(
-            use_encryption=True,
-            use_tpm2=True,
-            passphrase="hunter2",
-            has_tpm2=False,
-        )
+        # A stale selection of a type this machine does not offer is not
+        # written: the recipe must not ask fisherman to enrol a missing TPM.
+        obj = self._make_obj(selected="tpm2-luks-passphrase",
+                             passphrase="hunter2", has_tpm2=False)
 
-        self.assertEqual(obj.get_finals()["encryption"]["type"], "luks-passphrase")
+        self.assertEqual(obj.get_finals(),
+                         {"encryption": {"use_encryption": False,
+                                         "encryption_key": ""}})
 
 
-class TestBootcDefaultEncryptionTpmRow(unittest.TestCase):
-    """shared/tpm/README.md: TPM choices are offered only with a TPM 2.0.
+class TestBootcDefaultEncryptionChoiceList(unittest.TestCase):
+    """One list of radio rows from encryption-choices.json (#710).
 
-    The row used to be visible and switchable everywhere, merely defaulting
-    off without a TPM.
+    shared/tpm/README.md: TPM choices are offered only with a TPM 2.0. The
+    two switches used to be visible and switchable everywhere.
     """
 
     def setUp(self):
         self.mod = _import_encryption_fresh()
 
-    def _init(self, has_tpm2):
-        from unittest.mock import patch
+    def test_default_type_is_the_strongest_that_keeps_a_passphrase(self):
+        offered = self.mod.offered_encryption_types(True)
+        self.assertEqual(self.mod.default_encryption_type(offered),
+                         "tpm2-luks-passphrase")
 
-        cls = self.mod.BootcDefaultEncryption
-        obj = cls.__new__(cls)
-        for child in (
-            "btn_next",
-            "page_header",
-            "encryption_row",
-            "use_encryption_switch",
-            "tpm2_row",
-            "tpm2_switch",
-            "encryption_pass_entry",
-            "encryption_pass_entry_confirm",
-            "strength_label",
-        ):
-            setattr(obj, child, MagicMock())
-        with patch(
-            "bootc_installer.core.system.Systeminfo.has_tpm2",
-            return_value=has_tpm2,
-        ):
-            cls.__init__(obj, MagicMock(), {}, "encryption", 0)
-        return obj
+    def test_default_type_without_a_tpm(self):
+        offered = self.mod.offered_encryption_types(False)
+        self.assertEqual(self.mod.default_encryption_type(offered),
+                         "luks-passphrase")
 
-    def test_row_hidden_and_off_without_a_tpm(self):
-        obj = self._init(False)
+    def test_rows_follow_the_file_and_hide_tpm_choices_without_a_tpm(self):
+        with_tpm = _make_page(self.mod, has_tpm2=True)
+        without = _make_page(self.mod, has_tpm2=False)
 
-        obj.tpm2_row.set_visible.assert_called_once_with(False)
-        obj.tpm2_switch.set_active.assert_called_once_with(False)
-        self.assertFalse(obj.has_tpm2)
+        self.assertEqual(with_tpm.offered_types,
+                         ["none", "luks-passphrase", "tpm2-luks",
+                          "tpm2-luks-passphrase"])
+        self.assertEqual(without.offered_types, ["none", "luks-passphrase"])
+        self.assertEqual(list(without.choice_checks), without.offered_types)
+        self.assertEqual(without.choices_group.add.call_count, 2)
 
-    def test_row_shown_and_on_with_a_tpm(self):
-        obj = self._init(True)
+    def test_each_row_shows_its_own_label_and_boot_description(self):
+        obj = _make_page(self.mod, has_tpm2=True)
 
-        obj.tpm2_row.set_visible.assert_called_once_with(True)
-        obj.tpm2_switch.set_active.assert_called_once_with(True)
-        self.assertTrue(obj.has_tpm2)
+        rows = [c.args[0] for c in obj.choices_group.add.call_args_list]
+        self.assertEqual(
+            [(r.props["title"], r.props["subtitle"]) for r in rows[1:3]],
+            [("Passphrase", "You'll type it at every boot."),
+             ("TPM", "Unlocks automatically on this hardware.")])
+        # no row keeps a switch or a second menu of types
+        for row in rows:
+            self.assertIsInstance(row.prefix, _FakeCheck)
+            self.assertIs(row.activatable, row.prefix)
 
-    def test_row_subtitles_are_the_shared_choice_descriptions(self):
-        # The switch alone gives luks-passphrase, both give
-        # tpm2-luks-passphrase: each row reads that type's copy key.
-        obj = self._init(True)
+    def test_rows_are_one_radio_group_with_the_default_selected(self):
+        obj = _make_page(self.mod, has_tpm2=True)
 
-        obj.encryption_row.set_subtitle.assert_called_once_with(
-            "You'll type it at every boot.")
-        obj.tpm2_row.set_subtitle.assert_called_once_with(
-            "Automatic unlock, passphrase as fallback.")
+        checks = list(obj.choice_checks.values())
+        anchor = checks[0]
+        self.assertTrue(all(c.group is anchor for c in checks[1:]))
+        self.assertEqual([t for t, c in obj.choice_checks.items() if c.get_active()],
+                         ["tpm2-luks-passphrase"])
+        self.assertEqual(obj.selected_type, "tpm2-luks-passphrase")
 
-    def test_blueprint_hides_the_row_by_default(self):
-        # The template is the state before __init__ runs; it must not offer
-        # TPM either. The row must have an id for encryption.py to reach it.
+    def test_passphrase_inputs_follow_needs_passphrase(self):
+        obj = _make_page(self.mod, has_tpm2=True)
+        entries = (obj.encryption_pass_entry, obj.encryption_pass_entry_confirm)
+
+        def last_sensitive():
+            return [e.set_sensitive.call_args.args[0] for e in entries]
+
+        self.assertEqual(last_sensitive(), [True, True])
+        obj.choice_checks["tpm2-luks"].set_active(True)
+        self.assertEqual(obj.selected_type, "tpm2-luks")
+        self.assertEqual(last_sensitive(), [False, False])
+        obj.choice_checks["none"].set_active(True)
+        self.assertEqual(last_sensitive(), [False, False])
+        obj.choice_checks["luks-passphrase"].set_active(True)
+        self.assertEqual(last_sensitive(), [True, True])
+
+    def test_next_waits_for_a_passphrase_only_when_the_choice_takes_one(self):
+        obj = _make_page(self.mod, has_tpm2=True)
+        self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+        obj.choice_checks["tpm2-luks"].set_active(True)
+        self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (True,))
+        obj.choice_checks["none"].set_active(True)
+        self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (True,))
+        obj.choice_checks["luks-passphrase"].set_active(True)
+        self.assertEqual(obj.btn_next.set_sensitive.call_args.args, (False,))
+
+    def test_auto_advance_selects_no_encryption(self):
+        obj = _make_page(self.mod, has_tpm2=True)
+
+        obj.test_auto_advance()
+
+        self.assertEqual(obj.selected_type, "none")
+        obj.btn_next.emit.assert_called_once_with("clicked")
+
+    def test_blueprint_has_one_choice_group_and_no_switch_or_combo(self):
         blp = os.path.join(
             os.path.dirname(__file__), "..", "..",
             "bootc_installer", "gtk", "default-encryption.blp",
         )
         with open(blp, encoding="utf-8") as fh:
+            text = "\n".join(line for line in fh if not line.lstrip().startswith("//"))
+        self.assertIn("Adw.PreferencesGroup choices_group", text)
+        self.assertNotIn("Switch", text)
+        self.assertNotIn("ComboRow", text)
+
+    def test_page_source_has_no_second_menu_of_types(self):
+        src = os.path.join(
+            os.path.dirname(__file__), "..", "..",
+            "bootc_installer", "defaults", "encryption.py",
+        )
+        with open(src, encoding="utf-8") as fh:
             text = fh.read()
-        start = text.index("Adw.ActionRow tpm2_row {")
-        block = text[start:text.index("}", start)]
-        self.assertIn("visible: false;", block)
+        self.assertNotIn("ComboRow", text)
+        self.assertNotIn("Gtk.Switch", text)
 
 
 class TestBootcDefaultEncryptionPasswordChanged(unittest.TestCase):
     def setUp(self):
         self.mod = _import_encryption_fresh()
 
-    def _make_obj(self, password, confirm, *, use_encryption=True):
+    def _make_obj(self, password, confirm, *, selected="luks-passphrase"):
         obj = self.mod.BootcDefaultEncryption.__new__(self.mod.BootcDefaultEncryption)
         obj.encryption_pass_entry = MagicMock()
         obj.encryption_pass_entry.get_text.return_value = password
         obj.encryption_pass_entry_confirm = MagicMock()
         obj.encryption_pass_entry_confirm.get_text.return_value = confirm
         obj.strength_label = MagicMock()
-        obj.use_encryption_switch = MagicMock()
-        obj.use_encryption_switch.get_active.return_value = use_encryption
+        obj.selected_type = selected
+        obj.offered_types = self.mod.offered_encryption_types(True)
         obj.btn_next = MagicMock()
         obj.password_filled = False
         return obj
 
     def test_password_changed_hides_strength_label_for_empty_password(self):
-        obj = self._make_obj("", "", use_encryption=True)
+        obj = self._make_obj("", "")
 
         obj._BootcDefaultEncryption__on_password_changed()
 
