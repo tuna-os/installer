@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 13:19+0000\n"
+"POT-Creation-Date: 2026-12-29 14:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -463,38 +463,38 @@ msgstr ""
 msgid "Minimum 50 GiB required"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:419
+#: bootc_installer/defaults/disk.py:418
 msgid "Could not detect disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:423
+#: bootc_installer/defaults/disk.py:422
 msgid "No eligible disks"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:423
+#: bootc_installer/defaults/disk.py:422
 msgid "No disks detected"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:426
+#: bootc_installer/defaults/disk.py:425
 msgid ""
 "Connect a disk of at least 50 GiB to install to. Nothing can be installed "
 "until one is available."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:491
+#: bootc_installer/defaults/disk.py:490
 msgid "Virtual disk (for VMs / testing)"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:493
+#: bootc_installer/defaults/disk.py:492
 #, python-format
 msgid "Creates a %s disk image and attaches it as a loop device"
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:629
+#: bootc_installer/defaults/disk.py:628
 msgid "Select the disk for /var, or turn off “Use a separate data disk”."
 msgstr ""
 
-#: bootc_installer/defaults/disk.py:631
+#: bootc_installer/defaults/disk.py:630
 msgid ""
 "There is no other disk. Turn off “Use a separate data disk” to continue."
 msgstr ""
@@ -753,7 +753,7 @@ msgid "The image reference '{imgref}' matches no entry in the image catalog."
 msgstr ""
 
 #: bootc_installer/utils/processor.py:46
-msgid "No image reference matches any entry in the image catalog."
+msgid "No image was selected and the live recipe names no image."
 msgstr ""
 
 #: bootc_installer/utils/recipe.py:138
@@ -860,8 +860,12 @@ msgstr ""
 msgid "All data on this disk will be erased. This cannot be undone."
 msgstr ""
 
-#: bootc_installer/views/confirm.py:590
+#: bootc_installer/views/confirm.py:589
 msgid "Image not in catalog"
+msgstr ""
+
+#: bootc_installer/views/confirm.py:589
+msgid "No image selected"
 msgstr ""
 
 #: bootc_installer/views/done.py:109

@@ -227,7 +227,9 @@ class TestUnmatchedCatalogRefusal(unittest.TestCase):
         confirm.rearm.assert_called_once_with()
         win.toast.assert_called_once()
         message = win.toast.call_args.args[0]
-        self.assertIn("catalog", message.lower())
+        self.assertIn("no image was selected", message.lower())
+        self.assertIn("live recipe names no image", message.lower())
+        self.assertNotIn("catalog", message.lower())
         self.assertNotIn("storage configuration", message.lower())
 
     def test_other_value_error_keeps_storage_configuration_message(self):

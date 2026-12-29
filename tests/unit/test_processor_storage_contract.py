@@ -172,3 +172,24 @@ def test_local_source_cannot_install_a_different_selected_image():
 def test_local_source_without_explicit_target_fails_closed():
     with pytest.raises(ValueError, match='Local install source'):
         generate({'imgref': ''}, {'selected_image': REF})
+
+
+@pytest.mark.parametrize("backend,bootloader,filesystem", [
+    (True, "systemd", "ext4"),
+    (False, "grub2", "xfs"),
+])
+def test_off_catalog_live_recipe_with_explicit_layout_builds_with_catalog(
+    backend, bootloader, filesystem
+):
+    system = {
+        "images": [{"imgref": "unrelated", "composefs": not backend, "filesystem": "btrfs"}],
+        "composeFsBackend": backend,
+        "bootloader": bootloader,
+        "filesystem": filesystem,
+    }
+    recipe = generate(system)
+    assert recipe["composeFsBackend"] is backend
+    assert recipe["bootloader"] == bootloader
+    assert recipe["filesystem"] == filesystem
+    assert recipe["image"] == SOURCE
+    assert recipe["targetImgref"] == REF

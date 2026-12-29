@@ -586,8 +586,9 @@ class BootcConfirm(Adw.Bin):
         self._reuse_problems = ()
         self.__show_reuse_rows("")
         self.__clear_plan()
+        title = _("Image not in catalog") if error.imgref else _("No image selected")
         self.__show_source_rows(
-            [(_("Image not in catalog"), error.user_message())],
+            [(title, error.user_message())],
             error=True,
         )
         self.__update_confirm_button()

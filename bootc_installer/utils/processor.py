@@ -27,14 +27,14 @@ logger = logging.getLogger("Installer::Processor")
 
 
 class CatalogMatchError(ValueError):
-    """The selected or live image reference matches no entry in the catalog."""
+    """The selected or live image reference is missing or matches no catalog entry."""
 
     def __init__(self, imgref: str = ""):
-        self.imgref = imgref
+        self.imgref = imgref.strip() if isinstance(imgref, str) else ""
         super().__init__(
-            f"Image reference {imgref!r} matches no entry in the image catalog"
-            if imgref
-            else "No image reference matches any entry in the image catalog"
+            f"Image reference {self.imgref!r} matches no entry in the image catalog"
+            if self.imgref
+            else "No image was selected and the live recipe names no image"
         )
 
     def user_message(self) -> str:
@@ -43,7 +43,7 @@ class CatalogMatchError(ValueError):
             return _(
                 "The image reference '{imgref}' matches no entry in the image catalog."
             ).format(imgref=self.imgref)
-        return _("No image reference matches any entry in the image catalog.")
+        return _("No image was selected and the live recipe names no image.")
 
 
 def _find_nvidia_imgref_for(imgref: str) -> str:
@@ -448,12 +448,26 @@ class Processor:
         metadata, metadata_aliases, has_catalog = Processor._image_metadata_with_source(
             sys_recipe, metadata_imgref
         )
+        metadata_imgref_clean = metadata_imgref.strip() if isinstance(metadata_imgref, str) else ""
         custom_image = merged.get("custom_image", "")
         is_custom_image = bool(
             custom_image.strip() if isinstance(custom_image, str) else custom_image
         )
-        if has_catalog and not is_custom_image and not metadata:
-            raise CatalogMatchError(metadata_imgref)
+        selected_image = merged.get("selected_image", "")
+        has_selected_image = bool(
+            selected_image.strip() if isinstance(selected_image, str) else selected_image
+        )
+        has_explicit_layout = (
+            bool(metadata_imgref_clean)
+            and not has_selected_image
+            and isinstance(sys_recipe.get("composeFsBackend"), bool)
+            and isinstance(sys_recipe.get("bootloader"), str)
+            and bool(sys_recipe["bootloader"].strip())
+            and isinstance(sys_recipe.get("filesystem"), str)
+            and bool(sys_recipe["filesystem"].strip())
+        )
+        if has_catalog and not is_custom_image and not metadata and not has_explicit_layout:
+            raise CatalogMatchError(metadata_imgref_clean)
 
         def field(ui_key, system_key, image_key, default):
             for source, key in ((merged, ui_key), (sys_recipe, system_key),

@@ -1071,6 +1071,35 @@ class TestCatalogRefusal(unittest.TestCase):
         self.assertFalse(obj._source_blocked)
         obj.btn_confirm.set_sensitive.assert_called_with(True)
 
+    def test_missing_live_imgref_shows_no_image_selected_and_disables_confirm(self):
+        import io
+        import json as _json
+
+        finals = [{"disk": {"auto": {"disk": "/dev/vda"}}}, {"hostname": "box"}]
+        obj, _rows = self._make_obj(finals, {})
+        payload = _json.dumps(self._CATALOG)
+        real_open = open
+
+        def fake_open(path, *args, **kwargs):
+            if path == "/etc/bootc-installer/images.json":
+                return io.StringIO(payload)
+            return real_open(path, *args, **kwargs)
+
+        with patch("os.path.exists", return_value=False), \
+                patch("builtins.open", fake_open):
+            obj.update(finals)
+
+        self.assertTrue(obj._source_blocked)
+        obj.group_source.set_visible.assert_called_with(True)
+        obj.btn_confirm.set_sensitive.assert_called_with(False)
+        obj._plan_start.assert_not_called()
+        added_source = [call.args[0] for call in obj.group_source.add.call_args_list]
+        self.assertEqual(len(added_source), 1)
+        self.assertIn("error", added_source[0].css_classes)
+        self.assertEqual(added_source[0].title, "No image selected")
+        self.assertIn("no image was selected", added_source[0].subtitle.lower())
+        self.assertIn("live recipe names no image", added_source[0].subtitle.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

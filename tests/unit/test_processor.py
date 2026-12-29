@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from bootc_installer.utils.processor import Processor
+from bootc_installer.utils.processor import CatalogMatchError, Processor
 
 # A minimal system recipe (the bootc recipe.json, NOT the fisherman recipe).
 _SYS_RECIPE = {}
@@ -986,16 +986,20 @@ class TestCatalogMatchGuard:
         with pytest.raises(ValueError, match="matches no entry"):
             Processor.gen_install_recipe("log", finals, {})
 
-    @pytest.mark.parametrize("sys_recipe", [
-        {"imgref": "ghcr.io/tuna-os/ohio:unknown"},
-        {},
-    ])
-    def test_unmatched_or_missing_live_imgref_raises_against_system_catalog(
-        self, monkeypatch, sys_recipe
-    ):
+    def test_unmatched_live_imgref_raises_against_system_catalog(self, monkeypatch):
         self._mock_host_catalog(monkeypatch)
         finals = self._minimal_finals()
-        with pytest.raises(ValueError, match="entry in the image catalog"):
+        with pytest.raises(CatalogMatchError, match="matches no entry in the image catalog"):
+            Processor.gen_install_recipe("log", finals, {"imgref": "ghcr.io/tuna-os/ohio:unknown"})
+
+    @pytest.mark.parametrize("sys_recipe", [{}, {"imgref": ""}, {"imgref": "   "}])
+    def test_missing_live_imgref_raises_against_system_catalog(self, monkeypatch, sys_recipe):
+        self._mock_host_catalog(monkeypatch)
+        finals = self._minimal_finals()
+        with pytest.raises(
+            CatalogMatchError,
+            match="No image was selected and the live recipe names no image",
+        ):
             Processor.gen_install_recipe("log", finals, sys_recipe)
 
     def test_unmatched_imgref_raises_against_recipe_images(self, monkeypatch):
@@ -1050,8 +1054,6 @@ class TestCatalogMatchGuard:
         assert recipe_with_sys_images["targetImgref"] == custom_ref
 
     def test_catalog_match_error_carries_user_message(self, monkeypatch):
-        from bootc_installer.utils.processor import CatalogMatchError
-
         self._mock_host_catalog(monkeypatch)
         with pytest.raises(CatalogMatchError) as exc_info:
             Processor.gen_install_recipe(
@@ -1066,7 +1068,67 @@ class TestCatalogMatchGuard:
         with pytest.raises(CatalogMatchError) as empty_exc:
             Processor.gen_install_recipe("log", self._minimal_finals(), {})
         assert empty_exc.value.imgref == ""
-        assert "catalog" in empty_exc.value.user_message().lower()
+        assert "no image was selected" in empty_exc.value.user_message().lower()
+        assert "live recipe names no image" in empty_exc.value.user_message().lower()
+        assert "catalog" not in empty_exc.value.user_message().lower()
+
+    @pytest.mark.parametrize("composefs,bootloader,filesystem", [
+        (True, "systemd", "ext4"),
+        (False, "grub2", "xfs"),
+    ])
+    def test_live_recipe_with_explicit_layout_builds_when_unmatched(
+        self, monkeypatch, composefs, bootloader, filesystem
+    ):
+        self._mock_host_catalog(monkeypatch)
+        sys_recipe = {
+            "imgref": "ghcr.io/custom/off-catalog:latest",
+            "composeFsBackend": composefs,
+            "bootloader": bootloader,
+            "filesystem": filesystem,
+        }
+        recipe = Processor.gen_install_recipe("log", self._minimal_finals(), sys_recipe)
+        assert recipe["composeFsBackend"] is composefs
+        assert recipe["bootloader"] == bootloader
+        assert recipe["filesystem"] == filesystem
+        assert recipe["targetImgref"] == "ghcr.io/custom/off-catalog:latest"
+
+    @pytest.mark.parametrize("extra_fields", [
+        {"filesystem": "btrfs"},
+        {"composeFsBackend": True, "filesystem": "btrfs"},
+        {"composeFsBackend": True, "bootloader": "systemd"},
+        {"composeFsBackend": True, "bootloader": "", "filesystem": "btrfs"},
+    ])
+    def test_live_recipe_with_partial_layout_refuses_when_unmatched(
+        self, monkeypatch, extra_fields
+    ):
+        self._mock_host_catalog(monkeypatch)
+        sys_recipe = {"imgref": "ghcr.io/tuna-os/ohio:unknown", **extra_fields}
+        with pytest.raises(CatalogMatchError, match="matches no entry"):
+            Processor.gen_install_recipe("log", self._minimal_finals(), sys_recipe)
+
+    def test_live_recipe_with_explicit_layout_but_missing_imgref_refuses(self, monkeypatch):
+        self._mock_host_catalog(monkeypatch)
+        sys_recipe = {
+            "composeFsBackend": True,
+            "bootloader": "systemd",
+            "filesystem": "ext4",
+        }
+        with pytest.raises(
+            CatalogMatchError,
+            match="No image was selected and the live recipe names no image",
+        ):
+            Processor.gen_install_recipe("log", self._minimal_finals(), sys_recipe)
+
+    def test_selected_image_unmatched_refuses_even_with_sys_recipe_layout(self, monkeypatch):
+        self._mock_host_catalog(monkeypatch)
+        finals = self._minimal_finals(selected_image="ghcr.io/tuna-os/ohio:unknown")
+        sys_recipe = {
+            "composeFsBackend": True,
+            "bootloader": "systemd",
+            "filesystem": "ext4",
+        }
+        with pytest.raises(CatalogMatchError, match="matches no entry"):
+            Processor.gen_install_recipe("log", finals, sys_recipe)
 
 
 
