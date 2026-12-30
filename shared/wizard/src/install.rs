@@ -5,7 +5,7 @@ use bootc_shared::model::Recipe;
 use bootc_shared::offline::{self, InstallLog};
 use bootc_shared::progress::{InstallError, Progress};
 use bootc_shared::rules::{self, InstallMode, Outcome};
-use bootc_shared::validate;
+use bootc_shared::validate::{self, Problem};
 use bootc_shared::{plan, redact};
 use serde_json::{Value, json};
 
@@ -244,7 +244,13 @@ impl Wizard {
         let (mut asked, daemon) = (recipe.clone(), self.system.daemon);
         asked["installMode"] = json!(self.mode.daemon_name());
         let checked = recipe.clone();
+        let other = daemon && !autoinstall::installs(&recipe, &self.system.facts.live_image);
         let job = move || match daemon {
+            _ if other => vec![Problem {
+                field: "image".into(),
+                code: String::new(),
+                message: words::say(words::NOT_THIS_IMAGE),
+            }],
             false => autoinstall::problems(&checked),
             // One that can't be asked can't install either, and that says so.
             true => told(check::ask_daemon(&asked, false)).unwrap_or_default(),
@@ -408,8 +414,12 @@ impl Wizard {
         self.run.show(why);
         // One that answers with an error before the first step refused to begin.
         let answered = fishermand::stream_failure_reason(why) != "daemon_unreachable";
-        let refused = answered && step.is_empty();
-        let message = if refused {
+        // The other one may be writing to the disk right now.
+        let busy = why.ends_with(".InstallInProgress");
+        let refused = answered && step.is_empty() && !busy;
+        let message = if busy {
+            words::ALREADY_INSTALLING
+        } else if refused {
             words::NOT_ACCEPTED
         } else {
             words::NO_ANSWER
@@ -420,6 +430,8 @@ impl Wizard {
             field: String::new(),
             disk_changed: if refused {
                 Some(false)
+            } else if busy {
+                None
             } else {
                 fishermand::disk_changed_at(&step)
             },
@@ -653,7 +665,8 @@ impl Wizard {
                 let mut conn = fishermand::connect("io.systemd.Shutdown")?;
                 fishermand::reboot(&mut conn, false)
             };
-            told(ask()).is_some()
+            // Where it has died, the system still restarts the computer.
+            told(ask()).is_some() || restart_without_daemon()
         };
         self.background(restart, |wizard, restarts| {
             wizard.handoff.busy = false;
@@ -675,13 +688,36 @@ impl Wizard {
     }
 }
 
+#[cfg(not(test))]
+fn restart_without_daemon() -> bool {
+    system::succeeds(&["systemctl", "reboot"])
+}
+
+/// A test must not restart the computer that runs it.
+#[cfg(test)]
+pub(crate) static RESTARTS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+#[cfg(test)]
+fn restart_without_daemon() -> bool {
+    RESTARTS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    true
+}
+
 /// Has the daemon install, and tells what it says until it is over. Returns why it stopped
 /// before that.
 fn ask_to_install(target: Value, config: Value, mut hear: impl FnMut(Value)) -> Option<String> {
     let mut over = false;
+    let mut refused = None;
     let install = || {
         let mut conn = fishermand::connect("io.tunaos.Fisherman")?;
-        fishermand::configure_target(&mut conn, target)?;
+        let reply = fishermand::configure_target(&mut conn, target)?;
+        // It stored nothing then, and would install without these choices.
+        let problems = fishermand::daemon_problems(&reply);
+        if !problems.is_empty() || reply["configured"] == false {
+            let lines: Vec<_> = problems.iter().map(Problem::render).collect();
+            refused = Some(format!("ConfigureTarget: {}", lines.join(" ")));
+            return Ok(());
+        }
         fishermand::install(&mut conn, config, true, |event| {
             let kind = event["event"].as_str().unwrap_or("");
             over |= ["complete", "cancelled", "failed"].contains(&kind);
@@ -690,6 +726,9 @@ fn ask_to_install(target: Value, config: Value, mut hear: impl FnMut(Value)) -> 
         })
     };
     let result = install();
+    if refused.is_some() {
+        return refused;
+    }
     let why = result.err().map(|error| error.to_string());
     (!over).then(|| why.unwrap_or_else(|| "lost the daemon".into()))
 }

@@ -1021,3 +1021,9 @@ msgstr "{size}, benötigt mindestens {minimum}"
 
 msgid "{step} of {total}"
 msgstr "{step} von {total}"
+
+msgid "Another installation is running. Let it finish first."
+msgstr "Eine andere Installation läuft bereits. Lassen Sie diese zuerst abschließen."
+
+msgid "This installer can't install the image that the recipe names."
+msgstr "Dieses Installationsprogramm kann das im Rezept genannte Abbild nicht installieren."

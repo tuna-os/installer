@@ -56,6 +56,9 @@ msgstr ""
 msgid "Another image"
 msgstr ""
 
+msgid "Another installation is running. Let it finish first."
+msgstr ""
+
 msgid "Anyone with the disk can read your files."
 msgstr ""
 
@@ -816,6 +819,9 @@ msgid "This image is not built for this computer's processor. Choose the image b
 msgstr ""
 
 msgid "This install needs a C compiler on this computer, and there is none. Install one, or install from a computer without SELinux."
+msgstr ""
+
+msgid "This installer can't install the image that the recipe names."
 msgstr ""
 
 msgid "This keyboard layout is not valid. Choose another layout."

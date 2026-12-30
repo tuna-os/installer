@@ -1260,3 +1260,93 @@ fn what_only_looks_again_has_not_the_picture_of_a_restart() {
         assert_ne!(icon.names()[0], "system-reboot", "{id} on {page}");
     }
 }
+
+#[test]
+fn another_install_leaves_the_disk_unknown() {
+    let daemon = Daemon::new();
+    daemon_that(
+        &daemon,
+        probe_of(&[disk("/dev/sda", true)]),
+        |method, say| {
+            if method == "Install" {
+                say(json!({ "error": "io.tunaos.Fisherman.InstallInProgress", "parameters": {} }));
+            }
+            method == "Install"
+        },
+    );
+    let mut w = daemon.wizard();
+    install(&mut w);
+    assert_eq!(w.outcome(), Some(Outcome::Failed));
+    let screen = w.screen();
+    judge(&screen);
+    assert!(!screen.line.contains("not changed"), "{}", screen.line);
+    assert!(notices(&screen).contains("Another installation"));
+}
+
+#[test]
+fn refused_choices_stop_the_install() {
+    let daemon = Daemon::new();
+    // The last page takes them, and the daemon refuses them at the install.
+    let refuse = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let now = refuse.clone();
+    let asked = daemon_that(
+        &daemon,
+        probe_of(&[disk("/dev/sda", true)]),
+        move |method, say| {
+            let refused =
+                method == "ConfigureTarget" && now.load(std::sync::atomic::Ordering::SeqCst);
+            if refused {
+                say(json!({ "parameters": { "configured": false, "errors": [
+                    { "field": "keymap", "code": "", "message": "keymap must look like us" },
+                ] } }));
+            }
+            refused
+        },
+    );
+    let mut w = daemon.wizard();
+    w.go_to(Page::Confirm);
+    refuse.store(true, std::sync::atomic::Ordering::SeqCst);
+    w.go("install");
+    w.go("erase");
+    assert_eq!(times(&asked, "Install"), 0);
+    assert_eq!(w.outcome(), Some(Outcome::Failed));
+    assert!(
+        w.run.text.contains("keymap must look like us"),
+        "{}",
+        w.run.text
+    );
+    assert!(w.screen().line.contains("not changed"));
+}
+
+#[test]
+fn a_recipe_with_another_image_is_not_installed() {
+    let daemon = Daemon::new();
+    let mut probe = probe_of(&[disk("/dev/sda", true)]);
+    probe["live"]["liveImage"] = json!("example.org/os:1");
+    let asked = daemon_that(&daemon, probe, |_, _| false);
+    let file = daemon.folder.path().join("recipe.json");
+    let recipe = json!({ "disk": "/dev/sda", "image": "example.org/other:1" });
+    std::fs::write(&file, recipe.to_string()).unwrap();
+    let mut w = daemon.wizard();
+    w.autoinstall(file.to_str().unwrap());
+    assert_eq!(w.outcome(), Some(Outcome::Failed));
+    assert_eq!(times(&asked, "Install"), 0);
+    assert!(notices(&w.screen()).contains("image") || w.run.text.contains("image"));
+    let same = json!({ "image": "containers-storage:example.org/os:1" });
+    assert!(crate::autoinstall::installs(&same, "example.org/os:1"));
+}
+
+#[test]
+fn a_computer_restarts_after_the_daemon_died() {
+    let daemon = Daemon::new();
+    let mut w = preview::open("failed", Desktop::default()).unwrap();
+    w.system.demo = false;
+    w.system.daemon = true;
+    w.run.needs_medium = true;
+    let before = crate::install::RESTARTS.load(std::sync::atomic::Ordering::SeqCst);
+    w.go("restart");
+    let after = crate::install::RESTARTS.load(std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(after, before + 1);
+    assert!(!notices(&w.screen()).contains("could not"));
+    drop(daemon);
+}

@@ -61,3 +61,17 @@ def test_assets_and_gnome_extras_point_at_the_iso_paths():
     shipped = {p.name for p in (HERE / "assets").iterdir()}
     for path in list(b.assets.values()) + [gnome["video"], gnome["credits"]]:
         assert pathlib.Path(path).name in shipped, path
+
+
+def test_slides_replace_the_install_video():
+    slides = BRANDING["slides"]
+    assert len(slides) >= 2
+    shipped = {p.name for p in (HERE / "assets").iterdir()}
+    images = [s["image"] for s in slides if s.get("image")]
+    assert images
+    for slide in slides:
+        assert slide["title"].strip() and slide["description"].strip()
+    for image in images:
+        path = pathlib.PurePosixPath(image)
+        assert str(path.parent) == "/usr/share/bootc-installer/branding", image
+        assert path.name in shipped, image

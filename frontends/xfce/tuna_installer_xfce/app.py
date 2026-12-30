@@ -198,8 +198,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self.nav = nav
 
         self.region = RegionState()
-        # erase or free_space, from the wipe-or-free page; an empty disk
-        # always erases.
+        # erase or free_space, the choice on the wipe-or-free page. Read it
+        # through WipePage.install_mode(): a disk that skips the page erases.
         self.install_mode = "erase"
         # The Handoff() reply of the handoff page; None on the recipe path.
         self.handoff_result = None
@@ -457,6 +457,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
         exits 130. A finished or absent install is a no-op. On the daemon
         backend there is no wrapper: Cancel() stops the install instead."""
         if getattr(self, "_daemon_running", False):
+            # Before the call: the daemon forgets a Cancel that comes before
+            # Install, so the install thread reads this too.
+            self._cancel_requested = True
             try:
                 core.get_daemon().cancel()
             except Exception:  # noqa: BLE001 - the stream end reports it
@@ -657,13 +660,19 @@ class InstallerWindow(Gtk.ApplicationWindow):
         from . import daemon as daemon_client
 
         recipe = recipe if recipe is not None else self.install_recipe()
-        mode = getattr(self, "install_mode", "erase")
+        wipe = (getattr(self, "pages", None) or {}).get("wipe")
+        mode = wipe.install_mode() if wipe is not None else "erase"
         return daemon_client.recipe_to_config(recipe, install_mode=mode)
 
     def _start_daemon_install(self, progress_page, recipe):
         """Run the install over fishermand: ConfigureTarget first (the full
         account and region picks, stored idempotently), then the Install
-        stream, translated to legacy lines for the progress page."""
+        stream, translated to legacy lines for the progress page.
+
+        A Cancel that reaches the daemon before Install stops nothing there,
+        so this thread looks for the confirmed cancel itself: it does not
+        send Install, or it cancels again at the first event, which comes
+        before the daemon changes the disk."""
         from . import daemon as daemon_client
 
         self._log_tail = []
@@ -681,6 +690,9 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 daemon = core.get_daemon()
                 if target:
                     daemon.configure_target(**target)
+                if self._cancel_requested:
+                    GLib.idle_add(self._finish_daemon_install, "cancelled", "")
+                    return
                 stream = daemon.install(config)
             except daemon_client.DaemonError as exc:
                 GLib.idle_add(self._finish_daemon_install, "unreachable",
@@ -688,8 +700,16 @@ class InstallerWindow(Gtk.ApplicationWindow):
                 return
             terminal = "complete"
             changed = False
+            first = True
             try:
                 for event in stream:
+                    if (first and self._cancel_requested
+                            and not daemon_client.is_terminal(event)):
+                        # On its own thread: Cancel answers after the
+                        # cleanup, and the events must still be read.
+                        threading.Thread(target=self.terminate_install,
+                                         daemon=True).start()
+                    first = False
                     if event.get("event") == "step_started":
                         changed = daemon_client.disk_changed_after(
                             event.get("stepId"), changed)

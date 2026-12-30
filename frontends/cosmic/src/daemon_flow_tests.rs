@@ -12,10 +12,15 @@
 //! each test prints `SKIPPED` once and returns.
 
 use std::collections::VecDeque;
-use std::sync::{Mutex, MutexGuard};
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 use cosmic::app::Core;
 use cosmic::iced::futures::StreamExt;
+use serde_json::{json, Value};
 
 use crate::fishermand::test_seam;
 use crate::fishermand_mock_tests::Mock;
@@ -30,6 +35,9 @@ const WORKER: &str = "wizard-worker";
 
 pub(crate) struct Wizard {
     pub(crate) app: TunaInstaller,
+    /// The application asked to quit. `Quit` ends the process, so it does
+    /// not go into `update()` here.
+    quit: bool,
     runtime: tokio::runtime::Runtime,
     /// Holds install.log, so that no test writes to the real one.
     state: tempfile::TempDir,
@@ -88,7 +96,7 @@ impl Wizard {
         app.firstboot_owns_user = false;
         let state = tempfile::tempdir().unwrap();
         app.log_dir = state.path().join("tuna-installer");
-        let mut wizard = Self { app, runtime, state, _mock: mock, _sockets: sockets, _lock: lock };
+        let mut wizard = Self { app, quit: false, runtime, state, _mock: mock, _sockets: sockets, _lock: lock };
         wizard.run(task);
         wizard
     }
@@ -149,6 +157,10 @@ impl Wizard {
                 }
             });
             for message in messages {
+                if matches!(message, Message::Quit) {
+                    self.quit = true;
+                    continue;
+                }
                 let next = {
                     let _guard = self.runtime.enter();
                     cosmic::Application::update(&mut self.app, message)
@@ -156,6 +168,31 @@ impl Wizard {
                 tasks.push_back(next);
             }
         }
+    }
+
+    /// Presses Install, sends `stop` (a confirmed cancel or exit) when
+    /// `moment` comes, and runs both tasks beside each other to their end.
+    fn stop_install_after(&mut self, moment: impl std::future::Future<Output = ()>, stop: Message) {
+        let _guard = self.runtime.enter();
+        let install = cosmic::Application::update(&mut self.app, Message::StartInstall);
+        assert_eq!(self.app.page(), Page::Installing);
+        let mut install = cosmic::iced::runtime::task::into_stream(install).unwrap();
+        self.runtime.block_on(async {
+            tokio::select! {
+                () = moment => {}
+                _ = install.next() => panic!("the install sent a message before the cancel"),
+            }
+        });
+        let cancel = cosmic::Application::update(&mut self.app, stop);
+        let install = install.filter_map(|action| async move {
+            match action {
+                cosmic::iced::runtime::Action::Output(action) => Some(action),
+                _ => None,
+            }
+        });
+        let both = cosmic::Task::batch([cosmic::Task::stream(install), cancel]);
+        drop(_guard);
+        self.run(both);
     }
 
     /// Presses Continue until the wizard is on `page`. Fails when a page
@@ -473,6 +510,171 @@ fn flow_cancel_ends_on_the_cancelled_page() {
     assert_eq!(w.app.page(), Page::Done);
     assert!(w.app.install_cancelled());
     assert!(!w.app.install_ok());
+}
+
+/// A daemon that is still checking when the first Cancel comes, as
+/// fishermand is while it probes the disks for `Install`: it answers
+/// `wasInstalling: false`, and then goes on. The mock has no such wait.
+struct CheckingDaemon {
+    /// The method that waits for the first Cancel.
+    held: &'static str,
+    /// The methods that came, in order, without the repeats of Cancel.
+    calls: Mutex<Vec<String>>,
+    /// The first Cancel had its `wasInstalling: false`.
+    refused: AtomicBool,
+    installing: AtomicBool,
+    cancelled: AtomicBool,
+    /// The install went on to the disk.
+    erased: AtomicBool,
+}
+
+impl CheckingDaemon {
+    fn serve(dir: &std::path::Path, held: &'static str) -> Arc<Self> {
+        let daemon = Arc::new(Self {
+            held,
+            calls: Mutex::default(),
+            refused: AtomicBool::new(false),
+            installing: AtomicBool::new(false),
+            cancelled: AtomicBool::new(false),
+            erased: AtomicBool::new(false),
+        });
+        let listener = UnixListener::bind(dir.join("io.tunaos.Fisherman")).unwrap();
+        let served = daemon.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let (daemon, stream) = (served.clone(), stream.unwrap());
+                std::thread::spawn(move || daemon.answer(stream));
+            }
+        });
+        daemon
+    }
+
+    fn saw(&self, method: &str) -> bool {
+        self.calls.lock().unwrap().iter().any(|m| m == method)
+    }
+
+    /// Waits for `flag`; false when it did not come in time.
+    fn wait(flag: &AtomicBool, seconds: u64) -> bool {
+        let end = Instant::now() + Duration::from_secs(seconds);
+        while !flag.load(Ordering::SeqCst) {
+            if Instant::now() > end {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        true
+    }
+
+    fn answer(&self, mut stream: UnixStream) {
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut raw = Vec::new();
+        while reader.read_until(0, &mut raw).unwrap_or(0) > 0 {
+            raw.pop();
+            let request: Value = serde_json::from_slice(&raw).unwrap();
+            raw.clear();
+            let method = request["method"].as_str().unwrap().rsplit('.').next().unwrap().to_string();
+            if !self.saw(&method) {
+                self.calls.lock().unwrap().push(method.clone());
+            }
+            if method == self.held {
+                Self::wait(&self.refused, 10);
+            }
+            let mut reply = |parameters: Value, continues: bool| {
+                let mut wire =
+                    serde_json::to_vec(&json!({ "parameters": parameters, "continues": continues })).unwrap();
+                wire.push(0);
+                let _ = stream.write_all(&wire);
+            };
+            match method.as_str() {
+                "Cancel" => {
+                    let was = self.installing.load(Ordering::SeqCst);
+                    self.cancelled.store(was, Ordering::SeqCst);
+                    reply(json!({ "wasInstalling": was }), false);
+                    self.refused.store(true, Ordering::SeqCst);
+                }
+                "Install" => {
+                    self.installing.store(true, Ordering::SeqCst);
+                    reply(json!({ "event": "step_started", "stepId": "validate_device" }), true);
+                    let stopped = Self::wait(&self.cancelled, 2);
+                    self.installing.store(false, Ordering::SeqCst);
+                    self.erased.store(!stopped, Ordering::SeqCst);
+                    reply(json!({ "event": if stopped { "cancelled" } else { "complete" } }), false);
+                }
+                _ => reply(json!({ "configured": true, "errors": [] }), false),
+            }
+        }
+    }
+}
+
+/// Starts an install and sends `stop` once the daemon has `held`.
+fn stop_while_checking(held: &'static str, stop: Message) -> (Wizard, Arc<CheckingDaemon>) {
+    let mut w = Wizard::start_without_daemon(true);
+    let daemon = CheckingDaemon::serve(w._sockets.as_ref().unwrap().path(), held);
+    w.app.page = Page::Confirm;
+    w.app.confirm_problems.clear();
+    w.app.recipe.hostname = "tuna".into();
+    let checking = daemon.clone();
+    w.stop_install_after(async move {
+        while !checking.saw(held) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }, stop);
+    (w, daemon)
+}
+
+#[test]
+fn flow_a_cancel_while_the_daemon_still_checks_stops_the_install() {
+    let (w, daemon) = stop_while_checking("Install", Message::ConfirmCancelInstall);
+    assert!(!daemon.erased.load(Ordering::SeqCst), "the install went on after the cancel");
+    assert_eq!(w.app.page(), Page::Done);
+    assert!(w.app.install_cancelled());
+    assert!(!w.app.install_ok());
+}
+
+#[test]
+fn flow_a_cancel_before_install_is_sent_never_sends_it() {
+    let (w, daemon) = stop_while_checking("ConfigureTarget", Message::ConfirmCancelInstall);
+    assert!(!daemon.saw("Install"), "{:?}", daemon.calls.lock().unwrap());
+    assert_eq!(w.app.page(), Page::Done);
+    assert!(w.app.install_cancelled());
+    assert!(!w.app.install_ok());
+    assert!(!w.quit, "Cancel keeps the window");
+}
+
+#[test]
+fn flow_exit_stops_the_daemon_install_and_then_quits() {
+    let (w, daemon) = stop_while_checking("Install", Message::ConfirmQuit);
+    assert!(daemon.saw("Cancel"));
+    assert!(!daemon.erased.load(Ordering::SeqCst), "the install went on after Exit");
+    assert!(w.app.install_cancelled());
+    assert!(w.quit);
+}
+
+#[test]
+fn flow_exit_stays_when_the_install_completed_first() {
+    // The recovery key is on the next page: Exit must not lose it.
+    let mut w = Wizard::start_without_daemon(true);
+    w.app.page = Page::Installing;
+    w.app.installing = true;
+    w.app.cancel_confirmed = true;
+    w.send(Message::ConfirmQuit);
+    assert!(w.app.installing, "Exit waits for the daemon");
+    w.send(Message::DaemonEvent(json!({ "event": "complete" })));
+    assert!(w.app.install_ok());
+    assert!(!w.quit);
+}
+
+#[test]
+fn flow_exit_keeps_the_window_when_the_cancel_fails() {
+    // No socket: the daemon does not answer the Cancel.
+    let mut w = Wizard::start_without_daemon(true);
+    w.app.page = Page::Installing;
+    w.app.installing = true;
+    w.send(Message::ConfirmQuit);
+    assert!(!w.quit);
+    assert!(w.app.installing);
+    assert!(!w.app.cancel_confirmed(), "Cancel and Exit can be pressed again");
+    assert!(w.app.install_log().contains("Cancel failed"));
 }
 
 #[test]

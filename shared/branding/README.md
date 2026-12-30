@@ -219,6 +219,25 @@ in those catalogs. This is the decision for #311:
   A field for each language in `copy` is a contract change: it needs an
   entry in `../CHANGELOG.md` and a change to each resolver.
 
+## Progress slides
+
+`slides` is an optional top-level list of still slides that the progress
+page shows while fisherman runs. Each slide has a `title`, a `description`
+and an optional `image`, the same fields as the `carousel` of the image
+catalog. There is no video. `{name}` in a title or a description is the
+product name. `image` is an absolute file path, mapped as a logo path is
+("One file for every desktop"). A slide with no `image`, or with one the
+frontend cannot load, shows its text only.
+
+The progress page takes the first of these, and does not merge them:
+
+1. `slides` of the branding file, when the list is not empty;
+2. else the `carousel` of the selected catalog image;
+3. else nothing: no empty frame, placeholder or default slide.
+
+No frontend renders this key yet. The Rune frontends will after #752
+(#785).
+
 ## Pinning branding for screenshots
 
 A capture resolves branding exactly as the installer does, so an unpinned

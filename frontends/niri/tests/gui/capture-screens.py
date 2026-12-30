@@ -97,6 +97,7 @@ ACCOUNT = {"username": "alex", "fullname": "Alex Example",
 # Pages by role, so the checks below do not hard-code positions twice.
 PROGRESS_PAGE = 7
 DONE_PAGE = 8
+EULA_PAGE = 12
 
 # The recovery event is synthesised (no CI runner does a TPM install), but it
 # goes in through appendLog(), the function a real install calls, so this
@@ -1093,9 +1094,6 @@ def check_long_text():
                                       f"pageNames[{page}]").evaluate()[0]
                 root.setProperty("currentPage", page)
                 settle(200)
-                # The licence card is empty at scale 1, long text or not.
-                if scale == "1" and name == "Terms of use":
-                    continue
                 found = layout_problems(window)
                 if found:
                     problems.append(f"TUNA_TEXT_SCALE={scale}, {name}: "
@@ -1105,6 +1103,65 @@ def check_long_text():
         if before is not None:
             os.environ["TUNA_TEXT_SCALE"] = before
     return "; ".join(problems)
+
+
+def check_eula_text():
+    """The terms card shows its text: a short one, a long one, and the line
+    for a file that could not be loaded.
+
+    The card takes its height from its content. A Flickable that took its
+    height from the card held both at 0, and the page showed a title over
+    an empty card. The pixel audit passes such a page. Returns the failure,
+    or "".
+    """
+    long_text = "\n\n".join(f"{n}. These terms govern the trial of this image."
+                            for n in range(1, 61))
+    before = os.environ.get("TUNA_TEXT_SCALE")
+    try:
+        for scale in ("1", "2"):
+            os.environ["TUNA_TEXT_SCALE"] = scale
+            engine = load_wizard()
+            root = engine.rootObjects()[0]
+            window = sip.cast(root, QQuickWindow)
+            settle(300)
+            root.setProperty("currentPage", EULA_PAGE)
+            for case, info, button_name in (
+                    ("short", {"present": True, "text": "Example Terms of Use."},
+                     "eulaContinueButton"),
+                    ("long", {"present": True, "text": long_text}, "eulaContinueButton"),
+                    ("unreadable", {"present": True, "unreadable": True}, "eulaPowerButton")):
+                root.setProperty("eulaInfo", info)
+                settle(200)
+                where = f"{case} terms at text scale {scale}"
+                text, view, button, title = (
+                    find_item(window.contentItem(), name)
+                    for name in ("eulaText", "eulaScroll", button_name, "eulaTitle"))
+                if not text.isVisible() or not text.property("text") or text.height() <= 0:
+                    return f"{where}: there is no visible text"
+                # The text has its own height even when the view clips it all.
+                if view.height() < text.height() / text.property("lineCount"):
+                    return f"{where}: the view is {view.height():.0f} high, less than one line"
+                if case == "long":
+                    if view.height() >= view.property("contentHeight"):
+                        return f"{where}: the text does not scroll"
+                elif view.height() < text.height():
+                    return f"{where}: the view cuts a text that fits"
+                if not button.isVisible():
+                    return f"{where}: {button_name} is not visible"
+                # The column, the content of its ScrollArea, the ScrollArea.
+                column = title.parentItem()
+                page = column.parentItem().parentItem()
+                print(f"    {where}: view {view.height():.0f} of {text.height():.0f}, "
+                      f"column {column.height():.0f} in page {page.height():.0f}",
+                      file=sys.stderr)
+                # Larger text may scroll the page; the default size must not.
+                if scale == "1" and column.height() > page.height():
+                    return f"{where}: the page is taller than its space"
+    finally:
+        os.environ.pop("TUNA_TEXT_SCALE", None)
+        if before is not None:
+            os.environ["TUNA_TEXT_SCALE"] = before
+    return ""
 
 
 def main():
@@ -1132,6 +1189,10 @@ def main():
                or check_tab_order() or check_long_text())
     if problem:
         print(f"FAIL: {problem} (#754)", file=sys.stderr)
+        return 1
+    problem = check_eula_text()
+    if problem:
+        print(f"FAIL: {problem}", file=sys.stderr)
         return 1
 
     if scale is not None:
