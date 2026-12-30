@@ -27,11 +27,6 @@ The walk also has a non-Latin case (#764): `ru` and `ru_RU.UTF-8`, and the way
 back to a Latin layout to type a username.
 [README.md](README.md#workflow) records the limit of one layout.
 
-These parts of #445 are still open. Each one has a follow-up issue:
-
-- AT-SPI (#753): `frontends/niri/docs/harness.md` still records exposure as
-  unchecked, so it names nothing that the shared harness can rely on.
-
 ## Where to look
 
 | Topic | Document |
