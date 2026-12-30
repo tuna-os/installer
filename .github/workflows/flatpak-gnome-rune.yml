@@ -6,9 +6,10 @@ name: Flatpak (rune)
 # for pull requests and by hand. The bundles are artifacts of the run, for
 # someone who wants to try one.
 #
-# `pictures` installs each bundle and pictures its pages from inside the
-# sandbox, with a test product and the desktop's icon theme on the host. It is a
-# job of its own because the build container has no package manager.
+# `pictures` installs each bundle and pictures the window of each page on a
+# virtual X server (a release build has no --snap), with a test product and the
+# desktop's icon theme on the host. It is a job of its own because the build
+# container has no package manager.
 
 on:
   pull_request:
@@ -38,24 +39,24 @@ jobs:
         include:
           - desktop: gnome
             app: org.bootcinstaller.Installer.Rune
-            image: gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+            image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: kde
             app: org.tunaos.InstallerKdeRune
-            image: kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
+            image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: cosmic
             app: org.tunaos.InstallerCosmicRune
-            image: freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447
+            image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447
           - desktop: niri
             app: org.tunaos.InstallerNiriRune
-            image: kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
+            image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: xfce
             app: org.tunaos.InstallerXfceRune
-            image: gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+            image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: pantheon
             app: org.tunaos.InstallerPantheonRune
-            image: gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+            image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:${{ matrix.image }}
+      image: ${{ matrix.image }}
       options: --privileged
       # See flatpak.yml: the runtimes must not sit in an overlay layer.
       volumes:
@@ -137,7 +138,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           # shellcheck disable=SC2086 # a list of packages
-          sudo apt-get install -y -qq flatpak dbus-x11 python3-pil $PACKAGES
+          sudo apt-get install -y -qq flatpak dbus-x11 python3-pil \
+            xvfb xauth $PACKAGES
 
       - uses: actions/checkout@v7.0.1
         if: matrix.desktop == 'cosmic'
@@ -152,6 +154,8 @@ jobs:
         run: |
           sudo mkdir -p /usr/share/icons/Cosmic
           sudo cp -a cosmic-icons/freedesktop/scalable cosmic-icons/index.theme /usr/share/icons/Cosmic/
+          # Upstream's `just install` puts both trees into the one theme.
+          sudo cp -a cosmic-icons/extra/scalable /usr/share/icons/Cosmic/
 
       - name: install the bundle
         env:
@@ -166,7 +170,9 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           THEME: ${{ matrix.theme }}
-        run: dbus-run-session -- shared/wizard/scripts/flatpak-pictures.sh "$APP" "$THEME" "$PWD/pictures"
+        run: |
+          xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" dbus-run-session -- \
+            shared/wizard/scripts/flatpak-pictures.sh "$APP" "$THEME" "$PWD/pictures"
 
       - uses: actions/upload-artifact@v7.0.2
         if: always()

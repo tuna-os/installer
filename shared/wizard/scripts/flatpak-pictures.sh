@@ -2,7 +2,9 @@
 # flatpak-pictures.sh APP_ID THEME DIR: a picture of every page of an installed Flatpak in DIR,
 # which must be below a folder that the sandbox sees (not /tmp). It fails when the sandbox does
 # not see the host's icon theme THEME or the product logo, or does not draw the logo. It writes a
-# test product to /etc and /usr/share of this computer, with sudo: for CI.
+# test product to /etc and /usr/share of this computer, with sudo: for CI. The bundle is a
+# release build, which has no --snap, so it pictures real windows: run it under
+# xvfb-run, with -noreset and a screen larger than the window.
 set -eu
 app=$1
 theme=$2
@@ -33,10 +35,9 @@ flatpak run --user --command=sh "$app" -c '
 
 mkdir -p "$out"
 binary="$out/run"
-# The product is the one in /etc, not what capture.sh names through the environment.
-printf '#!/bin/sh\nunset BOOTC_INSTALLER_BRANDING BOOTC_INSTALLER_PRODUCT_NAME\nexec flatpak run --user %s "$@"\n' "$app" >"$binary"
+printf '#!/bin/sh\nexec flatpak run --user %s "$@"\n' "$app" >"$binary"
 chmod +x "$binary"
-"$here/capture.sh" "$binary" "$out"
+python3 "$here/window-pictures.py" "$binary" "$out"
 python3 "$here/audit.py" "$binary" "$out"
 python3 - "$out/01-welcome.png" <<'PY'
 import sys

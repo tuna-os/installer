@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the Flatpaks of the frontends on Rune are pictured (#776)
+
+- Added: `wizard/scripts/flatpak-pictures.sh` and
+  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
+  frontend on Rune and pictures its windows on a virtual X server, with a
+  test product and the desktop's icon theme on the host. What a frontend
+  shows and what it writes to the recipe do not change. The five frontends
+  in `frontends/` have nothing to do.
+
+Contracts version: `2.9.2`
+Contracts sha256: `367a33d624ff179becc7bb5cf31bf5bc36764c3389761884eea8e9dec774bb68`
+
 ## 2026-12-30: the wizard's fishermand walks run in CI (#778)
 
 - Changed: a test of `wizard/`. With `FISHERMAND_REQUIRED` set, a walk that

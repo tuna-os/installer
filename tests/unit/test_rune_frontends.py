@@ -151,3 +151,32 @@ def test_the_vm_install_test_has_it(frontend):
         assert matrix, "the job is not a matrix over the desktops"
         assert frontend.removesuffix("-rune") in matrix.group(1).split(", ")
         assert "fail-fast: false" in job
+
+
+def flatpak_workflow():
+    return (ROOT / ".github/workflows/flatpak-gnome-rune.yml").read_text(encoding="utf-8")
+
+
+def test_the_flatpak_pictures_do_not_ask_the_bundle_for_snap():
+    # A release build has no --snap: Rune ignores it and opens a window, so the
+    # window is what gets pictured, on a virtual X server.
+    script = (ROOT / "shared/wizard/scripts/flatpak-pictures.sh").read_text(encoding="utf-8")
+    code = re.sub(r"(?m)^\s*#.*", "", script)
+    assert "--snap" not in code and "capture.sh" not in code
+    assert "window-pictures.py" in code
+    assert "xvfb-run" in flatpak_workflow()
+
+
+def test_the_flatpak_pictures_have_the_whole_cosmic_theme():
+    # COSMIC installs both trees into one theme; some icons are only in extra/.
+    for tree in ("freedesktop/scalable", "extra/scalable"):
+        assert f"cosmic-icons/{tree}" in flatpak_workflow()
+
+
+def test_the_flatpak_build_images_are_pinned():
+    images = re.findall(r"image: (\S*flatpak-github-actions\S*|[a-z]+-[\d.]+@\S*)",
+                        flatpak_workflow())
+    assert len(images) == len(FRONTENDS)
+    for image in images:
+        assert re.fullmatch(r"ghcr\.io/flathub-infra/flatpak-github-actions:"
+                            r"[\w.-]+@sha256:[0-9a-f]{64}", image), image
