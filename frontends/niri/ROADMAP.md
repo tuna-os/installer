@@ -27,11 +27,6 @@ The walk also has a non-Latin case (#764): `ru` and `ru_RU.UTF-8`, and the way
 back to a Latin layout to type a username.
 [README.md](README.md#workflow) records the limit of one layout.
 
-These parts of #445 are still open. Each one has a follow-up issue:
-
-- Scaling (#754): the font sizes are fixed, with no text-size setting and no
-  scaling test.
-
 ## Where to look
 
 | Topic | Document |

@@ -42,6 +42,12 @@ boxes and tonal buttons get a 1 px `outline` edge, and focus rings are 3 px. A
 button's ring keeps a dark gap to the button, and a focused combo box gets a
 thicker `primary` edge.
 
+`TUNA_TEXT_SCALE` (1.0 to 2.0; unset or invalid means 1.0) multiplies the six
+`fontSize*` tokens. Rows, buttons, fields, discs and dialog widths grow with
+them. A page or dialog that no longer fits scrolls (`ui/ScrollArea.qml`), and
+the navigation buttons stay in place. Every list and scroll area scrolls to the
+control that the keyboard focuses; a mouse press does not scroll.
+
 ## Type
 
 - Body/UI: **Google Sans Flex** (DMS's `Fonts.sans`), falling back to Inter

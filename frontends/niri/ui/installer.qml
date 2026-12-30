@@ -1816,6 +1816,28 @@ ApplicationWindow {
     property Item overlayReturnFocus: null
     onActiveFocusItemChanged: {
         if (!root.overlayOpen && root.activeFocusItem) root.overlayReturnFocus = root.activeFocusItem
+        Qt.callLater(root.revealFocus)
+    }
+    // Tab may move the focus to a control that is scrolled out of view, so
+    // every list and scroll area around it scrolls to it, the inner one
+    // first. A click does not: it would move the row from under the pointer.
+    // Each of them calls this again when its size changes.
+    function revealFocus() {
+        const item = root.activeFocusItem
+        if (!item || item.focusReason === Qt.MouseFocusReason) return
+        const margin = Theme.focusRingOffset
+        for (let view = item.parent; view; view = view.parent) {
+            if (!(view instanceof Flickable) || view.contentHeight <= view.height) continue
+            const top = item.mapToItem(view.contentItem, 0, 0).y - margin
+            const bottom = top + item.height + margin * 2
+            let y = view.contentY
+            // A control larger than the view (the log) stays where it is
+            // while it fills the view.
+            if (top < y) y = Math.max(top, Math.min(y, bottom - view.height))
+            else if (bottom > y + view.height) y = Math.min(top, bottom - view.height)
+            view.contentY = Math.max(view.originY,
+                Math.min(y, view.originY + view.contentHeight - view.height))
+        }
     }
     onOverlayOpenChanged: if (!root.overlayOpen) Qt.callLater(root.restoreFocus)
     function restoreFocus() {
@@ -1880,17 +1902,17 @@ ApplicationWindow {
             currentIndex: root.currentPage
 
             // Page 0: Welcome
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingL
 
                     // The shared branding logo (host file or theme icon) in a
                     // primaryContainer disc; a glyph otherwise.
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 96; height: 96; radius: 48
+                        width: Theme.scaled(96); height: width; radius: width / 2
                         color: Theme.primaryContainer
                         Image {
                             id: welcomeLogo
@@ -1904,7 +1926,7 @@ ApplicationWindow {
                         StyledText {
                             anchors.centerIn: parent
                             text: "⬢"
-                            font.pixelSize: 40
+                            font.pixelSize: Theme.scaled(40)
                             color: Theme.primaryContainerText
                             visible: welcomeLogo.status !== Image.Ready
                         }
@@ -1979,181 +2001,190 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: Theme.spacingM
 
-                StyledText {
-                    text: qsTr("Session")
-                    isHeading: true
-                    font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Theme.fontWeightMedium
-                }
-                StyledText {
-                    text: root.isLive
-                        ? qsTr("Keyboard, language and time zone for this live session and for the installed system, and the network.")
-                        : qsTr("Keyboard, language and time zone for the installed system. This computer keeps its own.")
-                    color: Theme.surfaceVariantText
-                    wrapMode: Text.Wrap
+                ScrollArea {
                     Layout.fillWidth: true
-                }
-
-                DCard {
-                    Layout.fillWidth: true
-                    title: qsTr("Keyboard and language")
-                    GridLayout {
-                        width: parent.width
-                        columns: 2
-                        columnSpacing: Theme.spacingXL
-                        rowSpacing: Theme.spacingS
-
-                        // currentIndex is -1, and the field empty, when the
-                        // host reported no current value: entry 0 is never
-                        // shown as if it were the session's. The same until
-                        // session-get answers, and "Checking…" says so.
-                        StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText }
-                        ComboBox {
-                            id: keyCombo
-                            Accessible.name: qsTr("Keyboard")
-                            objectName: "sessionKeyboard"
-                            editable: true
-                            model: root.keyboardModel.map(id => root.nameOf(root.keyboardNames, id))
-                            currentIndex: root.keyboardModel.indexOf(root.keyboardLayout)
-                            // A new model puts the index at 0: the first language of the
-                            // list would look, and be sent, as the session's own.
-                            onModelChanged: currentIndex = Qt.binding(() => root.keyboardModel.indexOf(root.keyboardLayout))
-                            implicitWidth: 300
-                            ComboOutline {}
-                        }
-
-                        StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText }
-                        ComboBox {
-                            id: localeCombo
-                            Accessible.name: qsTr("Language")
-                            objectName: "sessionLocale"
-                            editable: true
-                            model: root.localeModel.map(id => root.nameOf(root.localeNames, id))
-                            currentIndex: root.localeModel.indexOf(root.localeName)
-                            onModelChanged: currentIndex = Qt.binding(() => root.localeModel.indexOf(root.localeName))
-                            implicitWidth: 300
-                            ComboOutline {}
-                        }
-
-                        StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText }
-                        ComboBox {
-                            id: tzCombo
-                            Accessible.name: qsTr("Timezone")
-                            objectName: "sessionTimezone"
-                            editable: true
-                            model: root.timezoneModel.map(id => root.nameOf(root.timezoneNames, id))
-                            currentIndex: root.timezoneModel.indexOf(root.timezoneName)
-                            onModelChanged: currentIndex = Qt.binding(() => root.timezoneModel.indexOf(root.timezoneName))
-                            implicitWidth: 300
-                            ComboOutline {}
-                        }
+                    Layout.fillHeight: true
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Theme.spacingM
 
                         StyledText {
-                            objectName: "sessionChecking"
-                            text: qsTr("Checking…")
-                            visible: !root.detected || !root.sessionLoaded
+                            text: qsTr("Session")
+                            isHeading: true
+                            font.pixelSize: Theme.fontSizeXLarge
+                            font.weight: Theme.fontWeightMedium
+                        }
+                        StyledText {
+                            text: root.isLive
+                                ? qsTr("Keyboard, language and time zone for this live session and for the installed system, and the network.")
+                                : qsTr("Keyboard, language and time zone for the installed system. This computer keeps its own.")
                             color: Theme.surfaceVariantText
-                            Layout.columnSpan: 2
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
                         }
-                    }
-                }
 
-                DCard {
-                    Layout.fillWidth: true
-                    title: qsTr("Network")
-                    Column {
-                        width: parent.width
-                        spacing: Theme.spacingS
-                        RowLayout {
-                            width: parent.width
-                            spacing: Theme.spacingM
-                            StyledText {
-                                text: root.netChecked
-                                    ? (root.netConnected
-                                        ? qsTr("Connected — downloads will work.")
-                                        : qsTr("Offline — you can install only an image that is on this media."))
-                                    : qsTr("Checking…")
-                                color: root.netChecked && !root.netConnected ? Theme.warning : Theme.surfaceVariantText
-                                wrapMode: Text.Wrap
-                                Layout.fillWidth: true
-                            }
-                            DButton {
-                                objectName: "sessionNetworkSettings"
-                                text: qsTr("Network settings")
-                                tonal: true
-                                visible: root.netChecked && !root.netConnected
-                                onClicked: netToolProc.running = true
-                            }
-                            DButton {
-                                text: qsTr("Recheck")
-                                tonal: true
-                                enabled: !netProc.running
-                                onClicked: root.recheckNetwork()
+                        DCard {
+                            Layout.fillWidth: true
+                            title: qsTr("Keyboard and language")
+                            GridLayout {
+                                width: parent.width
+                                columns: 2
+                                columnSpacing: Theme.spacingXL
+                                rowSpacing: Theme.spacingS
+
+                                // currentIndex is -1, and the field empty, when the
+                                // host reported no current value: entry 0 is never
+                                // shown as if it were the session's. The same until
+                                // session-get answers, and "Checking…" says so.
+                                StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText }
+                                ComboBox {
+                                    id: keyCombo
+                                    Accessible.name: qsTr("Keyboard")
+                                    objectName: "sessionKeyboard"
+                                    editable: true
+                                    model: root.keyboardModel.map(id => root.nameOf(root.keyboardNames, id))
+                                    currentIndex: root.keyboardModel.indexOf(root.keyboardLayout)
+                                    // A new model puts the index at 0: the first language of the
+                                    // list would look, and be sent, as the session's own.
+                                    onModelChanged: currentIndex = Qt.binding(() => root.keyboardModel.indexOf(root.keyboardLayout))
+                                    implicitWidth: 300
+                                    ComboOutline {}
+                                }
+
+                                StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText }
+                                ComboBox {
+                                    id: localeCombo
+                                    Accessible.name: qsTr("Language")
+                                    objectName: "sessionLocale"
+                                    editable: true
+                                    model: root.localeModel.map(id => root.nameOf(root.localeNames, id))
+                                    currentIndex: root.localeModel.indexOf(root.localeName)
+                                    onModelChanged: currentIndex = Qt.binding(() => root.localeModel.indexOf(root.localeName))
+                                    implicitWidth: 300
+                                    ComboOutline {}
+                                }
+
+                                StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText }
+                                ComboBox {
+                                    id: tzCombo
+                                    Accessible.name: qsTr("Timezone")
+                                    objectName: "sessionTimezone"
+                                    editable: true
+                                    model: root.timezoneModel.map(id => root.nameOf(root.timezoneNames, id))
+                                    currentIndex: root.timezoneModel.indexOf(root.timezoneName)
+                                    onModelChanged: currentIndex = Qt.binding(() => root.timezoneModel.indexOf(root.timezoneName))
+                                    implicitWidth: 300
+                                    ComboOutline {}
+                                }
+
+                                StyledText {
+                                    objectName: "sessionChecking"
+                                    text: qsTr("Checking…")
+                                    visible: !root.detected || !root.sessionLoaded
+                                    color: Theme.surfaceVariantText
+                                    Layout.columnSpan: 2
+                                }
                             }
                         }
+
+                        DCard {
+                            Layout.fillWidth: true
+                            title: qsTr("Network")
+                            Column {
+                                width: parent.width
+                                spacing: Theme.spacingS
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: Theme.spacingM
+                                    StyledText {
+                                        text: root.netChecked
+                                            ? (root.netConnected
+                                                ? qsTr("Connected — downloads will work.")
+                                                : qsTr("Offline — you can install only an image that is on this media."))
+                                            : qsTr("Checking…")
+                                        color: root.netChecked && !root.netConnected ? Theme.warning : Theme.surfaceVariantText
+                                        wrapMode: Text.Wrap
+                                        Layout.fillWidth: true
+                                    }
+                                    DButton {
+                                        objectName: "sessionNetworkSettings"
+                                        text: qsTr("Network settings")
+                                        tonal: true
+                                        visible: root.netChecked && !root.netConnected
+                                        onClicked: netToolProc.running = true
+                                    }
+                                    DButton {
+                                        text: qsTr("Recheck")
+                                        tonal: true
+                                        enabled: !netProc.running
+                                        onClicked: root.recheckNetwork()
+                                    }
+                                }
+                                StyledText {
+                                    text: root.netToolError
+                                    visible: text !== "" && !root.netConnected
+                                    color: Theme.warning
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
+                                }
+                            }
+                        }
+                        // Privacy: location services for the installed system. The
+                        // toggle travels with the region in ConfigureTarget; the
+                        // installer itself reports nothing anywhere.
+                        DCard {
+                            Layout.fillWidth: true
+                            title: qsTr("Privacy")
+                            Column {
+                                width: parent.width
+                                spacing: Theme.spacingS
+                                DListItem {
+                                    objectName: "privacyLocationRow"
+                                    width: parent.width
+                                    firstInGroup: true
+                                    lastInGroup: true
+                                    primaryText: qsTr("Location services")
+                                    secondaryText: qsTr("Let the installed system detect its location for the time zone.")
+                                    isSelected: root.locationEnabled
+                                    onClicked: { root.locationEnabled = !root.locationEnabled; root.locationTouched = true }
+                                }
+                                StyledText {
+                                    text: qsTr("This installer sends nothing anywhere. It only dials the image registry to test a download.")
+                                    color: Theme.surfaceVariantText
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
+                                }
+                            }
+                        }
+
+
+                        // A setting that could not be applied: a warning, and the
+                        // wizard has already moved on. Shown here for a user who
+                        // comes back, and on the next step (sessionWarning).
                         StyledText {
-                            text: root.netToolError
-                            visible: text !== "" && !root.netConnected
+                            objectName: "sessionWarning"
+                            text: root.sessionWarning
                             color: Theme.warning
+                            visible: text !== ""
                             font.pixelSize: Theme.fontSizeSmall
                             wrapMode: Text.Wrap
-                            width: parent.width
-                        }
-                    }
-                }
-                // Privacy: location services for the installed system. The
-                // toggle travels with the region in ConfigureTarget; the
-                // installer itself reports nothing anywhere.
-                DCard {
-                    Layout.fillWidth: true
-                    title: qsTr("Privacy")
-                    Column {
-                        width: parent.width
-                        spacing: Theme.spacingS
-                        DListItem {
-                            objectName: "privacyLocationRow"
-                            width: parent.width
-                            firstInGroup: true
-                            lastInGroup: true
-                            primaryText: qsTr("Location services")
-                            secondaryText: qsTr("Let the installed system detect its location for the time zone.")
-                            isSelected: root.locationEnabled
-                            onClicked: { root.locationEnabled = !root.locationEnabled; root.locationTouched = true }
+                            Layout.fillWidth: true
                         }
                         StyledText {
-                            text: qsTr("This installer sends nothing anywhere. It only dials the image registry to test a download.")
-                            color: Theme.surfaceVariantText
+                            objectName: "configureWarning"
+                            text: root.configureWarning
+                            color: Theme.warning
+                            visible: text !== ""
                             font.pixelSize: Theme.fontSizeSmall
                             wrapMode: Text.Wrap
-                            width: parent.width
+                            Layout.fillWidth: true
                         }
+
+                        Item { Layout.fillHeight: true }
                     }
                 }
-
-
-                // A setting that could not be applied: a warning, and the
-                // wizard has already moved on. Shown here for a user who
-                // comes back, and on the next step (sessionWarning).
-                StyledText {
-                    objectName: "sessionWarning"
-                    text: root.sessionWarning
-                    color: Theme.warning
-                    visible: text !== ""
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                StyledText {
-                    objectName: "configureWarning"
-                    text: root.configureWarning
-                    color: Theme.warning
-                    visible: text !== ""
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-
-                Item { Layout.fillHeight: true }
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -2176,123 +2207,139 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: Theme.spacingM
 
-                StyledText {
-                    text: qsTr("What do you want to install?")
-                    isHeading: true
-                    font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Theme.fontWeightMedium
-                }
-                StyledText {
-                    text: root.sessionWarning
-                    visible: text !== ""
-                    color: Theme.warning
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                DTextField {
-                    id: sourceSearch
-                    objectName: "sourceSearch"
-                    Accessible.name: qsTr("Search images")
-                    visible: root.catalogLeaves.length > 0
-                    placeholderText: qsTr("Search images")
-                    Layout.fillWidth: true
-                    onTextChanged: root.sourceFilter = text
-                }
-
-                ListView {
-                    id: sourceList
+                ScrollArea {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    clip: true
-                    spacing: Theme.groupedListGap
-                    model: {
-                        const rows = []
-                        if (root.isLive)
-                            rows.push({ live: true })
-                        for (const leaf of root.sortedLeaves)
-                            rows.push({ live: false, leaf: leaf })
-                        if (root.catalogLeaves.length === 0 && !root.isLive && root.catalogLoaded
-                                && root.defaultImage !== "")
-                            rows.push({ fallback: true })
-                        return rows
-                    }
-                    delegate: DListItem {
-                        required property var modelData
-                        required property int index
-                        width: sourceList.width
-                        firstInGroup: index === 0
-                        lastInGroup: index === sourceList.count - 1
-                        primaryText: modelData.live
-                            ? root.text("welcome_install")
-                            : (modelData.fallback ? root.defaultImage : root.leafTitle(modelData.leaf))
-                        secondaryText: modelData.live
-                            ? root.text("welcome_install_subtitle")
-                            : (modelData.fallback
-                                ? qsTr("No catalog found")
-                                : [modelData.leaf.imgref,
-                                   root.isOffline(modelData.leaf.imgref) ? qsTr("available offline") : qsTr("requires a download")]
-                                    .filter(s => s).join("  ·  "))
-                        isSelected: modelData.live ? root.selectedLive
-                            : (modelData.fallback ? root.selectedFallback
-                                : (!!root.selectedLeaf && !root.selectedLive
-                                    && root.selectedLeaf.imgref === modelData.leaf.imgref))
-                        onClicked: {
-                            if (modelData.live)
-                                root.selectLive()
-                            else if (modelData.fallback)
-                                root.selectFallback()
-                            else
-                                root.selectLeaf(modelData.leaf)
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Theme.spacingM
+
+                        StyledText {
+                            text: qsTr("What do you want to install?")
+                            isHeading: true
+                            font.pixelSize: Theme.fontSizeXLarge
+                            font.weight: Theme.fontWeightMedium
+                        }
+                        StyledText {
+                            text: root.sessionWarning
+                            visible: text !== ""
+                            color: Theme.warning
+                            font.pixelSize: Theme.fontSizeSmall
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        DTextField {
+                            id: sourceSearch
+                            objectName: "sourceSearch"
+                            Accessible.name: qsTr("Search images")
+                            visible: root.catalogLeaves.length > 0
+                            placeholderText: qsTr("Search images")
+                            Layout.fillWidth: true
+                            onTextChanged: root.sourceFilter = text
+                        }
+
+                        ListView {
+                            id: sourceList
+                            objectName: "sourceList"
+                            onHeightChanged: Qt.callLater(root.revealFocus)
+                            // A row that is destroyed and made again takes another place
+                            // in the Tab order: keep them all.
+                            cacheBuffer: 100000
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            // Two rows stay in view; the page scrolls instead.
+                            Layout.minimumHeight: Theme.textScale > 1 ? Theme.listItemHeight * 2 : 0
+                            clip: true
+                            spacing: Theme.groupedListGap
+                            model: {
+                                const rows = []
+                                if (root.isLive)
+                                    rows.push({ live: true })
+                                for (const leaf of root.sortedLeaves)
+                                    rows.push({ live: false, leaf: leaf })
+                                if (root.catalogLeaves.length === 0 && !root.isLive && root.catalogLoaded
+                                        && root.defaultImage !== "")
+                                    rows.push({ fallback: true })
+                                return rows
+                            }
+                            delegate: DListItem {
+                                required property var modelData
+                                required property int index
+                                width: sourceList.width
+                                firstInGroup: index === 0
+                                lastInGroup: index === sourceList.count - 1
+                                primaryText: modelData.live
+                                    ? root.text("welcome_install")
+                                    : (modelData.fallback ? root.defaultImage : root.leafTitle(modelData.leaf))
+                                secondaryText: modelData.live
+                                    ? root.text("welcome_install_subtitle")
+                                    : (modelData.fallback
+                                        ? qsTr("No catalog found")
+                                        : [modelData.leaf.imgref,
+                                           root.isOffline(modelData.leaf.imgref) ? qsTr("available offline") : qsTr("requires a download")]
+                                            .filter(s => s).join("  ·  "))
+                                isSelected: modelData.live ? root.selectedLive
+                                    : (modelData.fallback ? root.selectedFallback
+                                        : (!!root.selectedLeaf && !root.selectedLive
+                                            && root.selectedLeaf.imgref === modelData.leaf.imgref))
+                                onClicked: {
+                                    if (modelData.live)
+                                        root.selectLive()
+                                    else if (modelData.fallback)
+                                        root.selectFallback()
+                                    else
+                                        root.selectLeaf(modelData.leaf)
+                                }
+                            }
+                            StyledText {
+                                anchors.centerIn: parent
+                                width: sourceList.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                visible: sourceList.count === 0
+                                text: !root.catalogLoaded ? qsTr("Loading images…")
+                                    : (root.catalogLeaves.length > 0 ? qsTr("No image matches the search.")
+                                        : qsTr("No image catalog found."))
+                                color: Theme.surfaceVariantText
+                            }
+                        }
+
+                        StyledText {
+                            text: root.catalogError
+                            visible: text !== ""
+                            color: Theme.warning
+                            font.pixelSize: Theme.fontSizeSmall
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        StyledText {
+                            objectName: "liveRefusedNotice"
+                            text: qsTr("This system cannot be installed: its image is not in the image catalog. Choose another image.")
+                            visible: root.selectedLive && root.liveRefused && !root.daemonMode
+                            color: Theme.warning
+                            font.pixelSize: Theme.fontSizeSmall
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        // Nothing is selected until the user picks a row, unless the
+                        // branding or the catalog names one.
+                        StyledText {
+                            objectName: "sourceChooseHint"
+                            text: qsTr("Choose an image to continue.")
+                            visible: root.catalogLoaded && !root.sourceReady && sourceList.count > 0
+                            color: Theme.surfaceVariantText
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
+                        OfflineNotice {
+                            Layout.fillWidth: true
+                            visible: root.downloadBlocked
+                            checked: root.netChecked
+                            checking: netProc.running
+                            toolError: root.netToolError
+                            onRecheck: root.recheckNetwork()
+                            onOpenSettings: netToolProc.running = true
                         }
                     }
-                    StyledText {
-                        anchors.centerIn: parent
-                        width: sourceList.width
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        visible: sourceList.count === 0
-                        text: !root.catalogLoaded ? qsTr("Loading images…")
-                            : (root.catalogLeaves.length > 0 ? qsTr("No image matches the search.")
-                                : qsTr("No image catalog found."))
-                        color: Theme.surfaceVariantText
-                    }
-                }
-
-                StyledText {
-                    text: root.catalogError
-                    visible: text !== ""
-                    color: Theme.warning
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                StyledText {
-                    objectName: "liveRefusedNotice"
-                    text: qsTr("This system cannot be installed: its image is not in the image catalog. Choose another image.")
-                    visible: root.selectedLive && root.liveRefused && !root.daemonMode
-                    color: Theme.warning
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                // Nothing is selected until the user picks a row, unless the
-                // branding or the catalog names one.
-                StyledText {
-                    objectName: "sourceChooseHint"
-                    text: qsTr("Choose an image to continue.")
-                    visible: root.catalogLoaded && !root.sourceReady && sourceList.count > 0
-                    color: Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
-                }
-                OfflineNotice {
-                    Layout.fillWidth: true
-                    visible: root.downloadBlocked
-                    checked: root.netChecked
-                    checking: netProc.running
-                    toolError: root.netToolError
-                    onRecheck: root.recheckNetwork()
-                    onOpenSettings: netToolProc.running = true
                 }
 
                 RowLayout {
@@ -2327,6 +2374,11 @@ ApplicationWindow {
 
                 ListView {
                     id: diskList
+                    objectName: "diskList"
+                    onHeightChanged: Qt.callLater(root.revealFocus)
+                    // A row that is destroyed and made again takes another place
+                    // in the Tab order: keep them all.
+                    cacheBuffer: 100000
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     model: root.disks
@@ -2417,6 +2469,8 @@ ApplicationWindow {
                 // Back and Continue (and the hint bar) off the screen.
                 Flickable {
                     id: encryptionScroll
+                    onHeightChanged: Qt.callLater(root.revealFocus)
+                    onContentHeightChanged: Qt.callLater(root.revealFocus)
                     objectName: "encryptionScroll"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -2484,12 +2538,16 @@ ApplicationWindow {
                                 }
                                 StyledText {
                                     id: passError
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
                                     color: Theme.error
                                     visible: text !== ""
                                     font.pixelSize: Theme.fontSizeSmall
                                 }
                                 StyledText {
                                     text: root.encryptionProblem
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
                                     color: Theme.error
                                     visible: text !== ""
                                     font.pixelSize: Theme.fontSizeSmall
@@ -2545,6 +2603,8 @@ ApplicationWindow {
                                 }
                                 StyledText {
                                     text: root.filesystemProblem
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
                                     color: Theme.error
                                     visible: text !== ""
                                     font.pixelSize: Theme.fontSizeSmall
@@ -2571,118 +2631,128 @@ ApplicationWindow {
                 id: accountPage
                 spacing: Theme.spacingM
 
-                StyledText {
-                    text: qsTr("Your account")
-                    isHeading: true
-                    font.pixelSize: Theme.fontSizeXLarge
-                    font.weight: Theme.fontWeightMedium
-                }
-                StyledText {
-                    text: qsTr("The account you sign in with. It can administer this computer.")
-                    color: Theme.surfaceVariantText
-                    wrapMode: Text.Wrap
+                ScrollArea {
                     Layout.fillWidth: true
-                }
+                    Layout.fillHeight: true
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Theme.spacingM
 
-                DCard {
-                    Layout.fillWidth: true
-                    title: qsTr("Account")
-                    GridLayout {
-                        width: parent.width
-                        columns: 2
-                        columnSpacing: Theme.spacingXL
-                        rowSpacing: Theme.spacingS
+                        StyledText {
+                            text: qsTr("Your account")
+                            isHeading: true
+                            font.pixelSize: Theme.fontSizeXLarge
+                            font.weight: Theme.fontWeightMedium
+                        }
+                        StyledText {
+                            text: qsTr("The account you sign in with. It can administer this computer.")
+                            color: Theme.surfaceVariantText
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
 
-                        StyledText { text: qsTr("Username"); color: Theme.surfaceVariantText }
-                        ColumnLayout {
-                            spacing: Theme.spacingXXS
-                            DTextField {
-                                id: userField
-                                objectName: "accountUsername"
-                                Accessible.name: qsTr("Username")
-                                text: root.username
-                                onTextEdited: root.username = text
-                                font.family: Theme.monoFontFamily
-                                implicitWidth: 300
-                                isError: root.usernameProblem !== ""
+                        DCard {
+                            Layout.fillWidth: true
+                            title: qsTr("Account")
+                            GridLayout {
+                                width: parent.width
+                                columns: 2
+                                columnSpacing: Theme.spacingXL
+                                rowSpacing: Theme.spacingS
+
+                                StyledText { text: qsTr("Username"); color: Theme.surfaceVariantText }
+                                ColumnLayout {
+                                    spacing: Theme.spacingXXS
+                                    DTextField {
+                                        id: userField
+                                        objectName: "accountUsername"
+                                        Accessible.name: qsTr("Username")
+                                        text: root.username
+                                        onTextEdited: root.username = text
+                                        font.family: Theme.monoFontFamily
+                                        implicitWidth: 300
+                                        isError: root.usernameProblem !== ""
+                                    }
+                                    // fisherman's username rule, in the copy's words.
+                                    StyledText {
+                                        text: root.usernameProblem
+                                        color: Theme.error
+                                        visible: text !== ""
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        wrapMode: Text.Wrap
+                                        Layout.maximumWidth: 300
+                                    }
+                                }
+
+                                StyledText { text: qsTr("Full name"); color: Theme.surfaceVariantText }
+                                DTextField {
+                                    id: fullnameField
+                                    objectName: "accountFullname"
+                                    Accessible.name: qsTr("Full name")
+                                    text: root.fullname
+                                    onTextEdited: root.fullname = text
+                                    placeholderText: qsTr("Optional")
+                                    implicitWidth: 300
+                                }
+
+                                StyledText { text: qsTr("Password"); color: Theme.surfaceVariantText }
+                                DTextField {
+                                    id: userPassField
+                                    objectName: "accountPassword"
+                                    Accessible.name: qsTr("Password")
+                                    text: root.userPassword
+                                    onTextEdited: root.userPassword = text
+                                    echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                                    implicitWidth: 300
+                                }
+
+                                StyledText { text: qsTr("Password again"); color: Theme.surfaceVariantText }
+                                ColumnLayout {
+                                    spacing: Theme.spacingXXS
+                                    DTextField {
+                                        id: userPassConfirm
+                                        objectName: "accountPasswordConfirm"
+                                        Accessible.name: qsTr("Password again")
+                                        text: root.userPasswordConfirm
+                                        onTextEdited: root.userPasswordConfirm = text
+                                        echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
+                                        implicitWidth: 300
+                                        isError: root.userPasswordConfirm !== "" && !root.passwordsMatch
+                                    }
+                                    StyledText {
+                                        text: qsTr("Passwords do not match.")
+                                        color: Theme.error
+                                        visible: root.userPasswordConfirm !== "" && !root.passwordsMatch
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
+                                }
+
+                                // The reveal toggle (#295): the two fields at once,
+                                // so a typo can be found by eye.
+                                Item { implicitWidth: 1; implicitHeight: 1 }
+                                DButton {
+                                    objectName: "accountRevealButton"
+                                    text: root.showPassword ? qsTr("Hide passwords") : qsTr("Show passwords")
+                                    tonal: true
+                                    onClicked: root.showPassword = !root.showPassword
+                                }
                             }
-                            // fisherman's username rule, in the copy's words.
-                            StyledText {
-                                text: root.usernameProblem
-                                color: Theme.error
-                                visible: text !== ""
-                                font.pixelSize: Theme.fontSizeSmall
-                                wrapMode: Text.Wrap
-                                Layout.maximumWidth: 300
-                            }
                         }
 
-                        StyledText { text: qsTr("Full name"); color: Theme.surfaceVariantText }
-                        DTextField {
-                            id: fullnameField
-                            objectName: "accountFullname"
-                            Accessible.name: qsTr("Full name")
-                            text: root.fullname
-                            onTextEdited: root.fullname = text
-                            placeholderText: qsTr("Optional")
-                            implicitWidth: 300
+                        StyledText {
+                            objectName: "accountConfigureWarning"
+                            text: root.configureWarning
+                            color: Theme.warning
+                            visible: text !== ""
+                            font.pixelSize: Theme.fontSizeSmall
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
                         }
 
-                        StyledText { text: qsTr("Password"); color: Theme.surfaceVariantText }
-                        DTextField {
-                            id: userPassField
-                            objectName: "accountPassword"
-                            Accessible.name: qsTr("Password")
-                            text: root.userPassword
-                            onTextEdited: root.userPassword = text
-                            echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                            implicitWidth: 300
-                        }
-
-                        StyledText { text: qsTr("Password again"); color: Theme.surfaceVariantText }
-                        ColumnLayout {
-                            spacing: Theme.spacingXXS
-                            DTextField {
-                                id: userPassConfirm
-                                objectName: "accountPasswordConfirm"
-                                Accessible.name: qsTr("Password again")
-                                text: root.userPasswordConfirm
-                                onTextEdited: root.userPasswordConfirm = text
-                                echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                                implicitWidth: 300
-                                isError: root.userPasswordConfirm !== "" && !root.passwordsMatch
-                            }
-                            StyledText {
-                                text: qsTr("Passwords do not match.")
-                                color: Theme.error
-                                visible: root.userPasswordConfirm !== "" && !root.passwordsMatch
-                                font.pixelSize: Theme.fontSizeSmall
-                            }
-                        }
-
-                        // The reveal toggle (#295): the two fields at once,
-                        // so a typo can be found by eye.
-                        Item { implicitWidth: 1; implicitHeight: 1 }
-                        DButton {
-                            objectName: "accountRevealButton"
-                            text: root.showPassword ? qsTr("Hide passwords") : qsTr("Show passwords")
-                            tonal: true
-                            onClicked: root.showPassword = !root.showPassword
-                        }
+                        Item { Layout.fillHeight: true }
                     }
                 }
 
-                StyledText {
-                    objectName: "accountConfigureWarning"
-                    text: root.configureWarning
-                    color: Theme.warning
-                    visible: text !== ""
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-
-                Item { Layout.fillHeight: true }
                 RowLayout {
                     Layout.fillWidth: true
                     DButton { text: qsTr("Back"); tonal: true; onClicked: root.back() }
@@ -2703,6 +2773,8 @@ ApplicationWindow {
 
                 StyledText {
                     text: root.text("confirm_title")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
@@ -2720,6 +2792,8 @@ ApplicationWindow {
                 // on the screen.
                 Flickable {
                     id: confirmScroll
+                    onHeightChanged: Qt.callLater(root.revealFocus)
+                    onContentHeightChanged: Qt.callLater(root.revealFocus)
                     objectName: "confirmScroll"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -2756,7 +2830,7 @@ ApplicationWindow {
                                 columnSpacing: Theme.spacingXL
                                 rowSpacing: Theme.spacingS
                                 StyledText { text: qsTr("Target disk"); color: Theme.surfaceVariantText }
-                                StyledText { objectName: "confirmDisk"; text: root.diskLabel(root.selectedDisk); isMonospace: true }
+                                StyledText { objectName: "confirmDisk"; text: root.diskLabel(root.selectedDisk); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Image"); color: Theme.surfaceVariantText }
                                 StyledText {
                                     // The image that is installed (the NVIDIA image
@@ -2794,6 +2868,8 @@ ApplicationWindow {
                                 StyledText { text: qsTr("Filesystem"); color: Theme.surfaceVariantText; visible: confirmFilesystem.visible }
                                 StyledText {
                                     id: confirmFilesystem
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
                                     objectName: "confirmFilesystem"
                                     visible: !root.daemonMode || root.mediumFilesystem !== ""
                                     text: root.daemonMode ? root.mediumFilesystem
@@ -2805,20 +2881,22 @@ ApplicationWindow {
                                     isMonospace: true
                                 }
                                 StyledText { text: qsTr("Encryption"); color: Theme.surfaceVariantText }
-                                StyledText { text: root.encryptionText(root.encType, "_label"); isMonospace: true }
+                                StyledText { text: root.encryptionText(root.encType, "_label"); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Username"); color: Theme.surfaceVariantText; visible: root.needsUserCreation }
                                 StyledText {
                                     objectName: "confirmUsername"
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
                                     visible: root.needsUserCreation
                                     text: root.username || "—"; isMonospace: true
                                 }
                                 // The Session step's picks that go into the recipe (#292).
                                 StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText; visible: !!root.confirmRegion().locale }
-                                StyledText { objectName: "confirmLocale"; visible: !!root.confirmRegion().locale; text: root.nameOf(root.localeNames, root.confirmRegion().locale || ""); isMonospace: true }
+                                StyledText { objectName: "confirmLocale"; visible: !!root.confirmRegion().locale; text: root.nameOf(root.localeNames, root.confirmRegion().locale || ""); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText; visible: !!root.confirmRegion().keyboard }
-                                StyledText { objectName: "confirmKeyboard"; visible: !!root.confirmRegion().keyboard; text: root.nameOf(root.keyboardNames, root.confirmRegion().keyboard ? root.confirmRegion().keyboard.layout : ""); isMonospace: true }
+                                StyledText { objectName: "confirmKeyboard"; visible: !!root.confirmRegion().keyboard; text: root.nameOf(root.keyboardNames, root.confirmRegion().keyboard ? root.confirmRegion().keyboard.layout : ""); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText; visible: !!root.confirmRegion().timezone }
-                                StyledText { objectName: "confirmTimezone"; visible: !!root.confirmRegion().timezone; text: root.nameOf(root.timezoneNames, root.confirmRegion().timezone || ""); isMonospace: true }
+                                StyledText { objectName: "confirmTimezone"; visible: !!root.confirmRegion().timezone; text: root.nameOf(root.timezoneNames, root.confirmRegion().timezone || ""); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Region"); color: Theme.surfaceVariantText; visible: root.regionProblem !== "" }
                                 StyledText { objectName: "regionProblem"; visible: root.regionProblem !== ""; text: root.regionProblem; color: Theme.error; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Hostname"); color: Theme.surfaceVariantText }
@@ -2837,6 +2915,8 @@ ApplicationWindow {
                                     // fisherman's hostname rule, in the copy's words.
                                     StyledText {
                                         text: root.hostnameProblem
+                                        wrapMode: Text.Wrap
+                                        Layout.fillWidth: true
                                         color: Theme.error
                                         visible: text !== ""
                                         font.pixelSize: Theme.fontSizeSmall
@@ -2991,6 +3071,8 @@ ApplicationWindow {
 
                 StyledText {
                     text: root.text("progress_title")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
@@ -3001,6 +3083,8 @@ ApplicationWindow {
                             ? qsTr("Step %1 of %2 — %3").arg(root.installStep).arg(root.installSteps).arg(root.installStepName)
                             : qsTr("Step %1 of %2").arg(root.installStep).arg(root.installSteps))
                         : qsTr("Starting…")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     color: Theme.surfaceVariantText
                 }
                 // The copy of this computer's system before the first step
@@ -3056,6 +3140,8 @@ ApplicationWindow {
                 }
                 StyledText {
                     text: root.text("progress_note")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     color: Theme.warning
                     font.pixelSize: Theme.fontSizeSmall
                 }
@@ -3104,15 +3190,15 @@ ApplicationWindow {
             }
 
             // Page 8: Done
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingL
 
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 96; height: 96; radius: 48
+                        width: Theme.scaled(96); height: width; radius: width / 2
                         color: Theme.withAlpha(root.doneColor, 0.2)
                         Image {
                             id: doneLogo
@@ -3127,7 +3213,7 @@ ApplicationWindow {
                             visible: !doneLogo.visible
                             anchors.centerIn: parent
                             text: root.installSuccess ? "✓" : (root.installCancelled ? "–" : "✗")
-                            font.pixelSize: 48
+                            font.pixelSize: Theme.scaled(48)
                             color: root.doneColor
                         }
                     }
@@ -3229,10 +3315,10 @@ ApplicationWindow {
             // Page 9: Intel RST — a disk is missing because the firmware
             // hides it. Warns and continues to the disk list; it never
             // blocks (gnome-setup parity).
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingL
                     StyledText {
                         objectName: "rstTitle"
@@ -3282,10 +3368,10 @@ ApplicationWindow {
             // Page 10: wipe-or-free — the chosen disk already holds data.
             // Free space fits the install: choose. Too tight: only the
             // whole disk, behind a three second countdown.
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingM
                     StyledText {
                         objectName: "wipeTitle"
@@ -3352,10 +3438,10 @@ ApplicationWindow {
             }
             // Page 11: prerelease — os-release calls this build a
             // pre-release or an experiment. Information only.
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingL
                     StyledText {
                         objectName: "prereleaseTitle"
@@ -3392,10 +3478,10 @@ ApplicationWindow {
             }
             // Page 12: eula — the image's terms of use. Continue stays off
             // until the box is ticked; an unreadable file ends in power off.
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingM
                     StyledText {
                         objectName: "eulaTitle"
@@ -3410,7 +3496,11 @@ ApplicationWindow {
                         title: qsTr("License agreement")
                         Flickable {
                             width: parent.width
-                            height: Math.min(320, parent.height)
+                            // A large text scale needs a height of its own:
+                            // the card takes its height from this item.
+                            height: Theme.textScale > 1
+                                ? Math.min(eulaText.implicitHeight, Theme.scaled(160))
+                                : Math.min(320, parent.height)
                             clip: true
                             contentWidth: width
                             contentHeight: eulaText.implicitHeight
@@ -3467,10 +3557,10 @@ ApplicationWindow {
             // shows the key on its own screen and holds Continue until the
             // user ticks the acknowledgement. A QR button opens the code
             // dialog; a failed fetch offers a retry instead of a key.
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingM
                     StyledText {
                         objectName: "recoveryTitle"
@@ -3582,10 +3672,10 @@ ApplicationWindow {
             // mode: the daemon picks migrate, soft_reboot or reboot. When
             // the session keeps running, Continue quits into it; otherwise
             // Restart boots the new system and Not now drops to done.
-            Item {
+            ScrollArea {
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 520)
+                    width: Math.min(parent.width, Theme.scaled(520))
                     spacing: Theme.spacingL
                     StyledText {
                         objectName: "handoffTitle"
@@ -3699,40 +3789,43 @@ ApplicationWindow {
         z: 10
         onVisibleChanged: if (visible) root.focusOverlay(root.gateUefi ? gateFirmwareButton : gateContinueButton)
         MouseArea { anchors.fill: parent }
-        DCard {
-            Accessible.role: Accessible.Dialog
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Theme.spacingXL * 2, 520)
-            title: root.text("requirements_title")
-            Column {
-                width: parent.width
-                spacing: Theme.spacingM
-                StyledText {
-                    text: root.requirementsWarning.split("\n").slice(1).join("\n")
-                    color: Theme.warning
-                    wrapMode: Text.Wrap
-                    width: parent.width
-                }
-                RowLayout {
+        ScrollArea {
+            anchors.fill: parent
+            DCard {
+                Accessible.role: Accessible.Dialog
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Theme.spacingXL * 2, Theme.scaled(520))
+                title: root.text("requirements_title")
+                Column {
                     width: parent.width
                     spacing: Theme.spacingM
-                    Item { Layout.fillWidth: true }
-                    DButton {
-                        id: gateContinueButton
-                        visible: !root.gateUefi
-                        text: qsTr("Continue anyway")
-                        onClicked: root.gatesAccepted = true
+                    StyledText {
+                        text: root.requirementsWarning.split("\n").slice(1).join("\n")
+                        color: Theme.warning
+                        wrapMode: Text.Wrap
+                        width: parent.width
                     }
-                    DButton {
-                        id: gateFirmwareButton
-                        visible: root.gateUefi
-                        text: qsTr("Firmware setup")
-                        onClicked: firmwareProc.running = true
-                    }
-                    DButton {
-                        text: qsTr("Power off")
-                        tonal: true
-                        onClicked: root.powerOpen = true
+                    RowLayout {
+                        width: parent.width
+                        spacing: Theme.spacingM
+                        Item { Layout.fillWidth: true }
+                        DButton {
+                            id: gateContinueButton
+                            visible: !root.gateUefi
+                            text: qsTr("Continue anyway")
+                            onClicked: root.gatesAccepted = true
+                        }
+                        DButton {
+                            id: gateFirmwareButton
+                            visible: root.gateUefi
+                            text: qsTr("Firmware setup")
+                            onClicked: firmwareProc.running = true
+                        }
+                        DButton {
+                            text: qsTr("Power off")
+                            tonal: true
+                            onClicked: root.powerOpen = true
+                        }
                     }
                 }
             }
@@ -3750,46 +3843,49 @@ ApplicationWindow {
         z: 11
         onVisibleChanged: if (visible) root.focusOverlay(powerCloseButton)
         MouseArea { anchors.fill: parent; onClicked: root.powerOpen = false }
-        DCard {
-            Accessible.role: Accessible.Dialog
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Theme.spacingXL * 2, 420)
-            title: qsTr("Power")
-            ColumnLayout {
-                width: parent.width
-                spacing: Theme.groupedListGap
-                DListItem {
-                    Layout.fillWidth: true
-                    firstInGroup: true
-                    lastInGroup: root.gateUefi
-                    primaryText: qsTr("Power off")
-                    secondaryText: qsTr("Shut down this computer")
-                    onClicked: poweroffProc.running = true
-                }
-                DListItem {
-                    Layout.fillWidth: true
-                    firstInGroup: false
-                    lastInGroup: !root.gateUefi
-                    primaryText: qsTr("Restart")
-                    secondaryText: qsTr("Restart this computer")
-                    onClicked: rebootProc.running = true
-                }
-                DListItem {
-                    Layout.fillWidth: true
-                    visible: !root.gateUefi
-                    firstInGroup: false
-                    lastInGroup: true
-                    primaryText: qsTr("Firmware setup")
-                    secondaryText: qsTr("Reboot into the firmware settings")
-                    onClicked: firmwareProc.running = true
-                }
-                DButton {
-                    id: powerCloseButton
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: Theme.spacingS
-                    text: qsTr("Close")
-                    tonal: true
-                    onClicked: root.powerOpen = false
+        ScrollArea {
+            anchors.fill: parent
+            DCard {
+                Accessible.role: Accessible.Dialog
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Theme.spacingXL * 2, Theme.scaled(420))
+                title: qsTr("Power")
+                ColumnLayout {
+                    width: parent.width
+                    spacing: Theme.groupedListGap
+                    DListItem {
+                        Layout.fillWidth: true
+                        firstInGroup: true
+                        lastInGroup: root.gateUefi
+                        primaryText: qsTr("Power off")
+                        secondaryText: qsTr("Shut down this computer")
+                        onClicked: poweroffProc.running = true
+                    }
+                    DListItem {
+                        Layout.fillWidth: true
+                        firstInGroup: false
+                        lastInGroup: !root.gateUefi
+                        primaryText: qsTr("Restart")
+                        secondaryText: qsTr("Restart this computer")
+                        onClicked: rebootProc.running = true
+                    }
+                    DListItem {
+                        Layout.fillWidth: true
+                        visible: !root.gateUefi
+                        firstInGroup: false
+                        lastInGroup: true
+                        primaryText: qsTr("Firmware setup")
+                        secondaryText: qsTr("Reboot into the firmware settings")
+                        onClicked: firmwareProc.running = true
+                    }
+                    DButton {
+                        id: powerCloseButton
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: Theme.spacingS
+                        text: qsTr("Close")
+                        tonal: true
+                        onClicked: root.powerOpen = false
+                    }
                 }
             }
         }
@@ -3807,39 +3903,42 @@ ApplicationWindow {
         z: 13
         onVisibleChanged: if (visible) root.focusOverlay(cancelKeepButton)
         MouseArea { anchors.fill: parent; onClicked: root.cancelOpen = false }
-        DCard {
-            Accessible.role: Accessible.Dialog
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Theme.spacingXL * 2, 520)
-            title: qsTr("Stop the installer?")
-            Column {
-                width: parent.width
-                spacing: Theme.spacingM
-                StyledText {
-                    // During the copy of this computer's system the disk has
-                    // not changed yet (#267).
-                    text: root.copyCancel && root.text("progress_reuse_cancel") !== ""
-                        ? root.text("progress_reuse_cancel")
-                        : qsTr("The disk is already changed. If you stop now, this computer cannot start from it until you run the installer again.")
-                    color: Theme.warning
-                    wrapMode: Text.Wrap
-                    width: parent.width
-                }
-                RowLayout {
+        ScrollArea {
+            anchors.fill: parent
+            DCard {
+                Accessible.role: Accessible.Dialog
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Theme.spacingXL * 2, Theme.scaled(520))
+                title: qsTr("Stop the installer?")
+                Column {
                     width: parent.width
                     spacing: Theme.spacingM
-                    Item { Layout.fillWidth: true }
-                    DButton {
-                        id: cancelKeepButton
-                        objectName: "cancelKeepButton"
-                        text: qsTr("Keep installing")
-                        onClicked: root.cancelOpen = false
+                    StyledText {
+                        // During the copy of this computer's system the disk has
+                        // not changed yet (#267).
+                        text: root.copyCancel && root.text("progress_reuse_cancel") !== ""
+                            ? root.text("progress_reuse_cancel")
+                            : qsTr("The disk is already changed. If you stop now, this computer cannot start from it until you run the installer again.")
+                        color: Theme.warning
+                        wrapMode: Text.Wrap
+                        width: parent.width
                     }
-                    DButton {
-                        objectName: "cancelConfirmButton"
-                        text: qsTr("Stop and discard")
-                        destructive: true
-                        onClicked: root.confirmCancel()
+                    RowLayout {
+                        width: parent.width
+                        spacing: Theme.spacingM
+                        Item { Layout.fillWidth: true }
+                        DButton {
+                            id: cancelKeepButton
+                            objectName: "cancelKeepButton"
+                            text: qsTr("Keep installing")
+                            onClicked: root.cancelOpen = false
+                        }
+                        DButton {
+                            objectName: "cancelConfirmButton"
+                            text: qsTr("Stop and discard")
+                            destructive: true
+                            onClicked: root.confirmCancel()
+                        }
                     }
                 }
             }
@@ -3863,70 +3962,73 @@ ApplicationWindow {
         z: 12
         onVisibleChanged: if (visible) root.focusOverlay(tourCloseButton)
         MouseArea { anchors.fill: parent }
-        DCard {
-            Accessible.role: Accessible.Dialog
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Theme.spacingXL * 2, 560)
-            title: {
-                const slide = root.tourSlides[Math.min(root.tourIndex, root.tourSlides.length - 1)] || {}
-                return slide.title || qsTr("Slide %1 of %2").arg(root.tourIndex + 1).arg(root.tourSlides.length)
-            }
-            Column {
-                width: parent.width
-                spacing: Theme.spacingM
-                Image {
-                    width: parent.width
-                    height: 240
-                    fillMode: Image.PreserveAspectFit
-                    source: {
-                        const slide = root.tourSlides[Math.min(root.tourIndex, root.tourSlides.length - 1)] || {}
-                        return slide.image || ""
-                    }
-                    visible: status === Image.Ready
+        ScrollArea {
+            anchors.fill: parent
+            DCard {
+                Accessible.role: Accessible.Dialog
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Theme.spacingXL * 2, Theme.scaled(560))
+                title: {
+                    const slide = root.tourSlides[Math.min(root.tourIndex, root.tourSlides.length - 1)] || {}
+                    return slide.title || qsTr("Slide %1 of %2").arg(root.tourIndex + 1).arg(root.tourSlides.length)
                 }
-                StyledText {
-                    text: {
-                        const slide = root.tourSlides[Math.min(root.tourIndex, root.tourSlides.length - 1)] || {}
-                        return slide.description || ""
-                    }
-                    visible: text !== ""
-                    color: Theme.surfaceVariantText
-                    wrapMode: Text.Wrap
-                    width: parent.width
-                }
-                RowLayout {
+                Column {
                     width: parent.width
                     spacing: Theme.spacingM
-                    DButton {
-                        text: "‹"
-                        objectName: "tourPreviousButton"
-                        Accessible.name: qsTr("Previous slide")
-                        tonal: true
-                        enabled: root.tourIndex > 0
-                        onClicked: root.tourIndex = Math.max(0, root.tourIndex - 1)
+                    Image {
+                        width: parent.width
+                        height: 240
+                        fillMode: Image.PreserveAspectFit
+                        source: {
+                            const slide = root.tourSlides[Math.min(root.tourIndex, root.tourSlides.length - 1)] || {}
+                            return slide.image || ""
+                        }
+                        visible: status === Image.Ready
                     }
-                    Item { Layout.fillWidth: true }
                     StyledText {
-                        text: qsTr("%1 / %2").arg(root.tourIndex + 1).arg(root.tourSlides.length)
+                        text: {
+                            const slide = root.tourSlides[Math.min(root.tourIndex, root.tourSlides.length - 1)] || {}
+                            return slide.description || ""
+                        }
+                        visible: text !== ""
                         color: Theme.surfaceVariantText
-                        font.pixelSize: Theme.fontSizeSmall
+                        wrapMode: Text.Wrap
+                        width: parent.width
                     }
-                    Item { Layout.fillWidth: true }
+                    RowLayout {
+                        width: parent.width
+                        spacing: Theme.spacingM
+                        DButton {
+                            text: "‹"
+                            objectName: "tourPreviousButton"
+                            Accessible.name: qsTr("Previous slide")
+                            tonal: true
+                            enabled: root.tourIndex > 0
+                            onClicked: root.tourIndex = Math.max(0, root.tourIndex - 1)
+                        }
+                        Item { Layout.fillWidth: true }
+                        StyledText {
+                            text: qsTr("%1 / %2").arg(root.tourIndex + 1).arg(root.tourSlides.length)
+                            color: Theme.surfaceVariantText
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
+                        Item { Layout.fillWidth: true }
+                        DButton {
+                            text: "›"
+                            objectName: "tourNextButton"
+                            Accessible.name: qsTr("Next slide")
+                            tonal: true
+                            enabled: root.tourIndex < root.tourSlides.length - 1
+                            onClicked: root.tourIndex = Math.min(root.tourSlides.length - 1, root.tourIndex + 1)
+                        }
+                    }
                     DButton {
-                        text: "›"
-                        objectName: "tourNextButton"
-                        Accessible.name: qsTr("Next slide")
+                        id: tourCloseButton
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("Close")
                         tonal: true
-                        enabled: root.tourIndex < root.tourSlides.length - 1
-                        onClicked: root.tourIndex = Math.min(root.tourSlides.length - 1, root.tourIndex + 1)
+                        onClicked: root.tourOpen = false
                     }
-                }
-                DButton {
-                    id: tourCloseButton
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: qsTr("Close")
-                    tonal: true
-                    onClicked: root.tourOpen = false
                 }
             }
         }
@@ -3942,45 +4044,48 @@ ApplicationWindow {
         z: 14
         onVisibleChanged: if (visible) root.focusOverlay(recoveryQrDoneButton)
         MouseArea { anchors.fill: parent; onClicked: root.qrOpen = false }
-        DCard {
-            Accessible.role: Accessible.Dialog
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Theme.spacingXL * 2, 420)
-            title: qsTr("Recovery Key QR Code")
-            Column {
-                width: parent.width
-                spacing: Theme.spacingM
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(320, parent.width)
-                    height: width
-                    color: "white"
-                    objectName: "recoveryQrCode"
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("Recovery Key QR Code")
-                    Grid {
-                        anchors.fill: parent
-                        anchors.margins: Theme.spacingM
-                        columns: root.recoveryQrSize
-                        Repeater {
-                            model: root.recoveryQr.cells || []
-                            Rectangle {
-                                required property int modelData
-                                required property int index
-                                width: parent.width / root.recoveryQrSize
-                                height: width
-                                color: modelData === 1 ? "black" : "white"
-                                Accessible.ignored: true
+        ScrollArea {
+            anchors.fill: parent
+            DCard {
+                Accessible.role: Accessible.Dialog
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Theme.spacingXL * 2, Theme.scaled(420))
+                title: qsTr("Recovery Key QR Code")
+                Column {
+                    width: parent.width
+                    spacing: Theme.spacingM
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(320, parent.width)
+                        height: width
+                        color: "white"
+                        objectName: "recoveryQrCode"
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: qsTr("Recovery Key QR Code")
+                        Grid {
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacingM
+                            columns: root.recoveryQrSize
+                            Repeater {
+                                model: root.recoveryQr.cells || []
+                                Rectangle {
+                                    required property int modelData
+                                    required property int index
+                                    width: parent.width / root.recoveryQrSize
+                                    height: width
+                                    color: modelData === 1 ? "black" : "white"
+                                    Accessible.ignored: true
+                                }
                             }
                         }
                     }
-                }
-                DButton {
-                    id: recoveryQrDoneButton
-                    objectName: "recoveryQrDoneButton"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: qsTr("Done")
-                    onClicked: root.qrOpen = false
+                    DButton {
+                        id: recoveryQrDoneButton
+                        objectName: "recoveryQrDoneButton"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("Done")
+                        onClicked: root.qrOpen = false
+                    }
                 }
             }
         }

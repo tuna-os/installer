@@ -5,3 +5,4 @@ DListItem DListItem.qml
 DTextField DTextField.qml
 OfflineNotice OfflineNotice.qml
 StyledText StyledText.qml
+ScrollArea ScrollArea.qml

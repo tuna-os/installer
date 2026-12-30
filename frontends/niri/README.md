@@ -291,6 +291,15 @@ Set `TUNA_HIGH_CONTRAST=1` before the installer starts, for example
 `flatpak run --env=TUNA_HIGH_CONTRAST=1 org.tunaos.InstallerNiri`. The wizard
 has no switch for it.
 
+## Text size
+
+Set `TUNA_TEXT_SCALE` before the installer starts to enlarge the text, for
+example `flatpak run --env=TUNA_TEXT_SCALE=1.5 org.tunaos.InstallerNiri`. The
+range is 1.0 to 2.0, and a value outside it is clamped. When the variable is
+unset, empty, not a number, or zero or less, the scale is 1.0. Pages and dialogs
+that no longer fit the window scroll. CI renders and checks the pages at 1.5.
+The wizard has no switch for it.
+
 ## niri window rule
 
 The window app-id is not set by the QML. quickshell 0.2.1, which the Flatpak
