@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the wizard has a German catalog
+
+- Added: `wizard/po/de.po`, a German translation of every message of the
+  wizard. It was machine-written and has had no native speaker's review.
+  `wizard/po/bootc-wizard.pot` now holds the messages of every source file of
+  the crate, and `wizard/build.rs` keeps messages that differ only in case and
+  sentences that continue over two source lines. The six `<name>-rune/`
+  folders use it. They are not shipped. The six shipped frontends have to do
+  nothing.
+
+Contracts version: `2.10.0`
+Contracts sha256: `a60d60cdd3efc3d7a44c74426be138f03532f144b14d64ed77419acd0a7624af`
+
 ## 2026-12-30: the frontends on Rune share one wizard
 
 - Changed: `wizard/`, the crate `bootc-wizard`, has the pages as data, every
