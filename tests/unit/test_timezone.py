@@ -25,6 +25,9 @@ class _StubWidget:
     def add_controller(self, controller):
         pass
 
+    def set_use_markup(self, value):
+        pass
+
     def set_title(self, value):
         self._title = value
 
@@ -186,7 +189,7 @@ def _build_timezone_stubs():
     sys.modules["bootc_installer.core.timezones"] = tz_mod
 
 
-def _import_timezone_fresh():
+def _import_timezone_fresh(zones=None):
     managed_modules = [
         "gi",
         "gi.repository",
@@ -200,6 +203,8 @@ def _import_timezone_fresh():
 
     _build_gi_stubs()
     _build_timezone_stubs()
+    if zones is not None:
+        sys.modules["bootc_installer.core.timezones"].all_timezones = zones
     sys.modules.pop("bootc_installer.defaults.timezone", None)
     import bootc_installer.defaults as defaults_pkg
     defaults_pkg.__dict__.pop("timezone", None)
@@ -439,15 +444,15 @@ class TestBootcDefaultTimezone(unittest.TestCase):
         next_expander = MagicMock()
         setattr(obj, "_BootcDefaultTimezone__expanders", [expander, next_expander])
 
-        row_one = MagicMock()
+        row_one = MagicMock(tz_name="America/Sao_Paulo")
         row_one.subtitle = "Brazil"
         row_one.get_title.return_value = "São Paulo"
 
-        row_two = MagicMock()
+        row_two = MagicMock(tz_name="America/Bahia")
         row_two.subtitle = "Brazil"
         row_two.get_title.return_value = "Rio de Janeiro"
 
-        row_three = MagicMock()
+        row_three = MagicMock(tz_name="Europe/Rome")
         row_three.subtitle = "Italy"
         row_three.get_title.return_value = "Milan"
 
@@ -469,8 +474,9 @@ class TestBootcDefaultTimezone(unittest.TestCase):
         canada, sahara = MagicMock(), MagicMock()
         obj._BootcDefaultTimezone__expanders = [canada, sahara]
         rows = []
-        for title, country in (("Toronto", "Canada"), ("El Aaiun", "Western Sahara")):
-            row = MagicMock(subtitle=country)
+        for title, country, zone in (("Toronto", "Canada", "America/Toronto"),
+                                     ("El Aaiun", "Western Sahara", "Africa/El_Aaiun")):
+            row = MagicMock(subtitle=country, tz_name=zone)
             row.get_title.return_value = title
             rows.append(row)
         obj._BootcDefaultTimezone__tz_entries = rows
@@ -492,7 +498,7 @@ class TestBootcDefaultTimezone(unittest.TestCase):
     def test_a_guess_before_the_rows_exist_is_selected_when_they_do(self):
         obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
         obj.selected_timezone = None
-        obj.expanders_list = {"Italy": "Europe"}
+        obj.expanders_list = {"Italy": ["Europe"]}
         obj.all_timezones_group = MagicMock()
         obj.btn_next = MagicMock()
         obj._BootcDefaultTimezone__expanders = []
@@ -515,7 +521,7 @@ class TestBootcDefaultTimezone(unittest.TestCase):
     def _populating_page(self, countries):
         obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
         obj.selected_timezone = None
-        obj.expanders_list = {country: "Europe" for country in countries}
+        obj.expanders_list = {country: ["Europe"] for country in countries}
         obj.POPULATE_BATCH = 1
         obj.all_timezones_group = MagicMock()
         obj.btn_next = MagicMock()
@@ -664,7 +670,7 @@ class TestBootcDefaultTimezone(unittest.TestCase):
 
     def test_generate_timezone_list_widgets_builds_expanders_and_rows(self):
         obj = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
-        obj.expanders_list = {"Italy": "Europe"}
+        obj.expanders_list = {"Italy": ["Europe"]}
         obj.selected_timezone = None
         obj.all_timezones_group = MagicMock()
         setattr(obj, "_BootcDefaultTimezone__expanders", [])
@@ -729,3 +735,80 @@ class TestBootcDefaultTimezone(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+_MULTI_REGION = {
+    "America": {
+        "Chile": {"Santiago": "America/Santiago"},
+        "United States": {"Chicago": "America/Chicago", "New York": "America/New_York"},
+    },
+    "Europe": {"Italy": {"Rome": "Europe/Rome"}},
+    "Pacific": {
+        "Chile": {"Easter": "Pacific/Easter"},
+        "United States": {"Honolulu": "Pacific/Honolulu"},
+    },
+}
+
+
+class _PageRow:
+    def __init__(self, title, subtitle, tz_name, *args):
+        self.title, self.subtitle, self.tz_name = title, subtitle, tz_name
+        self.select_button = MagicMock()
+        self.visible = True
+
+    def get_title(self):
+        return self.title
+
+    def set_visible(self, value):
+        self.visible = value
+
+
+class TestCountriesInSeveralRegions(unittest.TestCase):
+    """A country has one row holding its zones from every region (#818)."""
+
+    def setUp(self):
+        self.mod = _import_timezone_fresh(_MULTI_REGION)
+        page = self.mod.BootcDefaultTimezone.__new__(self.mod.BootcDefaultTimezone)
+        page.selected_timezone = None
+        page.all_timezones_group = _StubWidget()
+        page.btn_next = MagicMock()
+        page.entry_search_timezone = MagicMock()
+        with patch.object(self.mod, "TimezoneRow", _PageRow):
+            page.gen_deltas()
+        self.page = page
+        self.expanders = {e.get_title(): e for e in page.all_timezones_group.rows}
+
+    def _search(self, query):
+        self.page.entry_search_timezone.get_text.return_value = query
+        self.page._BootcDefaultTimezone__on_search_key_pressed()
+        return {
+            row.tz_name
+            for expander in self.expanders.values() if expander.get_visible()
+            for row in expander.rows if row.visible
+        }
+
+    def test_every_zone_gets_a_row(self):
+        zones = sorted(zone for countries in _MULTI_REGION.values()
+                       for cities in countries.values() for zone in cities.values())
+        rows = sorted(row.tz_name for e in self.expanders.values() for row in e.rows)
+
+        self.assertEqual(rows, zones)
+
+    def test_a_country_has_one_expander(self):
+        titles = [e.get_title() for e in self.page.all_timezones_group.rows]
+
+        self.assertEqual(titles, ["Chile", "Italy", "United States"])
+        self.assertEqual(
+            [row.tz_name for row in self.expanders["United States"].rows],
+            ["America/Chicago", "America/New_York", "Pacific/Honolulu"],
+        )
+        self.assertEqual(self.expanders["United States"].get_subtitle(), "America, Pacific")
+
+    def test_search_finds_chicago_by_city_country_and_zone_name(self):
+        for query in ("Chicago", "United States", "USA", "America/Chicago"):
+            with self.subTest(query=query):
+                self.assertIn("America/Chicago", self._search(query))
+
+    def test_search_without_a_match_hides_every_country(self):
+        self.assertEqual(self._search("atlantis ("), set())
+        self.assertEqual([e.get_visible() for e in self.expanders.values()], [False] * 3)
