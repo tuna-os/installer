@@ -54,14 +54,16 @@ The step dots and the QR modules are ignored.
 
 No one has checked whether Quickshell exposes Qt Quick accessibility over
 AT-SPI. The test above reads the QML scene under PyQt6, not Quickshell and
-not the AT-SPI bus. So it says nothing about exposure. The check needs a
-live niri session in a VM, and CI has no compositor.
+not the AT-SPI bus. So it says nothing about exposure.
 
-To check it, start the installer in that session with
-`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` (without it, Qt connects only when the
-session reports that accessibility is on). Then dump the AT-SPI tree in the
-guest, and compare it with the table above. Record the result here, and
-whether it needs that variable. Until then, use the fallback below.
+To check it, dispatch `screenshots-niri-gpu.yml`. It runs real niri and
+Quickshell, and `tests/gpu/atspi-dump.py` dumps the AT-SPI tree of each
+captured page with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`, and of the first
+page without it. The job log and `atspi-report.md` in the
+`gui-screenshots-niri-gpu` artifact list the names of the table above that are
+present or missing. "Dump tool failed" says nothing about Quickshell. Record
+the result here, and whether it needs that variable. Until then, use the
+fallback below.
 
 ## Fallback if AT-SPI is absent
 

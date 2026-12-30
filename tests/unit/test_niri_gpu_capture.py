@@ -331,6 +331,12 @@ def test_the_capture_walks_the_full_happy_flow_and_stops_on_done(tmp_path):
     assert not (fake["state"] / "bad_actions").exists()
     assert all("BLANK COMPOSITOR FRAME" not in c for c in contents)
     assert "skip-at-startup" in (fake["state"] / "niri.kdl").read_text(encoding="utf-8")
+    # One AT-SPI dump per capture and one without the variable. The stubs have
+    # no accessibility bus, which is reported and does not fail the capture.
+    dumps = sorted(p.name for p in (fake["out"] / "atspi").glob("*.json"))
+    assert dumps == ["no-env-page-01.json"] + [f"page-{n:02d}.json" for n in range(1, 15)]
+    report = (fake["out"] / "atspi-report.md").read_text(encoding="utf-8")
+    assert report.strip() in result.stdout
 
 
 def test_the_capture_stops_cleanly_without_blank_frame_on_migrate_exit(tmp_path):
@@ -390,3 +396,10 @@ def test_dlistitem_focus_ring_stays_inside_clipped_list_bounds():
     assert "border.color: Theme.primary" in text
     assert "topLeftRadius: parent.topLeftRadius" in text
     assert "bottomLeftRadius: parent.bottomLeftRadius" in text
+
+
+def test_ci_runs_the_capture_with_what_the_atspi_dump_needs():
+    ci = (GPU / "ci.sh").read_text(encoding="utf-8")
+    for pkg in ("at-spi2-core", "dbus-daemon", "python3-pyatspi"):
+        assert pkg in ci, f"missing package {pkg} in ci.sh"
+    assert "dbus-run-session -- frontends/niri/tests/gpu/run.sh" in ci
