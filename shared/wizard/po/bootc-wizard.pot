@@ -86,7 +86,7 @@ msgstr ""
 msgid "Confirm password"
 msgstr ""
 
-msgid "Connect a disk of at least 50 GiB, then look again."
+msgid "Connect a disk of at least {minimum}, then look again."
 msgstr ""
 
 msgid "Connect to the internet"

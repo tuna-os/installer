@@ -89,7 +89,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
             mesa-vulkan-drivers libvulkan1 libxkbcommon0 libxkbcommon-x11-0 xvfb xauth \
-            fonts-inter fonts-dejavu-core python3-pil \
+            fonts-inter fonts-dejavu-core fonts-noto-cjk python3-pil \
             adwaita-icon-theme breeze-icon-theme elementary-icon-theme elementary-xfce-icon-theme \
             at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
 
