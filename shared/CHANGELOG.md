@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the probe reader says when Secure Boot is off
+
+- Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
+  only when `fisherman probe --json` reports `system.secure_boot` as false
+  (tuna-os/ohio#590). GNOME then preselects a passphrase without the TPM and
+  says on the TPM choices that anyone who has the computer can open the
+  disk. KDE, COSMIC, Niri, XFCE and Pantheon do not use it yet. The field
+  needs a newer fisherman pin; until then nothing changes.
+
+Contracts version: `2.9.0`
+Contracts sha256: `65257f8369bfc865b4de9b13af6b944b8c0c3ba16b365d8e1a7a087e73937e12`
+
 ## 2026-12-30: still slides in the branding file (#785)
 
 - Added: an optional `slides` list in `branding.json` (`branding/README.md`,

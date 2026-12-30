@@ -217,6 +217,12 @@ class TestReader(unittest.TestCase):
                     },
                     _expected(name))
 
+    def test_secure_boot_is_off_only_when_the_probe_says_so(self):
+        self.assertTrue(self.fp.secure_boot_off({"system": {"secure_boot": False}}))
+        self.assertFalse(self.fp.secure_boot_off({"system": {"secure_boot": True}}))
+        # An older fisherman does not report it; nothing changes there.
+        self.assertFalse(self.fp.secure_boot_off({"system": {}}))
+
     def test_live_and_offline_facts(self):
         laptop = self.fp.parse(json.dumps(_fixture("laptop")))
         self.assertTrue(self.fp.is_live(laptop))
