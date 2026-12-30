@@ -18,6 +18,14 @@ QtObject {
     readonly property bool highContrast: Quickshell.env("TUNA_HIGH_CONTRAST") === "1"
     readonly property real edgeWidth: highContrast ? outlineWidth : 0
 
+    // TUNA_TEXT_SCALE=1.5: larger type, from 1 to 2. Unset or not a positive
+    // number means 1. What holds text grows with it.
+    readonly property real textScale: {
+        const value = Number(Quickshell.env("TUNA_TEXT_SCALE"))
+        return value > 0 ? Math.min(2, Math.max(1, value)) : 1
+    }
+    function scaled(size) { return Math.round(size * textScale) }
+
     // ── Surfaces (Style.qml stock dark / high contrast) ────────────────────────────────────
     property color surface: highContrast ? "#000000" : "#141218"
     property color surfaceDim: highContrast ? "#000000" : "#141218"
@@ -78,12 +86,12 @@ QtObject {
 
     readonly property real iconSize: 24
     readonly property real iconButtonSize: 40
-    readonly property real listItemHeight: 56
-    readonly property real buttonHeightXS: 32
-    readonly property real buttonHeightS: 40
-    readonly property real buttonHeightM: 56
-    readonly property real buttonMinWidth: 58
-    readonly property real fieldHeight: 42
+    readonly property real listItemHeight: scaled(56)
+    readonly property real buttonHeightXS: scaled(32)
+    readonly property real buttonHeightS: scaled(40)
+    readonly property real buttonHeightM: scaled(56)
+    readonly property real buttonMinWidth: scaled(58)
+    readonly property real fieldHeight: scaled(42)
     readonly property real outlineWidth: 1
     readonly property real outlineWidthFocused: highContrast ? 3 : 2
     readonly property real focusRingWidth: highContrast ? 3 : 1.5
@@ -96,12 +104,12 @@ QtObject {
     // hierarchy. Fira Code is DMS's mono face; JetBrains Mono the fallback.
     readonly property string fontFamily: "Google Sans Flex, Inter, sans-serif"
     readonly property string monoFontFamily: "Fira Code, JetBrains Mono, monospace"
-    readonly property int fontSizeSmall: 12
-    readonly property int fontSizeMedium: 14
-    readonly property int fontSizeLarge: 16
-    readonly property int fontSizeXLarge: 20
-    readonly property int fontSizeXXLarge: 28
-    readonly property int fontSizeDisplay: 36
+    readonly property int fontSizeSmall: scaled(12)
+    readonly property int fontSizeMedium: scaled(14)
+    readonly property int fontSizeLarge: scaled(16)
+    readonly property int fontSizeXLarge: scaled(20)
+    readonly property int fontSizeXXLarge: scaled(28)
+    readonly property int fontSizeDisplay: scaled(36)
     readonly property int fontWeightMedium: Font.Medium
     readonly property int fontWeightBold: Font.Bold
 

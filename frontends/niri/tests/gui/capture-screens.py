@@ -14,6 +14,8 @@ partitions a disk.
     QT_QPA_PLATFORM=offscreen python3 tests/gui/capture-screens.py [outdir]
 
 TUNA_HIGH_CONTRAST=1 renders and checks every page with that palette.
+TUNA_TEXT_SCALE above 1 (to 2) renders every page at that text size and fails
+on truncated, clipped or unreachable content.
 """
 
 import json
@@ -405,7 +407,8 @@ def load_wizard():
     reads; only the variables named here reach the QML."""
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("captureEnv", {
-        name: os.environ[name] for name in ("TUNA_HIGH_CONTRAST",)
+        name: os.environ[name]
+        for name in ("TUNA_HIGH_CONTRAST", "TUNA_TEXT_SCALE")
         if name in os.environ})
     engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
     return engine
@@ -665,11 +668,122 @@ def check_accessible_names():
     return ""
 
 
+# The type tokens of Theme.qml at scale 1.
+FONT_TOKENS = {"fontSizeSmall": 12, "fontSizeMedium": 14, "fontSizeLarge": 16,
+               "fontSizeXLarge": 20, "fontSizeXXLarge": 28,
+               "fontSizeDisplay": 36}
+
+
+def text_scale(value):
+    """The scale Theme.qml must make of this TUNA_TEXT_SCALE value."""
+    try:
+        number = float(value)
+    except ValueError:
+        return 1.0
+    return min(2.0, max(1.0, number)) if number > 0 else 1.0
+
+
+def check_text_scale():
+    """#754: TUNA_TEXT_SCALE multiplies every type token, within 1 to 2; an
+    unset or invalid value changes nothing. Returns the failure, or "".
+    """
+    before = os.environ.get("TUNA_TEXT_SCALE")
+    try:
+        for value in (None, "", "large", "-2", "0", "0.5", "1.25", "1.5", "3"):
+            os.environ.pop("TUNA_TEXT_SCALE", None)
+            if value is not None:
+                os.environ["TUNA_TEXT_SCALE"] = value
+            engine = load_wizard()
+            root = engine.rootObjects()[0]
+            for token, size in FONT_TOKENS.items():
+                got = QQmlExpression(QQmlEngine.contextForObject(root), root,
+                                     f"Theme.{token}").evaluate()[0]
+                want = int(size * text_scale(value or "") + 0.5)
+                if got != want:
+                    return (f"TUNA_TEXT_SCALE={value!r}: Theme.{token} is "
+                            f"{got!r}, not {want}")
+    finally:
+        os.environ.pop("TUNA_TEXT_SCALE", None)
+        if before is not None:
+            os.environ["TUNA_TEXT_SCALE"] = before
+    return ""
+
+
+# What a user reads or operates.
+LAYOUT_KINDS = ("QQuickText", "QQuickTextInput", "QQuickTextEdit",
+                "QQuickAbstractButton", "QQuickComboBox")
+
+
+def layout_problems(window):
+    """Each visible text and control that is truncated, that is smaller than
+    what it holds, or that lies outside the window or a clipping parent with
+    no Flickable or ListView to scroll it into view."""
+    problems = []
+
+    def check(item):
+        label = item.objectName() or item.property("text") or item.metaObject().className()
+        label = repr(str(label)[:60])
+        if item.inherits("QQuickText"):
+            if item.property("truncated"):
+                problems.append(f"{label} is truncated")
+            if (item.property("contentWidth") > item.width() + 1
+                    or item.property("contentHeight") > item.height() + 1):
+                problems.append(f"{label} is clipped by its own box")
+        elif item.inherits("QQuickTextInput"):
+            if item.property("contentHeight") > item.height() + 1:
+                problems.append(f"{label} is clipped by its own box")
+        rect = QRectF(0, 0, item.width(), item.height())
+        at, parent = item, item.parentItem()
+        while parent is not None:
+            rect = at.mapRectToItem(parent, rect)
+            box = QRectF(0, 0, parent.width(), parent.height())
+            if parent.inherits("QQuickFlickable"):
+                content = parent.property("contentItem")
+                inside = parent.mapRectToItem(content, rect)
+                left, top = parent.property("originX"), parent.property("originY")
+                # A log or a text field scrolls its own long content.
+                if not item.inherits("QQuickTextEdit") and (
+                        inside.left() < left - 1 or inside.top() < top - 1
+                        or inside.right() > left + max(parent.property("contentWidth"), box.width()) + 1
+                        or inside.bottom() > top + max(parent.property("contentHeight"), box.height()) + 1
+                        or rect.width() > box.width() + 1
+                        or rect.height() > box.height() + 1):
+                    problems.append(f"{label} cannot be scrolled into view")
+                    return
+                # Scrolled into view: go on with where it then is.
+                rect.moveLeft(max(0, min(rect.left(), box.width() - rect.width())))
+                rect.moveTop(max(0, min(rect.top(), box.height() - rect.height())))
+                rect = rect.intersected(box)
+            elif parent.clip() and not box.adjusted(-1, -1, 1, 1).contains(rect):
+                problems.append(f"{label} is clipped by its parent")
+                return
+            at, parent = parent, parent.parentItem()
+        rect = at.mapRectToScene(rect)
+        if not QRectF(-1, -1, window.width() + 2, window.height() + 2).contains(rect):
+            problems.append(f"{label} is outside the window at "
+                            f"{rect.x():.0f},{rect.y():.0f} {rect.width():.0f}x{rect.height():.0f}")
+
+    def walk(item):
+        for child in item.childItems():
+            if not child.isVisible():
+                continue
+            if any(child.inherits(kind) for kind in LAYOUT_KINDS) and (
+                    not child.inherits("QQuickText") or child.property("text")):
+                check(child)
+            walk(child)
+
+    walk(window.contentItem())
+    return problems
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
 
     app = QGuiApplication(sys.argv)
+    # The behaviour checks click and sample pixels at the default text size.
+    # The frames below are the ones a large TUNA_TEXT_SCALE applies to.
+    scale = os.environ.pop("TUNA_TEXT_SCALE", None)
     problem = check_early_continue()
     if problem:
         print(f"FAIL: {problem} (#651)", file=sys.stderr)
@@ -682,11 +796,13 @@ def main():
     if problem:
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
-    problem = check_high_contrast()
+    problem = check_high_contrast() or check_text_scale()
     if problem:
         print(f"FAIL: {problem} (#754)", file=sys.stderr)
         return 1
 
+    if scale is not None:
+        os.environ["TUNA_TEXT_SCALE"] = scale
     engine = load_wizard()
     if not engine.rootObjects():
         print("FAIL: installer.qml did not load — see QML errors above", file=sys.stderr)
@@ -925,6 +1041,12 @@ def main():
         return 1
 
     frames, findings, captured = [], [], []
+    scaled = text_scale(os.environ.get("TUNA_TEXT_SCALE", "")) > 1
+    unusable = []
+
+    def check_layout(name):
+        if scaled:
+            unusable.extend(f"{name}: {p}" for p in layout_problems(window))
     for name, page, _caption in PAGES:
         root.setProperty("currentPage", page)
         # The tour overlay is independent of the page: open it over the
@@ -1026,6 +1148,7 @@ def main():
         path = os.path.join(out, f"{name}.png")
         image.save(path)
         frames.append(path)
+        check_layout(name)
 
         # The install screen is the one with a progress bar, and a bar that
         # lays out but paints nothing is invisible to the pixel audit. Fail
@@ -1048,7 +1171,9 @@ def main():
         # pages share one stack, that pushed Back, Continue and the hint bar
         # below the bottom edge on EVERY step: each frame looked fine and
         # none of them could be left with the mouse.
-        if name in NEXT_BUTTONS:
+        # With large text a page may scroll; check_layout() holds it to
+        # that instead.
+        if name in NEXT_BUTTONS and not scaled:
             button = item(NEXT_BUTTONS[name])
             bottom = button.mapToScene(QPointF(0, button.height())).y()
             if not button.isVisible() or bottom > window.height():
@@ -1230,6 +1355,7 @@ def main():
         settle(300)
         item = find_item(window.contentItem(), name)
         assert item is not None and item.property("visible"), name + " failed to decode"
+        check_layout(name)
         image = window.grabWindow()
         image.save(os.path.join(out, "branding-" + str(page) + ".png"))
         assert any(image.pixelColor(x, y).name() == "#13b97d"
@@ -1243,7 +1369,13 @@ def main():
     settle(100)
     assert not find_item(window.contentItem(), "welcomeBrandingLogo").property("visible")
 
-    failures = []
+    # No frame shows the power dialog.
+    root.setProperty("powerOpen", True)
+    settle(300)
+    check_layout("power dialog")
+    root.setProperty("powerOpen", False)
+
+    failures = unusable
     for f in findings:
         print(f"  {f['name']:14s} {f['w']}x{f['h']}  colours {f['colours']:5d}  "
               f"largest-flat {f['flat']*100:5.1f}%  ink {f['ink']*100:5.1f}%")

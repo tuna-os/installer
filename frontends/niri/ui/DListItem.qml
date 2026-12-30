@@ -18,7 +18,10 @@ AbstractButton {
     readonly property color contentColor: !enabled ? Theme.surfaceText38 : (isSelected ? Theme.primaryContainerText : Theme.surfaceText)
     readonly property color supportingColor: !enabled ? Theme.surfaceText38 : (isSelected ? Theme.primaryContainerText : Theme.surfaceVariantText)
 
-    implicitHeight: Theme.listItemHeight
+    // At a larger text scale the lines wrap more: the row holds them all.
+    implicitHeight: Theme.textScale > 1
+        ? Math.max(Theme.listItemHeight, labels.implicitHeight + Theme.spacingM)
+        : Theme.listItemHeight
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     // Enter activates the focused control (the page-level Return shortcut
@@ -64,6 +67,7 @@ AbstractButton {
 
     contentItem: Item {
         Column {
+            id: labels
             anchors { left: parent.left; right: radio.left; verticalCenter: parent.verticalCenter; leftMargin: Theme.spacingL; rightMargin: Theme.spacingM }
             spacing: Theme.spacingXXS
             StyledText {
