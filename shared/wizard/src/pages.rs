@@ -397,8 +397,8 @@ impl Wizard {
         }
         let mut screen = self.head(Icon::Disk, head, blocks);
         if std::ptr::eq(head, &words::NO_DISK) {
-            let known = self.disks.iter().find_map(|disk| disk.needs.as_deref());
-            let minimum = [("minimum", known.unwrap_or(disks::LEAST))];
+            let least = disks::least(&self.system.facts);
+            let minimum = [("minimum", least.as_str())];
             screen.line = say_with(head.line, &minimum);
         }
         screen

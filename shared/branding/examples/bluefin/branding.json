@@ -35,6 +35,17 @@
     "complete_image": "/usr/share/bootc-installer/branding/complete.svg",
     "store_qr": "/usr/share/bootc-installer/branding/store-qr.svg"
   },
+  "slides": [
+    {
+      "title": "Installing {name}",
+      "description": "A GNOME workstation built on GnomeOS. This will take a few minutes.",
+      "image": "/usr/share/bootc-installer/branding/welcome.png"
+    },
+    {
+      "title": "Atomic updates",
+      "description": "{name} is updated as a whole container image, with composefs and no package manager."
+    }
+  ],
   "extensions": {
     "gnome": {
       "tour_welcome_title": "Installing {name}",

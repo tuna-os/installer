@@ -14,6 +14,7 @@
     "--socket=fallback-x11",
     "--device=all",
     "--filesystem=host",
+    "--filesystem=/run/fisherman",
     "--talk-name=org.freedesktop.Flatpak",
     "--talk-name=org.a11y.Bus",
     "--system-talk-name=org.freedesktop.login1",

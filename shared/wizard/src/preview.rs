@@ -164,11 +164,15 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             system.daemon = false;
             system.facts.tpm_usable = true;
         }
-        // Only the one that is too small, so that the page has the minimum of the disk page.
-        "no-disk" => system
-            .facts
-            .disks
-            .retain(|disk| disk.path == "/dev/mmcblk0"),
+        // Only the medium that runs, which is not listed. The minimum is that of the disk page.
+        "no-disk" => {
+            system.facts.disks.clear();
+            system.facts.raw = json!({ "disks": [{
+                "path": "/dev/sdb", "eligible": false, "excludedReason": "live_medium",
+                "minimalSizeBytes": 20_u64 << 30,
+            }] })
+            .to_string();
+        }
         "rst" => system.facts.intel_rst = true,
         "prerelease" => system.disclaimer = Some(String::new()),
         "eula" => {

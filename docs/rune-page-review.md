@@ -42,7 +42,10 @@ these buttons.
 **An agent looked at the new pictures too. No person did.** They were made with
 `shared/wizard/scripts/capture.sh` in a container without a GPU, so Rune drew
 them on the CPU. The fonts and icon themes there are not those of the CI runner.
-Look again at the pictures of this change's CI run.
+Look again at the pictures of this change's CI run. After the changes to O2 and
+O4 that a later code review asked for, and the merge of the base, only the GNOME
+pictures were taken again, and `02`, `03`, `04`, `10`, `16` and `30` of them
+were looked at.
 
 **F1, seen.** `08-network.png`, `10-no-disk.png`, `28-failed.png`,
 `30-failed-log.png` and `31-cancelled.png` on GNOME, KDE, COSMIC and Niri show
@@ -57,7 +60,8 @@ media, have a font that Rune finds.
 
 **O2. The chosen time zone was out of view: fixed, seen.** The wizard did ask
 for the scroll, but `--page` threw away everything it asked for. It now keeps
-the scroll. The preselected row is in view in `02` to `04` on all six.
+the scroll. The preselected row is in view in `02` to `04` on all six. On GNOME
+the row also stops above the faded edge of O3.
 
 **O3. GNOME cut content off above the buttons: fixed, seen.** The page under the
 bars, and the log, now scroll with an edge that fades while something is hidden
@@ -65,9 +69,10 @@ under it (`02`, `03`, `04`, `16`, `18`, `30`). The rows are still below the
 edge: the fade says so, it does not make the page fit.
 
 **O4. Two different smallest disk sizes: fixed, seen.** "No disk found" names
-the daemon's minimum, and 50 GiB only when there is none. The `no-disk` preview
-now has the one disk that is too small instead of no disk, so `10-no-disk.png`
-says 20 GiB like `09-disk.png`.
+the daemon's minimum, also when no disk is listed (the only one is the live
+medium, for example), and 50 GiB only when the daemon names none. The `no-disk`
+preview has such a computer, so `10-no-disk.png` says 20 GiB like
+`09-disk.png`.
 
 **O5. COSMIC's welcome page showed the download icon: fixed, seen.** The
 built-in welcome drawing is now a computer.

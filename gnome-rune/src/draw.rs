@@ -82,6 +82,8 @@ impl Widget<Installer> for Faded {
     fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
         let place = col().key(self.0).w_full().h_full();
         let place = place.scroll(ScrollSpec::default()).scroll_edge_fade(FADE);
+        // What is scrolled into view stops clear of the fade.
+        let place = place.scroll_margin(FADE);
         place.child(self.1.build(b))
     }
 }
