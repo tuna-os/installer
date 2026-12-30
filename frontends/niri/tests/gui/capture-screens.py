@@ -40,6 +40,7 @@ from PyQt6 import sip  # noqa: E402
 SHARED_WALKTHROUGH = os.path.normpath(os.path.join(REPO, "..", "..", "shared", "walkthrough"))
 sys.path.insert(0, SHARED_WALKTHROUGH)
 import capture_fixtures  # noqa: E402
+import page_coverage  # noqa: E402
 import parity_report  # noqa: E402
 import pixel_audit  # noqa: E402
 
@@ -68,6 +69,7 @@ PAGES = [
     ("19-recovery", 13, "The recovery key on its own screen."),
     ("20-handoff", 14, "Hand the installed system over."),
     ("21-qr", 13, "The recovery key as a QR code."),
+    ("22-failed", 8, "The end of an install that failed."),
 ]
 
 # The button that leaves each step, by frame.
@@ -633,7 +635,18 @@ def main():
         return 1
     root.setProperty("userPasswordConfirm", ACCOUNT["userPasswordConfirm"])
 
-    frames, findings = [], []
+    # The pages the wizard has, from the wizard itself: a new one with no
+    # frame fails the run, after the frames are taken.
+    with open(os.path.join(REPO, "ui", "installer.qml"), encoding="utf-8") as fh:
+        page_names = page_coverage.qml_page_names(fh.read())
+    stacks = [obj for obj in root.findChildren(QObject)
+              if "StackLayout" in obj.metaObject().className()]
+    if len(stacks) != 1 or stacks[0].property("count") != len(page_names):
+        print(f"FAIL: pageNames lists {len(page_names)} pages, and the StackLayout holds "
+              f"{[s.property('count') for s in stacks]}", file=sys.stderr)
+        return 1
+
+    frames, findings, captured = [], [], []
     for name, page, _caption in PAGES:
         root.setProperty("currentPage", page)
         # The tour overlay is independent of the page: open it over the
@@ -693,7 +706,7 @@ def main():
             # photograph a bar narrower than the install really is.
             settle(700)
         if page == DONE_PAGE:
-            root.setProperty("installSuccess", name != "13-cancelled")
+            root.setProperty("installSuccess", name not in ("13-cancelled", "22-failed"))
         # #299: Cancel asks first. The overlay is over the install page, and
         # the install is not stopped by opening it.
         root.setProperty("cancelOpen", name == "12-cancel-confirm")
@@ -702,6 +715,12 @@ def main():
             # function the install Process's exit calls.
             root.setProperty("recoveryKey", "")
             QMetaObject.invokeMethod(root, "installExited", Q_ARG(QVariant, 130))
+        if name == "22-failed":
+            # A plain failure, through the same function. The QR dialog of
+            # the frame before would cover the page.
+            root.setProperty("qrOpen", False)
+            root.setProperty("recoveryKey", "")
+            QMetaObject.invokeMethod(root, "installExited", Q_ARG(QVariant, 1))
         if name == "14-offline":
             # #301: the selected image is not on the media and the check
             # says there is no network.
@@ -724,6 +743,7 @@ def main():
             root.setProperty("encType", "tpm2-luks")
             root.setProperty("currentPage", 13)
         settle(300)
+        captured.append(root.property("currentPage"))
         image = window.grabWindow()
         path = os.path.join(out, f"{name}.png")
         image.save(path)
@@ -792,6 +812,13 @@ def main():
             if cancelled != copy["done_cancelled_title"] or failed != copy["done_failed_title"]:
                 print(f"  !! after a confirmed cancel the page reads {cancelled!r}; "
                       f"a plain failure reads {failed!r} (#299)", file=sys.stderr)
+                sys.exit(1)
+        if name == "22-failed":
+            title = item("doneTitle")
+            if (not title.isVisible()
+                    or title.property("text") not in finding["text"]
+                    or root.property("installSuccess") or root.property("installCancelled")):
+                print("  !! the failed install page is not on the screen", file=sys.stderr)
                 sys.exit(1)
         if name == "14-offline":
             if item("sourceNextButton").property("enabled") or not item("offlineRecheck").isVisible():
@@ -954,6 +981,8 @@ def main():
         # many were.
         f["rendered"] = not page_failures
         failures.extend(page_failures)
+    failures.extend(f"{name}: no frame of this page"
+                    for name in page_coverage.uncaptured(page_names, captured))
 
     # Emitted before the failure gate on purpose: a frontend that renders a
     # blank page is exactly the case tunaOS's parity matrix most needs a row
