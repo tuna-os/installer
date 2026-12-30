@@ -32,6 +32,8 @@ AbstractButton {
     background: Rectangle {
         color: root.isSelected ? Theme.primaryContainer : Theme.surfaceContainerLow
         radius: Theme.groupedListInnerRadius
+        border.width: Theme.edgeWidth
+        border.color: Theme.outline
         topLeftRadius: root.firstInGroup ? Theme.groupedListOuterRadius : radius
         topRightRadius: topLeftRadius
         bottomLeftRadius: root.lastInGroup ? Theme.groupedListOuterRadius : radius
@@ -54,7 +56,7 @@ AbstractButton {
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
             color: "transparent"
-            border.color: Theme.primary
+            border.color: root.isSelected ? Theme.selectionMark : Theme.primary
             border.width: Theme.focusRingWidth
             visible: root.visualFocus
         }
@@ -86,11 +88,11 @@ AbstractButton {
             width: 20; height: 20; radius: 10
             color: "transparent"
             border.width: 2
-            border.color: root.isSelected ? Theme.primary : root.supportingColor
+            border.color: root.isSelected ? Theme.selectionMark : root.supportingColor
             Rectangle {
                 anchors.centerIn: parent
                 width: 10; height: 10; radius: 5
-                color: Theme.primary
+                color: Theme.selectionMark
                 visible: root.isSelected
             }
         }

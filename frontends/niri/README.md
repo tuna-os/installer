@@ -275,6 +275,12 @@ distinct pages are captured, and `frontends/niri/tests/gpu/ci.sh` fails on
 uniform or consecutive duplicate frames. The seven-stage `bonito:niri` cell run
 stays in the image-installer track (tuna-os/tunaos#5879).
 
+## High contrast
+
+Set `TUNA_HIGH_CONTRAST=1` before the installer starts, for example
+`flatpak run --env=TUNA_HIGH_CONTRAST=1 org.tunaos.InstallerNiri`. The wizard
+has no switch for it.
+
 ## niri window rule
 
 The window app-id is not set by the QML. quickshell 0.2.1, which the Flatpak

@@ -13,6 +13,8 @@ Rectangle {
 
     radius: Theme.cornerRadiusM
     color: Theme.surfaceContainerHigh
+    border.width: Theme.edgeWidth
+    border.color: Theme.outline
     implicitHeight: contentItem.childrenRect.height + pad * 2 + (titleLabel.visible ? titleLabel.height + Theme.spacingXS : 0)
     Accessible.role: Accessible.Pane
     Accessible.name: title

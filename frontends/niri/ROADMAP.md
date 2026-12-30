@@ -25,7 +25,6 @@ welcome page is walked only in its live form.
 
 The accessibility items are tracked as follow-up issues of #445:
 
-- High contrast: `frontends/niri/ui/Theme.qml` has one dark palette.
 - Scaling: the font sizes are fixed, with no text-size setting and no scaling
   test.
 - AT-SPI: `frontends/niri/docs/harness.md` still records exposure as unchecked,

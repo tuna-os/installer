@@ -32,6 +32,8 @@ AbstractButton {
         radius: root.pressed ? Theme.cornerRadiusS : height / 2
         color: root.enabled ? root.backgroundColor : Theme.surfaceText12
         scale: root.pressed ? Theme.pressScale : 1.0
+        border.width: Theme.edgeWidth
+        border.color: Theme.outline
         Behavior on radius { NumberAnimation { duration: Theme.shortDuration; easing.type: Theme.standardEasing } }
         Behavior on scale { NumberAnimation { duration: Theme.shortDuration; easing.type: Theme.standardEasing } }
 
