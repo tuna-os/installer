@@ -588,7 +588,9 @@ ApplicationWindow {
         root.recoveryKeyError = ""
         root.pendingRecovery = JSON.stringify({
             node: root.selectedDisk.path || "",
-            unlock_password: root.passphrase || ""
+            // Only a passphrase that the install used: one typed and then
+            // given up for the TPM opens no slot.
+            unlock_password: root.needsPassphrase(root.encType) ? root.passphrase : ""
         })
         recoveryKeyProc.running = true
     }
@@ -1764,7 +1766,8 @@ ApplicationWindow {
         case 5: root.applyAccount(); break
         case 6: if (root.canInstall) startInstall(); break
         case 9: flowNext(); break
-        case 10: flowNext(); break
+        // Return waits out the erase countdown, as the button does.
+        case 10: if (root.installMode === "free_space" || root.wipeCountdown <= 0) flowNext(); break
         case 11: flowNext(); break
         case 12: if (root.eulaAccepted) flowNext(); break
         case 13: if (root.recoveryKey !== "" && root.recoveryAck) flowNext(); break

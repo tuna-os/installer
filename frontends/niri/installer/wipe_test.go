@@ -23,7 +23,7 @@ func TestWipePage(t *testing.T) {
 		`root.installMode = root.wipeTight ? "erase" : "free_space"`,
 		// The choice travels beside the recipe: the shared schema is exact.
 		`installMode: root.installMode`,
-		`case 10: flowNext(); break`,
+		`case 10: if (root.installMode === "free_space" || root.wipeCountdown <= 0) flowNext(); break`,
 	} {
 		if !strings.Contains(qml, want) {
 			t.Errorf("installer.qml has no %q", want)
