@@ -1025,3 +1025,32 @@ fn what_only_looks_again_has_not_the_picture_of_a_restart() {
         assert_ne!(icon.names()[0], "system-reboot", "{id} on {page}");
     }
 }
+
+#[test]
+fn no_disk_found_names_the_smallest_size_that_the_daemon_has() {
+    let mut system = preview::system(brand());
+    system
+        .facts
+        .disks
+        .retain(|disk| disk.path == "/dev/mmcblk0");
+    let mut wizard = Wizard::new(system, Desktop::default());
+    wizard.show(Page::Disk);
+    let screen = wizard.screen();
+    judge(&screen);
+    assert_eq!(screen.title, "No disk found");
+    assert!(screen.line.contains("at least 20"), "{}", screen.line);
+    assert!(!screen.line.contains("50"), "{}", screen.line);
+}
+
+#[test]
+fn a_picture_of_a_list_is_scrolled_to_what_is_chosen() {
+    let cases = [
+        ("language", "language-en_US.UTF-8"),
+        ("keyboard", "keyboard-us"),
+        ("timezone", "timezone-Europe/London"),
+    ];
+    for (name, row) in cases {
+        let mut wizard = preview::open(name, Desktop::default()).unwrap();
+        assert_eq!(wizard.effects(), [Effect::Scroll(row.into())], "{name}");
+    }
+}

@@ -37,49 +37,47 @@ below lists F1 only where the old icon looked like the power symbol: KDE and
 COSMIC drew it as a circular arrow, and XFCE and Pantheon show no icon on
 these buttons.
 
-## Open
+## Fixed after the review (#811)
 
-**O1. Japanese is drawn as empty boxes.** `02-language.png` on KDE, XFCE and
-Pantheon shows boxes for `日本語 (日本)`. On GNOME, COSMIC and Niri that row is
-below the visible part of the list, so those pictures say nothing about it. The
-likely cause is the capture runner: `cargo-test-gnome-rune.yml` installs only
-`fonts-inter` and `fonts-dejavu-core`. It has not been checked on a live medium
-or in a Flatpak. To do: add a CJK font to the capture job and look again.
+**An agent looked at the new pictures too. No person did.** They were made with
+`shared/wizard/scripts/capture.sh` in a container without a GPU, so Rune drew
+them on the CPU. The fonts and icon themes there are not those of the CI runner.
+Look again at the pictures of this change's CI run.
 
-**O2. The chosen time zone is out of view.** `04-timezone.png` on GNOME and
-COSMIC does not show the preselected `London (Europe)`. The list starts at the
-top and nothing on screen says what is chosen. The other desktops show it only
-because this short list fits far enough. A real list of time zones is much
-longer. To do: scroll a list to its current row when the page opens.
+**F1, seen.** `08-network.png`, `10-no-disk.png`, `28-failed.png`,
+`30-failed-log.png` and `31-cancelled.png` on GNOME, KDE, COSMIC and Niri show
+the refresh icon on "Recheck", "Look again" and "Try again".
 
-**O3. GNOME cuts content off above the buttons.** Rows are cut through the
-middle, with no scrollbar or fade in the picture:
+**O1. Japanese is drawn as empty boxes: not yet verified in pictures.** The
+capture job now installs `fonts-noto-cjk`. The container used here has another
+font with Japanese letters and draws the row correctly, which fits the cause
+given above, but it says nothing about the Noto font on the runner. Unchecked:
+whether the `org.gnome.Platform` runtime of the GNOME Flatpak, and the live
+media, have a font that Rune finds.
 
-- `16-confirm.png`: Keyboard and Time zone are not visible.
-- `17-confirm-erase.png` and `18-erase.png`: Language, Keyboard and Time zone
-  are not visible (18 also has the dialog over the list).
-- `02-language.png`, `03-keyboard.png`, `04-timezone.png`: the list is cut.
-- `30-failed-log.png`: the log is cut through a line.
+**O2. The chosen time zone was out of view: fixed, seen.** The wizard did ask
+for the scroll, but `--page` threw away everything it asked for. It now keeps
+the scroll. The preselected row is in view in `02` to `04` on all six.
 
-The review page matters most: it asks the person to check choices that they
-may not know are there.
+**O3. GNOME cut content off above the buttons: fixed, seen.** The page under the
+bars, and the log, now scroll with an edge that fades while something is hidden
+under it (`02`, `03`, `04`, `16`, `18`, `30`). The rows are still below the
+edge: the fade says so, it does not make the page fit.
 
-**O4. Two different smallest disk sizes.** `10-no-disk.png` asks for "at least
-50 GiB" on all six, while `09-disk.png` and `35-rst.png` say "needs at least
-20 GiB". 20 GiB is the preview's daemon data (`preview.rs`); 50 GiB is fixed in
-`words.rs` and `disks.rs`. To check: with a daemon whose minimum is not 50 GiB,
-the "No disk found" sentence should not name 50.
+**O4. Two different smallest disk sizes: fixed, seen.** "No disk found" names
+the daemon's minimum, and 50 GiB only when there is none. The `no-disk` preview
+now has the one disk that is too small instead of no disk, so `10-no-disk.png`
+says 20 GiB like `09-disk.png`.
 
-**O5. COSMIC's welcome page shows the download icon.** `01-welcome.png` on
-COSMIC has an arrow into a tray, the same as its install page, where the others
-show a computer. The built-in drawings of `Icon::Welcome` and `Icon::Install`
-are the same, and COSMIC appears to fall back to it.
+**O5. COSMIC's welcome page showed the download icon: fixed, seen.** The
+built-in welcome drawing is now a computer.
 
-**O6. XFCE shows a faint "36%" over the progress bar.** `19-install.png`,
-`20-install-log.png` and `21-cannot-stop.png`. It is hard to read, and it sits
-under "5 of 8", which reads as a different amount. No other desktop shows it.
+**O6. XFCE showed a percentage over the progress bar: fixed, seen.** The
+frontend draws the bar itself. A screen reader still gets the percentage.
 
 ## By desktop
+
+This is what the review of `ab52b7ffc` found, before the fixes above.
 
 | Desktop | Pictures viewed | Result: defects by page |
 |---|---|---|

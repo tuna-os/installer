@@ -135,3 +135,12 @@ fn the_window_asks_before_it_closes() {
     t.click("response-dialog-back");
     assert_eq!(page(&t), Page::Progress);
 }
+
+#[test]
+fn what_does_not_fit_scrolls_under_a_faded_edge() {
+    let mut t = open("confirm");
+    let offset = |t: &mut Tester<Installer>| t.runtime().scroll_offset_f64("body-confirm");
+    assert_eq!(offset(&mut t).map(|at| at.1), Some(0.0));
+    t.act(|_, ev| ev.tx.scroll_into_view("fact-Time zone"));
+    assert!(offset(&mut t).unwrap().1 > 0.0, "the last row is below");
+}

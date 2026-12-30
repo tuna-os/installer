@@ -13,7 +13,7 @@ use crate::region::Regions;
 use crate::run;
 use crate::screen::Paragraph;
 use crate::system::System;
-use crate::wizard::{Desktop, Dialog, Network, PAGES, Page, Wizard};
+use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
 pub const NAMES: [&str; 35] = [
@@ -164,10 +164,11 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             system.daemon = false;
             system.facts.tpm_usable = true;
         }
-        "no-disk" => {
-            system.facts.disks.clear();
-            system.facts.raw = "{}".into();
-        }
+        // Only the one that is too small, so that the page has the minimum of the disk page.
+        "no-disk" => system
+            .facts
+            .disks
+            .retain(|disk| disk.path == "/dev/mmcblk0"),
         "rst" => system.facts.intel_rst = true,
         "prerelease" => system.disclaimer = Some(String::new()),
         "eula" => {
@@ -273,7 +274,9 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
     if page == Page::Progress {
         wizard.run.preview_on();
     }
-    // A picture has no cursor in it.
-    wizard.effects();
+    // A picture has no cursor in it, and shows what is chosen.
+    wizard
+        .effects
+        .retain(|effect| matches!(effect, Effect::Scroll(_)));
     Some(wizard)
 }

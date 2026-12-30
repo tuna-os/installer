@@ -5,8 +5,8 @@ use bootc_shared::plan::format_size;
 use bootc_shared::probe::{DiskData, Facts};
 use serde_json::Value;
 
-/// What the deprecated command needs, in the words of its page.
-const LEAST: &str = "50 GiB";
+/// What is needed when nothing says so, as the page of the deprecated command has it.
+pub(crate) const LEAST: &str = "50 GiB";
 
 /// A disk of the computer.
 #[derive(Clone, Debug, PartialEq)]
