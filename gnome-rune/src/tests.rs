@@ -2,12 +2,13 @@
 
 use adw::icon;
 use adw::rune::edit::Key;
+use adw::rune::render::unpack_fade;
 use adw::testing::Tester;
 use bootc_wizard::preview;
 use bootc_wizard::screen::Block;
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
 
-use crate::draw::Installer;
+use crate::draw::{Installer, ask};
 
 fn add_icons() {
     icon::add(bootc_wizard::icon::Icon::built_in());
@@ -134,4 +135,69 @@ fn the_window_asks_before_it_closes() {
     t.act(|app, _| assert!(!Wizard::may_close(&mut app.0)));
     t.click("response-dialog-back");
     assert_eq!(page(&t), Page::Progress);
+}
+
+/// Where the element with this key is: x, y, width and height.
+fn rect(t: &mut Tester<Installer>, key: &str) -> [f32; 4] {
+    let all = t.runtime().elements();
+    let one = all.iter().find(|e| e.key.as_deref() == Some(key));
+    one.unwrap_or_else(|| panic!("no {key}")).rect
+}
+
+/// Whether what is drawn in the scroll area with this key fades at its bottom edge.
+fn fades(t: &mut Tester<Installer>, key: &str) -> bool {
+    let [x, y, w, h] = rect(t, key);
+    let drawn = t.runtime().instances.iter();
+    drawn
+        .filter(|one| {
+            let [left, top, ..] = one.rect;
+            left >= x && left < x + w && top >= y && top < y + h
+        })
+        .any(|one| unpack_fade(one.fade).0[3] > 0.0)
+}
+
+#[test]
+fn what_does_not_fit_scrolls_under_a_faded_edge() {
+    let mut t = open("confirm");
+    let offset = |t: &mut Tester<Installer>| t.runtime().scroll_offset_f64("body-confirm");
+    assert_eq!(offset(&mut t).map(|at| at.1), Some(0.0));
+    assert!(fades(&mut t, "body-confirm"), "there is more below");
+    t.act(|_, ev| ev.tx.scroll_into_view("fact-Time zone"));
+    assert!(offset(&mut t).unwrap().1 > 0.0, "the last row is below");
+}
+
+#[test]
+fn a_long_log_fades_where_it_is_cut() {
+    add_icons();
+    let wizard = preview::open("failed-log", Desktop::default()).unwrap();
+    // So high that the page does not scroll, which leaves only the log's own fade.
+    let mut t = Tester::new(Installer(wizard), (860.0, 1000.0));
+    rect(&mut t, "body-done");
+    let page = t.runtime().scroll_max_f64("body-done");
+    assert_eq!(page.map_or(0.0, |at| at.1), 0.0);
+    let offset = |t: &mut Tester<Installer>| t.runtime().scroll_offset_f64("log").unwrap().1;
+    assert!(offset(&mut t) > 0.0, "the log is longer than its box");
+    let [x, y, w, h] = rect(&mut t, "log");
+    t.runtime().wheel(x + w / 2.0, y + h / 2.0, 10_000.0);
+    t.settle();
+    assert_eq!(offset(&mut t), 0.0);
+    assert!(fades(&mut t, "log"), "there is more below");
+}
+
+#[test]
+fn the_chosen_row_stops_clear_of_the_fade() {
+    for (name, row) in [
+        ("language", "language-en_US.UTF-8"),
+        ("keyboard", "keyboard-us"),
+        ("timezone", "timezone-Europe/London"),
+    ] {
+        let mut t = open(name);
+        // What `--page` does with the wizard's request.
+        t.act(|app, ev| ask(app, ev, |_| {}));
+        let body = rect(&mut t, &format!("body-{name}"));
+        let row = rect(&mut t, row);
+        let end = body[1] + body[3];
+        assert!(row[1] >= body[1], "{name}: {row:?} in {body:?}");
+        assert!(row[1] + row[3] <= end - 32.0, "{name}: {row:?} in {body:?}");
+    }
 }

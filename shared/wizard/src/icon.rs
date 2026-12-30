@@ -70,7 +70,7 @@ const ICONS: [Row; 37] = [
         Icon::Welcome,
         "welcome",
         &["computer", "system-software-install"],
-        drawn!("M8 1.8V9M5 6.2L8 9.2L11 6.2M2 10.5V14H14V10.5"),
+        drawn!("M3 3H13V10.5H3ZM1.5 13H14.5"),
     ),
     (
         Icon::Language,
@@ -428,6 +428,11 @@ mod tests {
             assert!(own.insert(icon.own_name()), "{icon:?}");
         }
         assert_eq!(Icon::Battery as usize + 1, Icon::all().count());
+    }
+
+    #[test]
+    fn without_a_theme_welcome_is_not_the_install_picture() {
+        assert_ne!(Icon::Welcome.svg(), Icon::Install.svg());
     }
 
     #[test]

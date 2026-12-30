@@ -133,6 +133,11 @@ impl Run {
             step_id: String::new(),
             cleanup: None,
         });
+        // More than the box of the log holds, so that a picture shows that it goes on.
+        for step in 1..=12 {
+            self.show(&format!("Copying part {step} of 12 of the image"));
+        }
+        self.show("error: no space left on device");
     }
 }
 

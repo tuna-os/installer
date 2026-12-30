@@ -18,6 +18,23 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: page defects of the wizard on Rune (#811)
+
+- Fixed: `wizard/` names the minimum size that fishermand reports on the "No
+  disk found" page. Before, the page always said 50 GiB. The sentence in
+  `wizard/po/bootc-wizard.pot` now has `{minimum}`, so a translation of it has to
+  keep that name.
+- Fixed: `Icon::Welcome` without an icon theme is a computer. Before, it
+  looked like a download.
+- Fixed: a preview of a page scrolls to the row that is chosen. The six
+  shipped frontends have to do nothing.
+- Changed: the preview of a failed install has a log that is longer than its
+  box, so that a picture and a test can show that it scrolls. Only the pictures
+  and tests of the Rune frontends see it.
+
+Contracts version: `2.12.2`
+Contracts sha256: `09e9a125e94c178335163f708d0b97fc9dc28df91f7dec1e196dab5dcb817aa6`
+
 ## 2026-12-30: the wizard on Rune says what it left out or could not do
 
 - Fixed: `wizard/` says that another installation is running. Before, it said

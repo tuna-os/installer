@@ -3,7 +3,7 @@
 
 use adw::prelude::*;
 use adw::rune::edit::{Key, KeyEvent};
-use adw::rune::{Align, Color, El, Shape, canvas, col, row, text};
+use adw::rune::{Align, Color, El, OverscrollBehavior, ScrollSpec, Shape, canvas, col, row, text};
 use adw::{Build, Raw, Style, icon};
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -15,6 +15,8 @@ use bootc_wizard::wizard::{Effect, Wizard};
 /// The widest that text and lists get.
 const WIDTH: f32 = 560.0;
 const GAP: f32 = 12.0;
+/// How high the edge is that fades while more is under it.
+const FADE: f32 = 32.0;
 /// The field to type in has another key than its row.
 const FIELD: &str = "-entry";
 
@@ -72,6 +74,22 @@ impl Widget<Installer> for Middle {
     }
 }
 
+/// What scrolls under the bars, with an edge that fades while something is hidden under it. The
+/// page's own scroll has nothing that shows that there is more.
+struct Faded(String, Box<dyn Widget<Installer>>);
+
+impl Widget<Installer> for Faded {
+    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
+        let place = col().key(self.0).w_full().h_full();
+        let place = place.scroll(ScrollSpec::default()).scroll_edge_fade(FADE);
+        // What is scrolled into view stops clear of the fade.
+        let place = place.scroll_margin(FADE);
+        // It doesn't bounce past its ends, as the page's own scroll doesn't.
+        let place = place.overscroll_behavior(OverscrollBehavior::None);
+        place.child(self.1.build(b))
+    }
+}
+
 /// Whether so much is on a page that its picture has to be small.
 fn is_full(screen: &Screen) -> bool {
     screen.blocks.iter().any(|block| match block {
@@ -108,13 +126,16 @@ fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
     // The title is the place it is scrolled to, and is not shown.
     let title = format!("{} {}", screen.id, screen.title);
     let content = Clamp::new(middle).max_width(WIDTH);
+    let body = format!("body-{}", screen.id);
     let page = if long {
+        let content = Faded(body, Box::new(content));
         Page::content(title, content).top_bar(Clamp::new(top).max_width(WIDTH))
     } else {
         // In the middle, as far as there is room.
         let head = Clamp::new(top).max_width(WIDTH);
         let all = vbox(24.0).margin(0.0, 18.0).child(head).child(content);
-        Page::content(title, Middle((cx.height - 130.0).max(0.0), all))
+        let all = Middle((cx.height - 130.0).max(0.0), all);
+        Page::content(title, Faded(body, Box::new(all)))
     };
     let page = page.bottom_bar(Clamp::new(bottom).max_width(WIDTH));
     let page = page.title_widget(Raw(screen.step.map_or(row(), |step| dots(s, step))));
@@ -303,7 +324,8 @@ fn log(s: &Style, lines: &str) -> Raw {
         .h(180.0)
         .px(GAP)
         .py(GAP)
-        .scroll(adw::rune::ScrollSpec { stick_bottom: true })
+        .scroll(ScrollSpec { stick_bottom: true })
+        .scroll_edge_fade(FADE)
         .child(lines);
     Raw(s.card(place))
 }

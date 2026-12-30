@@ -10,10 +10,10 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
-use rune_xfce::rune::{Color, El, KeyEvent, LineCap, Shape, canvas, col, row};
+use rune_xfce::rune::{Color, El, GridTrack, KeyEvent, LineCap, Shape, canvas, col, el, row};
 use rune_xfce::{
-    App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, ProgressBar,
-    Style, bold, dim, error, grid, icon, label, mono, scrolled, small, title, window,
+    App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style, bold,
+    dim, error, grid, icon, label, mono, scrolled, small, title, window,
 };
 
 /// The room at the sides of the window, and between two things.
@@ -93,6 +93,38 @@ impl App for Installer {
         }
         window(b, page)
     }
+}
+
+/// Xfce's progress bar. `ProgressBar` of the kit also writes the percentage over it, faint and
+/// next to the step's "5 of 8".
+fn bar(b: &Build<'_, Installer>, label: &str, fraction: f32) -> El {
+    let s = Style::of(b);
+    let fraction = fraction.clamp(0.0, 1.0);
+    let (trough, edge) = match s.look.dark {
+        true => (0x282828, 0x030c17),
+        false => (0xe1dedb, 0x185fb4),
+    };
+    let done = el()
+        .grid_place(0, 1, 0, 1)
+        .h(4.0)
+        .radius(1.5)
+        .fill(s.selected)
+        .border(1.0, Color::srgb(edge));
+    let all = row()
+        .key("progress")
+        .w_full()
+        .h(4.0)
+        .grid_columns(&[
+            GridTrack::new(0.0, fraction),
+            GridTrack::new(0.0, 1.0 - fraction),
+        ])
+        .radius(3.0)
+        .fill(Color::srgb(trough))
+        .border(1.0, s.borders)
+        .role("progressbar")
+        .label(label.to_owned())
+        .a11y_value(format!("{:.0}%", fraction * 100.0));
+    if fraction > 0.0 { all.child(done) } else { all }
 }
 
 /// A page with nothing to fill in is in the middle, around a large picture.
@@ -280,7 +312,7 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
             let step = label(b, &progress.step).grow(1.0).shrink().min_w(0.0);
             let words = row().w_full().items_center().gap(GAP).child(step);
             let words = words.child(dim(b, &progress.count));
-            let bar = ProgressBar::new(&progress.step, progress.fraction).build(b);
+            let bar = bar(b, &progress.step, progress.fraction);
             col().w_full().gap(6.0).child(words).child(bar)
         }
         Block::Key { key, code } => {

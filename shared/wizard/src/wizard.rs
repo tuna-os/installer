@@ -156,7 +156,7 @@ pub struct Wizard {
     pub system: System,
     pub desktop: Desktop,
     remote: Option<Remote>,
-    effects: Vec<Effect>,
+    pub(crate) effects: Vec<Effect>,
     pub page: Page,
     pub gate: Option<GateKind>,
     pub(crate) dialog: Option<Dialog>,
