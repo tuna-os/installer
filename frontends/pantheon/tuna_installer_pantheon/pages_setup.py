@@ -588,8 +588,7 @@ class ConfirmPage(Page):
             if selected and selected.get("removable")
             else "confirm_warning"
         )
-        wipe = self.win.pages.get("wipe")
-        if wipe is not None and wipe.install_mode() == "free_space":
+        if self._install_mode() == "free_space":
             # COSMIC's line: nothing that is on the disk goes.
             self.warn_text.set_text(
                 _("The installer writes to the free space on {disk}. It keeps "
@@ -631,8 +630,14 @@ class ConfirmPage(Page):
             i += 1
         return "\n".join(lines)
 
+    def _install_mode(self):
+        """The mode that the install sends, as InstallerWindow.daemon_config()."""
+        wipe = self.win.pages.get("wipe")
+        return wipe.install_mode() if wipe is not None else "erase"
+
     # How the daemon is asked; tests replace both.
-    refused_request = staticmethod(lambda recipe: core.recipe_problems(recipe))
+    refused_request = staticmethod(
+        lambda recipe, mode: core.recipe_problems(recipe, mode))
     refused_start = staticmethod(lambda fn: threading.Thread(target=fn, daemon=True).start())
 
     def _check_refused(self, recipe):
@@ -645,9 +650,10 @@ class ConfirmPage(Page):
         if core.backend() != "daemon" or core.dry_run():
             return
         request = self.refused_request
+        mode = self._install_mode()
 
         def work():
-            GLib.idle_add(self._on_refused, generation, request(recipe))
+            GLib.idle_add(self._on_refused, generation, request(recipe, mode))
 
         self.refused_start(work)
 

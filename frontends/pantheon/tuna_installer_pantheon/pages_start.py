@@ -489,21 +489,29 @@ def disk_label(disk):
 
 
 def unusable_disk_label(disk):
-    """One row for a listed disk that cannot be picked: why not, from the
-    SysInstall fit of its core.daemon_disk_view() row."""
+    """One row for a listed disk that is too small to pick."""
+    from bootc_shared import probe as fisherman_probe
+
+    return _("{title} ({path}) — needs at least {minimum}").format(
+        title=disk["title"], path=disk["path"],
+        minimum=fisherman_probe.format_size(disk["minimal_size_bytes"] or 0))
+
+
+def forced_erase_text(disk):
+    """The disk page's warning for a disk with a forced fit: why the install
+    cannot keep the data on this core.daemon_disk_view() row."""
     from bootc_shared import probe as fisherman_probe
 
     names = {"title": disk["title"], "path": disk["path"]}
-    minimum = fisherman_probe.format_size(disk["minimal_size_bytes"] or 0)
     if disk["fit"] == "conflicting_disk_label_present":
-        return _("{title} ({path}) — its partition table does not allow "
-                 "another system").format(**names)
-    if disk["fit"] == "insufficient_free_space":
-        return _("{title} ({path}) — {free} free, needs {minimum}").format(
-            free=fisherman_probe.format_size(disk["free_bytes"] or 0),
-            minimum=minimum, **names)
-    return _("{title} ({path}) — needs at least {minimum}").format(
-        minimum=minimum, **names)
+        return _("The partition table of {title} ({path}) does not allow "
+                 "another system. Everything on the disk will be erased."
+                 ).format(**names)
+    return _("{title} ({path}) has {free} free, and the installation needs "
+             "{minimum}. Everything on the disk will be erased.").format(
+        free=fisherman_probe.format_size(disk["free_bytes"] or 0),
+        minimum=fisherman_probe.format_size(disk["minimal_size_bytes"] or 0),
+        **names)
 
 
 class DestinationPage(Page):
@@ -561,7 +569,6 @@ class DestinationPage(Page):
 
     def _enter_daemon(self):
         group = None
-        forced = False
         rows, error = core.daemon_disk_view()
         if sum(1 for row in rows if row["eligible"]) > 1:
             # Two disks or more: the person names the one to erase. A check
@@ -572,27 +579,22 @@ class DestinationPage(Page):
                 radio = self._add_disk_radio(group, row)
                 group = group or radio
             else:
-                # Unusable disks sit in the list with the reason
+                # A too-small disk sits in the list with the minimum size
                 # (spec disk rows): visible, never selectable.
                 if row["excluded_reason"] not in ("", "too_small"):
                     # The medium itself, a loop device, a DVD drive: not a
                     # disk that a person could make fit.
                     continue
-                forced = forced or row["fit"] in core.FORCED_FITS
                 dim = Gtk.Label(xalign=0, label=unusable_disk_label(row))
                 dim.set_sensitive(False)
                 self.listbox.append(dim)
         if not self.radios:
-            self._empty_state(error, forced)
+            self._empty_state(error)
 
-    def _empty_state(self, error, forced=False):
+    def _empty_state(self, error):
         if error:
             self.listbox.append(_warn_row(
                 _("Could not detect disks: {error}").format(error=error)))
-        elif forced:
-            # The list above names a disk and why it cannot be picked.
-            self.listbox.append(_warn_row(
-                _("No disk listed here can be used. Connect another one to install to.")))
         else:
             self.listbox.append(_warn_row(
                 _("No disk of at least 50 GiB was found. Connect one to install to.")))
@@ -621,6 +623,8 @@ class DestinationPage(Page):
             self.warn_label.set_text(
                 _("{title} ({path}) has data. The next step asks whether to "
                   "keep it.").format(title=d["title"], path=d["path"]))
+        elif d and d.get("fit") in core.FORCED_FITS:
+            self.warn_label.set_text(forced_erase_text(d))
         elif d:
             self.warn_label.set_text(
                 _("Everything on {title} ({path}) will be erased.").format(

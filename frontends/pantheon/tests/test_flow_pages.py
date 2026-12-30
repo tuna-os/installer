@@ -42,7 +42,8 @@ class _Daemon:
         return {"disks": [
             {"path": r["path"], "sizeBytes": 1, "sizeLabel": r["size_label"],
              "model": "", "vendor": "", "transport": "",
-             "removable": False, "eligible": True,
+             "removable": False, "eligible": r["eligible"],
+             "excludedReason": r.get("excluded_reason"),
              "freeBytes": r["free_bytes"],
              "minimalSizeBytes": r["minimal_size_bytes"],
              "intelRst": False, "existingData": r["existing_data"]}
@@ -53,6 +54,24 @@ class _Daemon:
             from tuna_installer_pantheon import daemon as daemon_client
             raise daemon_client.DaemonError(self._error)
         yield from ({"node": r["path"], "fit": r["fit"]} for r in self._rows)
+
+    def validate(self, config, partial=True):
+        """checkFit in fishermand's varlinkapi/service.go."""
+        (row,) = [r for r in self._rows if r["path"] == config["disk"]]
+        mode = config.get("installMode")
+        code = None
+        if row["fit"] == "disk_too_small":
+            code = "disk_too_small"
+        elif (mode is None and not partial
+              and row["existing_data"].get("hasPartitionTable")):
+            code = "install_mode_required"
+        elif mode == "free_space" and row["fit"] in core.FORCED_FITS:
+            code = row["fit"]
+        errors = [{"field": "disk", "code": code, "message": code}] if code else []
+        return {"valid": not errors, "errors": errors}
+
+    def configure_target(self, **_choices):
+        return {"errors": []}
 
 
 @pytest.fixture
@@ -112,24 +131,60 @@ class TestDestinationDaemon:
         page.on_enter()
         assert not page.can_continue()
 
-    @pytest.mark.parametrize("over, reason", [
-        ({"eligible": False, "fit": "disk_too_small"}, "needs at least 20 GiB"),
-        ({"fit": "insufficient_free_space"}, "8 GiB free, needs 20 GiB"),
-        ({"fit": "conflicting_disk_label_present"},
-         "its partition table does not allow another system"),
-    ])
-    def test_an_unusable_disk_says_why(self, monkeypatch, daemon_backend, win,
-                                       over, reason):
-        disk = _disk(path="/dev/sdb", free_bytes=8 << 30,
-                     minimal_size_bytes=20 << 30, **over)
+    def test_a_too_small_disk_says_why(self, monkeypatch, daemon_backend, win):
+        disk = _disk(path="/dev/sdb", eligible=False, fit="disk_too_small",
+                     free_bytes=8 << 30, minimal_size_bytes=20 << 30)
         monkeypatch.setattr(core, "get_daemon", lambda: _Daemon([disk]))
         page = pages.DestinationPage(win)
         page.on_enter()
         (row,) = [t for t in gtkutil.texts(page) if "/dev/sdb" in t and "—" in t]
-        assert row.endswith("— " + reason)
-        # With only such disks, the page does not deny a disk that it lists.
-        denied = any("at least 50 GiB was found" in t for t in gtkutil.texts(page))
-        assert denied is (over["fit"] == "disk_too_small")
+        assert row.endswith("— needs at least 20 GiB")
+        assert not page.radios and not page.can_continue()
+
+    @pytest.mark.parametrize("fit, reason", [
+        ("insufficient_free_space", "8 GiB free, and the installation needs 20 GiB"),
+        ("conflicting_disk_label_present", "does not allow another system"),
+    ])
+    def test_a_forced_fit_can_be_picked_and_says_that_it_erases(
+            self, monkeypatch, daemon_backend, win, fit, reason):
+        disk = _disk(path="/dev/sdb", fit=fit, free_bytes=8 << 30,
+                     minimal_size_bytes=20 << 30)
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon([disk]))
+        page = pages.DestinationPage(win)
+        page.on_enter()
+        assert page.selected_disk()["path"] == "/dev/sdb"
+        assert page.can_continue()
+        text = page.warn_label.get_text()
+        assert "/dev/sdb" in text and reason in text
+        assert "will be erased" in text
+
+    @pytest.mark.parametrize("fit", list(core.FORCED_FITS))
+    def test_a_forced_fit_beside_another_disk_is_not_preselected(
+            self, monkeypatch, daemon_backend, win, fit):
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon(
+            [_disk(fit=fit), _disk(path="/dev/sdb", existing_data={})]))
+        page = pages.DestinationPage(win)
+        page.on_enter()
+        assert [r.disk["path"] for r in page.radios] == ["/dev/nvme0n1", "/dev/sdb"]
+        assert page.selected_disk() is None and not page.can_continue()
+
+    @pytest.mark.parametrize("over", [
+        {"eligible": False, "excluded_reason": "live_media"},
+        {"eligible": False, "excluded_reason": "loop"},
+        {"eligible": False, "excluded_reason": "too_small"},
+        {"fit": "disk_too_small"},
+        {"fit": "a_fit_of_a_newer_daemon"},
+    ])
+    @pytest.mark.parametrize("fit", list(core.FORCED_FITS))
+    def test_no_other_disk_becomes_selectable(self, monkeypatch, daemon_backend,
+                                              win, fit, over):
+        """The medium, a loop device and a too-small disk stay out, also
+        when the daemon reports a forced fit for them."""
+        monkeypatch.setattr(core, "get_daemon",
+                            lambda: _Daemon([_disk(**{"fit": fit, **over})]))
+        page = pages.DestinationPage(win)
+        page.on_enter()
+        assert not page.radios and not page.can_continue()
 
     @pytest.mark.parametrize("over, erases", [
         ({}, False), ({"existing_data": {}}, True)])
@@ -279,13 +334,6 @@ class TestForcedErase:
         page = self._confirm("enough_free_space", existing_data={})
         assert page.forced_erase() is False
 
-    def test_forced_fit_is_not_selectable(self, monkeypatch, daemon_backend):
-        """The first guard: such a disk is not offered at all."""
-        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon(
-            [_disk(fit=fit) for fit in core.FORCED_FITS]))
-        rows, _error = core.daemon_disk_view()
-        assert [row["eligible"] for row in rows] == [False, False]
-
     def test_recipe_never_forces(self, monkeypatch):
         monkeypatch.setattr(core, "backend", lambda: "recipe")
         assert self._confirm("insufficient_free_space").forced_erase() is False
@@ -307,6 +355,88 @@ class TestForcedErase:
         assert not dialog.erase_btn.get_sensitive()
         assert "3" in dialog.erase_btn.get_label()
         dialog.destroy()
+
+
+class TestForcedEraseWalk:
+    """The real window, from the disk page to the countdown and the install."""
+
+    @pytest.fixture
+    def window(self, monkeypatch, daemon_backend):
+        window = app.InstallerWindow(None)
+        confirm = window.pages["confirm"]
+        monkeypatch.setattr(window, "build_recipe", lambda: {
+            "disk": window.pages["destination"].selected_disk()["path"],
+            "filesystem": "btrfs", "hostname": "box",
+            "image": "registry.example/os:1",
+            "encryption": {"type": "tpm2-luks"}})
+        monkeypatch.setattr(core, "dry_run", lambda: False)
+        monkeypatch.setattr(confirm, "_start_plan", lambda _r: None)
+        monkeypatch.setattr(confirm, "_check_source", lambda _r: None)
+        monkeypatch.setattr(confirm, "_check_network",
+                            lambda: confirm._set_net(True, ""))
+        monkeypatch.setattr(confirm, "refused_start", lambda fn: fn())
+        monkeypatch.setattr(pages_setup.GLib, "idle_add", lambda fn, *args: fn(*args))
+        yield window
+        window.destroy()
+
+    @staticmethod
+    def _open(window, monkeypatch, disk):
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon([disk]))
+        window._enter(app.PAGE_ORDER.index("destination"))
+        assert window.next_btn.get_sensitive()
+
+    @pytest.mark.parametrize("fit", list(core.FORCED_FITS))
+    def test_from_the_disk_page_to_the_install(self, monkeypatch, window, fit):
+        import gi
+        gi.require_version("Gtk", "4.0")
+        from gi.repository import Gtk
+
+        self._open(window, monkeypatch, _disk(
+            fit=fit, free_bytes=8 << 30, minimal_size_bytes=20 << 30))
+        window.go(1)
+        # No wipe-or-free page: there is no choice.
+        assert app.PAGE_ORDER[window.index] == "setup"
+
+        window._enter(app.PAGE_ORDER.index("confirm"))
+        confirm = window.pages["confirm"]
+        assert confirm.warn_text.get_text() == core.BRANDING.text(
+            "confirm_warning", disk="/dev/nvme0n1")
+        assert confirm.refused == []
+        assert window.next_btn.get_sensitive()
+
+        dialogs, installs, answers = [], [], [
+            Gtk.ResponseType.CANCEL, Gtk.ResponseType.OK]
+
+        def answer(dialog):
+            dialogs.append((dialog.erase_btn.get_label(),
+                            dialog.erase_btn.get_sensitive()))
+            return answers.pop(0)
+
+        monkeypatch.setattr(pages_setup.gates, "run_dialog", answer)
+        monkeypatch.setattr(window, "start_install", lambda _page, **_kw:
+                            installs.append(window.daemon_config()))
+        window.go(1)
+        assert app.PAGE_ORDER[window.index] == "confirm" and installs == []
+        window.go(1)
+        assert app.PAGE_ORDER[window.index] == "progress"
+        # Each time the erase button starts locked, at three seconds.
+        assert dialogs == [("Erase everything (3)", False)] * 2
+        assert [(c["disk"], c["installMode"]) for c in installs] == [
+            ("/dev/nvme0n1", "erase")]
+
+    @pytest.mark.parametrize("wipe", [False, True])
+    def test_the_check_on_confirm_knows_the_choice(self, monkeypatch, window,
+                                                   wipe):
+        """fishermand refuses a disk with a partition table when the check
+        names no mode (install_mode_required), which held Install."""
+        self._open(window, monkeypatch, _disk())
+        window.go(1)
+        assert app.PAGE_ORDER[window.index] == "wipe"
+        page = window.pages["wipe"]
+        (page.wipe_radio if wipe else page.free_radio).set_active(True)
+        window._enter(app.PAGE_ORDER.index("confirm"))
+        assert window.pages["confirm"].refused == []
+        assert window.next_btn.get_sensitive()
 
 
 class TestDoneStates:

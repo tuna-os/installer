@@ -73,7 +73,7 @@ def _summary(monkeypatch, backend, live):
     monkeypatch.setattr(core, "backend", lambda: backend)
     monkeypatch.setattr(core, "PRODUCT_NAME", "Bonito")
     page = pages.ConfirmPage(_Confirm(live))
-    page.refused_request = lambda recipe: []
+    page.refused_request = lambda recipe, mode: []
     page.refused_start = lambda fn: fn()
     monkeypatch.setattr(pages.GLib, "idle_add", lambda fn, *args: fn(*args))
     page.on_enter()

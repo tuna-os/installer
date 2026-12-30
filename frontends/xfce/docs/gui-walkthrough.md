@@ -98,6 +98,11 @@ The disks come from fisherman's probe, in fisherman's order
 shows dimmed, with the size it needs. The installation medium, loop devices
 and DVD drives are not in the list.
 
+You can pick a disk that has too little free space, or a partition table that
+does not allow another system. The page then says why the installation erases
+the disk. The next page is skipped, and the confirm page asks once more: its
+**Erase everything** button unlocks after three seconds.
+
 ## 11. Existing data
 
 ![Existing data](screenshots/11-wipe.png)
