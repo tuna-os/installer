@@ -26,8 +26,18 @@ There are two install paths:
   [tunaOS#4905](https://github.com/tuna-os/tunaOS/issues/4905) also lists Tuna
   for gnome-setup. The ADR rejected gnome-setup on every desktop, because each
   desktop must keep its native look. When the medium meets its exit criteria,
-  the ADR retires the current path and the GNOME frontend of this repository,
-  and moves the native frontends to another repository.
+  the medium becomes the default. The current path stays as a fallback for two
+  `:stable` promotions. Only then does the ADR retire it, with the GNOME
+  frontend of this repository, and move the native frontends to another
+  repository.
+
+What the live ISOs ship today:
+
+- The tunaOS ISOs for KDE, COSMIC, Niri and XFCE each ship the frontend of
+  their desktop.
+- The tunaOS ISOs for GNOME **and Pantheon**, and the Bluefin/Dakota ISO
+  ([projectbluefin/dakota-iso](https://github.com/projectbluefin/dakota-iso)),
+  ship the GNOME frontend. No tunaOS ISO ships `frontends/pantheon/`.
 
 What differs today between the two sets:
 
@@ -84,9 +94,17 @@ stays open is mostly tests and the executor, which the switch needs too. Until t
 
 **Recommendation: A.** XFCE and Niri go first to prove the switch on two
 desktops. COSMIC comes after KDE because #752 already moves its contract code
-to the shared/rust folder, so two copies cost less there. If the new medium meets its
-exit criteria before Pantheon or GNOME switches, do not switch that desktop:
-delete its shipped and Rune frontends, because gnome-setup takes its place.
+to the shared/rust folder, so two copies cost less there. The switches run one
+at a time, in this order.
+
+If the new medium meets its exit criteria before Pantheon or GNOME switches, do
+not switch that desktop, because gnome-setup takes its place. Its Rune frontend
+can go at once. Its shipped frontend goes only after both of these:
+
+- The fallback period of the ADR (two `:stable` promotions) has ended.
+- No live ISO still ships it. For GNOME that means the tunaOS GNOME and
+  Pantheon ISOs and the Bluefin/Dakota ISO. The exit criteria of the ADR do not
+  say whether Bluefin/Dakota has moved, so check it.
 
 Before the first switch:
 
@@ -97,7 +115,17 @@ Before the first switch:
 
 Each desktop must then pass all of these:
 
-1. A Flatpak with the app ID of the shipped frontend (#776).
+1. A Flatpak that is a drop-in for the shipped one (#776). It keeps:
+   - the app ID, and for GNOME the `.Devel` app ID too;
+   - the launch command (Dakota runs `--command=bootc-installer`);
+   - `fisherman` in `files/bin/`, which the live ISOs link to
+     `/usr/local/bin/fisherman`;
+   - what it reads on a live ISO: `recipe.json` (also through
+     `BOOTC_CUSTOM_RECIPE`), `images.json`, `live-iso-mode`, `branding.json`,
+     `locale` and `autoinstall.json` in `/etc/bootc-installer/`, as far as the
+     shipped one reads them (`docs/live-iso.md`);
+   - the `tuna-installer-ready` stamp, where the shipped one writes it;
+   - the names under which it is published, which the live ISOs fetch.
 2. Its job in `e2e.yml` drives the Rune frontend, installs in a VM and boots (#777).
 3. The screen contract (`docs/walkthrough/`), the branding copy keys and
    `features.json` show no loss that #775 did not accept.
@@ -106,6 +134,9 @@ Each desktop must then pass all of these:
    only, Orca, an input method and the phone page (#780).
 6. On the new medium, for KDE, COSMIC, Niri and XFCE: its cell passes what the
    shipped frontend passes there.
+7. Each live ISO that ships the old frontend, built with the Rune Flatpak,
+   boots and installs. For GNOME these are the three ISOs named in "Context".
+   For Pantheon there is none.
 
 ## 4. When the old code goes away
 
@@ -118,29 +149,33 @@ Each desktop must then pass all of these:
 **Recommendation: B.** It follows the two `:stable` promotions of the ADR.
 "Two releases" means two runs of `release.yml` from `prod` with no open defect
 that blocks an install. During that time the old code gets no new features.
+The live ISOs pin the build that they ship, so the old code also stays until no
+live ISO pins a build of it.
 The removal PR deletes the old tree, its workflows and its tests.
 `shared/python/` goes when GNOME, XFCE and Pantheon are all gone.
 
 ## Issues to file after acceptance
 
-File one in tuna-os/installer for each desktop, in this order. XFCE is first
-and Niri waits for it. The other four wait for the Niri switch.
+File one in tuna-os/installer for each desktop, in this order. Each switch is
+blocked by the one before it, until a release has published that Rune frontend.
+A desktop that is skipped (see section 3) blocks nothing.
 
 Each body below ends with the same text:
 
 > Gate: all items in "3. The order of the desktops" of
 > `docs/decisions/rune-frontends.md`.
-> Switch: publish the Rune Flatpak as
-> `ghcr.io/tuna-os/bootc-installer:<frontend>` with the app ID of the shipped
-> one (`shared/ci/frontends.json`).
+> Switch: publish the Rune Flatpak in place of the shipped one, under the same
+> names (`ghcr.io/tuna-os/bootc-installer:<frontend>`,
+> `shared/ci/frontends.json`; for GNOME also the `latest` tags and the
+> `.flatpak` release files). Then move the pins of the live ISOs to it.
 > Done when: two releases shipped it with no open defect that blocks an
-> install, and a PR removed the old code.
+> install, no live ISO pins an old build, and a PR removed the old code.
 
 | Desktop | Title | Body, before the common text |
 |---|---|---|
 | XFCE | Switch XFCE to the Rune frontend | `xfce-rune/` replaces `frontends/xfce/`. First switch. Blocked by #752, #775, #778 and #781. |
 | Niri | Switch Niri to the Rune frontend | `niri-rune/` replaces `frontends/niri/`. Blocked by the XFCE switch. |
-| KDE | Switch KDE to the Rune frontend | `kde-rune/` replaces `frontends/kde/`. Takes the place of #443: the KDE cell passes all seven stages. Try the keyboard page on a running Plasma. |
-| COSMIC | Switch COSMIC to the Rune frontend | `cosmic-rune/` replaces `frontends/cosmic/`. Keep the shared/rust folder. |
-| Pantheon | Switch Pantheon to the Rune frontend | `pantheon-rune/` replaces `frontends/pantheon/`. If the new medium already meets its exit criteria, delete both instead. |
-| GNOME | Switch GNOME to the Rune frontend | `gnome-rune/` replaces `bootc_installer/`, `data/` and `flatpak/`. Check the Bluefin live ISO, its recipe and its branding. If the new medium already meets its exit criteria, delete both instead. |
+| KDE | Switch KDE to the Rune frontend | `kde-rune/` replaces `frontends/kde/`. Blocked by the Niri switch. Takes the place of #443: the KDE cell passes all seven stages. Try the keyboard page on a running Plasma. |
+| COSMIC | Switch COSMIC to the Rune frontend | `cosmic-rune/` replaces `frontends/cosmic/`. Blocked by the KDE switch. Keep the shared/rust folder. |
+| Pantheon | Switch Pantheon to the Rune frontend | `pantheon-rune/` replaces `frontends/pantheon/`. Blocked by the COSMIC switch. The tunaOS Pantheon ISO ships the GNOME frontend, so the GNOME switch changes that ISO, not this one. If the new medium meets its exit criteria first, do not switch: delete `pantheon-rune/` now, and `frontends/pantheon/` only after the fallback period of the ADR (two `:stable` promotions) has ended and no live ISO ships it. |
+| GNOME | Switch GNOME to the Rune frontend | `gnome-rune/` replaces `bootc_installer/`, `data/` and `flatpak/`. Blocked by the XFCE, Niri, KDE, COSMIC and Pantheon switches. Test the tunaOS GNOME ISO, the tunaOS Pantheon ISO and the Bluefin/Dakota ISO, with their recipes and branding. Before you delete `data/`, move what others still use: `frontends/kde/CMakeLists.txt` and `frontends/cosmic/src/capture.rs` read `data/icons/`. Keep `po/` while `shared/i18n/catalogs.py` reads it. If the new medium meets its exit criteria first, do not switch: delete `gnome-rune/` now, and the shipped frontend only after the fallback period of the ADR (two `:stable` promotions) has ended and none of these three ISOs ships it. |
