@@ -356,6 +356,9 @@ msgstr ""
 msgid "Look again"
 msgstr ""
 
+msgid "Looking for disks…"
+msgstr ""
+
 msgid "Making the key…"
 msgstr ""
 

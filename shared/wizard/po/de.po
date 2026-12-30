@@ -356,6 +356,9 @@ msgstr "Protokolldatei"
 msgid "Look again"
 msgstr "Erneut suchen"
 
+msgid "Looking for disks…"
+msgstr "Festplatten werden gesucht…"
+
 msgid "Making the key…"
 msgstr "Schlüssel wird erzeugt …"
 
