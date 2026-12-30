@@ -40,7 +40,7 @@ schema only.
   shipped frontends have to do nothing.
 
 Contracts version: `2.13.0`
-Contracts sha256: `5a1ee88afcc2fd794365905fce4595e73cb0f534415e3bb09b18f8234c8a00f4`
+Contracts sha256: `b9aa6314e5ec1d17a8090c3e4db83c5298facfd414dd184437439e229e082bb2`
 
 ## 2026-12-30: the wizard on Rune says what it left out or could not do
 
