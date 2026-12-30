@@ -49,6 +49,7 @@ const Page kPages[] = {
     {"07-confirm", 6}, {"08-progress", 7},  {"09-done", 8},
     {"10-recovery", 8}, {"11-tour", 8},
     {"12-cancel-confirm", 7}, {"13-cancelled", 8}, {"14-offline", 2},
+    {"22-failed", 8},
 };
 
 // Page positions by role, as PROGRESS_PAGE / DONE_PAGE in capture-screens.py.
@@ -248,7 +249,8 @@ std::string niriShow(const std::string &wanted)
         settleMs = 1000;
     }
     if (page->index == kDonePage) {
-        root->setProperty("installSuccess", name != QLatin1String("13-cancelled"));
+        root->setProperty("installSuccess", name != QLatin1String("13-cancelled")
+                                                && name != QLatin1String("22-failed"));
         root->setProperty("installCancelled", false);
     }
     // Cancel asks first: the overlay over the install page.
@@ -258,6 +260,10 @@ std::string niriShow(const std::string &wanted)
         // function the install Process's exit calls.
         root->setProperty("recoveryKey", QString());
         QMetaObject::invokeMethod(root, "installExited", Q_ARG(QVariant, QVariant(130)));
+    }
+    if (name == QLatin1String("22-failed")) {
+        root->setProperty("recoveryKey", QString());
+        QMetaObject::invokeMethod(root, "installExited", Q_ARG(QVariant, QVariant(1)));
     }
     if (name == QLatin1String("14-offline")) {
         // An image that needs a download and a check that says offline.
