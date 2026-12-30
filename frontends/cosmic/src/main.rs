@@ -876,6 +876,13 @@ pub struct TunaInstaller {
     /// The install wrapper's pid while it runs, so exiting mid-install can
     /// signal its process group (shared contract, spawn_wrapper).
     install_pid: std::sync::Arc<std::sync::Mutex<Option<u32>>>,
+    /// The user confirmed a cancel of the daemon install. The install
+    /// worker reads it: `Cancel` alone does not stop an install that the
+    /// daemon has not started yet. Each install has its own flag.
+    daemon_stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// The user confirmed Exit during a daemon install: quit once the
+    /// daemon has stopped it.
+    quit_when_cancelled: bool,
 }
 
 impl TunaInstaller {
@@ -911,6 +918,16 @@ impl TunaInstaller {
         } else if self.install_ok {
             self.page = Page::Handoff;
         }
+    }
+
+    /// Quits after an install that Exit stopped. An install that completed
+    /// or failed first keeps the window: its page has the recovery key or
+    /// the reason.
+    fn quit_after_cancel(&mut self) -> Task<Message> {
+        if self.quit_when_cancelled && self.install_cancelled {
+            return Task::done(cosmic::action::app(Message::Quit));
+        }
+        Task::none()
     }
 
     /// Adds `text`, whole lines, to the log card and to install.log. The
@@ -2147,6 +2164,8 @@ impl cosmic::Application for TunaInstaller {
             net_online: None,
             tour_index: 0,
             install_pid: std::sync::Arc::new(std::sync::Mutex::new(None)),
+            daemon_stop: Default::default(),
+            quit_when_cancelled: false,
         };
         // The selected leaf's fields, before the probe answers.
         app.sync_image();
@@ -2372,6 +2391,15 @@ impl cosmic::Application for TunaInstaller {
             }
             Message::ConfirmQuit => {
                 self.show_exit_dialog = false;
+                // The daemon's install outlives this process, so stop it
+                // first. The page says so until the cancelled event comes.
+                if self.installing && fishermand::use_daemon() {
+                    self.quit_when_cancelled = true;
+                    if self.cancel_confirmed {
+                        return Task::none();
+                    }
+                    return self.update(Message::ConfirmCancelInstall);
+                }
                 // Terminate fisherman before quitting, as __on_exit_response
                 // does through view_progress.terminate(): the wrapper leads
                 // its own group, so signalling the group reaches the install
@@ -2558,16 +2586,11 @@ impl cosmic::Application for TunaInstaller {
                 if fishermand::use_daemon() {
                     if self.installing {
                         self.cancel_confirmed = true;
+                        // Before the call: see stream_daemon_install.
+                        self.daemon_stop.store(true, std::sync::atomic::Ordering::SeqCst);
                         return Task::perform(
                             async move {
-                                tokio::task::spawn_blocking(|| {
-                                    let mut conn = fishermand::connect(
-                                        "io.tunaos.Fisherman",
-                                    )
-                                    .map_err(|e| e.to_string())?;
-                                    fishermand::cancel(&mut conn).map_err(|e| e.to_string())?;
-                                    Ok(())
-                                })
+                                tokio::task::spawn_blocking(cancel_daemon_install)
                                 .await
                                 .map_err(|e| format!("Task join error: {e}"))?
                             },
@@ -2594,6 +2617,7 @@ impl cosmic::Application for TunaInstaller {
                     // The install still runs: say so in the log and let the
                     // user try again. The stream stays open.
                     self.cancel_confirmed = false;
+                    self.quit_when_cancelled = false;
                     self.log(&format!("\n=== Cancel failed: {e} ===\n"));
                 }
                 Task::none()
@@ -2888,6 +2912,7 @@ impl cosmic::Application for TunaInstaller {
                 self.cancel_confirmed = false;
                 self.show_cancel_dialog = false;
                 self.daemon_failure = None;
+                self.quit_when_cancelled = false;
                 self.progress.reset();
                 self.log_file = offline::InstallLog::start(
                     &self.log_dir,
@@ -2899,6 +2924,7 @@ impl cosmic::Application for TunaInstaller {
                 );
                 let recipe = self.bound_install_recipe();
                 if fishermand::use_daemon() {
+                    self.daemon_stop = Default::default();
                     // The daemon owns the install: config and confirmed go
                     // over Varlink, events stream back. No wrapper, no pid.
                     // The plan binding is a legacy concept: the daemon
@@ -2908,7 +2934,8 @@ impl cosmic::Application for TunaInstaller {
                     // ConfigureTarget before Install runs.
                     let configure = fishermand::configure_params(&self.recipe, self.location_choice());
                     return Task::stream(
-                        Self::stream_daemon_install(config, configure).map(cosmic::action::app),
+                        Self::stream_daemon_install(config, configure, self.daemon_stop.clone())
+                            .map(cosmic::action::app),
                     );
                 }
                 let pid_slot = self.install_pid.clone();
@@ -2933,7 +2960,7 @@ impl cosmic::Application for TunaInstaller {
                     }
                 }
                 self.finish_install(result);
-                Task::none()
+                self.quit_after_cancel()
             }
             Message::DaemonEvent(event) => {
                 // Daemon mode only: fold one Install event into the
@@ -2953,7 +2980,7 @@ impl cosmic::Application for TunaInstaller {
                     fishermand::Terminal::Cancelled => {
                         self.cancel_confirmed = true;
                         self.finish_install(Ok(Some(130)));
-                        Task::none()
+                        self.quit_after_cancel()
                     }
                     fishermand::Terminal::Failed => {
                         let reason = self
@@ -3184,11 +3211,18 @@ impl TunaInstaller {
     /// blocking socket lives on a worker thread; each event crosses to
     /// the UI as it arrives, so the bar moves while the install runs.
     /// A second connection carries `Cancel` (ConfirmCancelInstall).
+    ///
+    /// The daemon forgets a `Cancel` that comes before its install starts
+    /// (`wasInstalling: false`): it checks the config and the disks first,
+    /// and then starts. `stop` is set before that `Cancel` goes, so this
+    /// worker sees it: it does not send `Install`, or it cancels again at
+    /// the first event, which comes before the daemon changes the disk.
     /// Never in capture mode: the StartInstall arm refuses that first.
     #[cfg(not(target_arch = "wasm32"))]
     fn stream_daemon_install(
         config: serde_json::Value,
         configure: serde_json::Value,
+        stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> impl Stream<Item = Message> {
         cosmic::iced::stream::channel(64, async move |mut output| {
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Message>();
@@ -3230,8 +3264,23 @@ impl TunaInstaller {
                         }
                     }
                 }
+                let stopped = || stop.load(std::sync::atomic::Ordering::SeqCst);
+                if stopped() {
+                    // 130 is fisherman's own code for a cancel.
+                    let _ = tx.send(Message::InstallFinished(Ok(Some(130))));
+                    return;
+                }
+                let mut first = true;
                 if let Err(e) =
                     fishermand::install(&mut conn, config, true, |event| {
+                        if std::mem::take(&mut first) && stopped() {
+                            // Beside the stream: `Cancel` answers after the
+                            // cleanup, and the events must still be read.
+                            let tx = tx.clone();
+                            std::thread::spawn(move || {
+                                let _ = tx.send(Message::DaemonCancelDone(cancel_daemon_install()));
+                            });
+                        }
                         tx.send(Message::DaemonEvent(event)).is_ok()
                     })
                 {
@@ -3271,6 +3320,7 @@ impl TunaInstaller {
     fn stream_daemon_install(
         _config: serde_json::Value,
         _configure: serde_json::Value,
+        _stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> impl Stream<Item = Message> {
         cosmic::iced::stream::channel(1, async move |mut output| {
             let _ = output
@@ -3280,6 +3330,14 @@ impl TunaInstaller {
                 .await;
         })
     }
+}
+
+/// `Cancel` over its own connection. `Ok` also when nothing was running.
+#[cfg(not(target_arch = "wasm32"))]
+fn cancel_daemon_install() -> Result<(), String> {
+    let mut conn = fishermand::connect("io.tunaos.Fisherman").map_err(|e| e.to_string())?;
+    fishermand::cancel(&mut conn).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// Spawn a host command detached: power off, firmware setup, and the
