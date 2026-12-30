@@ -18,6 +18,109 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: page defects of the wizard on Rune (#811)
+
+- Fixed: `wizard/` names the minimum size that fishermand reports on the "No
+  disk found" page. Before, the page always said 50 GiB. The sentence in
+  `wizard/po/bootc-wizard.pot` now has `{minimum}`, so a translation of it has to
+  keep that name.
+- Fixed: `Icon::Welcome` without an icon theme is a computer. Before, it
+  looked like a download.
+- Fixed: a preview of a page scrolls to the row that is chosen. The six
+  shipped frontends have to do nothing.
+- Changed: the preview of a failed install has a log that is longer than its
+  box, so that a picture and a test can show that it scrolls. Only the pictures
+  and tests of the Rune frontends see it.
+
+Contracts version: `2.12.2`
+Contracts sha256: `09e9a125e94c178335163f708d0b97fc9dc28df91f7dec1e196dab5dcb817aa6`
+
+## 2026-12-30: the wizard on Rune says what it left out or could not do
+
+- Fixed: `wizard/` says that another installation is running. Before, it said
+  that the disk was not changed.
+- Fixed: choices that fishermand refuses at the install stop it.
+- Fixed: a recipe for `--autoinstall` that names another image than the one
+  that runs is refused with fishermand, which would install the running one.
+- Fixed: the restart works when fishermand has died. The six shipped
+  frontends have to do nothing.
+
+Contracts version: `2.12.1`
+Contracts sha256: `214f7a685918e56b4f5dae86e0abe8a0b8c34e379695e20a3c3b0f6e095d78bb`
+
+## 2026-12-30: the wizard on Rune meets the slides of `dev`
+
+- Changed: `branding/` has the still `slides` of `dev` beside the crates
+  that the frontends on Rune use. No frontend has to do anything.
+
+Contracts version: `2.12.0`
+Contracts sha256: `a048b82c77d3ca7c86fc2769b2be87aadcac42a4a81fd92804e2c18811848bbc`
+
+## 2026-12-30: the wizard on Rune asks before each erase
+
+- Fixed: `wizard/` warns and asks before each install that takes the whole
+  disk. Before, it did not ask when fishermand reported no data, and
+  fishermand does not report a filesystem without a partition table.
+- Fixed: a cancel that comes before fishermand begins is sent again when it
+  begins. Before, it was lost, and the install went on.
+- Fixed: no disk can be chosen while the wizard looks for disks again.
+  Before, a late answer could change the target disk.
+- Fixed: the wizard always sends `autologin`. Before, automatic login stayed
+  on when it was turned off for a second attempt. The six shipped frontends
+  have to do nothing.
+
+Contracts version: `2.11.1`
+Contracts sha256: `0610f2b1c9f12b733010305da924766a62b3fd08d564406a8c4c87a3e5c14ac1`
+
+## 2026-12-30: look-again buttons on Rune have a refresh icon (#777)
+
+- Added: `Icon::Refresh` in `wizard/`. "Recheck", "Look again" and "Try
+  again" use it, where they had the icon of a restart. The six `<name>-rune/`
+  folders draw it with no change of their own. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.11.0`
+Contracts sha256: `5b803024d1cc512e2eb4a4de3348ebbd9899654da73d867dbc2607ecbe2ec9ac`
+
+## 2026-12-30: the wizard's fishermand walks run in CI (#778)
+
+- Changed: a test of `wizard/`. With `FISHERMAND_REQUIRED` set, a walk that
+  has no daemon or no scenario fails, where it was left out. CI builds
+  `fishermand` from the submodule and sets it. What a frontend shows and
+  what it writes to the recipe do not change. No frontend has to do
+  anything.
+
+Contracts version: `2.10.1`
+Contracts sha256: `2623a52575063f610747378f4035987a18550bdf023e4eebed99e7ce1813d377`
+
+## 2026-12-30: the frontends on Rune share one wizard
+
+- Changed: `wizard/`, the crate `bootc-wizard`, has the pages as data, every
+  word and icon, the choices and rules, and the install through fishermand.
+  It had only the parts of the GNOME port that drew nothing. The
+  six `<name>-rune/` folders use it, and only draw. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.10.0`
+Contracts sha256: `80c1599f341fdfec06a9f342cdd730f2fea6aeae18b9f59cd7199cf601c3a659`
+
+## 2026-12-30: the contract code of the Rust frontends is one crate
+
+- Added: `rust/`, the crate `bootc-shared`. Its modules come from
+  `frontends/cosmic/src`, with their tests, and COSMIC now takes them from
+  here. What COSMIC shows and what it writes to the recipe do not change. No
+  other frontend has to do anything. A new Rust frontend uses the crate.
+- Added: what a frontend that draws the catalog as a tree needs. An image
+  has its `icon` and the `groups` around it. `Branding` has the `extensions`
+  of the file, and says whether a file was read. `i18n::install` can be
+  called again, when the user picks a language.
+- Fixed: `Branding::text_with` filled `{name}` with the name of the product
+  also when the caller gave one, as Python does not do. No line of COSMIC
+  gives a name.
+
+Contracts version: `2.9.0`
+Contracts sha256: `c0cafef64162f41ca52db2f5bfd3e927cbaa6d729973c570975cab19fc4cfba9`
+
 ## 2026-12-30: still slides in the branding file (#785)
 
 - Added: an optional `slides` list in `branding.json` (`branding/README.md`,

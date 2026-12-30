@@ -26,10 +26,12 @@ on:
     branches: [dev]
     paths:
       - "frontends/cosmic/**"
+      - "shared/rust/**"
       - ".github/workflows/wasm-cosmic.yml"
   pull_request:
     paths:
       - "frontends/cosmic/**"
+      - "shared/rust/**"
       - ".github/workflows/wasm-cosmic.yml"
   workflow_dispatch:
 

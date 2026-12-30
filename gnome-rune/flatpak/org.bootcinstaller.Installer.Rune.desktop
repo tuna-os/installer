@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=bootc Installer (Rune)
+Exec=bootc-installer-gnome
+Icon=org.bootcinstaller.Installer.Rune
+Terminal=false
+Type=Application
+Categories=GNOME;System;Settings;
+StartupNotify=true
