@@ -32,12 +32,15 @@ schema only.
   is shown as it is. The `filesystem_zfs_label` line now shows, where the
   wizard showed `zfs`. `wizard/build.rs` keeps messages that differ only in
   case and sentences that continue over two source lines.
+- Changed: a disk without a name and a problem with a field follow a language
+  that is picked in the wizard after they were read.
 - Added: `step_copy_id` in `rust/`, the `step_<id>` copy line of a daemon
-  step. The six `<name>-rune/` folders use the wizard. They are not shipped.
-  The six shipped frontends have to do nothing.
+  step. `disk_title` there is public, for a frontend that changes its language.
+  The six `<name>-rune/` folders use the wizard. They are not shipped. The six
+  shipped frontends have to do nothing.
 
 Contracts version: `2.10.0`
-Contracts sha256: `8ed20f3e3d6ae78b617d9f74889d9606fff166d1a71d48d29072bb69f633c338`
+Contracts sha256: `a070d5a0e693a66fdd78d90939625f0d70f52bb043f31e4ad1538d0cd07a5b7f`
 
 ## 2026-12-30: the wizard's fishermand walks run in CI (#778)
 

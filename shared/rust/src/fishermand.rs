@@ -615,8 +615,9 @@ fn step_words(id: &str) -> String {
 
 /// What a disk is called: vendor and model, without the PCI vendor id that
 /// virtio puts where a vendor belongs ("0x1af4"). A disk that names neither
-/// is called after its bus; the row has its path and its size.
-fn disk_title(vendor: &str, model: &str, bus: &str, path: &str) -> String {
+/// is called after its bus; the row has its path and its size. That name is in
+/// the language in use, so a frontend that lets it change asks again.
+pub fn disk_title(vendor: &str, model: &str, bus: &str, path: &str) -> String {
     let pci = |s: &str| {
         s.strip_prefix("0x")
             .is_some_and(|hex| !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()))

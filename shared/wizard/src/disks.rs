@@ -1,5 +1,8 @@
 //! The disks to choose from, and what is on them.
 
+use std::borrow::Cow;
+
+use bootc_shared::fishermand::disk_title;
 use bootc_shared::model::DiskInfo;
 use bootc_shared::plan::format_size;
 use bootc_shared::probe::{DiskData, Facts};
@@ -17,14 +20,25 @@ pub struct Disk {
     /// The systems that were found on it.
     pub systems: Vec<String>,
     pub serial: String,
+    /// Who made it, when the daemon lists it: its name is then made each time it is shown.
+    vendor: Option<String>,
     /// It is too small, and this is how large it would have to be.
     pub needs: Option<String>,
 }
 
 impl Disk {
     /// What a person calls it.
-    pub fn name(&self) -> &str {
-        &self.info.title
+    pub fn name(&self) -> Cow<'_, str> {
+        let info = &self.info;
+        match &self.vendor {
+            Some(vendor) => Cow::Owned(disk_title(
+                vendor,
+                &info.model,
+                &info.transport_label,
+                &info.path,
+            )),
+            None => Cow::Borrowed(&info.title),
+        }
     }
 
     /// Whether another system fits beside what is there.
@@ -42,6 +56,7 @@ impl Disk {
 pub fn list(facts: &Facts) -> Vec<Disk> {
     let raw: Value = serde_json::from_str(&facts.raw).unwrap_or_default();
     let disks = raw["disks"].as_array().map_or(&[][..], Vec::as_slice);
+    let daemon = raw.get("protocolVersion").is_some();
     let about = |path: &str| disks.iter().find(|d| d["path"] == path);
     let text = |disk: &Value, key: &str| disk[key].as_str().unwrap_or("").trim().to_owned();
     let mut found = Vec::new();
@@ -56,6 +71,7 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
             data: facts.disk_data.get(at).cloned(),
             systems: systems.map(Into::into).collect(),
             serial: text(own, "serial"),
+            vendor: daemon.then(|| text(own, "vendor")),
             needs: small.then(|| format_size(least)),
         });
     }
@@ -87,6 +103,7 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
             data: None,
             systems: Vec::new(),
             serial: String::new(),
+            vendor: None,
             needs: Some(least.unwrap_or_else(|| LEAST.into())),
         });
     }
