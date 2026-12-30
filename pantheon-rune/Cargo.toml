@@ -14,7 +14,7 @@ bootc-shared = { path = "../shared/rust" }
 bootc-wizard = { path = "../shared/wizard" }
 qrcodegen = "1.8"
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-rune-pantheon = { git = "https://github.com/hanthor/rune-adwaita", rev = "c97ae9bdc211472e616d5299979ad1504a58394a" }
+rune-pantheon = { git = "https://github.com/hanthor/rune-adwaita", rev = "f280ea516683c89211e8b36e452c94ed86743ca1" }
 serde_json = "1"
 
 [dev-dependencies]

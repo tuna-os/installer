@@ -703,6 +703,7 @@ source = "git+https://github.com/anomalyco/rune?rev=6e57ad774e94b3409cd24ba13867
 [[package]]
 name = "rune-desktop"
 version = "0.1.0"
+source = "git+https://github.com/hanthor/rune-adwaita?rev=f280ea516683c89211e8b36e452c94ed86743ca1#f280ea516683c89211e8b36e452c94ed86743ca1"
 dependencies = [
  "roxmltree",
  "rune",
@@ -955,6 +956,7 @@ dependencies = [
 [[package]]
 name = "rune-pantheon"
 version = "0.1.0"
+source = "git+https://github.com/hanthor/rune-adwaita?rev=f280ea516683c89211e8b36e452c94ed86743ca1#f280ea516683c89211e8b36e452c94ed86743ca1"
 dependencies = [
  "rune",
  "rune-desktop",
