@@ -436,6 +436,73 @@ def check_daemon_filesystem():
     return ""
 
 
+# The names the shared harness and a screen reader get (#753), by objectName.
+FIELD_NAMES = {
+    "sessionKeyboard": "Keyboard", "sessionLocale": "Language",
+    "sessionTimezone": "Timezone", "sourceSearch": "Search images",
+    "passphraseField": "Passphrase",
+    "passphraseConfirmField": "Confirm passphrase",
+    "accountUsername": "Username", "accountFullname": "Full name",
+    "accountPassword": "Password", "accountPasswordConfirm": "Password again",
+    "hostnameField": "Hostname", "installLogArea": "Install log",
+    "recoveryQrCode": "Recovery Key QR Code",
+    "tourPreviousButton": "Previous slide", "tourNextButton": "Next slide",
+}
+
+
+def check_accessible_names():
+    """#753: every control has a screen reader name, every page one heading,
+    and every overlay card is a named dialog. This reads the QML attributes,
+    not an AT-SPI tree (docs/harness.md). Returns the failure, or "".
+    """
+    engine = QQmlApplicationEngine()
+    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    settle(300)
+
+    def qml(obj, expression):
+        value = QQmlExpression(QQmlEngine.contextForObject(root), obj, expression)
+        return value.evaluate()[0]
+
+    def items(item, visible_only=False):
+        for child in item.childItems():
+            if not visible_only or child.isVisible():
+                yield child
+                yield from items(child, visible_only)
+
+    named, dialogs = {}, []
+    for item in items(window.contentItem()):
+        kind = item.metaObject().className()
+        name = qml(item, "Accessible.name")
+        if kind.startswith(("DTextField", "DButton", "DListItem", "QQuickComboBox",
+                            "QQuickTextArea")) and not name.strip():
+            return f"a {kind.split('_')[0]} ({item.objectName()!r}) has no name"
+        if kind.startswith("DTextField") and item.objectName() not in FIELD_NAMES:
+            return f"a DTextField {item.objectName()!r} is not in FIELD_NAMES"
+        if item.objectName() in FIELD_NAMES:
+            named[item.objectName()] = name
+        if qml(item, "Accessible.role === Accessible.Dialog"):
+            dialogs.append(name)
+    for object_name, want in FIELD_NAMES.items():
+        if named.get(object_name) != want:
+            return f"{object_name} is named {named.get(object_name)!r}, not {want!r}"
+    if len(dialogs) != 5 or not all(dialogs):
+        return f"the five overlay cards are not named dialogs: {dialogs!r}"
+
+    with open(os.path.join(REPO, "ui", "installer.qml"), encoding="utf-8") as fh:
+        pages = page_coverage.qml_page_names(fh.read())
+    for page, page_name in enumerate(pages):
+        root.setProperty("currentPage", page)
+        settle(50)
+        headings = [(qml(item, "Accessible.name"), item.property("text"))
+                    for item in items(window.contentItem(), visible_only=True)
+                    if qml(item, "Accessible.role === Accessible.Heading")]
+        if len(headings) != 1 or not headings[0][0] or headings[0][0] != headings[0][1]:
+            return f"page {page} ({page_name}) has the headings {headings!r}, not one"
+    return ""
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
@@ -444,6 +511,10 @@ def main():
     problem = check_early_continue()
     if problem:
         print(f"FAIL: {problem} (#651)", file=sys.stderr)
+        return 1
+    problem = check_accessible_names()
+    if problem:
+        print(f"FAIL: {problem} (#753)", file=sys.stderr)
         return 1
     problem = check_daemon_filesystem()
     if problem:

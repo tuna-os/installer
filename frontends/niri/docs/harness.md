@@ -26,13 +26,42 @@ key is in the rendered text, Continue stays held until acknowledgement,
 the QR dialog opens, and the stubbed handoff answers through the entry
 call. Run it with `python3 tests/gui/capture-screens.py /tmp/shots`.
 
+## Accessible names
+
+These are the QML `Accessible.*` values. `check_accessible_names()` in
+`tests/gui/capture-screens.py` holds them (#753). The harness may rely on
+them over AT-SPI only after the check below passes. The names are the
+English ones; other locales translate them.
+
+| Element | Name |
+|---|---|
+| Session fields | `Keyboard`, `Language`, `Timezone` |
+| Source filter | `Search images` |
+| Encryption fields | `Passphrase`, `Confirm passphrase` |
+| Account fields | `Username`, `Full name`, `Password`, `Password again` |
+| Hostname field | `Hostname` |
+| Install log | `Install log` |
+| Tour arrows | `Previous slide`, `Next slide` |
+| Recovery QR code (graphic) | `Recovery Key QR Code` |
+| Buttons | their label |
+| List rows | their first line |
+| Page title (one heading per page) | its text |
+| Overlay cards (dialogs) | their title |
+
+The step dots and the QR modules are ignored.
+
 ## AT-SPI status: unchecked
 
-DButton, DCard and DListItem set `Accessible.role` and
-`Accessible.name` from their text. The tree should read cleanly. But no
-one has checked whether Quickshell exposes Qt Quick accessibility over
-AT-SPI. That check needs a live Niri session, and CI has no compositor.
-The first run of Utah's `raw_e2e.py` against this frontend decides it.
+No one has checked whether Quickshell exposes Qt Quick accessibility over
+AT-SPI. The test above reads the QML scene under PyQt6, not Quickshell and
+not the AT-SPI bus. So it says nothing about exposure. The check needs a
+live niri session in a VM, and CI has no compositor.
+
+To check it, start the installer in that session with
+`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` (without it, Qt connects only when the
+session reports that accessibility is on). Then dump the AT-SPI tree in the
+guest, and compare it with the table above. Record the result here, and
+whether it needs that variable. Until then, use the fallback below.
 
 ## Fallback if AT-SPI is absent
 

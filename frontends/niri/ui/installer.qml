@@ -1847,6 +1847,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             Row {
                 spacing: Theme.spacingS
+                Accessible.ignored: true  // the counter says the same
                 Repeater {
                     model: root.flowCount
                     Rectangle {
@@ -1902,6 +1903,7 @@ ApplicationWindow {
                         // welcome screen: the screen-parity contract keys the
                         // welcome screen off product-free words.
                         text: root.text("welcome_title")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXXLarge
                         font.weight: Theme.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
@@ -1968,6 +1970,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: qsTr("Session")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -2161,6 +2164,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: qsTr("What do you want to install?")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -2175,6 +2179,7 @@ ApplicationWindow {
                 DTextField {
                     id: sourceSearch
                     objectName: "sourceSearch"
+                    Accessible.name: qsTr("Search images")
                     visible: root.catalogLeaves.length > 0
                     placeholderText: qsTr("Search images")
                     Layout.fillWidth: true
@@ -2295,6 +2300,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: qsTr("Destination")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -2382,6 +2388,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: qsTr("Disk encryption")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -2440,6 +2447,7 @@ ApplicationWindow {
                                 DTextField {
                                     id: passField
                                     objectName: "passphraseField"
+                                    Accessible.name: qsTr("Passphrase")
                                     placeholderText: qsTr("Enter passphrase")
                                     echoMode: root.showPassphrase ? TextInput.Normal : TextInput.Password
                                     width: Math.min(parent.width, 360)
@@ -2447,6 +2455,8 @@ ApplicationWindow {
                                 }
                                 DTextField {
                                     id: passConfirm
+                                    objectName: "passphraseConfirmField"
+                                    Accessible.name: qsTr("Confirm passphrase")
                                     placeholderText: qsTr("Confirm passphrase")
                                     echoMode: root.showPassphrase ? TextInput.Normal : TextInput.Password
                                     width: Math.min(parent.width, 360)
@@ -2549,6 +2559,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: qsTr("Your account")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -2574,6 +2585,7 @@ ApplicationWindow {
                             DTextField {
                                 id: userField
                                 objectName: "accountUsername"
+                                Accessible.name: qsTr("Username")
                                 text: root.username
                                 onTextEdited: root.username = text
                                 font.family: Theme.monoFontFamily
@@ -2595,6 +2607,7 @@ ApplicationWindow {
                         DTextField {
                             id: fullnameField
                             objectName: "accountFullname"
+                            Accessible.name: qsTr("Full name")
                             text: root.fullname
                             onTextEdited: root.fullname = text
                             placeholderText: qsTr("Optional")
@@ -2605,6 +2618,7 @@ ApplicationWindow {
                         DTextField {
                             id: userPassField
                             objectName: "accountPassword"
+                            Accessible.name: qsTr("Password")
                             text: root.userPassword
                             onTextEdited: root.userPassword = text
                             echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
@@ -2617,6 +2631,7 @@ ApplicationWindow {
                             DTextField {
                                 id: userPassConfirm
                                 objectName: "accountPasswordConfirm"
+                                Accessible.name: qsTr("Password again")
                                 text: root.userPasswordConfirm
                                 onTextEdited: root.userPasswordConfirm = text
                                 echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
@@ -2674,6 +2689,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: root.text("confirm_title")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -2796,6 +2812,8 @@ ApplicationWindow {
                                     spacing: Theme.spacingXXS
                                     DTextField {
                                         id: hostField
+                                        objectName: "hostnameField"
+                                        Accessible.name: qsTr("Hostname")
                                         text: root.hostname
                                         onTextEdited: { root.hostnameTouched = true; root.hostname = text }  // not onTextChanged: that fires at load and would pin the branding default
                                         font.family: Theme.monoFontFamily
@@ -2959,6 +2977,7 @@ ApplicationWindow {
 
                 StyledText {
                     text: root.text("progress_title")
+                    isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
                 }
@@ -3009,6 +3028,8 @@ ApplicationWindow {
                         anchors.fill: parent
                         clip: true
                         TextArea {
+                            objectName: "installLogArea"
+                            Accessible.name: qsTr("Install log")
                             text: root.installLog === "" ? qsTr("Starting…") : root.installLog
                             font.family: Theme.monoFontFamily
                             font.pixelSize: Theme.fontSizeSmall
@@ -3102,6 +3123,7 @@ ApplicationWindow {
                         // (the user's own choice, #299) and failed.
                         text: root.installSuccess ? root.text("done_title")
                             : (root.installCancelled ? root.text("done_cancelled_title") : root.text("done_failed_title"))
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXXLarge
                         font.weight: Theme.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
@@ -3201,6 +3223,7 @@ ApplicationWindow {
                     StyledText {
                         objectName: "rstTitle"
                         text: qsTr("Intel RST is on")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
@@ -3253,6 +3276,7 @@ ApplicationWindow {
                     StyledText {
                         objectName: "wipeTitle"
                         text: qsTr("Existing data found")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                     }
@@ -3322,6 +3346,7 @@ ApplicationWindow {
                     StyledText {
                         objectName: "prereleaseTitle"
                         text: qsTr("Disclaimer")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
@@ -3361,6 +3386,7 @@ ApplicationWindow {
                     StyledText {
                         objectName: "eulaTitle"
                         text: qsTr("Terms of use")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                     }
@@ -3435,6 +3461,7 @@ ApplicationWindow {
                     StyledText {
                         objectName: "recoveryTitle"
                         text: qsTr("Back Up Recovery Key")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
@@ -3551,6 +3578,7 @@ ApplicationWindow {
                         text: root.handoffError !== "" ? qsTr("Handoff failed")
                             : root.handoffKeepsRunning ? qsTr("Welcome to your new system")
                             : qsTr("Install finished")
+                        isHeading: true
                         font.pixelSize: Theme.fontSizeXLarge
                         font.weight: Theme.fontWeightMedium
                         horizontalAlignment: Text.AlignHCenter
@@ -3658,6 +3686,7 @@ ApplicationWindow {
         onVisibleChanged: if (visible) root.focusOverlay(root.gateUefi ? gateFirmwareButton : gateContinueButton)
         MouseArea { anchors.fill: parent }
         DCard {
+            Accessible.role: Accessible.Dialog
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 520)
             title: root.text("requirements_title")
@@ -3708,6 +3737,7 @@ ApplicationWindow {
         onVisibleChanged: if (visible) root.focusOverlay(powerCloseButton)
         MouseArea { anchors.fill: parent; onClicked: root.powerOpen = false }
         DCard {
+            Accessible.role: Accessible.Dialog
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 420)
             title: qsTr("Power")
@@ -3764,6 +3794,7 @@ ApplicationWindow {
         onVisibleChanged: if (visible) root.focusOverlay(cancelKeepButton)
         MouseArea { anchors.fill: parent; onClicked: root.cancelOpen = false }
         DCard {
+            Accessible.role: Accessible.Dialog
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 520)
             title: qsTr("Stop the installer?")
@@ -3819,6 +3850,7 @@ ApplicationWindow {
         onVisibleChanged: if (visible) root.focusOverlay(tourCloseButton)
         MouseArea { anchors.fill: parent }
         DCard {
+            Accessible.role: Accessible.Dialog
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 560)
             title: {
@@ -3853,6 +3885,8 @@ ApplicationWindow {
                     spacing: Theme.spacingM
                     DButton {
                         text: "‹"
+                        objectName: "tourPreviousButton"
+                        Accessible.name: qsTr("Previous slide")
                         tonal: true
                         enabled: root.tourIndex > 0
                         onClicked: root.tourIndex = Math.max(0, root.tourIndex - 1)
@@ -3866,6 +3900,8 @@ ApplicationWindow {
                     Item { Layout.fillWidth: true }
                     DButton {
                         text: "›"
+                        objectName: "tourNextButton"
+                        Accessible.name: qsTr("Next slide")
                         tonal: true
                         enabled: root.tourIndex < root.tourSlides.length - 1
                         onClicked: root.tourIndex = Math.min(root.tourSlides.length - 1, root.tourIndex + 1)
@@ -3893,6 +3929,7 @@ ApplicationWindow {
         onVisibleChanged: if (visible) root.focusOverlay(recoveryQrDoneButton)
         MouseArea { anchors.fill: parent; onClicked: root.qrOpen = false }
         DCard {
+            Accessible.role: Accessible.Dialog
             anchors.centerIn: parent
             width: Math.min(parent.width - Theme.spacingXL * 2, 420)
             title: qsTr("Recovery Key QR Code")
@@ -3904,6 +3941,9 @@ ApplicationWindow {
                     width: Math.min(320, parent.width)
                     height: width
                     color: "white"
+                    objectName: "recoveryQrCode"
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: qsTr("Recovery Key QR Code")
                     Grid {
                         anchors.fill: parent
                         anchors.margins: Theme.spacingM
@@ -3916,6 +3956,7 @@ ApplicationWindow {
                                 width: parent.width / root.recoveryQrSize
                                 height: width
                                 color: modelData === 1 ? "black" : "white"
+                                Accessible.ignored: true
                             }
                         }
                     }
