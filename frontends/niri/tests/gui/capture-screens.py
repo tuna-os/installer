@@ -950,6 +950,163 @@ def check_keyboard_focus():
     return "; ".join(problems)
 
 
+def check_tab_order():
+    """#754: with more rows than a list can show, Tab visits the image and
+    disk rows in index order and Shift+Tab in the reverse order, none
+    skipped, also after a search. Returns the failure, or "".
+    """
+    before = os.environ.get("TUNA_TEXT_SCALE")
+    problems = []
+    images, disks = 20, 12
+
+    def row_of(window, list_view):
+        """The index of the row of `list_view` that has the focus, or None."""
+        item = window.activeFocusItem()
+        parent = item.parentItem() if item is not None else None
+        if parent is None or parent != list_view.property("contentItem"):
+            return None
+        return int(item.property("index"))
+
+    def walk(window, list_view, count, backwards):
+        """Press Tab until two rounds of rows are seen (one, backwards).
+        Returns the failure, or ""."""
+        key, modifier = ((Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+                         if backwards else
+                         (Qt.Key.Key_Tab, Qt.KeyboardModifier.NoModifier))
+        seen = []
+        wanted = count if backwards else count * 2
+        for _ in range(count * 4):
+            QTest.keyClick(window, key, modifier)
+            settle(30)
+            row = row_of(window, list_view)
+            if row is not None:
+                seen.append(row)
+            if len(seen) >= wanted:
+                break
+        step = -1 if backwards else 1
+        start = count - 1 if backwards else 0
+        want = [(start + step * n) % count for n in range(wanted)]
+        if seen == want:
+            return ""
+        return f"{'Shift+Tab' if backwards else 'Tab'} visits the rows {seen}"
+
+    try:
+        for scale in ("1", "1.5", "2"):
+            os.environ["TUNA_TEXT_SCALE"] = scale
+            engine, root, window, probed = load_keyboard_wizard()
+            window.requestActivate()
+            leaf = next(iter(capture_leaves(probed["offline_images"]).values()))
+            root.setProperty("isLive", False)
+            many = [dict(leaf, imgref=f"ghcr.io/example/os:{n}", label=f"Image {n:02}",
+                         name=f"Image {n:02}") for n in range(images)]
+            root.setProperty("catalogLeaves", many)
+            root.setProperty("disks", [dict(probed["disks"][0], path=f"/dev/disk{n}")
+                                       for n in range(disks)])
+            for name, object_name, count in (("Source", "sourceList", images),
+                                             ("Disk", "diskList", disks)):
+                page = QQmlExpression(QQmlEngine.contextForObject(root), root,
+                                      f"pageNames.indexOf(qsTr('{name}'))").evaluate()[0]
+                root.setProperty("currentPage", page)
+                settle(300)
+                list_view = find_item(window.contentItem(), object_name)
+                passes = ["", " after a search"] if name == "Source" else [""]
+                for after in passes:
+                    if after:
+                        root.setProperty("sourceFilter", "Image 1")
+                        settle(100)
+                        root.setProperty("sourceFilter", "")
+                        settle(300)
+                    where = f"TUNA_TEXT_SCALE={scale}, {name}{after}"
+                    search = find_item(window.contentItem(), "sourceSearch")
+                    if name == "Source":
+                        search.forceActiveFocus()  # just before row 0
+                    list_view.setProperty("contentY", list_view.property("originY"))
+                    settle(100)
+                    problem = walk(window, list_view, count, False)
+                    if problem:
+                        problems.append(f"{where}: {problem}")
+                    # On to Back, then backwards from there.
+                    for _ in range(count + 8):
+                        item = window.activeFocusItem()
+                        if item is not None and item.property("text") == "Back":
+                            break
+                        QTest.keyClick(window, Qt.Key.Key_Tab)
+                        settle(30)
+                    else:
+                        problems.append(f"{where}: Tab never reaches Back")
+                    problem = walk(window, list_view, count, True)
+                    if problem:
+                        problems.append(f"{where}: {problem}")
+    finally:
+        os.environ.pop("TUNA_TEXT_SCALE", None)
+        if before is not None:
+            os.environ["TUNA_TEXT_SCALE"] = before
+    return "; ".join(problems)
+
+
+# Longer than any label of today, as branding copy, a translation or a
+# message of fisherman can be.
+LONG_TEXT = "a considerably longer wording of this line, as a translation could be written"
+# The copy keys that are shown as text, not on a button.
+LONG_COPY = (
+    "welcome_title", "welcome_subtitle", "confirm_title", "confirm_subtitle",
+    "confirm_body", "confirm_warning", "confirm_plan_title", "progress_title",
+    "progress_note", "done_title", "done_cancelled_title", "done_failed_title",
+    "done_subtitle", "store_label", "recovery_key_title", "recovery_key_body",
+    "requirements_title", "source_reuse_title", "filesystem_zfs_label",
+    "encryption_none_label", "encryption_luks_passphrase_label",
+    "encryption_tpm2_luks_label", "encryption_tpm2_luks_passphrase_label")
+
+
+def check_long_text():
+    """#754: a long line from fisherman, the branding or the system wraps;
+    it does not make a page wider than the window. Returns the failure, or "".
+    """
+    before = os.environ.get("TUNA_TEXT_SCALE")
+    problems = []
+    try:
+        for scale in ("1", "1.5", "2"):
+            os.environ["TUNA_TEXT_SCALE"] = scale
+            engine, root, window, probed = load_keyboard_wizard()
+            for name, value in (
+                    ("branding", {"storeUrl": "https://example.com",
+                                  "copy": {key: LONG_TEXT for key in LONG_COPY}}),
+                    ("problems", {field: {"message": LONG_TEXT} for field in (
+                        "hostname", "user.username", "encryption.passphrase",
+                        "filesystem", "locale")}),
+                    # A name with no space in it, at the longest useradd takes.
+                    ("username", "w" * 32), ("userPasswordConfirm", "other"),
+                    ("installStep", 3), ("installSteps", 9),
+                    ("installStepName", LONG_TEXT),
+                    ("localeName", "en_US.UTF-8"),
+                    ("localeNames", {"en_US.UTF-8": LONG_TEXT}),
+                    # A licence scrolls in its own box, however long.
+                    ("eulaInfo", {"present": True, "text": "Example terms."}),
+                    ("installSuccess", True)):
+                root.setProperty(name, value)
+            find_item(window.contentItem(), "passphraseField").setProperty("text", "one")
+            find_item(window.contentItem(), "passphraseConfirmField").setProperty("text", "two")
+            names = QQmlExpression(QQmlEngine.contextForObject(root), root,
+                                   "pageNames.length").evaluate()[0]
+            for page in range(names):
+                name = QQmlExpression(QQmlEngine.contextForObject(root), root,
+                                      f"pageNames[{page}]").evaluate()[0]
+                root.setProperty("currentPage", page)
+                settle(200)
+                # The licence card is empty at scale 1, long text or not.
+                if scale == "1" and name == "Terms of use":
+                    continue
+                found = layout_problems(window)
+                if found:
+                    problems.append(f"TUNA_TEXT_SCALE={scale}, {name}: "
+                                    + "; ".join(found[:4]))
+    finally:
+        os.environ.pop("TUNA_TEXT_SCALE", None)
+        if before is not None:
+            os.environ["TUNA_TEXT_SCALE"] = before
+    return "; ".join(problems)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
@@ -971,7 +1128,8 @@ def main():
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
     problem = (check_high_contrast() or check_text_scale()
-               or check_fresh_layout() or check_keyboard_focus())
+               or check_fresh_layout() or check_keyboard_focus()
+               or check_tab_order() or check_long_text())
     if problem:
         print(f"FAIL: {problem} (#754)", file=sys.stderr)
         return 1

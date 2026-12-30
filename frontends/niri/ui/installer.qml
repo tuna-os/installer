@@ -2240,7 +2240,11 @@ ApplicationWindow {
 
                         ListView {
                             id: sourceList
+                            objectName: "sourceList"
                             onHeightChanged: Qt.callLater(root.revealFocus)
+                            // A row that is destroyed and made again takes another place
+                            // in the Tab order: keep them all.
+                            cacheBuffer: 100000
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             // Two rows stay in view; the page scrolls instead.
@@ -2372,6 +2376,9 @@ ApplicationWindow {
                     id: diskList
                     objectName: "diskList"
                     onHeightChanged: Qt.callLater(root.revealFocus)
+                    // A row that is destroyed and made again takes another place
+                    // in the Tab order: keep them all.
+                    cacheBuffer: 100000
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     model: root.disks
@@ -2531,12 +2538,16 @@ ApplicationWindow {
                                 }
                                 StyledText {
                                     id: passError
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
                                     color: Theme.error
                                     visible: text !== ""
                                     font.pixelSize: Theme.fontSizeSmall
                                 }
                                 StyledText {
                                     text: root.encryptionProblem
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
                                     color: Theme.error
                                     visible: text !== ""
                                     font.pixelSize: Theme.fontSizeSmall
@@ -2592,6 +2603,8 @@ ApplicationWindow {
                                 }
                                 StyledText {
                                     text: root.filesystemProblem
+                                    wrapMode: Text.Wrap
+                                    width: parent.width
                                     color: Theme.error
                                     visible: text !== ""
                                     font.pixelSize: Theme.fontSizeSmall
@@ -2760,6 +2773,8 @@ ApplicationWindow {
 
                 StyledText {
                     text: root.text("confirm_title")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
@@ -2853,6 +2868,8 @@ ApplicationWindow {
                                 StyledText { text: qsTr("Filesystem"); color: Theme.surfaceVariantText; visible: confirmFilesystem.visible }
                                 StyledText {
                                     id: confirmFilesystem
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
                                     objectName: "confirmFilesystem"
                                     visible: !root.daemonMode || root.mediumFilesystem !== ""
                                     text: root.daemonMode ? root.mediumFilesystem
@@ -2864,20 +2881,22 @@ ApplicationWindow {
                                     isMonospace: true
                                 }
                                 StyledText { text: qsTr("Encryption"); color: Theme.surfaceVariantText }
-                                StyledText { text: root.encryptionText(root.encType, "_label"); isMonospace: true }
+                                StyledText { text: root.encryptionText(root.encType, "_label"); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Username"); color: Theme.surfaceVariantText; visible: root.needsUserCreation }
                                 StyledText {
                                     objectName: "confirmUsername"
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
                                     visible: root.needsUserCreation
                                     text: root.username || "—"; isMonospace: true
                                 }
                                 // The Session step's picks that go into the recipe (#292).
                                 StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText; visible: !!root.confirmRegion().locale }
-                                StyledText { objectName: "confirmLocale"; visible: !!root.confirmRegion().locale; text: root.nameOf(root.localeNames, root.confirmRegion().locale || ""); isMonospace: true }
+                                StyledText { objectName: "confirmLocale"; visible: !!root.confirmRegion().locale; text: root.nameOf(root.localeNames, root.confirmRegion().locale || ""); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Keyboard"); color: Theme.surfaceVariantText; visible: !!root.confirmRegion().keyboard }
-                                StyledText { objectName: "confirmKeyboard"; visible: !!root.confirmRegion().keyboard; text: root.nameOf(root.keyboardNames, root.confirmRegion().keyboard ? root.confirmRegion().keyboard.layout : ""); isMonospace: true }
+                                StyledText { objectName: "confirmKeyboard"; visible: !!root.confirmRegion().keyboard; text: root.nameOf(root.keyboardNames, root.confirmRegion().keyboard ? root.confirmRegion().keyboard.layout : ""); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText; visible: !!root.confirmRegion().timezone }
-                                StyledText { objectName: "confirmTimezone"; visible: !!root.confirmRegion().timezone; text: root.nameOf(root.timezoneNames, root.confirmRegion().timezone || ""); isMonospace: true }
+                                StyledText { objectName: "confirmTimezone"; visible: !!root.confirmRegion().timezone; text: root.nameOf(root.timezoneNames, root.confirmRegion().timezone || ""); isMonospace: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Region"); color: Theme.surfaceVariantText; visible: root.regionProblem !== "" }
                                 StyledText { objectName: "regionProblem"; visible: root.regionProblem !== ""; text: root.regionProblem; color: Theme.error; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 StyledText { text: qsTr("Hostname"); color: Theme.surfaceVariantText }
@@ -2896,6 +2915,8 @@ ApplicationWindow {
                                     // fisherman's hostname rule, in the copy's words.
                                     StyledText {
                                         text: root.hostnameProblem
+                                        wrapMode: Text.Wrap
+                                        Layout.fillWidth: true
                                         color: Theme.error
                                         visible: text !== ""
                                         font.pixelSize: Theme.fontSizeSmall
@@ -3050,6 +3071,8 @@ ApplicationWindow {
 
                 StyledText {
                     text: root.text("progress_title")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     isHeading: true
                     font.pixelSize: Theme.fontSizeXLarge
                     font.weight: Theme.fontWeightMedium
@@ -3060,6 +3083,8 @@ ApplicationWindow {
                             ? qsTr("Step %1 of %2 — %3").arg(root.installStep).arg(root.installSteps).arg(root.installStepName)
                             : qsTr("Step %1 of %2").arg(root.installStep).arg(root.installSteps))
                         : qsTr("Starting…")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     color: Theme.surfaceVariantText
                 }
                 // The copy of this computer's system before the first step
@@ -3115,6 +3140,8 @@ ApplicationWindow {
                 }
                 StyledText {
                     text: root.text("progress_note")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                     color: Theme.warning
                     font.pixelSize: Theme.fontSizeSmall
                 }
