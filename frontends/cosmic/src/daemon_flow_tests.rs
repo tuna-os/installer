@@ -35,6 +35,9 @@ const WORKER: &str = "wizard-worker";
 
 pub(crate) struct Wizard {
     pub(crate) app: TunaInstaller,
+    /// The application asked to quit. `Quit` ends the process, so it does
+    /// not go into `update()` here.
+    quit: bool,
     runtime: tokio::runtime::Runtime,
     /// Holds install.log, so that no test writes to the real one.
     state: tempfile::TempDir,
@@ -93,7 +96,7 @@ impl Wizard {
         app.firstboot_owns_user = false;
         let state = tempfile::tempdir().unwrap();
         app.log_dir = state.path().join("tuna-installer");
-        let mut wizard = Self { app, runtime, state, _mock: mock, _sockets: sockets, _lock: lock };
+        let mut wizard = Self { app, quit: false, runtime, state, _mock: mock, _sockets: sockets, _lock: lock };
         wizard.run(task);
         wizard
     }
@@ -154,6 +157,10 @@ impl Wizard {
                 }
             });
             for message in messages {
+                if matches!(message, Message::Quit) {
+                    self.quit = true;
+                    continue;
+                }
                 let next = {
                     let _guard = self.runtime.enter();
                     cosmic::Application::update(&mut self.app, message)
@@ -163,9 +170,9 @@ impl Wizard {
         }
     }
 
-    /// Presses Install, confirms the cancel when `moment` comes, and runs
-    /// both tasks beside each other to their end.
-    fn cancel_install_after(&mut self, moment: impl std::future::Future<Output = ()>) {
+    /// Presses Install, sends `stop` (a confirmed cancel or exit) when
+    /// `moment` comes, and runs both tasks beside each other to their end.
+    fn stop_install_after(&mut self, moment: impl std::future::Future<Output = ()>, stop: Message) {
         let _guard = self.runtime.enter();
         let install = cosmic::Application::update(&mut self.app, Message::StartInstall);
         assert_eq!(self.app.page(), Page::Installing);
@@ -176,7 +183,7 @@ impl Wizard {
                 _ = install.next() => panic!("the install sent a message before the cancel"),
             }
         });
-        let cancel = cosmic::Application::update(&mut self.app, Message::ConfirmCancelInstall);
+        let cancel = cosmic::Application::update(&mut self.app, stop);
         let install = install.filter_map(|action| async move {
             match action {
                 cosmic::iced::runtime::Action::Output(action) => Some(action),
@@ -599,25 +606,25 @@ impl CheckingDaemon {
     }
 }
 
-/// Starts an install and confirms the cancel once the daemon has `held`.
-fn cancel_while_checking(held: &'static str) -> (Wizard, Arc<CheckingDaemon>) {
+/// Starts an install and sends `stop` once the daemon has `held`.
+fn stop_while_checking(held: &'static str, stop: Message) -> (Wizard, Arc<CheckingDaemon>) {
     let mut w = Wizard::start_without_daemon(true);
     let daemon = CheckingDaemon::serve(w._sockets.as_ref().unwrap().path(), held);
     w.app.page = Page::Confirm;
     w.app.confirm_problems.clear();
     w.app.recipe.hostname = "tuna".into();
     let checking = daemon.clone();
-    w.cancel_install_after(async move {
+    w.stop_install_after(async move {
         while !checking.saw(held) {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
-    });
+    }, stop);
     (w, daemon)
 }
 
 #[test]
 fn flow_a_cancel_while_the_daemon_still_checks_stops_the_install() {
-    let (w, daemon) = cancel_while_checking("Install");
+    let (w, daemon) = stop_while_checking("Install", Message::ConfirmCancelInstall);
     assert!(!daemon.erased.load(Ordering::SeqCst), "the install went on after the cancel");
     assert_eq!(w.app.page(), Page::Done);
     assert!(w.app.install_cancelled());
@@ -626,11 +633,48 @@ fn flow_a_cancel_while_the_daemon_still_checks_stops_the_install() {
 
 #[test]
 fn flow_a_cancel_before_install_is_sent_never_sends_it() {
-    let (w, daemon) = cancel_while_checking("ConfigureTarget");
+    let (w, daemon) = stop_while_checking("ConfigureTarget", Message::ConfirmCancelInstall);
     assert!(!daemon.saw("Install"), "{:?}", daemon.calls.lock().unwrap());
     assert_eq!(w.app.page(), Page::Done);
     assert!(w.app.install_cancelled());
     assert!(!w.app.install_ok());
+    assert!(!w.quit, "Cancel keeps the window");
+}
+
+#[test]
+fn flow_exit_stops_the_daemon_install_and_then_quits() {
+    let (w, daemon) = stop_while_checking("Install", Message::ConfirmQuit);
+    assert!(daemon.saw("Cancel"));
+    assert!(!daemon.erased.load(Ordering::SeqCst), "the install went on after Exit");
+    assert!(w.app.install_cancelled());
+    assert!(w.quit);
+}
+
+#[test]
+fn flow_exit_stays_when_the_install_completed_first() {
+    // The recovery key is on the next page: Exit must not lose it.
+    let mut w = Wizard::start_without_daemon(true);
+    w.app.page = Page::Installing;
+    w.app.installing = true;
+    w.app.cancel_confirmed = true;
+    w.send(Message::ConfirmQuit);
+    assert!(w.app.installing, "Exit waits for the daemon");
+    w.send(Message::DaemonEvent(json!({ "event": "complete" })));
+    assert!(w.app.install_ok());
+    assert!(!w.quit);
+}
+
+#[test]
+fn flow_exit_keeps_the_window_when_the_cancel_fails() {
+    // No socket: the daemon does not answer the Cancel.
+    let mut w = Wizard::start_without_daemon(true);
+    w.app.page = Page::Installing;
+    w.app.installing = true;
+    w.send(Message::ConfirmQuit);
+    assert!(!w.quit);
+    assert!(w.app.installing);
+    assert!(!w.app.cancel_confirmed(), "Cancel and Exit can be pressed again");
+    assert!(w.app.install_log().contains("Cancel failed"));
 }
 
 #[test]
