@@ -30,7 +30,8 @@ os.environ["QML2_IMPORT_PATH"] = os.path.join(REPO, "tests", "qml-stubs")
 os.environ["QML_IMPORT_PATH"] = os.environ["QML2_IMPORT_PATH"]
 
 from PyQt6.QtCore import (QUrl, QTimer, QEventLoop, QMetaObject, Q_ARG,  # noqa: E402
-                          QObject, QVariant, QPointF, QRect, QRectF, QSizeF)
+                          QObject, QVariant, QPointF, QRect, QRectF, QSizeF,
+                          Qt)
 from PyQt6.QtGui import QGuiApplication  # noqa: E402
 from PyQt6.QtQml import (QQmlApplicationEngine, QQmlEngine,  # noqa: E402
                          QQmlExpression)
@@ -430,9 +431,10 @@ CONTRAST_PAIRS = [(text, surface)
 
 
 def check_high_contrast():
-    """#754: TUNA_HIGH_CONTRAST=1 gives a palette with 7:1 text, and outlines
-    the rows, cards, fields and tonal buttons, whose fills are close to the
-    page. Returns the failure, or "".
+    """#754: TUNA_HIGH_CONTRAST=1 gives a palette with 7:1 text, outlines
+    the rows, cards, combo boxes and tonal buttons, whose fills are close to
+    the page, and shows which control has the keyboard focus. Returns the
+    failure, or "".
     """
     before = os.environ.get("TUNA_HIGH_CONTRAST")
     os.environ["TUNA_HIGH_CONTRAST"] = "1"
@@ -460,18 +462,102 @@ def check_high_contrast():
     if low:
         return "under 7:1 in high contrast: " + ", ".join(low)
 
-    # A tonal button on the page it is on: its edge must be drawn.
-    root.setProperty("currentPage", 1)
-    settle(300)
-    image = window.grabWindow()
-    button = find_item(window.contentItem(), "sessionNetworkSettings")
-    button.setProperty("visible", True)
+    return check_outlines(root, window, theme)
+
+
+def of_type(item, name):
+    """The visible items of this QML type under `item`, in visual order."""
+    for child in item.childItems():
+        if not child.isVisible():
+            continue
+        if child.metaObject().className().startswith(name + "_QMLTYPE"):
+            yield child
+        yield from of_type(child, name)
+
+
+def check_outlines(root, window, theme):
+    """The pixel half of check_high_contrast(). `window` shows the high
+    contrast wizard. Returns the failure, or "".
+    """
+    window.requestActivate()
+    root.setProperty("sessionLoaded", True)
+    root.setProperty("detected", True)
+
+    def show(page):
+        root.setProperty("currentPage", page)
+        settle(300)
+
+    def pixel(item, y):
+        """The luminance `y` pixels below the top edge of `item`, mid-width."""
+        image = window.grabWindow()
+        at = item.mapToScene(QPointF(item.width() / 2, y)) * (image.width() / window.width())
+        return luminance(image.pixelColor(int(at.x()), int(at.y())))
+
+    def contrast(a, b):
+        low, high = sorted((a, b))
+        return (high + 0.05) / (low + 0.05)
+
+    def focus(item):
+        item.forceActiveFocus(Qt.FocusReason.TabFocusReason)
+        settle(400)
+
+    page_surface = luminance(theme("surfaceContainerHigh"))
+
+    def outlined(item, y=0.5):
+        return contrast(pixel(item, y), page_surface) >= 3
+
+    def ring_has_gap(button):
+        """A light ring outside the button, and 2 dark pixels between them."""
+        focus(button)
+        return (all(pixel(button, y) < 0.1 for y in (-0.5, -1.5))
+                and any(pixel(button, -y - 0.5) > 0.4 for y in range(2, 10)))
+
+    show(1)
+    content = window.contentItem()
+    network = find_item(content, "sessionNetworkSettings")
+    network.setProperty("visible", True)
     settle(100)
-    image = window.grabWindow()
-    edge = button.mapToScene(QPointF(button.width() / 2, 0.5)) * (image.width() / window.width())
-    drawn = image.pixelColor(int(edge.x()), int(edge.y()))
-    if (luminance(drawn) + 0.05) / (luminance(theme("surfaceContainerHigh")) + 0.05) < 3:
-        return f"a tonal button has no visible edge (pixel {drawn.name()})"
+    if not outlined(network):
+        return "a tonal button has no visible edge"
+    cards = list(of_type(content, "DCard"))
+    if not cards or not all(outlined(card) for card in cards):
+        return "a card has no visible edge"
+    for name in ("sessionKeyboard", "sessionLocale", "sessionTimezone"):
+        combo = find_item(content, name)
+        combo.setProperty("focus", False)
+        settle(100)
+        # The third pixel is the fill at rest, and the outline with focus.
+        if not outlined(combo) or outlined(combo, 2.5):
+            return f"{name} has no 1px edge at rest"
+        focus(combo)
+        if not outlined(combo, 2.5):
+            return f"{name} looks the same with keyboard focus"
+
+    for page, name in ((1, "sessionNextButton"), (1, "sessionNetworkSettings"),
+                       (6, "confirmInstallButton")):
+        show(page)
+        button = find_item(content, name)
+        # Continue and Install are held until the wizard has its answers.
+        button.setProperty("enabled", True)
+        button.setProperty("visible", True)
+        settle(300)
+        if not ring_has_gap(button):
+            return f"the focus ring of {name} has no gap to the button"
+
+    show(4)
+    rows = list(of_type(content, "DListItem"))
+    if not rows:
+        return "the encryption page has no rows"
+    row = rows[-1]
+    row.setProperty("isSelected", False)
+    settle(400)
+    if not outlined(row):
+        return "a row has no visible edge"
+    row.setProperty("isSelected", True)
+    settle(400)
+    focus(row)
+    if contrast(pixel(row, 1.5), luminance(theme("primaryContainer"))) < 3:
+        return "the focus ring of a selected row does not show"
     return ""
 
 

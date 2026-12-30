@@ -47,6 +47,17 @@ ApplicationWindow {
     palette.mid: Theme.surfaceVariant
     palette.dark: Theme.surfaceContainerLowest
 
+    // High contrast only: the edge of a combo box. It covers the style's own
+    // focus border, so it shows the keyboard focus itself.
+    component ComboOutline: Rectangle {
+        readonly property bool focused: parent.activeFocus || parent.contentItem.activeFocus
+        z: 1 // above the text field of an editable combo box
+        anchors.fill: parent
+        color: "transparent"
+        border.width: Theme.highContrast && focused ? Theme.outlineWidthFocused : Theme.edgeWidth
+        border.color: focused ? Theme.primary : Theme.outline
+    }
+
     property string backendBin: Quickshell.env("TUNA_BACKEND") || "tuna-installer-backend"
 
     // Product identity from the backend's `detect` (shared/branding/README.md:
@@ -2002,7 +2013,7 @@ ApplicationWindow {
                             // list would look, and be sent, as the session's own.
                             onModelChanged: currentIndex = Qt.binding(() => root.keyboardModel.indexOf(root.keyboardLayout))
                             implicitWidth: 300
-                            Rectangle { anchors.fill: parent; color: "transparent"; border.width: Theme.edgeWidth; border.color: Theme.outline }
+                            ComboOutline {}
                         }
 
                         StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText }
@@ -2015,7 +2026,7 @@ ApplicationWindow {
                             currentIndex: root.localeModel.indexOf(root.localeName)
                             onModelChanged: currentIndex = Qt.binding(() => root.localeModel.indexOf(root.localeName))
                             implicitWidth: 300
-                            Rectangle { anchors.fill: parent; color: "transparent"; border.width: Theme.edgeWidth; border.color: Theme.outline }
+                            ComboOutline {}
                         }
 
                         StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText }
@@ -2028,7 +2039,7 @@ ApplicationWindow {
                             currentIndex: root.timezoneModel.indexOf(root.timezoneName)
                             onModelChanged: currentIndex = Qt.binding(() => root.timezoneModel.indexOf(root.timezoneName))
                             implicitWidth: 300
-                            Rectangle { anchors.fill: parent; color: "transparent"; border.width: Theme.edgeWidth; border.color: Theme.outline }
+                            ComboOutline {}
                         }
 
                         StyledText {

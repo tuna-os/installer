@@ -38,7 +38,9 @@ second token set, not a rewrite.
 
 `TUNA_HIGH_CONTRAST=1` keeps the token names and swaps the values: black
 surface, white text, a light accent, text at 7:1 or more. Rows, cards, combo
-boxes and tonal buttons get a 1 px `outline` edge, and focus rings are 3 px.
+boxes and tonal buttons get a 1 px `outline` edge, and focus rings are 3 px. A
+button's ring keeps a dark gap to the button, and a focused combo box gets a
+thicker `primary` edge.
 
 ## Type
 

@@ -87,7 +87,7 @@ QtObject {
     readonly property real outlineWidth: 1
     readonly property real outlineWidthFocused: highContrast ? 3 : 2
     readonly property real focusRingWidth: highContrast ? 3 : 1.5
-    readonly property real focusRingOffset: 3
+    readonly property real focusRingOffset: highContrast ? 6 : 3
     readonly property real pressScale: 0.98
 
     // ── Type (Style.fontFamily / monoFontFamily; DMS's Fonts.sans/mono) ─────
