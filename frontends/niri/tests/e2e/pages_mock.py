@@ -12,6 +12,9 @@ other scenarios are started here from FISHERMAND_BIN. A missing backend,
 socket or binary is a failure, never a skip, and so is a run that did not
 take the daemon path.
 
+The `non-latin` walk picks a Russian layout and locale, and goes back to a
+Latin layout to type the username (a second `happy` mock).
+
 Fixtures, for what the mock cannot supply or what must not touch this
 computer:
   netcheck          the network (online, or offline to hold the Source step)
@@ -71,10 +74,11 @@ REAL = {"detect", "discover-disks", "catalog", "eula", "validate",
 RECORDED = {"session-set", "readiness", "network-settings", "reboot",
             "poweroff", "firmware"}
 SESSION_STATE = {
-    "keyboard": {"current": "us", "available": ["us", "de"],
-                 "names": {"us": "English (US)", "de": "German"}},
-    "locale": {"current": "en_US.UTF-8", "available": ["en_US.UTF-8", "de_DE.UTF-8"],
-               "names": {}},
+    "keyboard": {"current": "us", "available": ["us", "de", "ru"],
+                 "names": {"us": "English (US)", "de": "German", "ru": "Russian"}},
+    "locale": {"current": "en_US.UTF-8",
+               "available": ["en_US.UTF-8", "de_DE.UTF-8", "ru_RU.UTF-8"],
+               "names": {"ru_RU.UTF-8": "Русский (RU)"}},
     "timezone": {"current": "UTC", "available": ["UTC", "Europe/Berlin"], "names": {}},
 }
 PASSPHRASE = "walk-passphrase-7"
@@ -657,8 +661,89 @@ def handoff_mode(scenario, sock):
     w.close()
 
 
+def non_latin(sock):
+    """A layout with no Latin letters, and the way back to type a username."""
+    w = Wizard("non-latin", sock)
+
+    def sent(command):
+        return [json.loads(s) for c, s in w.calls if c == command]
+
+    def choose(keyboard, language=None):
+        """The Session step, from there to the Source step."""
+        w.on(SESSION)
+        w.wait(lambda: w.prop("sessionCanContinue"), "the session values")
+        w.find(name="sessionKeyboard").setProperty("editText", keyboard)
+        if language:
+            w.find(name="sessionLocale").setProperty("editText", language)
+        w.enter()
+        w.on(SOURCE)
+
+    def to_account():
+        w.source()
+        if w.calls.count(("session-set", json.dumps({"keyboard": "us"}, separators=(",", ":")))):
+            w.on(DISK)  # the disk chosen on the first pass is kept
+            w.enter()
+        else:
+            w.disk()
+        w.on(ENCRYPTION)
+        w.enter()
+        w.on(ACCOUNT)
+
+    def back_to_session():
+        # With the mouse: the layout does not matter for a click.
+        for page in (ENCRYPTION, DISK, SOURCE, SESSION):
+            w.click(text="Back")
+            w.on(page)
+
+    w.welcome()
+    choose("Russian", "Русский (RU)")
+    check(sent("session-set") == [{"keyboard": "ru", "locale": "ru_RU.UTF-8"}],
+          f"session-set got {sent('session-set')}")
+    target = sent("configure-target")[-1]
+    check((target["keymap"], target["locale"]) == ("ru", "ru_RU.UTF-8"),
+          f"ConfigureTarget got {target}")
+    check(json.loads(w.answers["configure-target"])["configured"] is True,
+          "the daemon did not store the Russian picks")
+    to_account()
+
+    # What a Russian layout types is not a username.
+    w.type(w.find(name="accountUsername"), "гость")
+    w.wait(lambda: w.prop("usernameProblem") != "", "the daemon to refuse a Cyrillic username")
+    w.held("a Cyrillic username", "accountNextButton")
+
+    back_to_session()
+    shown = w.find(name="sessionKeyboard").property("editText")
+    check(shown == "Russian", f"the Session step shows {shown!r} after Back")
+    choose("English (US)")
+    check(sent("session-set")[-1] == {"keyboard": "us"},
+          f"the Latin layout was not restored: {sent('session-set')}")
+    to_account()
+    w.type(w.find(name="accountUsername"), "walker")
+    w.type(w.find(name="accountPassword"), PASSWORD)
+    w.type(w.find(name="accountPasswordConfirm"), PASSWORD)
+    w.wait(lambda: w.prop("usernameProblem") == "", "the username to validate")
+
+    # And the Russian layout again: the username stays.
+    back_to_session()
+    choose("Russian")
+    check(sent("session-set")[-1] == {"keyboard": "ru"}, f"session-set got {sent('session-set')}")
+    to_account()
+    w.enter()
+
+    w.on(CONFIRM)
+    for name, expected in (("confirmKeyboard", "Russian"), ("confirmLocale", "Русский (RU)"),
+                           ("confirmUsername", "walker")):
+        shown = w.find(name=name).property("text")
+        check(shown == expected, f"{name} reads {shown!r}, not {expected!r}")
+    target = [t for t in sent("configure-target") if "keymap" in t][-1]
+    check((target["keymap"], target["locale"]) == ("ru", "ru_RU.UTF-8"),
+          f"ConfigureTarget got {target}")
+    w.close()
+
+
 SCENARIOS = {
     "happy": happy,
+    "non-latin": non_latin,
     "no-tpm": no_tpm,
     "low-ram": lambda s: gates("low-ram", s),
     "no-uefi": lambda s: gates("no-uefi", s),
@@ -697,7 +782,8 @@ def main():
         if scenario == "happy":
             walk(SOCKET)
             continue
-        daemon, sock = start_mock(scenario)
+        # non-latin is a walk of its own on a second `happy` mock.
+        daemon, sock = start_mock("happy" if scenario == "non-latin" else scenario)
         try:
             walk(sock)
         finally:
