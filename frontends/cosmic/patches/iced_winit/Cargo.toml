@@ -60,7 +60,7 @@ sysinfo = { version = "0.33", optional = true }
 [target.'cfg(all(unix, not(any(target_os = "redox", target_family = "wasm", target_os = "android", target_vendor = "apple"))))'.dependencies]
 mundy = { version = "0.2", default-features = false, optional = true }
 raw-window-handle = { version = "0.6", optional = true }
-cctk = { git = "https://github.com/pop-os/cosmic-protocols", rev = "32283d7", package = "cosmic-client-toolkit", optional = true }
+cctk = { git = "https://github.com/pop-os/cosmic-protocols", rev = "7410f60f26c711ee4b69e42453cb913fbfeb1922", package = "cosmic-client-toolkit", optional = true }
 wayland-protocols = { version = "0.32.1", features = ["staging"], optional = true }
 wayland-client = "0.31.5"
 wayland-backend = { version = "0.3.1", features = ["client_system"], optional = true }
