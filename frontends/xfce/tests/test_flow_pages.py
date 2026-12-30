@@ -154,13 +154,80 @@ class TestWipePage:
         page.free_radio.set_active(True)
         assert win.install_mode == "free_space"
 
+    def test_building_the_page_leaves_the_mode_alone(self, daemon_backend):
+        win = self._win(_disk())
+        pages.WipePage(win)
+        assert win.install_mode == "erase"
+
+    @staticmethod
+    def _sent_mode(win):
+        """The installMode that reaches fishermand."""
+        config = app.InstallerWindow.daemon_config(win, {"disk": "/dev/vda"})
+        return config["installMode"]
+
+    def test_building_the_window_leaves_the_mode_alone(self):
+        window = app.InstallerWindow(None)
+        try:
+            assert window.install_mode == "erase"
+            assert self._sent_mode(window) == "erase"
+        finally:
+            window.destroy()
+
+    def test_skipped_page_erases_an_empty_disk(self, daemon_backend):
+        win = self._win(_disk(existing_data={}))
+        win.pages["wipe"] = page = pages.WipePage(win)
+        assert page.should_show() is False
+        assert self._sent_mode(win) == "erase"
+
+    def test_shown_page_starts_on_free_space(self, daemon_backend):
+        win = self._win(_disk())
+        win.pages["wipe"] = page = pages.WipePage(win)
+        page.on_enter()
+        assert page.free_radio.get_active()
+        assert not page.wipe_radio.get_active()
+        assert self._sent_mode(win) == "free_space"
+
+    def test_same_disk_keeps_the_choice(self, daemon_backend):
+        win = self._win(_disk())
+        win.pages["wipe"] = page = pages.WipePage(win)
+        page.on_enter()
+        page.wipe_radio.set_active(True)
+        page.on_enter()
+        assert page.wipe_radio.get_active()
+        assert self._sent_mode(win) == "erase"
+
+    def test_another_disk_starts_on_free_space_again(self, daemon_backend):
+        win = self._win(_disk())
+        win.pages["wipe"] = page = pages.WipePage(win)
+        page.on_enter()
+        page.wipe_radio.set_active(True)
+        win.pages["destination"].selected_disk = lambda: _disk(path="/dev/sdb")
+        page.on_enter()
+        assert page.free_radio.get_active()
+        assert self._sent_mode(win) == "free_space"
+
+    def test_free_space_choice_does_not_follow_to_an_empty_disk(
+            self, daemon_backend):
+        win = self._win(_disk())
+        win.pages["wipe"] = page = pages.WipePage(win)
+        page.on_enter()
+        assert self._sent_mode(win) == "free_space"
+        win.pages["destination"].selected_disk = lambda: _disk(
+            path="/dev/sdb", existing_data={})
+        assert self._sent_mode(win) == "erase"
+
+    @pytest.mark.parametrize("fit", list(core.FORCED_FITS))
+    def test_forced_fit_offers_no_free_space(self, daemon_backend, fit):
+        page = pages.WipePage(self._win(_disk(fit=fit)))
+        assert page.should_show() is False
+
 
 class TestForcedErase:
-    def _confirm(self, fit):
+    def _confirm(self, fit, **over):
         win = types.SimpleNamespace(
             region=pages.RegionState(), refresh_nav=lambda: None,
             pages={"destination": types.SimpleNamespace(
-                selected_disk=lambda: _disk(fit=fit))})
+                selected_disk=lambda: _disk(fit=fit, **over))})
         return pages.ConfirmPage(win)
 
     def test_plain_disk_needs_no_dialog(self, monkeypatch):
@@ -171,6 +238,26 @@ class TestForcedErase:
     def test_forced_fit_needs_the_countdown(self, monkeypatch, fit):
         monkeypatch.setattr(core, "backend", lambda: "daemon")
         assert self._confirm(fit).forced_erase() is True
+
+    @pytest.mark.parametrize("facts", [
+        {"free_bytes": 0}, {"minimal_size_bytes": 0}])
+    def test_data_without_a_choice_needs_the_countdown(self, monkeypatch, facts):
+        """The page that offers free space is skipped, so the install
+        erases: that never happens on the plain Next alone."""
+        monkeypatch.setattr(core, "backend", lambda: "daemon")
+        assert self._confirm("enough_free_space", **facts).forced_erase() is True
+
+    def test_empty_disk_needs_no_countdown(self, monkeypatch):
+        monkeypatch.setattr(core, "backend", lambda: "daemon")
+        page = self._confirm("enough_free_space", existing_data={})
+        assert page.forced_erase() is False
+
+    def test_forced_fit_is_not_selectable(self, monkeypatch, daemon_backend):
+        """The first guard: such a disk is not offered at all."""
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon(
+            [_disk(fit=fit) for fit in core.FORCED_FITS]))
+        rows, _error = core.daemon_disk_view()
+        assert [row["eligible"] for row in rows] == [False, False]
 
     def test_recipe_never_forces(self, monkeypatch):
         monkeypatch.setattr(core, "backend", lambda: "recipe")

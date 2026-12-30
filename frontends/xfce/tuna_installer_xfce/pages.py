@@ -934,6 +934,8 @@ class WipePage(Page):
 
     def __init__(self, win):
         super().__init__(win)
+        # The disk the current choice is about; None before the first visit.
+        self._choice_disk = None
         a11y_name(self, _("Existing data found"))
         self.detail = Gtk.Label(xalign=0)
         self.detail.set_line_wrap(True)
@@ -956,18 +958,15 @@ class WipePage(Page):
         # legacy path keeps its erase warning on the disk page instead.
         if core.backend() != "daemon":
             return False
-        disk = self.disk()
-        if not disk:
-            return False
-        existing = disk.get("existing_data") or {}
-        has_data = bool(existing.get("operatingSystems")
-                        or existing.get("partitions")
-                        or existing.get("hasLuks")
-                        or existing.get("hasPartitionTable"))
-        if not has_data:
-            return False
-        minimal = disk.get("minimal_size_bytes") or 0
-        return (disk.get("free_bytes") or 0) >= minimal > 0
+        return core.disk_can_share(self.disk())
+
+    def install_mode(self):
+        """The mode the install sends: the choice while this page applies to
+        the selected disk, else erase. A skipped page never decides, not
+        even with a choice made earlier for another disk."""
+        if not self.should_show():
+            return "erase"
+        return self.win.install_mode
 
     def on_enter(self):
         disk = self.disk() or {}
@@ -978,8 +977,11 @@ class WipePage(Page):
             _("{title} holds {found}. Keep it and install into the free "
               "space, or erase the whole disk.").format(
                 title=disk.get("title", ""), found=found))
-        (self.wipe_radio if getattr(self.win, "install_mode", "erase") == "erase"
-         else self.free_radio).set_active(True)
+        # Each disk starts on the choice that keeps its data; coming back to
+        # the same disk keeps what the person picked.
+        if disk != self._choice_disk:
+            self._choice_disk = disk
+            self.free_radio.set_active(True)
         self._on_choice()
 
     def _on_choice(self, *_args):
@@ -1826,16 +1828,18 @@ class ConfirmPage(Page):
                 and not (self.reuse_selected and self.reuse_problems))
 
     def forced_erase(self):
-        """Whether Next must pass the countdown dialog: a forced fit
-        (insufficient free space, a foreign disk label) on the daemon
-        backend. The recipe backend never knows the fit, so Next installs
-        as before."""
+        """Whether Next must pass the countdown dialog: on the daemon
+        backend, a forced fit (insufficient free space, a foreign disk
+        label), or a disk with data that offered no wipe-or-free choice. The
+        recipe backend never knows the fit, so Next installs as before."""
         if core.backend() != "daemon":
             return False
         destination = (self.win.pages or {}).get("destination")
         select = getattr(destination, "selected_disk", None)
         selected = select() if callable(select) else None
-        return (selected or {}).get("fit") in core.FORCED_FITS
+        return ((selected or {}).get("fit") in core.FORCED_FITS
+                or (core.disk_has_data(selected)
+                    and not core.disk_can_share(selected)))
 
     def confirm_advance(self):
         """Run the forced-erase countdown dialog; False stays on confirm."""
