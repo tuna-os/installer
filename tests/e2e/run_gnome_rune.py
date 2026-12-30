@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""End to end: the Rune port of the GNOME installer, from Welcome to Done,
+through the real backend launch path.
+
+The app runs as a person starts it. A build with the cargo feature `e2e`
+fills in the pages by itself when BOOTC_TEST is set
+(gnome-rune/src/drive.rs); everything after a press is the installer's own
+code. The only substitutions are the ones shared/e2e/setup.sh makes on the
+host, as for tests/e2e/run_gnome.py.
+
+    xvfb-run -a python3 tests/e2e/run_gnome_rune.py path/to/bootc-installer-gnome
+
+Exit 0 only when the last page reported success and the shim recorded the
+recipe; shared/e2e/check-recipe.py judges the recipe afterwards.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+E2E_DIR = Path(os.environ.get("TUNA_E2E_DIR", "/tmp/tuna-e2e"))
+TIMEOUT = float(os.environ.get("TUNA_E2E_TIMEOUT", "120"))
+# What gnome-rune/src/drive.rs types.
+ACCOUNT = {"username": "e2euser", "password": "e2e-password"}
+
+
+def fail(why):
+    print(f"FAIL: {why}", file=sys.stderr)
+    return 1
+
+
+def main():
+    binary = Path(sys.argv[1]).resolve()
+    catalog = json.loads((REPO / "shared/e2e/catalog.json").read_text(encoding="utf-8"))
+    image = catalog["default_image"]
+    # The shipped recipe with the shared catalog, as tests/e2e/run_gnome.py
+    # has it: `imgref` names the image, so there is no page to pick it on.
+    recipe = json.loads((REPO / "recipe.json").read_text(encoding="utf-8"))
+    recipe["images"] = catalog["images"]
+    recipe["imgref"] = image
+    recipe["steps"].pop("image", None)
+    E2E_DIR.mkdir(parents=True, exist_ok=True)
+    (E2E_DIR / "catalog.json").write_text(json.dumps(catalog, indent=2))
+    system = E2E_DIR / "gnome-rune-sys-recipe.json"
+    system.write_text(json.dumps(recipe, indent=2))
+    received = E2E_DIR / "recipe.json"
+    received.unlink(missing_ok=True)
+
+    with tempfile.TemporaryDirectory() as state:
+        env = {k: v for k, v in os.environ.items() if k not in ("BOOTC_DEMO", "WAYLAND_DISPLAY")}
+        env.update(BOOTC_CUSTOM_RECIPE=str(system), BOOTC_TEST="1", XDG_STATE_HOME=state,
+                   BOOTC_APP_ID="org.bootcinstaller.InstallerE2E")
+        try:
+            run = subprocess.run([binary], env=env, timeout=TIMEOUT, text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except subprocess.TimeoutExpired as expired:
+            output = expired.stdout or b""
+            print(output.decode(errors="replace") if isinstance(output, bytes) else output)
+            return fail(f"the installer was not done after {TIMEOUT:.0f}s")
+        print(run.stdout)
+        if run.returncode != 0:
+            return fail(f"the installer ended with {run.returncode}")
+        if "[e2e] succeeded: true" not in run.stdout:
+            return fail("the last page did not report success")
+        log = Path(state, "tuna-installer", "install.log")
+        if not log.exists() or '"type":"complete"' not in log.read_text(encoding="utf-8"):
+            return fail(f"no completion event in {log}")
+        if ACCOUNT["password"] in run.stdout + log.read_text(encoding="utf-8"):
+            return fail("the password is in the output or the log")
+
+    if not received.exists():
+        return fail("the shim recorded no recipe")
+    recipe = json.loads(received.read_text(encoding="utf-8"))
+    user = recipe.get("user") or {}
+    if user.get("username") != ACCOUNT["username"] or user.get("password") != ACCOUNT["password"]:
+        return fail("fisherman did not receive the account that was typed")
+    if recipe.get("targetImgref") != image:
+        return fail(f"fisherman received targetImgref {recipe.get('targetImgref')!r}, not {image!r}")
+    print("OK: the Rune port reached Done through the real backend launch path")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

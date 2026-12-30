@@ -23,6 +23,11 @@ pub fn fill(app: &mut Installer, page: Page, ev: &mut Event<'_>) {
             pages::timezone::pick_name(app, TIMEZONE, ev);
             pages::disk::pick(app, 0);
         }
+        // An address that no network has (RFC 5737).
+        Page::Companion => {
+            let link = "https://192.0.2.10:8443/?token=0000000000000000000000000000000000000000";
+            pages::companion::show_link(&mut app.ui, link, "192.0.2.10:8443");
+        }
         Page::Timezone => pages::timezone::enter(app, ev),
         Page::Progress => {
             app.progress.running = true;

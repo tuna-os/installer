@@ -92,7 +92,7 @@ pub fn relabel(app: &mut Installer) {
     show_feedback(app);
 }
 
-fn pick(app: &mut Installer, kind: &str) {
+pub fn pick(app: &mut Installer, kind: &str) {
     app.choices.encryption = kind.into();
     app.ui
         .set(&format!("{}/select_button", row(kind)), "active", true);

@@ -256,6 +256,8 @@ fn show(app: &mut Installer) {
     };
     let elapsed = fill(&tr("%s elapsed"), &[&clock(state.elapsed)]);
     let running = state.running;
+    app.ui
+        .set("progress/progressbar", "accessible-label", title.as_str());
     app.ui.set("progress/progressbar_text", "label", title);
     set_note(&mut app.ui, "progress/progress_step", &step);
     set_note(&mut app.ui, "progress/progress_reuse", &copy.join("\n"));
@@ -348,6 +350,9 @@ pub fn over(app: &mut Installer, code: Option<i32>, ev: &mut Event<'_>) {
         eprintln!("fisherman ended with {code:?}");
     }
     done::set_result(app, &outcome, code);
+    if matches!(outcome, Outcome::Succeeded) && !app.is_demo() {
+        done::warm_up(&app.choices.image);
+    }
     let key = app.progress.said.recovery_key.clone();
     if matches!(outcome, Outcome::Succeeded) && !key.trim().is_empty() {
         recovery_key::set(app, &key);

@@ -1,13 +1,17 @@
 //! The window: which pages there are, moving between them, and the work behind them.
 
 use adw::prelude::*;
+use adw::rune::edit::KeyEvent;
 use adw::ui::{Signal, Ui, UiApp};
 use adw::{AboutDialog, Event, Handle, Preferences};
+use bootc_shared::hardware::{GateKind, Overrides};
 use bootc_shared::readiness;
 
+use crate::autoinstall;
 use crate::checks::Checks;
 use crate::credits;
 use crate::files;
+use crate::gate;
 use crate::i18n::tr;
 use crate::pages::{self, Page};
 use crate::preview;
@@ -22,11 +26,18 @@ pub struct Installer {
     pub timezone: pages::timezone::State,
     pub connection: pages::connection::State,
     pub image: pages::image::State,
+    pub companion: pages::companion::State,
     pub disk: pages::disk::State,
     pub encryption: pages::encryption::State,
     pub user: pages::user::State,
     pub confirm: pages::confirm::State,
     pub progress: pages::progress::State,
+    /// The recipe to install without the wizard.
+    pub autoinstall: Option<String>,
+    /// What shows in place of the wizard, on a computer that lacks something.
+    pub gate: Option<GateKind>,
+    /// The gates that the user went past.
+    pub overrides: Overrides,
     handle: Option<Handle<Installer>>,
     /// The pages this run has, in order; the ones that don't apply are not shown.
     pages: Vec<Page>,
@@ -55,11 +66,15 @@ impl Installer {
             timezone: Default::default(),
             connection: Default::default(),
             image: Default::default(),
+            companion: Default::default(),
             disk: Default::default(),
             encryption: Default::default(),
             user: Default::default(),
             confirm: Default::default(),
             progress: Default::default(),
+            autoinstall: None,
+            gate: None,
+            overrides: gate::overrides(),
             handle,
             page: pages[0],
             pages,
@@ -82,6 +97,7 @@ impl Installer {
         ] {
             app.ui.connect(button, "clicked", handler);
         }
+        gate::build(&mut app);
         files::fill_page_headers(&mut app.ui);
         app.relabel();
         app
@@ -106,10 +122,34 @@ impl Installer {
         !self.is_live() || !["", "0"].contains(&demo.as_str())
     }
 
+    pub fn is_pictured(&self) -> bool {
+        self.pictured
+    }
+
     pub fn start(&mut self, ev: &mut Event<'_>) {
-        self.page.enter(self, ev);
+        match self.autoinstall.clone() {
+            Some(recipe) => autoinstall::start(self, recipe, ev),
+            None => self.open(ev),
+        }
+        let shown = self.gate.map_or(self.page.id(), gate::id);
+        readiness::stamp_first_frame(&system::app_id(), shown);
+    }
+
+    /// Shows the wizard, unless this computer lacks something.
+    pub fn open(&mut self, ev: &mut Event<'_>) {
+        if !self.pictured {
+            self.gate = gate::shut(&self.system.facts.unmet, &self.overrides);
+        }
+        if self.gate.is_none() {
+            self.page.enter(self, ev);
+        }
         self.refresh();
-        readiness::stamp_first_frame(system::APP_ID, self.page.id());
+    }
+
+    /// Shows a gate, for a picture of it.
+    pub fn preview_gate(&mut self, gate: GateKind) {
+        self.pictured = true;
+        self.gate = Some(gate);
     }
 
     /// Opens a page out of turn, for a picture of it.
@@ -185,6 +225,9 @@ impl Installer {
     }
 
     pub fn go(&mut self, page: Page, ev: &mut Event<'_>) {
+        if page != Page::Companion {
+            pages::companion::stop(self);
+        }
         self.page = page;
         self.refresh();
         page.enter(self, ev);
@@ -224,7 +267,11 @@ impl Installer {
         self.system.source(&self.choices).install
     }
 
+    /// Every way out comes here: the button, Ctrl+Q and what the desktop has to close windows.
     fn ask_exit(&mut self, ev: &mut Event<'_>) {
+        if self.gate.is_some() {
+            return ev.close();
+        }
         let body = match self.progress.running {
             true => tr(
                 "An installation is in progress. If you exit now, the installer stops it, and \
@@ -255,6 +302,7 @@ impl UiApp for Installer {
             "cancel_response" if signal.detail.as_deref() == Some("stop") => {
                 pages::progress::cancel(self, ev);
             }
+            "gate" => gate::pressed(self, ev),
             "credits" => credits::show(self),
             "about" => self.about = true,
             handler => {
@@ -278,7 +326,23 @@ impl App for Installer {
         }
     }
 
+    fn key(&mut self, key: &KeyEvent, ev: &mut Event<'_>) -> bool {
+        let quits = key.is_command('q');
+        if quits {
+            self.ask_exit(ev);
+        }
+        quits
+    }
+
+    fn may_close(&mut self, ev: &mut Event<'_>) -> bool {
+        self.ask_exit(ev);
+        false
+    }
+
     fn view(&self, _: &ViewCx) -> Window<Self> {
+        if let Some(gate) = self.gate {
+            return self.ui.window(gate::class(gate));
+        }
         let window = self.ui.window("BootcWindow");
         if !self.about {
             return window;
@@ -507,5 +571,85 @@ mod tests {
         };
         t.act(|app, _| app.choices.image = Image::Listed(Box::new(beta(app))));
         assert!(!Page::User.applies(t.app()));
+    }
+
+    #[test]
+    fn the_gates_come_before_the_wizard() {
+        let mut t = wizard();
+        let key = |t: &Tester<Installer>, id: &str| t.app().ui.key(id).unwrap();
+        t.act(|app, ev| {
+            app.system.facts.unmet = vec!["cpu".into(), "ram".into()];
+            app.overrides = Overrides::default();
+            app.open(ev);
+        });
+        assert_eq!(t.app().gate, Some(GateKind::Ram));
+        let button = key(&t, "BootcRamWindow/btn_continue");
+        t.click(&button);
+        assert_eq!(t.app().gate, Some(GateKind::Cpu));
+        let button = key(&t, "BootcCpuWindow/btn_continue");
+        t.click(&button);
+        assert_eq!(t.app().gate, None);
+        assert_eq!(t.app().page(), Page::Welcome);
+        t.act(|app, ev| {
+            app.system.facts.unmet = vec!["uefi".into()];
+            app.open(ev);
+        });
+        assert_eq!(t.app().gate, Some(GateKind::Unsupported));
+        assert!(t.has(&key(&t, "BootcUnsupportedWindow/btn_poweroff")));
+    }
+
+    #[test]
+    fn closing_the_window_asks_first() {
+        let mut t = wizard();
+        t.act(|app, ev| assert!(!app.may_close(ev)));
+        assert!(t.reads("Any progress will be lost."));
+    }
+
+    /// The account and the hostname come from the phone, and once.
+    #[test]
+    fn a_phone_fills_in_the_account() {
+        let sent = crate::companion::Submission {
+            fullname: "Ada Example".into(),
+            username: "countess".into(),
+            password: "password1".into(),
+            hostname: "engine".into(),
+        };
+        let mut t = wizard();
+        go_to(&mut t, Page::Companion);
+        t.act(|app, ev| pages::companion::receive(app, sent, ev));
+        assert_eq!(t.app().page(), Page::Disk);
+        go_to_user(&mut t);
+        let text = |t: &Tester<Installer>, id: &str| t.app().ui.string(id, "text");
+        assert_eq!(text(&t, "disk/hostname_entry"), "engine");
+        assert_eq!(text(&t, "user/username_entry"), "countess");
+        assert_eq!(text(&t, "user/fullname_entry"), "Ada Example");
+        assert!(t.app().companion.received.is_none());
+        t.act(|app, ev| app.next(ev));
+        assert_eq!(t.app().page(), Page::Confirm);
+    }
+
+    fn go_to_user(t: &mut Tester<Installer>) {
+        while t.app().page() != Page::User {
+            let next = t.app().page();
+            t.act(|app, ev| match next {
+                Page::Disk => {
+                    disk::pick(app, 0);
+                    app.next(ev);
+                    page_signal(app, Page::Disk, "apply", ev);
+                }
+                _ => app.advance(ev),
+            });
+        }
+    }
+
+    #[test]
+    fn a_recipe_that_cannot_be_read_ends_on_the_last_page() {
+        let mut t = wizard();
+        t.act(|app, ev| {
+            app.autoinstall = Some("/nowhere/recipe.json".into());
+            app.start(ev);
+        });
+        assert_eq!(t.app().page(), Page::Done);
+        assert!(t.reads("The recipe file /nowhere/recipe.json cannot be read"));
     }
 }

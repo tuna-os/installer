@@ -279,7 +279,8 @@ class SecretFieldsAreComplete(unittest.TestCase):
             self.assertNotIn(block, publish.SUMMARY_KEYS)
 
     def test_test_credentials_are_the_drivers_values(self):
-        drivers = {"gnome": "tests/e2e/run_gnome.py", "xfce": "frontends/xfce/tests/e2e/run.py",
+        drivers = {"gnome": "tests/e2e/run_gnome.py",
+                   "gnome-rune": "gnome-rune/src/drive.rs", "xfce": "frontends/xfce/tests/e2e/run.py",
                    "niri": "frontends/niri/tests/e2e/run.py", "kde": "frontends/kde/tests/e2e.cpp",
                    "cosmic": "frontends/cosmic/src/main.rs",
                    "pantheon": "frontends/pantheon/tests/e2e/run.py"}

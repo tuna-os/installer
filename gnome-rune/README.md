@@ -16,21 +16,39 @@ cargo run -- --page disk              # one page, filled for a picture
 scripts/capture.sh target/debug/bootc-installer-gnome /tmp/pages   # all of them, no display
 ```
 
-## Not here yet
+The switches and variables are the GTK frontend's: `--autoinstall RECIPE`, `BOOTC_DEMO`,
+`BOOTC_CUSTOM_RECIPE`, `BOOTC_VIRTUAL_DISK`, `BOOTC_APP_ID`, `IGNORE_RAM` and `IGNORE_CPU`.
 
-- Unattended installs (`--autoinstall`).
-- The windows that stop an install on a machine with too little memory, too few processors
-  or no UEFI.
-- The phone companion page. Its step is left out, with a line on stderr.
-- The disk of `BOOTC_VIRTUAL_DISK`.
-- The video during the install; Rune plays none. The picture and the store's code show
-  instead.
-- Fetching from the registry ahead of time after an install.
+## Checks
+
+| What | How |
+|---|---|
+| Every page drawn, and none blank | `gnome-rune/scripts/capture.sh`, then `gnome-rune/scripts/audit.py` |
+| What a screen reader gets of each page | `gnome-rune/scripts/screen-reader.py`, on a live window |
+| Welcome to Done through the real backend | `tests/e2e/run_gnome_rune.py`, on a build with `--features e2e` |
+| The recipe of that, installed and booted in a VM | `.github/workflows/e2e-gnome-rune.yml` |
+| The Flatpak | `.github/workflows/flatpak-gnome-rune.yml` |
+
+The Flatpak is built without a network, from `gnome-rune/flatpak/cargo-sources.json`. Make that anew when
+`Cargo.lock` changes, with
+[flatpak-cargo-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo),
+and call the config in it `config.toml`:
+
+```bash
+python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
+sed -i 's/"dest-filename": "config"$/"dest-filename": "config.toml"/' flatpak/cargo-sources.json
+```
+
+## Different from the GTK frontend
+
+- There is no video during the install; Rune plays none. The picture and the store's code
+  show instead.
 - The log is saved into a folder that the user picks, under a name of its own. Rune has no
   dialog for a file to save.
+- Going on past the memory or processor window doesn't start the app again.
+- Only what is in view has a node for a screen reader. Moving the focus scrolls the rest in.
 
-Nobody has tried it with a screen reader, with an input method or in a Flatpak, and it has
-not installed a system.
+Dead keys work. Nobody has tried an input method such as IBus, or Orca itself, on a desktop.
 
 ## Compared with GTK
 

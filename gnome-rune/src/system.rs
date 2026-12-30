@@ -13,10 +13,16 @@ use bootc_shared::{hardware, offline};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-/// The application id.
-pub const APP_ID: &str = "org.bootcinstaller.Installer";
 /// The name of the app's own icon, shown when a product has no logo.
-pub const APP_ICON: &str = APP_ID;
+pub const APP_ICON: &str = "org.bootcinstaller.Installer";
+
+/// The application id, which a build for tests has another of.
+pub fn app_id() -> String {
+    let named = std::env::var("BOOTC_APP_ID").ok();
+    named
+        .filter(|id| !id.is_empty())
+        .unwrap_or_else(|| "org.bootcinstaller.Installer".into())
+}
 
 /// A step of the wizard, as the recipe lists it.
 #[derive(Clone, Debug, PartialEq)]

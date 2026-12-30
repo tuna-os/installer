@@ -33,6 +33,22 @@ pub fn build(app: &mut Installer) {
     show_feedback(app);
 }
 
+/// Fills in what a phone sent, once: what is typed here afterwards stays.
+pub fn enter(app: &mut Installer, ev: &mut Event<'_>) {
+    let Some(sent) = app.companion.received.take() else {
+        return;
+    };
+    for (entry, text) in [
+        (FULLNAME, &sent.fullname),
+        (USERNAME, &sent.username),
+        (PASSWORD, &sent.password),
+        (AGAIN, &sent.password),
+    ] {
+        app.ui.set(entry, "text", text.as_str());
+    }
+    signal(app, "username", ev);
+}
+
 /// Whether the image leaves the first account to the installer.
 pub fn applies(app: &Installer) -> bool {
     match &app.choices.image {

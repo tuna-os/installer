@@ -1,0 +1,47 @@
+name: Flatpak (gnome-rune)
+
+# Builds the Flatpak of the port of the GNOME frontend to Rune, x86_64 only.
+# Nothing is published: the port is not shipped, so it has no row in
+# shared/ci/frontends.json, release.yml does not know it, and it runs only for
+# pull requests and by hand. The bundle is an
+# artifact of the run, for someone who wants to try it.
+
+on:
+  pull_request:
+    paths:
+      - "gnome-rune/**"
+      - "shared/flatpak/**"
+      - "shared/rust/**"
+      - ".github/workflows/flatpak-gnome-rune.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flatpak-gnome-rune-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    name: Flatpak (gnome-rune)
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+      options: --privileged
+      # See flatpak.yml: the runtimes must not sit in an overlay layer.
+      volumes:
+        - /var/lib/flatpak
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
+        with:
+          arch: x86_64
+          bundle: org.bootcinstaller.Installer.Rune.flatpak
+          manifest-path: gnome-rune/flatpak/org.bootcinstaller.Installer.Rune.json
+          cache-key: flatpak-builder-gnome-rune-x86_64-${{ github.sha }}

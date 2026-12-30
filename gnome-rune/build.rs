@@ -1,4 +1,5 @@
-//! Embeds the icons of `data/icons` and the catalogs of `po/`.
+//! Embeds the icons of `data/icons`, the pictures and the phone's form of the GTK frontend, and
+//! the catalogs of `po/`.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -15,8 +16,16 @@ fn main() {
             writeln!(icons, "({:?}, include_str!({file:?})),", stem(&file)).unwrap();
         }
     }
+    for file in files(&repo.join("bootc_installer/assets"), "svg") {
+        writeln!(icons, "({:?}, include_str!({file:?})),", stem(&file)).unwrap();
+    }
     icons.push_str("];\n");
     std::fs::write(out.join("icons.rs"), icons).unwrap();
+
+    let companion = repo.join("bootc_installer/utils/phone_companion.py");
+    println!("cargo::rerun-if-changed={}", companion.display());
+    let form = form(&std::fs::read_to_string(companion).unwrap());
+    std::fs::write(out.join("companion.html"), form).unwrap();
 
     let mut catalogs = String::from("pub const CATALOGS: &[(&str, &str)] = &[\n");
     for file in files(&repo.join("po"), "po") {
@@ -38,6 +47,14 @@ fn files(folder: &Path, extension: &str) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
+}
+
+/// The page that the phone gets, which is a text in the GTK frontend's code.
+fn form(python: &str) -> String {
+    let html = python.split_once("\nCOMPANION_HTML = \"\"\"").unwrap().1;
+    let html = html.split_once("\"\"\"").unwrap().0;
+    assert!(!html.contains('\\'), "Python would read this as an escape");
+    html.into()
 }
 
 fn stem(file: &Path) -> &str {

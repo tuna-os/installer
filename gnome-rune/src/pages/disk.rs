@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::app::Installer;
 use crate::checks::Field;
 use crate::files;
-use crate::i18n::{tr, tr_with};
+use crate::i18n::{fill, tr, tr_with};
 use crate::recipe::{FILESYSTEM, Image, VarDisk};
 use crate::system;
 
@@ -21,6 +21,8 @@ pub struct State {
     filesystems: Vec<String>,
     /// The tool of the filesystem that is not there, with the package that has it.
     missing: Option<(&'static str, &'static str)>,
+    /// The disk of `BOOTC_VIRTUAL_DISK` is picked.
+    virtual_on: bool,
     /// The hostname that was suggested, which a new image may replace.
     suggested: String,
 }
@@ -104,7 +106,15 @@ pub fn build(app: &mut Installer) {
             app.ui.connect(&button, "toggled", &format!("{class}:{i}"));
         }
     }
-    if disks.is_empty() {
+    if virtual_disk().is_some() {
+        app.ui.append("disk/group_disks", "PickRow", VIRTUAL);
+        let button = format!("{VIRTUAL}/select_button");
+        if !disks.is_empty() {
+            let first = format!("{}/chk_button", row(0));
+            app.ui.set_object(&button, "group", &first);
+        }
+        app.ui.connect(&button, "toggled", "disk.pick_virtual");
+    } else if disks.is_empty() {
         let icon = "dialog-warning-symbolic";
         files::add_fact(&mut app.ui, "disk/group_disks", "no_disks", "", "", icon);
     }
@@ -145,10 +155,60 @@ pub fn build(app: &mut Installer) {
 pub fn pick(app: &mut Installer, i: usize) {
     if let Some(disk) = app.system.facts.disks.get(i) {
         app.choices.disk = disk.path.clone();
+        app.disk.virtual_on = false;
         app.ui
             .set(&format!("{}/chk_button", row(i)), "active", true);
         show_var_disks(app);
     }
+}
+
+const VIRTUAL: &str = "virtual-disk";
+const VIRTUAL_SIZE: &str = "50G";
+
+/// `BOOTC_VIRTUAL_DISK`, for trying the installer: a loop device that is there already, or
+/// anything else to make one.
+fn virtual_disk() -> Option<String> {
+    std::env::var("BOOTC_VIRTUAL_DISK")
+        .ok()
+        .filter(|v| !v.is_empty())
+}
+
+fn pick_virtual(app: &mut Installer) {
+    app.disk.virtual_on = true;
+    let device = virtual_disk().filter(|path| path.starts_with("/dev/"));
+    app.choices.disk = device.unwrap_or_default();
+    show_var_disks(app);
+}
+
+/// Makes a file and attaches it as a loop device, whose path it returns.
+fn make_virtual_disk() -> Option<String> {
+    let folder = std::env::var_os("XDG_CACHE_HOME").map(std::path::PathBuf::from);
+    let folder = folder.filter(|f| f.is_absolute()).or_else(|| {
+        let home = std::env::var_os("HOME")?;
+        Some(Path::new(&home).join(".cache"))
+    });
+    let folder = folder?.join("bootc-installer");
+    let file = folder.join("virtual-disk.img");
+    let made = std::fs::create_dir_all(&folder)
+        .and_then(|()| {
+            let options = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(&file)?;
+            options.set_len(50 << 30)
+        })
+        .inspect_err(|error| eprintln!("{}: {error}", file.display()));
+    made.ok()?;
+    let attach = ["pkexec", "losetup", "-fP", "--show", "--", file.to_str()?];
+    let device = system::ask_host(&attach).map(|out| out.trim().to_owned());
+    device.filter(|device| device.starts_with("/dev/"))
+}
+
+/// Puts a name for the computer in its field, as if it were typed.
+pub fn set_hostname(app: &mut Installer, name: &str, ev: &mut Event<'_>) {
+    app.ui.set("disk/hostname_entry", "text", name);
+    signal(app, "hostname", "", ev);
 }
 
 /// Brings the page up to date with the image: what filesystems it takes and what it calls the
@@ -320,6 +380,13 @@ fn pick_var(app: &mut Installer, i: usize, ev: &mut Event<'_>) {
 }
 
 pub fn relabel(app: &mut Installer) {
+    if virtual_disk().is_some() {
+        let about = tr("Creates a %s disk image and attaches it as a loop device");
+        let title = tr("Virtual disk (for VMs / testing)");
+        app.ui.set(VIRTUAL, "title", title);
+        app.ui
+            .set(VIRTUAL, "subtitle", fill(&about, &[VIRTUAL_SIZE]));
+    }
     let small = too_small(&app.system.facts.raw);
     for (i, disk) in small.iter().enumerate() {
         let about = format!("{} · {}", describe(disk), tr("Minimum 50 GiB required"));
@@ -366,20 +433,35 @@ fn on_battery(supplies: &Path) -> bool {
 
 pub fn complete(app: &Installer) -> bool {
     let var = app.ui.bool("disk/var_disk_switch", "active");
-    !app.choices.disk.is_empty()
+    (!app.choices.disk.is_empty() || app.disk.virtual_on)
         && app.disk.missing.is_none()
         && app.checks.ok(Field::Hostname)
         && (!var || app.choices.var_disk.is_some())
 }
 
 /// Asks once more before going on.
-pub fn leave(app: &mut Installer) -> bool {
+pub fn leave(app: &mut Installer, ev: &mut Event<'_>) -> bool {
+    if !app.choices.disk.is_empty() {
+        ask(app);
+        return false;
+    }
+    app.background(ev, make_virtual_disk, |app, device, _| match device {
+        Some(device) if app.disk.virtual_on => {
+            app.choices.disk = device;
+            ask(app);
+        }
+        Some(_) => {}
+        None => eprintln!("there is no virtual disk"),
+    });
+    false
+}
+
+fn ask(app: &mut Installer) {
     app.ui
         .set("erased_disk", "title", app.choices.disk.as_str());
     app.ui
         .set("erased_disk", "subtitle", tr("Entire disk will be used."));
     app.ui.present("BootcDefaultDiskConfirmModal");
-    false
 }
 
 pub fn signal(app: &mut Installer, what: &str, which: &str, ev: &mut Event<'_>) {
@@ -388,6 +470,9 @@ pub fn signal(app: &mut Installer, what: &str, which: &str, ev: &mut Event<'_>) 
         |app: &Installer, row: String| app.ui.bool(&format!("{row}/chk_button"), "active");
     match what {
         "pick" if pressed(app, row(index)) => pick(app, index),
+        "pick_virtual" if app.ui.bool(&format!("{VIRTUAL}/select_button"), "active") => {
+            pick_virtual(app);
+        }
         "pick_var" if pressed(app, var_row(index)) => pick_var(app, index, ev),
         "filesystem" => {
             let at = app.ui.number("disk/filesystem_row", "selected") as usize;

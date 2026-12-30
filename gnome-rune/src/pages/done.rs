@@ -8,6 +8,7 @@ use bootc_shared::source_check;
 use super::progress::clock;
 use super::welcome::icon_name;
 use crate::app::Installer;
+use crate::autoinstall;
 use crate::files::set_header;
 use crate::i18n::{fill, tr};
 use crate::pages::Page;
@@ -114,6 +115,33 @@ pub fn set_result(app: &mut Installer, outcome: &Outcome, code: Option<i32>) {
     app.ui.set("done/store_group", "visible", !qr.is_empty());
     app.ui.set("done/store_qr", "file", qr);
     app.ui.set("done/lbl_store", "label", store);
+}
+
+/// Says why nothing was started.
+pub fn refuse(app: &mut Installer, why: &str) {
+    set_result(app, &Outcome::Failed, None);
+    set_header(&mut app.ui, "done", &[("subtitle", why)]);
+}
+
+/// Asks the registry for the image once, half a minute after an install, so that the first
+/// update finds the way to it. It leaves the new disk alone, which is closed by now.
+pub fn warm_up(image: &Image) {
+    let imgref = match image {
+        Image::Listed(leaf) => leaf.imgref.clone(),
+        Image::Custom(imgref) => imgref.clone(),
+        Image::Medium => return,
+    };
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(30));
+        let nothing = std::process::Stdio::null;
+        // Without skopeo there is nothing to ask with.
+        let _ = std::process::Command::new("timeout")
+            .args(["60", "skopeo", "inspect", &format!("docker://{imgref}")])
+            .stdin(nothing())
+            .stdout(nothing())
+            .stderr(nothing())
+            .status();
+    });
 }
 
 /// The store's line and the file of its code, when there is one.
@@ -374,7 +402,10 @@ pub fn signal(app: &mut Installer, what: &str, ev: &mut Event<'_>) {
         "save_log" => ev.open_folder(tr("Save Log"), |app: &mut Installer, folder, _| {
             save_log(app, &folder);
         }),
-        "retry" => app.go(Page::Confirm, ev),
+        "retry" => match app.autoinstall.clone() {
+            Some(recipe) => autoinstall::start(app, recipe, ev),
+            None => app.go(Page::Confirm, ev),
+        },
         "reboot" => reboot(app, ev),
         "close" => ev.close(),
         _ => {}

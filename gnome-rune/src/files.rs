@@ -6,10 +6,11 @@ use adw::ui::Ui;
 use crate::i18n::{self, tr};
 
 /// The window comes first: a name such as `btn_next` finds the one of the first file.
-const FILES: [&str; 25] = [
+const FILES: [&str; 29] = [
     include_str!("../../bootc_installer/gtk/window.blp"),
     include_str!("../data/dialogs.blp"),
     include_str!("../data/rows.blp"),
+    include_str!("../data/companion.blp"),
     include_str!("../../bootc_installer/gtk/dialog-credits.blp"),
     include_str!("../../bootc_installer/gtk/dialog-output.blp"),
     include_str!("../../bootc_installer/gtk/widget-page-header.blp"),
@@ -32,12 +33,15 @@ const FILES: [&str; 25] = [
     include_str!("../../bootc_installer/gtk/done.blp"),
     include_str!("../../bootc_installer/gtk/dialog-poweroff.blp"),
     include_str!("../../bootc_installer/gtk/dialog-disk-confirm.blp"),
+    include_str!("../../bootc_installer/gtk/window-ram.blp"),
+    include_str!("../../bootc_installer/gtk/window-cpu.blp"),
+    include_str!("../../bootc_installer/gtk/window-unsupported.blp"),
 ];
 
 pub fn load() -> Ui {
     let ui = Ui::parse(FILES).expect("the interface files are part of the app");
     // There is no video player: the progress page shows its fallback in its place.
-    let mut ui = ui.painter("GtkVideo", |_| el());
+    let mut ui = crate::pages::companion::painters(ui.painter("GtkVideo", |_| el()));
     ui.translate(|text| Some(i18n::tr(text)).filter(|found| found != text));
     fill_page_headers(&mut ui);
     ui

@@ -1,6 +1,7 @@
 //! The pages of the wizard. Each module fills the interface file of one page and hears its
 //! signals, as `page.what:which`.
 
+pub mod companion;
 pub mod confirm;
 pub mod connection;
 pub mod disk;
@@ -29,6 +30,7 @@ pub enum Page {
     Timezone,
     Connection,
     Image,
+    Companion,
     Disk,
     Encryption,
     User,
@@ -42,13 +44,14 @@ impl Page {
     /// The pages every run ends with; the medium's recipe lists the ones before.
     pub const LAST: [Self; 4] = [Self::Confirm, Self::Progress, Self::RecoveryKey, Self::Done];
 
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 14] = [
         Self::Welcome,
         Self::Language,
         Self::Keyboard,
         Self::Timezone,
         Self::Connection,
         Self::Image,
+        Self::Companion,
         Self::Disk,
         Self::Encryption,
         Self::User,
@@ -67,6 +70,7 @@ impl Page {
             Self::Timezone => "timezone",
             Self::Connection => "conn-check",
             Self::Image => "image",
+            Self::Companion => "qr-companion",
             Self::Disk => "disk",
             Self::Encryption => "encryption",
             Self::User => "user",
@@ -85,6 +89,7 @@ impl Page {
             Self::Timezone => "BootcDefaultTimezone",
             Self::Connection => "BootcDefaultConnCheck",
             Self::Image => "BootcDefaultImage",
+            Self::Companion => "BootcDefaultQrCompanion",
             Self::Disk => "BootcDefaultDisk",
             Self::Encryption => "BootcDefaultEncryption",
             Self::User => "BootcDefaultUsers",
@@ -120,7 +125,7 @@ impl Page {
         match self {
             Self::Connection => !app.system.offline(),
             Self::Image => app.system.catalog.leaves.len() > 1,
-            Self::User => user::applies(app),
+            Self::User | Self::Companion => user::applies(app),
             _ => true,
         }
     }
@@ -149,6 +154,7 @@ impl Page {
             Self::Timezone => timezone::build(app),
             Self::Connection => connection::build(app),
             Self::Image => image::build(app),
+            Self::Companion => companion::build(app),
             Self::Disk => disk::build(app),
             Self::Encryption => encryption::build(app),
             Self::User => user::build(app),
@@ -166,6 +172,7 @@ impl Page {
             Self::Timezone => timezone::relabel(app),
             Self::Connection => connection::relabel(app),
             Self::Image => image::relabel(app),
+            Self::Companion => companion::relabel(app),
             Self::Disk => disk::relabel(app),
             Self::Encryption => encryption::relabel(app),
             Self::User => user::relabel(app),
@@ -180,17 +187,19 @@ impl Page {
         match self {
             Self::Timezone => timezone::enter(app, ev),
             Self::Connection => connection::enter(app, ev),
+            Self::Companion => companion::enter(app, ev),
             Self::Disk => disk::enter(app),
+            Self::User => user::enter(app, ev),
             Self::Confirm => confirm::enter(app, ev),
             _ => {}
         }
     }
 
     /// Does what the page has to before the next one. False when it goes on by itself later.
-    pub fn leave(self, app: &mut Installer, _ev: &mut Event<'_>) -> bool {
+    pub fn leave(self, app: &mut Installer, ev: &mut Event<'_>) -> bool {
         match self {
             Self::Keyboard => keyboard::apply(app),
-            Self::Disk => return disk::leave(app),
+            Self::Disk => return disk::leave(app, ev),
             Self::Encryption => encryption::leave(app),
             _ => {}
         }
@@ -205,6 +214,7 @@ impl Page {
             Self::Timezone => timezone::signal(app, what, which, ev),
             Self::Connection => connection::signal(app, what, ev),
             Self::Image => image::signal(app, what, which, ev),
+            Self::Companion => companion::signal(app, what, ev),
             Self::Disk => disk::signal(app, what, which, ev),
             Self::Encryption => encryption::signal(app, what, which, ev),
             Self::User => user::signal(app, what, ev),

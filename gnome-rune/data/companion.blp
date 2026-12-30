@@ -1,0 +1,193 @@
+using Gtk 4.0;
+using Adw 1;
+
+// The page that the GTK frontend's qr_companion.py makes from code.
+
+template $CompanionStep: Box {
+  spacing: 12;
+
+  Label number {
+    valign: start;
+
+    styles [
+      "qr-step-number",
+    ]
+  }
+
+  Label text {
+    wrap: true;
+    xalign: 0;
+    max-width-chars: 30;
+    valign: center;
+  }
+}
+
+template $BootcDefaultQrCompanion: Adw.Bin {
+  Adw.BreakpointBin {
+    width-request: 320;
+    height-request: 360;
+
+    Adw.Breakpoint {
+      condition ("max-width: 640sp")
+
+      setters {
+        content_box.orientation: vertical;
+        side_box.halign: center;
+      }
+    }
+
+    Stack state_stack {
+      visible-child-name: "companion";
+
+      StackPage {
+        name: "companion";
+
+        child: ScrolledWindow {
+          hscrollbar-policy: never;
+
+          Adw.Clamp {
+            maximum-size: 760;
+
+            Box {
+              orientation: vertical;
+              spacing: 24;
+              valign: center;
+              margin-top: 24;
+              margin-bottom: 24;
+              margin-start: 16;
+              margin-end: 16;
+
+              Box {
+                orientation: vertical;
+                spacing: 8;
+
+                Label {
+                  label: _("Set Up From Your Phone");
+                  wrap: true;
+                  justify: center;
+
+                  styles [
+                    "title-1",
+                  ]
+                }
+
+                Label {
+                  label: _("Type your account details on your phone instead of this keyboard. Both devices need to be on the same network.");
+                  wrap: true;
+                  justify: center;
+                  max-width-chars: 52;
+
+                  styles [
+                    "dimmed",
+                  ]
+                }
+              }
+
+              Box content_box {
+                spacing: 36;
+                halign: center;
+
+                $QrCode qr_code {
+                  halign: center;
+                  valign: center;
+                }
+
+                Box side_box {
+                  orientation: vertical;
+                  spacing: 18;
+                  valign: center;
+                  halign: start;
+
+                  Box steps {
+                    orientation: vertical;
+                    spacing: 12;
+                  }
+
+                  Box {
+                    spacing: 10;
+
+                    Adw.Spinner {
+                      width-request: 16;
+                      height-request: 16;
+                    }
+
+                    Label {
+                      label: _("Waiting for your phone…");
+
+                      styles [
+                        "dimmed",
+                      ]
+                    }
+                  }
+
+                  Box {
+                    spacing: 8;
+
+                    Label {
+                      label: _("Can't scan?");
+                      valign: center;
+
+                      styles [
+                        "dimmed",
+                        "caption",
+                      ]
+                    }
+
+                    // The address only: the link holds the token.
+                    Label address_label {
+                      valign: center;
+
+                      styles [
+                        "monospace",
+                        "caption",
+                      ]
+                    }
+
+                    Button copy_button {
+                      label: _("Copy link");
+                      sensitive: false;
+
+                      styles [
+                        "flat",
+                        "caption",
+                      ]
+                    }
+                  }
+                }
+              }
+
+              Button btn_next {
+                label: _("Skip");
+                tooltip-text: _("Enter your details on this computer instead");
+                halign: center;
+
+                styles [
+                  "pill",
+                ]
+              }
+            }
+          }
+        };
+      }
+
+      StackPage {
+        name: "unavailable";
+
+        child: Adw.StatusPage unavailable_page {
+          icon-name: "phone-symbolic";
+          title: _("Phone Setup Unavailable");
+
+          Button btn_here {
+            label: _("Continue on This Computer");
+            halign: center;
+
+            styles [
+              "pill",
+              "suggested-action",
+            ]
+          }
+        };
+      }
+    }
+  }
+}

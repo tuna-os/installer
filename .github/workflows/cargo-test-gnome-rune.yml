@@ -1,0 +1,108 @@
+name: Cargo Tests (gnome-rune)
+
+# The port of the GNOME frontend to Rune (gnome-rune/). It is not shipped, so it
+# must not hold up a promotion: promote.yml stops at any failed run on dev, and
+# this runs only for pull requests and by hand.
+#
+# `test` runs the unit tests, pictures every page without a display and reads
+# the AT-SPI tree of every page in a real window under Xvfb. Rune draws with
+# Vulkan, so both need Mesa's lavapipe on a runner without a GPU.
+# `cargo-sources` holds the vendored sources of the Flatpak to Cargo.lock.
+
+on:
+  pull_request:
+    paths:
+      - "gnome-rune/**"
+      - "bootc_installer/gtk/**"
+      - "bootc_installer/assets/**"
+      - "bootc_installer/utils/phone_companion.py"
+      - "data/icons/**"
+      - "po/**"
+      - "recipe.json"
+      - "shared/**"
+      - ".github/workflows/cargo-test-gnome-rune.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cargo-test-gnome-rune-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    name: Cargo Tests (gnome-rune)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: gnome-rune
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: install render and accessibility dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            mesa-vulkan-drivers libvulkan1 libxkbcommon0 xvfb xauth \
+            fonts-inter python3-pil \
+            at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: gnome-rune
+
+      - name: format
+        run: cargo fmt --check
+
+      - name: lint
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: test
+        run: cargo test --locked
+
+      - name: build
+        run: cargo build --locked
+
+      - name: picture every page
+        run: |
+          scripts/capture.sh target/debug/bootc-installer-gnome pictures
+          /usr/bin/python3 scripts/audit.py pictures
+
+      - name: read every page as a screen reader does
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- \
+            /usr/bin/python3 scripts/screen-reader.py target/debug/bootc-installer-gnome atspi
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gnome-rune-pages
+          path: |
+            gnome-rune/pictures/
+            gnome-rune/atspi/
+          if-no-files-found: warn
+
+  cargo-sources:
+    timeout-minutes: 10 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    name: cargo-sources matches Cargo.lock (gnome-rune)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: compare
+        run: |
+          check="python3 frontends/cosmic/.github/scripts/check-cargo-sources.py
+            --lock gnome-rune/Cargo.lock --sources gnome-rune/flatpak/cargo-sources.json"
+          $check
+          $check --selftest
