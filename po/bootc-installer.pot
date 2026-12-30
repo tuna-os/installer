@@ -76,6 +76,10 @@ msgstr ""
 msgid "Check Again"
 msgstr ""
 
+#: bootc_installer/defaults/encryption.py:220
+msgid "Secure Boot is off, so anyone who has this computer can open the disk."
+msgstr ""
+
 #: bootc_installer/gtk/default-disk.blp:22
 #: bootc_installer/gtk/default-encryption.blp:21
 #: bootc_installer/gtk/default-image.blp:22
