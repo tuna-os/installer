@@ -99,3 +99,22 @@ def test_the_flatpak_sources_have_the_toolkit_pin():
     commits = {s["commit"] for s in sources
                if s["type"] == "git" and s["url"] == TOOLKIT}
     assert commits == {pin}, f"{name} disagrees with {pin}: {commits}"
+
+
+def e2e_jobs():
+    """The text of the VM install test, split into its trigger and its jobs."""
+    text = (ROOT / ".github/workflows/e2e-gnome-rune.yml").read_text(encoding="utf-8")
+    trigger, jobs = text.split("\njobs:\n")
+    drive, install = jobs.split("\n  install:\n")
+    return trigger, drive, install
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_the_vm_install_test_has_it(frontend):
+    trigger, drive, install = e2e_jobs()
+    assert f'- "{frontend}/**"' in trigger
+    for job in (drive, install):
+        matrix = re.search(r"desktop: \[(.*)\]", job)
+        assert matrix, "the job is not a matrix over the desktops"
+        assert frontend.removesuffix("-rune") in matrix.group(1).split(", ")
+        assert "fail-fast: false" in job
