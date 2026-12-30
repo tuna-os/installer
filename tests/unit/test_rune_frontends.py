@@ -134,6 +134,23 @@ def test_its_flatpak_looks_in_the_themes_of_the_host(frontend):
     assert dirs.index("/run/host/usr/share") < dirs.index("/usr/share")
 
 
+def permissions(frontend):
+    """The finish-args, with the app id of this port taken out."""
+    manifest = flatpak_manifest(frontend)[1]
+    return [a.replace(manifest["app-id"], "APP_ID") for a in manifest["finish-args"]]
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_reaches_the_socket_of_fishermand(frontend):
+    # --filesystem=host leaves out /run.
+    assert "--filesystem=/run/fisherman" in permissions(frontend)
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_has_the_permissions_of_the_others(frontend):
+    assert permissions(frontend) == permissions("gnome-rune")
+
+
 def e2e_jobs():
     """The text of the VM install test, split into its trigger and its jobs."""
     text = (ROOT / ".github/workflows/e2e-gnome-rune.yml").read_text(encoding="utf-8")
