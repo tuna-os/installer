@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the wizard on Rune says what it left out or could not do
+
+- Fixed: `wizard/` says that another installation is running. Before, it said
+  that the disk was not changed.
+- Fixed: choices that fishermand refuses at the install stop it.
+- Fixed: a recipe for `--autoinstall` that names another image than the one
+  that runs is refused with fishermand, which would install the running one.
+- Fixed: the restart works when fishermand has died. The six shipped
+  frontends have to do nothing.
+
+Contracts version: `2.12.1`
+Contracts sha256: `214f7a685918e56b4f5dae86e0abe8a0b8c34e379695e20a3c3b0f6e095d78bb`
+
 ## 2026-12-30: the wizard on Rune meets the slides of `dev`
 
 - Changed: `branding/` has the still `slides` of `dev` beside the crates

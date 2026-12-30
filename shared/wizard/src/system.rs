@@ -180,6 +180,11 @@ impl System {
     /// Reads all of it from this computer.
     pub fn load() -> Self {
         let daemon = fishermand::use_daemon();
+        if !daemon {
+            // Say it: in a sandbox that can't see the socket, nothing else would.
+            let socket = fishermand::socket_path("io.tunaos.Fisherman");
+            eprintln!("fishermand at {socket} is not used: the fisherman command installs");
+        }
         let (facts, error) = match if daemon {
             probe_daemon()
         } else {
