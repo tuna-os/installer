@@ -31,11 +31,6 @@ impl Disk {
     pub fn has_room(&self) -> bool {
         self.data.as_ref().is_some_and(DiskData::data_detected)
     }
-
-    /// Whether something is lost when it is erased. Nobody knows is a yes.
-    pub fn has_data(&self) -> bool {
-        self.data.as_ref().is_none_or(|data| data.has_data)
-    }
 }
 
 /// The disks a system can go on, and after them the ones that are too small for it.
@@ -113,6 +108,5 @@ mod tests {
         );
         let small = small[0];
         assert_eq!(small.name(), "/dev/mmcblk0");
-        assert!(small.has_data(), "nobody looked");
     }
 }

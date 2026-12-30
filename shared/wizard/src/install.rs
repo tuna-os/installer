@@ -23,6 +23,10 @@ pub struct Run {
     /// The deprecated command's. The daemon has none.
     process: Option<Process>,
     cancelled: bool,
+    /// The daemon began: it said something about this install.
+    began: bool,
+    /// The daemon had nothing to stop yet. It is asked again as soon as it begins.
+    cancel_again: bool,
     /// The daemon said that it can't be stopped any more.
     pub(crate) unstoppable: bool,
     /// It broke off where this session can't install any more: only a restart from the medium
@@ -48,6 +52,8 @@ impl Run {
             on: false,
             process: None,
             cancelled: false,
+            began: false,
+            cancel_again: false,
             unstoppable: false,
             needs_medium: false,
             progress: Progress::new(product),
@@ -324,9 +330,8 @@ impl Wizard {
             None => self.config(),
         };
         let mut target = fishermand::configure_params(&recipe, self.location);
-        if self.autologin && recipe.user.is_some() {
-            target["autologin"] = json!(true);
-        }
+        // Always: the daemon keeps what an earlier attempt said until it hears another answer.
+        target["autologin"] = json!(self.autologin && recipe.user.is_some());
         let config = fishermand::daemon_config(&recipe, Some(self.mode));
         let Some(remote) = self.remote() else {
             let mut events = Vec::new();
@@ -361,7 +366,7 @@ impl Wizard {
             self.run.say(line);
         }
         let outcome = match state {
-            Terminal::Continue => return,
+            Terminal::Continue => return self.daemon_began(),
             Terminal::Complete => Outcome::Succeeded,
             Terminal::Cancelled => Outcome::Cancelled,
             Terminal::Failed => Outcome::Failed,
@@ -373,6 +378,13 @@ impl Wizard {
         self.run
             .note(&format!("=== fishermand install: {state:?} ==="));
         self.end(outcome);
+    }
+
+    fn daemon_began(&mut self) {
+        self.run.began = true;
+        if std::mem::take(&mut self.run.cancel_again) {
+            self.cancel_daemon();
+        }
     }
 
     /// The daemon went away. It may go on writing or not.
@@ -426,19 +438,38 @@ impl Wizard {
             return self.end(Outcome::Cancelled);
         }
         if self.system.daemon {
-            let stop = || fishermand::cancel(&mut fishermand::connect("io.tunaos.Fisherman")?);
-            return self.background(stop, |wizard, answer| {
-                let Err(error) = answer else { return };
-                eprintln!("the daemon: {error}");
-                // It goes on, and says itself how it ends.
-                wizard.run.cancelled = false;
-                wizard.run.unstoppable |= matches!(&error, Error::Varlink { name, .. }
-                    if name.ends_with(".NotCancellable"));
-            });
+            return self.cancel_daemon();
         }
         if let Some(process) = &self.run.process {
             process.stop();
         }
+    }
+
+    fn cancel_daemon(&mut self) {
+        let stop = || fishermand::cancel(&mut fishermand::connect("io.tunaos.Fisherman")?);
+        // One that began and has nothing to stop is over, and says so itself.
+        let began = self.run.began;
+        self.background(stop, move |wizard, answer| {
+            let error = match answer {
+                Ok(answer) => {
+                    // It checks the choices before it begins, and until then stops nothing.
+                    let early = answer["wasInstalling"] == false && !began;
+                    if early && wizard.run.on && wizard.run.cancelled {
+                        match wizard.run.began {
+                            true => wizard.cancel_daemon(),
+                            false => wizard.run.cancel_again = true,
+                        }
+                    }
+                    return;
+                }
+                Err(error) => error,
+            };
+            eprintln!("the daemon: {error}");
+            // It goes on, and says itself how it ends.
+            wizard.run.cancelled = false;
+            wizard.run.unstoppable |= matches!(&error, Error::Varlink { name, .. }
+                if name.ends_with(".NotCancellable"));
+        });
     }
 
     fn fail(&mut self, why: &str) {
