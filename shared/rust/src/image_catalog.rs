@@ -75,6 +75,8 @@ pub struct ImageLeaf {
 pub struct Group {
     pub name: String,
     pub subtitle: String,
+    /// Its own `desc`, or "".
+    pub description: String,
     /// Its own `icon`, or "".
     pub icon: String,
     /// Extra words the search box matches for every image inside.
@@ -401,6 +403,7 @@ fn walk(nodes: &[Value], inherited: &Context, product: &str, path: &[String], ou
                 ctx.groups.push(Group {
                     name,
                     subtitle: text("subtitle"),
+                    description: text("desc"),
                     icon: text("icon"),
                     search_extra: text("search_extra"),
                 });
