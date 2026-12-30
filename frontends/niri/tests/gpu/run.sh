@@ -363,10 +363,32 @@ if [ "$taken" -lt "$min_pages" ]; then
 fi
 
 # 12. Is the variable needed? After the captures, so they are not disturbed:
-# a second Quickshell without it, dumped on its first page.
+# a second Quickshell without it, dumped on its first page. An empty tree means
+# nothing unless that window is on screen, so compare with the frame without it.
 kill "$(cat "$work/quickshell.pid")" 2>/dev/null || true
+for _ in $(seq 1 100); do
+  qs_alive || break
+  sleep 0.1
+done
+sleep 1 # let niri finish closing the window
+grim "$work/blank.png" || true
 env -u QT_LINUX_ACCESSIBILITY_ALWAYS_ON \
   quickshell -p "$niri_dir/ui/installer.qml" >"$out/quickshell-no-env.log" 2>&1 &
-pids+=($!)
+no_env=$!
+pids+=("$no_env")
 sleep "$ui_wait"
-atspi_dump no-env-page-01 "$!"
+shown=
+for _ in $(seq 1 100); do
+  if [ -f "$work/blank.png" ] && grim "$work/no-env.png" &&
+    [ "$(sha256sum <"$work/blank.png")" != "$(sha256sum <"$work/no-env.png")" ]; then
+    shown=yes
+    break
+  fi
+  sleep 0.1
+done
+if [ -n "$shown" ]; then
+  atspi_dump no-env-page-01 "$no_env"
+else
+  echo '{"status": "failed", "error": "the second Quickshell showed no window"}' \
+    >"$out/atspi/no-env-page-01.json"
+fi

@@ -61,7 +61,8 @@ Quickshell, and `tests/gpu/atspi-dump.py` dumps the AT-SPI tree of each
 captured page with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`, and of the first
 page without it. The job log and `atspi-report.md` in the
 `gui-screenshots-niri-gpu` artifact list the names of the table above that are
-present or missing. "Dump tool failed" says nothing about Quickshell. Record
+present or missing. "Dump tool failed" says nothing about Quickshell, and
+"not seen (some dumps are incomplete)" does not show that a name is absent. Record
 the result here, and whether it needs that variable. Until then, use the
 fallback below.
 
