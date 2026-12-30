@@ -45,7 +45,8 @@ them on the CPU. The fonts and icon themes there are not those of the CI runner.
 Look again at the pictures of this change's CI run. After the changes to O2 and
 O4 that a later code review asked for, and the merge of the base, only the GNOME
 pictures were taken again, and `02`, `03`, `04`, `10`, `16` and `30` of them
-were looked at.
+were looked at. After the preview's log was made longer, the GNOME pictures were
+taken once more, and `28` to `31` were looked at.
 
 **F1, seen.** `08-network.png`, `10-no-disk.png`, `28-failed.png`,
 `30-failed-log.png` and `31-cancelled.png` on GNOME, KDE, COSMIC and Niri show
@@ -65,8 +66,10 @@ the row also stops above the faded edge of O3.
 
 **O3. GNOME cut content off above the buttons: fixed, seen.** The page under the
 bars, and the log, now scroll with an edge that fades while something is hidden
-under it (`02`, `03`, `04`, `16`, `18`, `30`). The rows are still below the
-edge: the fade says so, it does not make the page fit.
+under it. The page's fade shows in `02`, `03`, `04`, `16`, `18` and at the
+bottom of `30`. The log's own fade shows at the top of `30`, where earlier lines
+are above its box; the preview's log was made longer than the box for this. The
+rows are still below the edge: the fade says so, it does not make the page fit.
 
 **O4. Two different smallest disk sizes: fixed, seen.** "No disk found" names
 the daemon's minimum, also when no disk is listed (the only one is the live

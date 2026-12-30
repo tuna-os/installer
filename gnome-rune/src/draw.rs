@@ -3,7 +3,7 @@
 
 use adw::prelude::*;
 use adw::rune::edit::{Key, KeyEvent};
-use adw::rune::{Align, Color, El, ScrollSpec, Shape, canvas, col, row, text};
+use adw::rune::{Align, Color, El, OverscrollBehavior, ScrollSpec, Shape, canvas, col, row, text};
 use adw::{Build, Raw, Style, icon};
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -84,6 +84,8 @@ impl Widget<Installer> for Faded {
         let place = place.scroll(ScrollSpec::default()).scroll_edge_fade(FADE);
         // What is scrolled into view stops clear of the fade.
         let place = place.scroll_margin(FADE);
+        // It doesn't bounce past its ends, as the page's own scroll doesn't.
+        let place = place.overscroll_behavior(OverscrollBehavior::None);
         place.child(self.1.build(b))
     }
 }

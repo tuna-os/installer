@@ -168,11 +168,19 @@ fn what_does_not_fit_scrolls_under_a_faded_edge() {
 
 #[test]
 fn a_long_log_fades_where_it_is_cut() {
-    let mut t = open("failed-log");
-    t.act(|_, ev| ev.tx.scroll_into_view("log"));
-    let [_, y, ..] = rect(&mut t, "log");
-    t.runtime().wheel(430.0, y + 90.0, 10_000.0);
+    add_icons();
+    let wizard = preview::open("failed-log", Desktop::default()).unwrap();
+    // So high that the page does not scroll, which leaves only the log's own fade.
+    let mut t = Tester::new(Installer(wizard), (860.0, 1000.0));
+    rect(&mut t, "body-done");
+    let page = t.runtime().scroll_max_f64("body-done");
+    assert_eq!(page.map_or(0.0, |at| at.1), 0.0);
+    let offset = |t: &mut Tester<Installer>| t.runtime().scroll_offset_f64("log").unwrap().1;
+    assert!(offset(&mut t) > 0.0, "the log is longer than its box");
+    let [x, y, w, h] = rect(&mut t, "log");
+    t.runtime().wheel(x + w / 2.0, y + h / 2.0, 10_000.0);
     t.settle();
+    assert_eq!(offset(&mut t), 0.0);
     assert!(fades(&mut t, "log"), "there is more below");
 }
 

@@ -28,9 +28,12 @@ schema only.
   looked like a download.
 - Fixed: a preview of a page scrolls to the row that is chosen. The six
   shipped frontends have to do nothing.
+- Changed: the preview of a failed install has a log that is longer than its
+  box, so that a picture and a test can show that it scrolls. Only the pictures
+  and tests of the Rune frontends see it.
 
 Contracts version: `2.12.2`
-Contracts sha256: `ea41f6994c86db8d65a3df1105a3a59cb51cdcc749fe32040b4ac7b1dfce5d30`
+Contracts sha256: `09e9a125e94c178335163f708d0b97fc9dc28df91f7dec1e196dab5dcb817aa6`
 
 ## 2026-12-30: the wizard on Rune says what it left out or could not do
 
