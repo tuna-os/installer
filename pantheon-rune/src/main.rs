@@ -13,6 +13,8 @@ mod install;
 mod pages;
 mod preview;
 mod system;
+#[cfg(test)]
+mod tests;
 
 use bootc_shared::{fishermand, i18n as shared_i18n};
 

@@ -174,6 +174,10 @@ impl Installer {
     pub fn go(&mut self, page: Page, ev: &mut Event<'_>) {
         self.page = page;
         self.failure = None;
+        if page == Page::Confirm {
+            // Next has the focus from the page before. A second Enter must not erase the disk.
+            ev.tx.blur();
+        }
         self.enter(page, ev);
     }
 
