@@ -190,3 +190,14 @@ func (p *Prober) uefi() bool {
 	_, err := p.run("test", "-d", "/sys/firmware/efi")
 	return err == nil
 }
+
+// secureBootVar is the firmware's SecureBoot variable: four bytes of
+// attributes, then 1 when Secure Boot is enforced.
+const secureBootVar = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+
+// SecureBoot reports whether the firmware enforces Secure Boot. It is false
+// when off, in BIOS mode, or when the variable cannot be read.
+func (p *Prober) SecureBoot() bool {
+	b, err := p.hostReadFile(secureBootVar)
+	return err == nil && len(b) == 5 && b[4] == 1
+}
