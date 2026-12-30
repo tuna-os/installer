@@ -15,11 +15,16 @@ Ship it as:
 ```
 
 Every installer frontend reads the file from the host (through
-`/run/host` inside its Flatpak). The four asset paths in `branding.json`
+`/run/host` inside its Flatpak). The asset paths in `branding.json`
 point at `/usr/share/bootc-installer/branding/`; change both if the ISO
 keeps them elsewhere. `name`, `id` and the URLs may be left out entirely:
 the installer then takes them from the image's `os-release`, and only the
 copy, quotes, store and assets remain Bluefin's.
+
+`slides` are the still slides of the progress page
+(`shared/branding/README.md`, "Progress slides"). They replace the install
+video in frontends that show slides; the shipped GNOME frontend still plays
+the video.
 
 `welcome.png`, `complete.svg` and `store-qr.svg` are the common assets
 every frontend may show. `extensions.gnome` carries what only the GNOME
