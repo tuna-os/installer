@@ -6,6 +6,9 @@ which one a frontend uses, and on which sockets. `cases.json` has the
 cases. KDE, COSMIC, Niri, XFCE and Pantheon follow it, and a test in each
 one runs the cases through its resolver.
 
+The frontends on Rune (`gnome-rune/`, `xfce-rune/`) follow it in
+`shared/wizard/`: with auto they use the daemon where its socket is.
+
 GNOME has no daemon path. It reads the variables below, and it refuses to
 start when they name `daemon`: it logs the reason and exits with status 2.
 With auto it always uses `legacy`. It adopts the rest of this contract when

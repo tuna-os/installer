@@ -280,7 +280,7 @@ class SecretFieldsAreComplete(unittest.TestCase):
 
     def test_test_credentials_are_the_drivers_values(self):
         drivers = {"gnome": "tests/e2e/run_gnome.py",
-                   "gnome-rune": "gnome-rune/src/drive.rs", "xfce": "frontends/xfce/tests/e2e/run.py",
+                   "gnome-rune": "shared/wizard/src/drive.rs", "xfce": "frontends/xfce/tests/e2e/run.py",
                    "niri": "frontends/niri/tests/e2e/run.py", "kde": "frontends/kde/tests/e2e.cpp",
                    "cosmic": "frontends/cosmic/src/main.rs",
                    "pantheon": "frontends/pantheon/tests/e2e/run.py"}

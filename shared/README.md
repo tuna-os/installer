@@ -325,6 +325,16 @@ page.
 Each harness that shows an image list reads `capture-catalog.json`, which
 names no real product. `tests/unit/test_capture_catalog.py` covers it.
 
+## `wizard/`
+
+The crate `bootc-wizard`: everything but the drawing, for the frontends on
+Rune (`gnome-rune/`, `xfce-rune/`). The pages are data, and every word, icon
+and rule is here. `cargo test` in this directory walks them, also against
+`fishermand --mock`. `tests/unit/test_rune_frontends.py` makes sure that a
+frontend on Rune adds no words and starts no process. A new one draws
+`Wizard::screen()` with the widgets of its desktop. See
+[wizard/README.md](wizard/README.md).
+
 ## How a new frontend starts
 
 1. Put the tree in `frontends/<name>/` with its own `AGENTS.md`. Do not add
@@ -347,7 +357,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.8.0`.
+  now `2.9.0`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the

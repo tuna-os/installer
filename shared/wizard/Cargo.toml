@@ -9,10 +9,23 @@ publish = false
 
 [workspace]
 
+[features]
+# Goes through the wizard by itself (`src/drive.rs`). Only for the end-to-end tests.
+e2e = []
+
 [dependencies]
 bootc-shared = { path = "../rust" }
+qrcodegen = "1.8"
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
+roxmltree = "0.21"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 # `preserve_order`: the wizard's pages are in the order of the recipe's `steps`.
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+bootc-shared = { path = "../rust", features = ["test-seam"] }
+
+[build-dependencies]
+serde_json = "1"

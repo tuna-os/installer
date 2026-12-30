@@ -4,8 +4,9 @@ through the real backend launch path.
 
 The app runs as a person starts it. A build with the cargo feature `e2e`
 fills in the pages by itself when BOOTC_TEST is set
-(gnome-rune/src/drive.rs); everything after a press is the installer's own
-code. The only substitutions are the ones shared/e2e/setup.sh makes on the
+(shared/wizard/src/drive.rs); everything after a press is the installer's own
+code. It has the deprecated backend, the `fisherman` command: a runner has no
+daemon, and shared/wizard walks against the one of fishermand itself. The only substitutions are the ones shared/e2e/setup.sh makes on the
 host, as for tests/e2e/run_gnome.py.
 
     xvfb-run -a python3 tests/e2e/run_gnome_rune.py path/to/bootc-installer-gnome
@@ -23,7 +24,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 E2E_DIR = Path(os.environ.get("TUNA_E2E_DIR", "/tmp/tuna-e2e"))
 TIMEOUT = float(os.environ.get("TUNA_E2E_TIMEOUT", "120"))
-# What gnome-rune/src/drive.rs types.
+# What shared/wizard/src/drive.rs types.
 ACCOUNT = {"username": "e2euser", "password": "e2e-password"}
 REGION = {"locale": "de_DE.UTF-8", "keyboard": {"layout": "de"}, "timezone": "Europe/Berlin"}
 
@@ -52,7 +53,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as state:
         env = {k: v for k, v in os.environ.items() if k not in ("BOOTC_DEMO", "WAYLAND_DISPLAY")}
-        env.update(BOOTC_CUSTOM_RECIPE=str(system), BOOTC_TEST="1", XDG_STATE_HOME=state,
+        env.update(BOOTC_CUSTOM_RECIPE=str(system), BOOTC_TEST="1", TUNA_INSTALLER_BACKEND="legacy", XDG_STATE_HOME=state,
                    BOOTC_APP_ID="org.bootcinstaller.InstallerE2E")
         try:
             run = subprocess.run([binary], env=env, timeout=TIMEOUT, text=True,

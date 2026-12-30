@@ -1,0 +1,970 @@
+//! The wizard from its first page to its last, as every frontend has it. The ones with the
+//! daemon need a fishermand with `--mock`: `FISHERMAND_BIN` names it, and without one they are
+//! left out.
+
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::UnixListener;
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use bootc_shared::fishermand::test_seam;
+use bootc_shared::hardware::GateKind;
+use bootc_shared::probe::Facts;
+use bootc_shared::rules::{InstallMode, Outcome};
+use bootc_shared::{branding, image_catalog, probe};
+use serde_json::{Map, Value, json};
+
+use crate::preview;
+use crate::region::Regions;
+use crate::screen::{Block, Choices, Kind, Picture, Screen};
+use crate::system::{self, System};
+use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
+use crate::words::{MOST_DETAIL, MOST_LINE, MOST_TITLE};
+
+const NVME: &str = "/dev/nvme0n1";
+
+fn brand() -> branding::Branding {
+    let file = json!({ "name": "Example OS", "logo": "example", "default_image": "ghcr.io/example/os:stable" });
+    branding::from_sources(file.as_object(), None, "")
+}
+
+/// What must be true of everything that is shown.
+fn judge(screen: &Screen) {
+    let Screen {
+        id, title, line, ..
+    } = screen;
+    assert!(!title.is_empty() && !line.is_empty(), "{id} says nothing");
+    assert!(title.chars().count() <= MOST_TITLE, "{id}: {title}");
+    assert!(line.chars().count() <= MOST_LINE, "{id}: {line}");
+    assert!(
+        !title.contains('{') && !line.contains('{'),
+        "{id}: {title} {line}"
+    );
+    if let Picture::Logo(logo, _) = &screen.picture {
+        assert!(!logo.is_empty(), "{id}");
+    }
+    let mut ids = std::collections::HashSet::new();
+    for button in screen.all_buttons() {
+        assert!(
+            !button.words.is_empty() && ids.insert(button.id),
+            "{id}: {button:?}"
+        );
+    }
+    let main = screen.buttons.iter().filter(|b| b.kind != Kind::Plain);
+    assert!(main.count() <= 1, "{id} has two main buttons");
+    for block in screen.all_blocks() {
+        match block {
+            Block::Choices(choices) | Block::List { choices, .. } => {
+                assert!(!choices.name.is_empty(), "{id}");
+                for row in &choices.rows {
+                    assert!(!row.title.is_empty(), "{id}");
+                    assert!(
+                        row.detail.chars().count() <= MOST_DETAIL,
+                        "{id}: {}",
+                        row.detail
+                    );
+                    let list = matches!(block, Block::List { .. }) || choices.id == "filesystem";
+                    assert!(
+                        list || row.icon.is_some(),
+                        "{id}: {} has no icon",
+                        row.title
+                    );
+                }
+            }
+            Block::Switch(switch) => {
+                assert!(
+                    switch.detail.chars().count() <= MOST_DETAIL,
+                    "{}",
+                    switch.detail
+                );
+            }
+            Block::Details { blocks, open, .. } => {
+                assert!(
+                    !blocks.is_empty() && !open,
+                    "{id}: details are closed at first"
+                );
+            }
+            Block::Fields(fields) => assert!(fields.iter().all(|f| !f.name.is_empty())),
+            Block::Notice(_, words) => assert!(!words.is_empty(), "{id}"),
+            _ => {}
+        }
+    }
+}
+
+fn choices<'a>(screen: &'a Screen, id: &str) -> Option<&'a Choices> {
+    let mut blocks = screen.all_blocks().into_iter();
+    blocks.find_map(|block| match block {
+        Block::Choices(choices) | Block::List { choices, .. } if choices.id == id => Some(choices),
+        _ => None,
+    })
+}
+
+fn notices(screen: &Screen) -> String {
+    let blocks = screen.all_blocks().into_iter();
+    let words = blocks.filter_map(|block| match block {
+        Block::Notice(_, words) => Some(words.as_str()),
+        _ => None,
+    });
+    words.collect::<Vec<_>>().join("\n")
+}
+
+fn has(screen: &Screen, button: &str) -> bool {
+    screen.all_buttons().iter().any(|b| b.id == button)
+}
+
+impl Wizard {
+    fn go(&mut self, button: &str) {
+        let screen = self.dialog().unwrap_or_else(|| self.screen());
+        let found = screen.all_buttons().into_iter().find(|b| b.id == button);
+        let found = found.unwrap_or_else(|| panic!("{} has no {button}", screen.id));
+        assert!(
+            found.enabled,
+            "{button} doesn't work on {}: {}",
+            screen.id,
+            notices(&screen)
+        );
+        self.press(button);
+        judge(&self.dialog().unwrap_or_else(|| self.screen()));
+    }
+
+    /// Goes on to a page, as someone who takes what is offered.
+    fn go_to(&mut self, page: Page) -> Vec<Page> {
+        let mut way = vec![self.page];
+        while self.page < page {
+            if self.page == Page::Disk && self.disk().is_none() {
+                self.pick("disk", NVME);
+            }
+            if self.page == Page::Encryption {
+                self.type_twice("passphrase", "correct horse");
+            }
+            if self.page == Page::Account {
+                self.write("fullname", "Jo Fisher");
+                self.type_twice("password", "correct horse");
+            }
+            let before = self.page;
+            self.go("next");
+            assert!(self.page > before, "stuck on {before:?}");
+            way.push(self.page);
+        }
+        assert_eq!(self.page, page);
+        way
+    }
+
+    fn type_twice(&mut self, field: &str, text: &str) {
+        self.write(field, text);
+        self.write(&format!("{field}-again"), text);
+    }
+
+    fn try_all_ways_past(&mut self, page: Page) {
+        for button in ["next", "install", "erase", "leave", "try-again"] {
+            let there = has(&self.screen(), button);
+            let works = self
+                .screen()
+                .all_buttons()
+                .iter()
+                .any(|b| b.id == button && b.enabled);
+            if !works {
+                self.press(button);
+                assert_eq!(self.page, page, "{button}, there: {there}");
+            }
+        }
+        self.enter();
+        assert_eq!(self.page, page, "Enter");
+    }
+}
+
+// Without the daemon.
+
+fn laptop() -> Facts {
+    let text = include_str!("../../probe/fixtures/laptop.json");
+    let mut facts: Value = serde_json::from_str(text).unwrap();
+    facts["live"] = json!({ "is_live": false, "live_image": "" });
+    facts["offline"] = json!({ "stores": [], "images": ["ghcr.io/example/os:stable"] });
+    facts["bootc_store"] = Value::Null;
+    probe::parse(&facts.to_string()).unwrap()
+}
+
+fn regions() -> Regions {
+    let list = |values: &[&str]| {
+        values
+            .iter()
+            .map(|v| ((*v).into(), v.to_uppercase()))
+            .collect()
+    };
+    Regions {
+        lists: [
+            list(&["en_US.UTF-8", "fr_FR.UTF-8"]),
+            list(&["us", "fr", "de+neo"]),
+            list(&["UTC", "Europe/Paris"]),
+        ],
+        current: ["en_US.UTF-8", "us", "UTC"].map(Into::into),
+    }
+}
+
+/// The deprecated command on a system that isn't live.
+fn legacy() -> Wizard {
+    let catalog = include_str!("../../walkthrough/capture-catalog.json");
+    let catalog = image_catalog::parse_manifest(catalog).unwrap();
+    let mut system = System::new(Map::new(), brand(), laptop(), catalog);
+    system.regions = regions();
+    system.demo = true;
+    Wizard::new(system, Desktop::default())
+}
+
+#[test]
+fn from_the_first_page_to_the_last() {
+    let mut w = legacy();
+    judge(&w.screen());
+    assert_eq!(w.screen().title, "Welcome to Example OS");
+    assert!(!has(&w.screen(), "back") && !has(&w.screen(), "close"));
+    w.go("next");
+    w.pick("language", "fr_FR.UTF-8");
+    w.enter();
+    assert_eq!(w.page, Page::Keyboard, "Enter goes on");
+    w.pick("keyboard", "de+neo");
+    w.go("next");
+    w.write("search-timezone", "paris");
+    assert_eq!(choices(&w.screen(), "timezone").unwrap().rows.len(), 1);
+    w.pick("timezone", "UTC");
+    assert_eq!(w.picked[2], "UTC", "it isn't listed, and was picked before");
+    w.pick("timezone", "Europe/Paris");
+    w.go("next");
+    let picked = choices(&w.screen(), "image").unwrap().current.clone();
+    assert_eq!(picked.as_deref(), Some("ghcr.io/example/os:stable"));
+    w.go("next");
+    // There are several, so that the user has to say which.
+    assert_eq!(w.page, Page::Disk);
+    w.try_all_ways_past(Page::Disk);
+    w.pick("disk", "/dev/mmcblk0");
+    assert_eq!(w.disk, None, "it is too small");
+    w.pick("disk", NVME);
+    w.go("next");
+    w.pick("encryption", "luks-passphrase");
+    w.try_all_ways_past(Page::Encryption);
+    w.type_twice("passphrase", "short");
+    w.try_all_ways_past(Page::Encryption);
+    w.type_twice("passphrase", "correct horse");
+    w.write("passphrase-again", "correct house");
+    assert!(w.screen().all_blocks().iter().any(|b| matches!(b,
+        Block::Fields(fields) if !fields[1].problem.is_empty())));
+    w.try_all_ways_past(Page::Encryption);
+    w.write("passphrase-again", "correct horse");
+    w.go("next");
+    w.try_all_ways_past(Page::Account);
+    w.write("fullname", "Jo Fisher");
+    assert_eq!(w.field("username"), "jo");
+    w.write("username", "fisher");
+    w.write("fullname", "Joan Fisher");
+    assert_eq!(w.field("username"), "fisher", "a typed one stays");
+    w.type_twice("password", "correct horse");
+    w.write("hostname", "box");
+    w.go("next");
+
+    let recipe = w.system.build(&w.choices()).unwrap();
+    assert_eq!(recipe["disk"], NVME);
+    assert_eq!(recipe["image"], "ghcr.io/example/os:stable");
+    assert_eq!(recipe["filesystem"], "btrfs");
+    assert_eq!(recipe["encryption"]["passphrase"], "correct horse");
+    assert_eq!(recipe["user"]["username"], "fisher");
+    assert_eq!(recipe["hostname"], "box");
+    assert_eq!(recipe["locale"], "fr_FR.UTF-8");
+    assert_eq!(
+        recipe["keyboard"],
+        json!({ "layout": "de", "variant": "neo" })
+    );
+    assert_eq!(recipe["timezone"], "Europe/Paris");
+    assert!(recipe.get("additionalImageStores").is_none());
+
+    // Nobody knows what is on the disk, so it is asked.
+    w.enter();
+    assert_eq!(
+        (w.page, w.dialog().is_none()),
+        (Page::Confirm, true),
+        "Enter erases nothing"
+    );
+    w.go("install");
+    w.enter();
+    assert_eq!(w.page, Page::Confirm);
+    assert!(w.dialog().unwrap().line.contains("WD_BLACK"));
+    w.go("dialog-back");
+    assert_eq!(w.page, Page::Confirm);
+    w.go("install");
+    w.escape();
+    assert_eq!(w.page, Page::Confirm);
+    w.go("install");
+    w.effects();
+    w.go("erase");
+    // The demo is over at once here. A passphrase has no key from this backend.
+    assert_eq!(w.page, Page::Done);
+    assert_eq!(w.effects()[0], Effect::Blur);
+    assert_eq!(w.screen().title, "Example OS is installed");
+    assert!(has(&w.screen(), "restart") && !has(&w.screen(), "try-again"));
+    assert_eq!(w.field("password"), "", "it is of no use any more");
+    w.enter();
+    w.go("close");
+    assert_eq!(w.effects(), [Effect::Close]);
+}
+
+#[test]
+fn back_goes_the_same_way() {
+    let mut w = legacy();
+    let mut way = w.go_to(Page::Disk);
+    while w.page != Page::Welcome {
+        assert_eq!(way.pop(), Some(w.page));
+        w.go("back");
+    }
+}
+
+#[test]
+fn only_a_tpm_alone_has_a_key_from_the_command() {
+    let mut w = legacy();
+    w.system.facts.tpm_usable = true;
+    w.go_to(Page::Encryption);
+    w.pick("encryption", "tpm2-luks");
+    w.go_to(Page::Confirm);
+    w.go("install");
+    w.go("erase");
+    assert_eq!(w.page, Page::Recovery);
+    w.try_all_ways_past(Page::Recovery);
+    let shown = format!("{:?}", w.screen());
+    assert!(shown.contains(crate::install::EXAMPLE_KEY));
+    w.go("copy-key");
+    let copied = w.effects();
+    let secret = |e: &Effect| matches!(e, Effect::CopySecret(_, stays) if stays.as_secs() == 120);
+    assert!(copied.iter().any(secret), "{copied:?}");
+    assert!(!w.may_close(), "the key can't be shown again");
+    w.go("dialog-back");
+    w.toggle("key-saved", true);
+    w.go("next");
+    assert_eq!(w.page, Page::Done);
+    assert!(w.may_close());
+}
+
+#[test]
+fn another_encryption_forgets_the_passphrase() {
+    let mut w = legacy();
+    w.go_to(Page::Encryption);
+    w.pick("encryption", "luks-passphrase");
+    w.type_twice("passphrase", "correct horse");
+    w.pick("encryption", "none");
+    assert_eq!(w.choices().passphrase, "");
+}
+
+#[test]
+fn an_image_that_is_not_listed_is_typed() {
+    let mut w = legacy();
+    w.go_to(Page::Image);
+    w.pick("image", "other");
+    w.try_all_ways_past(Page::Image);
+    w.write("image-url", " example.org/own:1 ");
+    w.go("next");
+    assert_eq!(w.system.source(&w.choices()).install, "example.org/own:1");
+}
+
+#[test]
+fn a_download_needs_the_network() {
+    let mut w = legacy();
+    w.system.demo = false;
+    assert!(!w.way().contains(&Page::Network), "the image is here");
+    w.system.facts.offline_images.clear();
+    assert!(w.way().contains(&Page::Network));
+}
+
+#[test]
+fn an_install_that_was_stopped_can_be_tried_again() {
+    let mut w = preview::open("cancelled", Desktop::default()).unwrap();
+    assert_eq!(w.screen().title, "Installation cancelled");
+    w.go("try-again");
+    assert_eq!(w.page, Page::Disk, "what is on it is another now");
+}
+
+#[test]
+fn gates_open_in_their_order() {
+    let mut w = legacy();
+    w.system.facts.unmet = vec!["ram".into(), "uefi".into()];
+    w.gate = Some(GateKind::Ram);
+    judge(&w.screen());
+    w.press("next");
+    assert_eq!(w.page, Page::Welcome);
+    w.go("continue-anyway");
+    assert_eq!(w.gate, Some(GateKind::Unsupported));
+    assert!(!has(&w.screen(), "continue-anyway") && has(&w.screen(), "power-off"));
+}
+
+#[test]
+fn every_picture_is_a_page_by_the_rules() {
+    for name in preview::NAMES {
+        let mut w = preview::open(name, Desktop::default()).unwrap();
+        w.system.brand = brand();
+        for id in ["details", "advanced"] {
+            w.toggle(id, false);
+        }
+        judge(&w.screen());
+        if let Some(dialog) = w.dialog() {
+            judge(&dialog);
+        }
+    }
+    assert!(preview::open("nothing", Desktop::default()).is_none());
+}
+
+#[test]
+fn terms_have_to_be_accepted() {
+    let mut w = preview::open("eula", Desktop::default()).unwrap();
+    w.toggle("accept", false);
+    w.try_all_ways_past(Page::Terms);
+    w.system.agreement = Some(Vec::new());
+    w.toggle("accept", true);
+    w.accepted = true;
+    w.try_all_ways_past(Page::Terms);
+}
+
+#[test]
+fn a_product_says_it_its_own_way() {
+    let file = json!({ "name": "Hat", "copy": {
+        "done_title": "Hat on!", "confirm_button": "Go", "welcome_button": "Start",
+    } });
+    let mut w = legacy();
+    w.system.brand = branding::from_sources(file.as_object(), None, "");
+    assert_eq!(w.screen().buttons.last().unwrap().words, "Start");
+    w.go_to(Page::Confirm);
+    assert_eq!(w.screen().buttons.last().unwrap().words, "Go");
+    w.go("install");
+    w.go("erase");
+    assert_eq!(w.screen().title, "Hat on!");
+}
+
+// With the daemon.
+
+/// The sockets are of the whole process, so one test at a time has them.
+struct Daemon {
+    folder: tempfile::TempDir,
+    mock: Option<Child>,
+    _alone: MutexGuard<'static, ()>,
+}
+
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        if let Some(mock) = &mut self.mock {
+            let _ = mock.kill();
+            let _ = mock.wait();
+        }
+        *test_seam::SOCKET_DIR.lock().unwrap() = None;
+    }
+}
+
+impl Daemon {
+    fn new() -> Self {
+        static ONE: Mutex<()> = Mutex::new(());
+        let alone = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().display().to_string();
+        *test_seam::SOCKET_DIR.lock().unwrap() = Some(path);
+        Self {
+            folder,
+            mock: None,
+            _alone: alone,
+        }
+    }
+
+    fn mock(scenario: &str) -> Option<Self> {
+        let Some(binary) = std::env::var_os("FISHERMAND_BIN") else {
+            eprintln!("left out: FISHERMAND_BIN names no fishermand");
+            return None;
+        };
+        let known = Command::new(&binary).arg("--list-scenarios").output();
+        let known = known.expect("FISHERMAND_BIN can be run").stdout;
+        let known = String::from_utf8_lossy(&known).into_owned();
+        if !known
+            .lines()
+            .any(|l| l.split_whitespace().next() == Some(scenario))
+        {
+            eprintln!("left out: this fishermand has no {scenario}");
+            return None;
+        }
+        let mut daemon = Self::new();
+        let mock = Command::new(binary)
+            .args(["--mock", "--scenario", scenario, "--socket-dir"])
+            .arg(daemon.folder.path())
+            .stderr(Stdio::null())
+            .spawn();
+        daemon.mock = Some(mock.unwrap());
+        let socket = daemon.folder.path().join("io.tunaos.Fisherman");
+        until("the mock listens", || socket.exists());
+        Some(daemon)
+    }
+
+    fn wizard(&self) -> Wizard {
+        let facts = system::probe_daemon().unwrap();
+        let mut system = System::new(Map::new(), brand(), facts, Default::default());
+        system.daemon = true;
+        system.regions = regions();
+        Wizard::new(system, Desktop::default())
+    }
+}
+
+fn until(what: &str, mut done: impl FnMut() -> bool) {
+    let started = Instant::now();
+    while !done() {
+        assert!(started.elapsed() < Duration::from_secs(20), "{what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Goes from the first page through the install.
+fn install(w: &mut Wizard) -> Vec<Page> {
+    let way = w.go_to(Page::Confirm);
+    w.go("install");
+    if w.dialog().is_some() {
+        w.go("erase");
+    }
+    way
+}
+
+fn save_key(w: &mut Wizard) {
+    assert_eq!(w.page, Page::Recovery, "{}", w.run.text);
+    w.try_all_ways_past(Page::Recovery);
+    assert!(!w.run.text.contains(&w.key.key), "the key is in the log");
+    w.toggle("key-saved", true);
+    w.go("next");
+}
+
+#[test]
+fn the_daemon_installs() {
+    let Some(daemon) = Daemon::mock("happy") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    let way = install(&mut w);
+    let want = [
+        Page::Welcome,
+        Page::Language,
+        Page::Keyboard,
+        Page::Timezone,
+        Page::Disk,
+        Page::Account,
+        Page::Confirm,
+    ];
+    assert_eq!(
+        way, want,
+        "a TPM leaves nothing to choose, and the disk is empty"
+    );
+    save_key(&mut w);
+    assert_eq!(w.outcome(), Some(Outcome::Succeeded));
+    assert_eq!(w.screen().title, "Example OS is installed");
+    w.go("restart");
+    assert_eq!(notices(&w.screen()), "");
+}
+
+#[test]
+fn without_a_tpm_there_is_a_passphrase() {
+    let Some(daemon) = Daemon::mock("no-tpm") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    w.go_to(Page::Encryption);
+    assert!(
+        choices(&w.screen(), "encryption").is_none(),
+        "there is one way only"
+    );
+    w.try_all_ways_past(Page::Encryption);
+    install(&mut w);
+    save_key(&mut w);
+    assert_eq!(w.page, Page::Done);
+}
+
+#[test]
+fn what_is_on_the_disk_stays_unless_someone_says_so() {
+    let Some(daemon) = Daemon::mock("existing-data") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    w.go_to(Page::Existing);
+    let screen = w.screen();
+    let rows = choices(&screen, "existing").unwrap();
+    assert_eq!(
+        (rows.rows[0].id.as_str(), rows.current.as_deref()),
+        ("keep", Some("keep"))
+    );
+    assert!(rows.rows[0].detail.contains("Windows"));
+    w.go_to(Page::Confirm);
+    assert_eq!(w.mode, InstallMode::FreeSpace);
+    assert!(
+        !notices(&w.screen()).contains("deleted"),
+        "{}",
+        notices(&w.screen())
+    );
+    w.enter();
+    assert_eq!(w.page, Page::Confirm);
+    while w.page != Page::Existing {
+        w.go("back");
+    }
+    w.pick("existing", "erase");
+    w.go_to(Page::Confirm);
+    assert!(notices(&w.screen()).contains("deleted"));
+    w.go("install");
+    assert!(w.dialog().is_some() && w.page == Page::Confirm);
+    w.go("dialog-back");
+    // Another disk, and back: the answer was about the one before.
+    w.go("back");
+    while w.page != Page::Disk {
+        w.go("back");
+    }
+    w.pick("disk", "/dev/sdb");
+    assert_eq!(w.disk.as_deref(), Some(NVME), "it is too small");
+    w.pick("disk", "/dev/sdc");
+    assert_eq!(
+        w.mode,
+        InstallMode::Erase,
+        "its table has no room for another system"
+    );
+    w.pick("disk", NVME);
+    assert_eq!(w.mode, InstallMode::FreeSpace);
+    install(&mut w);
+    save_key(&mut w);
+    assert_eq!(w.page, Page::Done);
+}
+
+#[test]
+fn a_full_disk_is_only_erased_on_purpose() {
+    let Some(daemon) = Daemon::mock("tight-space") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    let way = w.go_to(Page::Confirm);
+    assert!(!way.contains(&Page::Existing));
+    w.go("install");
+    assert_eq!(w.page, Page::Confirm);
+    assert!(w.dialog().unwrap().title.contains("Erase"));
+}
+
+#[test]
+fn a_failed_install_says_what_became_of_the_disk() {
+    for scenario in ["device-lost", "repart-error"] {
+        let Some(daemon) = Daemon::mock(scenario) else {
+            return;
+        };
+        let mut w = daemon.wizard();
+        install(&mut w);
+        assert_eq!(w.outcome(), Some(Outcome::Failed), "{scenario}");
+        let screen = w.screen();
+        assert!(screen.line.contains("unfinished"), "{}", screen.line);
+        assert!(!notices(&screen).is_empty() && !has(&screen, "restart"));
+        w.go("try-again");
+        assert_eq!(w.page, Page::Disk);
+    }
+}
+
+#[test]
+fn a_move_that_broke_off_needs_the_medium_again() {
+    let Some(daemon) = Daemon::mock("migrate-error") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    install(&mut w);
+    assert_eq!(w.outcome(), Some(Outcome::Failed));
+    let screen = w.screen();
+    assert!(
+        screen.line.contains("USB stick or disc is unchanged"),
+        "{}",
+        screen.line
+    );
+    let buttons: Vec<_> = screen.all_buttons().iter().map(|b| b.id).collect();
+    assert_eq!(buttons, ["restart"], "trying again can't work");
+    w.enter();
+    w.press("try-again");
+    assert_eq!(w.page, Page::Done);
+    w.go("restart");
+    assert_eq!(w.page, Page::Done);
+}
+
+#[test]
+fn what_a_daemon_says_that_is_not_known_here_is_safe() {
+    let mut w = preview::open("install", Desktop::default()).unwrap();
+    w.hear_daemon(&json!({ "event": "someday", "stepId": "new" }));
+    assert_eq!(w.page, Page::Progress);
+    w.hear_daemon(&json!({
+        "event": "failed", "stepId": "partition", "reason": "someday", "nextAction": "dance",
+    }));
+    let screen = w.screen();
+    judge(&screen);
+    assert!(has(&screen, "try-again") && !has(&screen, "restart"));
+    // Each of the two names is enough.
+    for event in [
+        json!({ "event": "failed", "reason": "migrate_failed" }),
+        json!({ "event": "failed", "reason": "someday", "nextAction": "restart_medium" }),
+    ] {
+        let mut w = preview::open("install", Desktop::default()).unwrap();
+        w.hear_daemon(&event);
+        assert!(
+            has(&w.screen(), "restart") && !has(&w.screen(), "try-again"),
+            "{event}"
+        );
+    }
+}
+
+#[test]
+fn the_key_page_stays_until_the_key_is_on_the_disk() {
+    let Some(daemon) = Daemon::mock("enroll-error") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    install(&mut w);
+    save_key(&mut w);
+    assert_eq!(w.page, Page::Recovery);
+    assert!(notices(&w.screen()).contains("could not be saved"));
+    assert!(!w.may_close());
+    judge(&w.dialog().unwrap());
+    w.go("leave");
+    assert_eq!(w.page, Page::Done, "the system is installed all the same");
+    drop(daemon);
+
+    let Some(daemon) = Daemon::mock("recovery-key-error") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    install(&mut w);
+    assert!(
+        w.screen()
+            .all_blocks()
+            .iter()
+            .all(|b| !matches!(b, Block::Key { .. }))
+    );
+    w.toggle("key-saved", true);
+    w.try_all_ways_past(Page::Recovery);
+    w.go("make-key");
+    assert_eq!(w.page, Page::Recovery);
+}
+
+#[test]
+fn a_session_that_moved_goes_on() {
+    let Some(daemon) = Daemon::mock("handoff-migrate") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    install(&mut w);
+    save_key(&mut w);
+    let screen = w.screen();
+    assert!(
+        screen.line.contains("Take the USB stick or disc out"),
+        "{}",
+        screen.line
+    );
+    assert!(!has(&screen, "restart"));
+    w.go("close");
+    assert!(w.effects().contains(&Effect::Close));
+}
+
+#[test]
+fn when_the_way_over_fails_a_restart_is_left() {
+    for scenario in ["handoff-soft-reboot", "handoff-error"] {
+        let Some(daemon) = Daemon::mock(scenario) else {
+            return;
+        };
+        let mut w = daemon.wizard();
+        install(&mut w);
+        save_key(&mut w);
+        assert!(has(&w.screen(), "restart"), "{scenario}");
+        w.go("restart");
+        assert_eq!(w.page, Page::Done);
+        assert!(has(&w.screen(), "restart"), "{scenario}");
+    }
+}
+
+#[test]
+fn a_computer_without_disks_can_look_again() {
+    let Some(daemon) = Daemon::mock("no-disks") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    w.show(Page::Disk);
+    judge(&w.screen());
+    w.try_all_ways_past(Page::Disk);
+    w.go("rescan");
+}
+
+/// A wizard with a window, whose thread is this one.
+fn with_window(daemon: &Daemon) -> (Wizard, Receiver<Job>) {
+    // The log goes with the sockets. No other test reads the variable while this one runs.
+    unsafe { std::env::set_var("XDG_STATE_HOME", daemon.folder.path()) };
+    let mut w = daemon.wizard();
+    // Nothing of this session is changed then.
+    w.system.facts.is_live = false;
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    (w, jobs)
+}
+
+fn wait(w: &mut Wizard, jobs: &Receiver<Job>, what: &str, done: impl Fn(&Wizard) -> bool) {
+    let started = Instant::now();
+    while !done(w) {
+        assert!(
+            started.elapsed() < Duration::from_secs(20),
+            "{what}: {:?}",
+            w.page
+        );
+        if let Ok(job) = jobs.recv_timeout(Duration::from_millis(100)) {
+            job(w);
+        }
+    }
+}
+
+fn start_with_window(w: &mut Wizard, jobs: &Receiver<Job>) {
+    w.go_to(Page::Confirm);
+    wait(w, jobs, "the choices are checked", Wizard::can_continue);
+    w.go("install");
+    assert_eq!(w.page, Page::Progress);
+}
+
+#[test]
+fn an_install_can_be_stopped() {
+    let Some(daemon) = Daemon::mock("cancel") else {
+        return;
+    };
+    let (mut w, jobs) = with_window(&daemon);
+    start_with_window(&mut w, &jobs);
+    wait(&mut w, &jobs, "it holds", |w| {
+        w.run.progress.step_id == "install_os"
+    });
+    assert!(!w.may_close());
+    w.go("dialog-back");
+    assert!(w.run.is_on());
+    w.go("cancel");
+    assert!(w.dialog().unwrap().line.contains("unfinished"));
+    w.go("cancel-install");
+    assert!(!has(&w.screen(), "cancel"), "once is enough");
+    wait(&mut w, &jobs, "it stops", |w| w.page == Page::Done);
+    assert_eq!(w.outcome(), Some(Outcome::Cancelled));
+    judge(&w.screen());
+    assert!(notices(&w.screen()).is_empty(), "nothing went wrong");
+}
+
+#[test]
+fn the_erase_button_works_after_a_while() {
+    let Some(daemon) = Daemon::mock("tight-space") else {
+        return;
+    };
+    let (mut w, jobs) = with_window(&daemon);
+    w.go_to(Page::Confirm);
+    wait(
+        &mut w,
+        &jobs,
+        "the choices are checked",
+        Wizard::can_continue,
+    );
+    w.go("install");
+    w.press("erase");
+    assert_eq!(w.page, Page::Confirm, "it doesn't work yet");
+    wait(&mut w, &jobs, "it counts down", |w| {
+        w.dialog().is_some_and(|d| d.buttons[1].enabled)
+    });
+    w.go("erase");
+    assert_eq!(w.page, Page::Progress);
+}
+
+/// A daemon that moves the running system: it can't be stopped, and ends well when `go` does.
+fn unstoppable(folder: &Path, go: Receiver<()>) {
+    let listener = UnixListener::bind(folder.join("io.tunaos.Fisherman")).unwrap();
+    let go = Arc::new(Mutex::new(go));
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let (mut stream, go) = (stream.unwrap(), go.clone());
+            std::thread::spawn(move || {
+                let mut asked = BufReader::new(stream.try_clone().unwrap());
+                let mut call = Vec::new();
+                while asked.read_until(0, &mut call).is_ok_and(|n| n > 0) {
+                    call.pop();
+                    let asked: Value = serde_json::from_slice(&call).unwrap();
+                    call.clear();
+                    let mut say = |reply: Value| {
+                        let _ = stream.write_all(format!("{reply}\0").as_bytes());
+                    };
+                    match asked["method"]
+                        .as_str()
+                        .unwrap()
+                        .rsplit('.')
+                        .next()
+                        .unwrap()
+                    {
+                        "Install" => {
+                            say(json!({ "continues": true, "parameters": {
+                                "event": "step_started", "stepId": "install_os",
+                                "stepIndex": 6, "totalSteps": 10, "overallPct": 40,
+                            } }));
+                            let _ = go.lock().unwrap().recv();
+                            say(json!({ "parameters": { "event": "complete" } }));
+                        }
+                        "Cancel" => say(json!({
+                            "error": "io.tunaos.Fisherman.NotCancellable", "parameters": {},
+                        })),
+                        "Validate" => say(json!({ "parameters": { "valid": true, "errors": [] } })),
+                        _ => say(json!({ "parameters": {} })),
+                    }
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn an_install_that_can_not_be_stopped_goes_on() {
+    let daemon = Daemon::new();
+    let (go, wait_for_go) = channel();
+    unstoppable(daemon.folder.path(), wait_for_go);
+    unsafe { std::env::set_var("XDG_STATE_HOME", daemon.folder.path()) };
+    let mut w = preview::open("confirm", Desktop::default()).unwrap();
+    w.system.demo = false;
+    w.system.facts.is_live = false;
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    w.go("install");
+    wait(&mut w, &jobs, "it moves", |w| {
+        w.run.progress.step_id == "install_os"
+    });
+    w.go("cancel");
+    w.go("cancel-install");
+    wait(&mut w, &jobs, "the daemon says no", |w| w.run.unstoppable);
+    assert_eq!((w.page, w.run.is_on()), (Page::Progress, true));
+    let screen = w.screen();
+    judge(&screen);
+    assert!(!has(&screen, "cancel") && notices(&screen).contains("no longer be stopped"));
+    assert!(!w.may_close());
+    assert!(w.dialog().is_none(), "there is nothing to ask");
+    go.send(()).unwrap();
+    wait(&mut w, &jobs, "it ends", |w| w.page > Page::Progress);
+    assert_eq!(w.outcome(), Some(Outcome::Succeeded));
+}
+
+#[test]
+fn a_finished_recipe_is_installed_without_a_question() {
+    let Some(daemon) = Daemon::mock("happy") else {
+        return;
+    };
+    let file = daemon.folder.path().join("recipe.json");
+    let recipe = json!({
+        "disk": NVME, "filesystem": "btrfs", "distroID": "os", "hostname": "box",
+        "encryption": { "type": "tpm2-luks" },
+        "user": { "username": "jo", "password": "correct horse", "groups": ["wheel"] },
+    });
+    std::fs::write(&file, recipe.to_string()).unwrap();
+    let mut w = daemon.wizard();
+    w.autoinstall(file.to_str().unwrap());
+    save_key(&mut w);
+    assert_eq!(w.page, Page::Done);
+
+    let mut wrong = recipe;
+    wrong["hostname"] = json!("no good");
+    std::fs::write(&file, wrong.to_string()).unwrap();
+    let mut w = daemon.wizard();
+    w.autoinstall(file.to_str().unwrap());
+    assert_eq!(w.outcome(), Some(Outcome::Failed));
+    assert!(w.screen().line.contains("not changed"));
+}

@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the frontends on Rune share one wizard
+
+- Changed: `wizard/`, the crate `bootc-wizard`, has the pages as data, every
+  word and icon, the choices and rules, and the install through fishermand.
+  It had only the parts of the GNOME port that drew nothing. `gnome-rune/`
+  and `xfce-rune/` use it, and only draw. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.9.0`
+Contracts sha256: `dac00fcbe639501c9fe009811d6abd949ac3345a299695a4cf14791d1a7798ad`
+
 ## 2026-12-30: the contract code of the Rust frontends is one crate
 
 - Added: `rust/`, the crate `bootc-shared`. Its modules come from

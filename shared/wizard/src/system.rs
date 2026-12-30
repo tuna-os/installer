@@ -1,5 +1,4 @@
-//! What the medium says: the recipe that lists the wizard's steps, the product, and the facts
-//! `fisherman probe` gives about the computer.
+//! What the medium says: its recipe, the product, and the facts about the computer.
 
 use std::io::Read;
 use std::path::Path;
@@ -8,21 +7,17 @@ use std::sync::OnceLock;
 use bootc_shared::branding::{self, Branding};
 use bootc_shared::image_catalog::{self, Catalog, ImageLeaf};
 use bootc_shared::model::Machine;
-use bootc_shared::probe::{self, Facts};
-use bootc_shared::{hardware, offline};
+use bootc_shared::probe::Facts;
+use bootc_shared::{fishermand, hardware, offline};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use crate::region::Regions;
+use crate::screen::Paragraph;
+use crate::{eula, legacy};
+
 /// The name of the app's own icon, shown when a product has no logo.
 pub const APP_ICON: &str = "org.bootcinstaller.Installer";
-
-/// The application id, which a build for tests has another of.
-pub fn app_id() -> String {
-    let named = std::env::var("BOOTC_APP_ID").ok();
-    named
-        .filter(|id| !id.is_empty())
-        .unwrap_or_else(|| "org.bootcinstaller.Installer".into())
-}
 
 /// A step of the wizard, as the recipe lists it.
 #[derive(Clone, Debug, PartialEq)]
@@ -36,8 +31,9 @@ pub struct System {
     pub recipe: Map<String, Value>,
     pub steps: Vec<Step>,
     pub brand: Branding,
-    pub welcome_title: String,
-    pub welcome_subtitle: String,
+    /// The recipe's own words for the first page, where the branding file has none.
+    pub welcome_title: Option<String>,
+    pub welcome_subtitle: Option<String>,
     pub facts: Facts,
     /// Why there are no facts.
     pub probe_error: Option<String>,
@@ -45,6 +41,15 @@ pub struct System {
     /// The images the medium's recipe lists besides the catalog's.
     pub recipe_leaves: Vec<ImageLeaf>,
     pub machine: Machine,
+    /// Installs over fishermand, and not with a recipe for the deprecated command.
+    pub daemon: bool,
+    /// Plays a transcript and changes nothing.
+    pub demo: bool,
+    pub regions: Regions,
+    /// What the product says about software that isn't finished; empty when it says nothing.
+    pub disclaimer: Option<String>,
+    /// The terms of the medium. Empty ones could not be read, and there is no way on then.
+    pub agreement: Option<Vec<Paragraph>>,
 }
 
 fn recipe_paths() -> Vec<String> {
@@ -74,19 +79,17 @@ fn parse_recipe(text: &str) -> Result<Map<String, Value>, String> {
     }
 }
 
-fn load_recipe() -> Result<Map<String, Value>, String> {
+/// The recipe of the medium, or an empty one: then the wizard has all its pages.
+fn load_recipe() -> Map<String, Value> {
     let paths = recipe_paths();
     for path in paths.iter().filter(|p| Path::new(p).exists()) {
         let text = std::fs::read_to_string(path).map_err(|e| e.to_string());
         match text.and_then(|t| parse_recipe(&t)) {
-            Ok(recipe) => return Ok(recipe),
+            Ok(recipe) => return recipe,
             Err(error) => eprintln!("{path}: {error}"),
         }
     }
-    Err(format!(
-        "No valid recipe found. Tried: {}",
-        paths.join(", ")
-    ))
+    Map::new()
 }
 
 /// A command of a step's `display-conditions`: it holds when it succeeds and prints anything
@@ -151,34 +154,6 @@ fn hostname_suffix() -> &'static str {
     })
 }
 
-/// The makers of the graphics cards, the ones of separate cards first, each with an icon.
-pub fn graphics() -> &'static [(&'static str, &'static str)] {
-    const MAKERS: [(&str, &str, &str); 3] = [
-        ("0x10de", "NVIDIA", "gpu-nvidia-symbolic"),
-        ("0x1002", "AMD", "gpu-amd-symbolic"),
-        ("0x8086", "Intel", "gpu-intel-symbolic"),
-    ];
-    static FOUND: OnceLock<Vec<(&str, &str)>> = OnceLock::new();
-    FOUND.get_or_init(|| {
-        let devices = std::fs::read_dir("/sys/bus/pci/devices")
-            .into_iter()
-            .flatten()
-            .flatten();
-        let read = |device: &Path, file: &str| {
-            std::fs::read_to_string(device.join(file)).unwrap_or_default()
-        };
-        // 03 is the class of what shows pictures.
-        let displays = devices
-            .map(|d| d.path())
-            .filter(|d| read(d, "class").starts_with("0x03"));
-        let makers: Vec<String> = displays.map(|d| read(&d, "vendor").trim().into()).collect();
-        let found = MAKERS
-            .iter()
-            .filter(|(id, ..)| makers.iter().any(|m| m == id));
-        found.map(|(_, name, icon)| (*name, *icon)).collect()
-    })
-}
-
 /// A name for a computer on the network, by RFC 1123.
 fn hostname(stem: &str, suffix: &str) -> String {
     let stem = stem
@@ -203,17 +178,27 @@ impl System {
     }
 
     /// Reads all of it from this computer.
-    pub fn load() -> Result<Self, String> {
-        let recipe = load_recipe()?;
-        let (facts, error) = match probe::run() {
+    pub fn load() -> Self {
+        let daemon = fishermand::use_daemon();
+        let (facts, error) = match if daemon {
+            probe_daemon()
+        } else {
+            legacy::probe()
+        } {
             Ok(facts) => (facts, None),
             Err(error) => (Facts::default(), Some(error)),
         };
         let catalog = image_catalog::load_catalog().unwrap_or_default();
-        let mut system = Self::new(recipe, branding::get().clone(), facts, catalog);
+        let mut system = Self::new(load_recipe(), branding::get().clone(), facts, catalog);
         system.machine.has_nvidia = hardware::has_nvidia_gpu();
         system.probe_error = error;
-        Ok(system)
+        system.daemon = daemon;
+        system.demo = is_demo();
+        system.regions = Regions::load();
+        let (release, experiment) = branding::release_facts();
+        system.disclaimer = branding::is_prerelease(release).then(|| experiment.clone());
+        system.agreement = eula::load();
+        system
     }
 
     /// Merges them: a branding file names the product before the recipe does, and the recipe
@@ -259,8 +244,8 @@ impl System {
             }
         }
         Self {
-            welcome_title: title.unwrap_or_else(|| brand.text("welcome_title")),
-            welcome_subtitle: subtitle.unwrap_or_else(|| brand.text("welcome_subtitle")),
+            welcome_title: title,
+            welcome_subtitle: subtitle,
             machine: Machine {
                 has_nvidia: false,
                 is_live: facts.is_live,
@@ -273,6 +258,11 @@ impl System {
             facts,
             probe_error: None,
             catalog,
+            daemon: false,
+            demo: false,
+            regions: Regions::default(),
+            disclaimer: None,
+            agreement: None,
         }
     }
 
@@ -285,29 +275,17 @@ impl System {
             .trim()
     }
 
-    /// The `extensions.gnome` text of the branding file, else the recipe's older key for it.
-    pub fn extension(&self, key: &str, recipe_key: &str) -> String {
-        let ours = self.brand.extensions.get("gnome").and_then(|g| g.get(key));
-        match ours.and_then(Value::as_str).filter(|v| !v.is_empty()) {
-            Some(value) => value.into(),
-            None if self.brand.from_file => String::new(),
-            None => self.text(recipe_key).into(),
-        }
+    /// Whether the medium's recipe lets the wizard ask about this. One that lists no steps
+    /// leaves nothing out.
+    pub fn asks(&self, template: &str) -> bool {
+        let live_image = template == "image" && self.facts.is_live;
+        let all = self.recipe.get("steps").is_none();
+        !live_image && (all || self.steps.iter().any(|step| step.template == template))
     }
 
-    /// Whether the install needs no network: the image is on the medium, is the system that
-    /// runs, or can be copied from this computer.
-    pub fn offline(&self) -> bool {
-        !self.text("local_imgref").is_empty()
-            || self.facts.is_live
-            || bootc_shared::source_check::offers_reuse(Some(&self.facts.raw))
-    }
-
-    /// The picture of the catalog's default image, from it or the nearest group around it.
-    pub fn default_image_icon(&self) -> String {
-        let leaf = self.catalog.find(&self.catalog.default_image);
-        let icon = leaf.map(|leaf| self.catalog.leaves[leaf].icon.clone());
-        icon.unwrap_or_default()
+    /// The images to choose from: the medium's own first.
+    pub fn images(&self) -> impl Iterator<Item = &ImageLeaf> {
+        self.recipe_leaves.iter().chain(&self.catalog.leaves)
     }
 
     /// Whether the wizard makes the first account when no image page asks which image.
@@ -330,30 +308,51 @@ impl System {
     }
 }
 
-/// Starts a program of the host and leaves it running. False when it isn't there.
-pub fn spawn_on_host(argv: &[&str]) -> bool {
-    spawn(&offline::host_command(argv))
+/// Whether `TUNA_INSTALLER_DRY_RUN` or `BOOTC_DEMO` asks for a run that installs nothing.
+pub fn is_demo() -> bool {
+    let asks = |name| std::env::var(name).is_ok_and(|asked| !["", "0"].contains(&asked.as_str()));
+    asks("TUNA_INSTALLER_DRY_RUN") || asks("BOOTC_DEMO")
+}
+
+/// Whether the computer runs from its battery alone.
+pub fn on_battery() -> bool {
+    let supplies = std::fs::read_dir("/sys/class/power_supply");
+    let supplies = supplies.into_iter().flatten().flatten();
+    let supplies = supplies.map(|supply| {
+        ["type", "scope", "status", "online"].map(|name| {
+            let text = std::fs::read_to_string(supply.path().join(name));
+            text.unwrap_or_default().trim().to_owned()
+        })
+    });
+    let supplies: Vec<_> = supplies.collect();
+    // A mouse has a battery too.
+    let battery = |s: &[String; 4]| s[0] == "Battery" && s[1] != "Device" && s[2] == "Discharging";
+    let plugged = |s: &[String; 4]| s[0] != "Battery" && s[3] == "1";
+    supplies.iter().any(battery) && !supplies.iter().any(plugged)
+}
+
+/// What the daemon says about this computer.
+pub fn probe_daemon() -> Result<Facts, String> {
+    let ask = || {
+        let mut conn = fishermand::connect("io.tunaos.Fisherman")?;
+        let gates = fishermand::requirements(&mut conn)?;
+        Ok::<_, fishermand::Error>((fishermand::probe(&mut conn)?, gates))
+    };
+    let (probe, gates) = ask().map_err(|e| e.to_string())?;
+    fishermand::daemon_probe_to_facts(&probe, &gates)
+}
+
+/// Runs a command of the host and says whether it worked. A demo changes nothing.
+pub fn succeeds(argv: &[&str]) -> bool {
+    is_demo() || run(&offline::host_command(argv))
 }
 
 /// The same for a command that already says how to reach the host.
-pub fn spawn(argv: &[String]) -> bool {
-    let started = std::process::Command::new(&argv[0])
-        .args(&argv[1..])
-        .spawn();
-    let Ok(mut child) = started else { return false };
-    std::thread::spawn(move || child.wait());
-    true
-}
-
-/// What a program of the host prints, or `None` when it fails.
-pub fn ask_host(argv: &[&str]) -> Option<String> {
-    let argv = offline::host_command(argv);
+pub fn run(argv: &[String]) -> bool {
     let output = std::process::Command::new(&argv[0])
         .args(&argv[1..])
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&output.stdout).into_owned();
-    output.status.success().then_some(text)
+        .output();
+    output.is_ok_and(|o| o.status.success())
 }
 
 #[cfg(test)]
@@ -372,12 +371,12 @@ mod tests {
         let recipe = json!({"distro_name": "Recipe OS", "welcome_title": "Hi", "steps": {}});
         let s = system(recipe.clone(), None, Facts::default());
         assert_eq!(
-            (s.brand.name.as_str(), s.welcome_title.as_str()),
-            ("Recipe OS", "Hi")
+            (s.brand.name.as_str(), s.welcome_title.as_deref()),
+            ("Recipe OS", Some("Hi"))
         );
         let s = system(recipe, Some(json!({"name": "File OS"})), Facts::default());
         assert_eq!(s.brand.name, "File OS");
-        assert_eq!(s.welcome_title, "Welcome to File OS");
+        assert_eq!(s.welcome_title, None);
     }
 
     #[test]
@@ -406,10 +405,8 @@ mod tests {
             }]
         );
         assert_eq!(s.text("imgref"), "example.org/os:1");
-        assert!(s.offline());
         let s = system(recipe, None, Facts::default());
         assert_eq!(s.steps.len(), 2);
-        assert!(!s.offline());
     }
 
     #[test]
@@ -422,6 +419,7 @@ mod tests {
         let s = system(recipe, None, Facts::default());
         let keys: Vec<_> = s.steps.iter().map(|s| s.key.as_str()).collect();
         assert_eq!(keys, ["a"]);
+        assert!(s.asks("disk") && !s.asks("user"));
     }
 
     #[test]

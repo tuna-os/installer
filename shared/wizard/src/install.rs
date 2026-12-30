@@ -1,0 +1,659 @@
+//! The install, from the last check to the way into the new system.
+
+use bootc_shared::fishermand::{self, Error, Terminal};
+use bootc_shared::model::Recipe;
+use bootc_shared::offline::{self, InstallLog};
+use bootc_shared::progress::{InstallError, Progress};
+use bootc_shared::rules::{self, InstallMode, Outcome};
+use bootc_shared::validate::{self, Problem};
+use bootc_shared::{plan, redact};
+use serde_json::{Value, json};
+
+use crate::legacy::{self, Process};
+use crate::run::{self, Batch};
+use crate::wizard::{Page, Wizard};
+use crate::{autoinstall, check, system, words};
+
+/// How much of the log the page shows. The file has all of it.
+const SHOWN: usize = 32 * 1024;
+
+/// An install, from its start to its end.
+pub struct Run {
+    on: bool,
+    /// The deprecated command's. The daemon has none.
+    process: Option<Process>,
+    cancelled: bool,
+    /// The daemon said that it can't be stopped any more.
+    pub(crate) unstoppable: bool,
+    /// It broke off where this session can't install any more: only a restart from the medium
+    /// helps.
+    pub(crate) needs_medium: bool,
+    pub progress: Progress,
+    /// What the backend said, without the recovery key.
+    pub text: String,
+    log: Option<InstallLog>,
+    /// How it ended.
+    pub outcome: Option<Outcome>,
+}
+
+impl Default for Run {
+    fn default() -> Self {
+        Self::new("")
+    }
+}
+
+impl Run {
+    pub(crate) fn new(product: &str) -> Self {
+        Self {
+            on: false,
+            process: None,
+            cancelled: false,
+            unstoppable: false,
+            needs_medium: false,
+            progress: Progress::new(product),
+            text: String::new(),
+            log: None,
+            outcome: None,
+        }
+    }
+
+    pub fn is_on(&self) -> bool {
+        self.on
+    }
+
+    pub(crate) fn can_cancel(&self) -> bool {
+        self.on && !self.cancelled && !self.unstoppable
+    }
+
+    /// Shows a line, and writes it to the log file. The recovery key is only for its own page.
+    fn say(&mut self, line: &str) {
+        self.note(line);
+        self.show(line);
+    }
+
+    fn show(&mut self, line: &str) {
+        self.text += &redact::recovery_key(line, &self.progress.recovery_key);
+        self.text.push('\n');
+        if let Some(over) = self.text.len().checked_sub(SHOWN) {
+            let end = self.text.bytes().skip(over).position(|b| b == b'\n');
+            self.text.drain(..=over + end.unwrap_or(0));
+        }
+    }
+
+    fn note(&mut self, line: &str) {
+        if let Some(log) = &mut self.log {
+            log.append(&format!("{line}\n"), &self.progress.recovery_key);
+        }
+    }
+
+    /// Takes a line of the deprecated command. The file has what it said, and the page what a
+    /// person can read.
+    pub(crate) fn hear(&mut self, line: &str) {
+        let shown = self.progress.consume(line);
+        self.note(line);
+        if let Some(shown) = shown {
+            self.show(&shown);
+        }
+    }
+
+    /// Whether the disk is another than before. None when nobody knows.
+    pub(crate) fn disk_changed(&self) -> Option<bool> {
+        let state = &self.progress;
+        if let Some(error) = &state.error {
+            return error.disk_changed;
+        }
+        match state.step {
+            0 => Some(false),
+            // The first step of the daemon only looks. The command's has other ids.
+            _ => fishermand::disk_changed_at(&state.step_id),
+        }
+    }
+}
+
+/// For the pictures.
+impl Run {
+    pub(crate) fn preview_on(&mut self) {
+        self.on = true;
+    }
+
+    pub(crate) fn preview_failure(&mut self, moved: bool) {
+        self.outcome = Some(Outcome::Failed);
+        self.needs_medium = moved;
+        self.progress.error = Some(InstallError {
+            message: "no space left on device".into(),
+            code: String::new(),
+            field: String::new(),
+            disk_changed: Some(true),
+            step_id: String::new(),
+            cleanup: None,
+        });
+    }
+}
+
+/// The key that unlocks the disk when nothing else does. It is in no log.
+#[derive(Default)]
+pub struct RecoveryKey {
+    pub key: String,
+    /// The user says that it is written down.
+    pub(crate) noted: bool,
+    /// It is being made, or on its way to the disk.
+    pub(crate) busy: &'static str,
+    pub(crate) problem: &'static str,
+}
+
+/// The key of the shared progress fixture, which opens nothing.
+pub(crate) const EXAMPLE_KEY: &str = "mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf";
+
+impl RecoveryKey {
+    pub(crate) fn is_noted(&self) -> bool {
+        self.noted && !self.key.is_empty() && self.busy.is_empty()
+    }
+}
+
+/// The way into the new system.
+#[derive(Default)]
+pub struct Handoff {
+    /// `migrate`, `soft_reboot` or `reboot`, as the daemon decided. It becomes `reboot` when
+    /// that doesn't work.
+    pub(crate) mode: String,
+    pub(crate) busy: bool,
+    pub(crate) problem: &'static str,
+    /// The daemon's own way didn't work, so that the computer is restarted without it.
+    refused: bool,
+}
+
+/// Asks the daemon, and prints a failure: its name says nothing to a person.
+fn told<T>(answer: Result<T, Error>) -> Option<T> {
+    let answer = answer.inspect_err(|error| eprintln!("the daemon: {error}"));
+    answer.ok()
+}
+
+impl Wizard {
+    // Before.
+
+    /// Checks everything that was chosen, before the install can be started.
+    pub(crate) fn check_all(&mut self) {
+        self.visit += 1;
+        self.refused.clear();
+        self.plan = None;
+        self.checking = false;
+        self.on_battery = self.is_real() && system::on_battery();
+        if self.system.daemon {
+            let mut recipe = self.config().for_fisherman();
+            recipe["installMode"] = json!(self.mode.daemon_name());
+            if !self.system.demo {
+                self.checking = true;
+                let job = move || told(check::ask_daemon(&recipe, false));
+                self.checked(job, |wizard, found| {
+                    let problems = found.unwrap_or_default();
+                    wizard.refused = problems.iter().map(Problem::render).collect();
+                });
+            }
+            return;
+        }
+        let recipe = match self.system.build(&self.choices()) {
+            Ok(recipe) => recipe,
+            Err(refusal) => return self.refused.push(refusal.message()),
+        };
+        if !self.system.demo {
+            self.checking = true;
+            // Without a plan the page says less, and the install does its own checks.
+            self.checked(
+                move || legacy::plan(&recipe),
+                |wizard, plan| wizard.plan = plan,
+            );
+        }
+    }
+
+    fn checked<T: Send + 'static>(
+        &mut self,
+        job: impl FnOnce() -> T + Send + 'static,
+        then: impl FnOnce(&mut Self, T) + Send + 'static,
+    ) {
+        let visit = self.visit;
+        self.background(job, move |wizard, answer| {
+            if wizard.visit == visit {
+                wizard.checking = false;
+                then(wizard, answer);
+            }
+        });
+    }
+
+    /// Installs a finished recipe without the wizard. One that can't be read leaves the wizard.
+    pub fn autoinstall(&mut self, path: &str) {
+        let recipe = match autoinstall::read(path, offline::in_flatpak()) {
+            Ok(recipe) => recipe,
+            Err(why) => return eprintln!("{why}"),
+        };
+        self.gate = None;
+        let encryption = &recipe["encryption"];
+        self.encryption = encryption["type"].as_str().unwrap_or("none").into();
+        self.set_field(
+            "passphrase",
+            encryption["passphrase"].as_str().unwrap_or(""),
+        );
+        self.disk = recipe["disk"].as_str().map(str::to_owned);
+        self.mode = InstallMode::Erase;
+        let (mut asked, daemon) = (recipe.clone(), self.system.daemon);
+        asked["installMode"] = json!(self.mode.daemon_name());
+        let checked = recipe.clone();
+        let job = move || match daemon {
+            false => autoinstall::problems(&checked),
+            // One that can't be asked can't install either, and that says so.
+            true => told(check::ask_daemon(&asked, false)).unwrap_or_default(),
+        };
+        self.background(job, |wizard, problems| {
+            wizard.finished = Some(recipe);
+            if problems.is_empty() {
+                return wizard.show(Page::Progress);
+            }
+            let lines: Vec<_> = problems.iter().map(Problem::render).collect();
+            wizard.run = Run::new(&wizard.system.brand.name);
+            wizard.run.on = true;
+            wizard.fail(&lines.join("\n"));
+        });
+    }
+
+    // The install.
+
+    pub(crate) fn start_install(&mut self) {
+        if self.run.on {
+            return;
+        }
+        self.run = Run::new(&self.system.brand.name);
+        self.run.on = true;
+        self.handoff = Handoff::default();
+        if self.system.demo {
+            return self.start_demo();
+        }
+        let started = match self.system.daemon {
+            true => self.start_daemon(),
+            false => self.start_legacy(),
+        };
+        if let Err(why) = started {
+            self.fail(&why);
+        }
+    }
+
+    fn start_demo(&mut self) {
+        match self.remote() {
+            Some(remote) => run::start_demo(move |batch| {
+                remote(Box::new(move |wizard| wizard.hear(&batch)));
+            }),
+            None => self.hear(&Batch {
+                lines: run::half_way().map(Into::into).collect(),
+                elapsed: std::time::Duration::ZERO,
+                over: Some(Some(0)),
+            }),
+        }
+    }
+
+    fn start_legacy(&mut self) -> Result<(), String> {
+        let remote = self.remote().ok_or("there is no window")?;
+        let recipe = match self.finished.clone() {
+            Some(recipe) => recipe,
+            None => self
+                .system
+                .build(&self.choices())
+                .map_err(|refusal| refusal.message())?,
+        };
+        let header = "=== install started: fisherman (recipe on stdin) ===";
+        self.run.log = InstallLog::start(&offline::log_dir(), header);
+        let hear = move |batch| remote(Box::new(move |wizard: &mut Self| wizard.hear(&batch)));
+        let live = self.system.facts.is_live;
+        self.run.process = Some(Process::start(&recipe, self.plan.as_ref(), live, hear)?);
+        Ok(())
+    }
+
+    fn hear(&mut self, batch: &Batch) {
+        for line in &batch.lines {
+            self.run.hear(line);
+        }
+        if let Some(code) = batch.over {
+            self.run
+                .note(&format!("=== fisherman exited: {code:?} ==="));
+            self.end(rules::install_outcome(code, self.run.cancelled));
+        }
+    }
+
+    fn start_daemon(&mut self) -> Result<(), String> {
+        let recipe = match &self.finished {
+            Some(recipe) => {
+                serde_json::from_value::<Recipe>(recipe.clone()).map_err(|e| e.to_string())?
+            }
+            None => self.config(),
+        };
+        let mut target = fishermand::configure_params(&recipe, self.location);
+        if self.autologin && recipe.user.is_some() {
+            target["autologin"] = json!(true);
+        }
+        let config = fishermand::daemon_config(&recipe, Some(self.mode));
+        let Some(remote) = self.remote() else {
+            let mut events = Vec::new();
+            let lost = ask_to_install(target, config, |event| events.push(event));
+            for event in &events {
+                self.hear_daemon(event);
+            }
+            if let Some(why) = lost {
+                self.lose_daemon(&why);
+            }
+            return Ok(());
+        };
+        let header = "=== install started: fishermand ===";
+        self.run.log = InstallLog::start(&offline::log_dir(), header);
+        std::thread::spawn(move || {
+            let hear = |event| {
+                remote(Box::new(move |wizard: &mut Self| {
+                    wizard.hear_daemon(&event)
+                }))
+            };
+            if let Some(why) = ask_to_install(target, config, hear) {
+                remote(Box::new(move |wizard| wizard.lose_daemon(&why)));
+            }
+        });
+        Ok(())
+    }
+
+    pub(crate) fn hear_daemon(&mut self, event: &Value) {
+        let mut said = String::new();
+        let state = fishermand::apply_install_event(&mut self.run.progress, &mut said, event);
+        for line in said.lines() {
+            self.run.say(line);
+        }
+        let outcome = match state {
+            Terminal::Continue => return,
+            Terminal::Complete => Outcome::Succeeded,
+            Terminal::Cancelled => Outcome::Cancelled,
+            Terminal::Failed => Outcome::Failed,
+        };
+        // Each of the two says it. An action that is not known here leaves the usual ways on,
+        // which begin at the disk again.
+        self.run.needs_medium =
+            event["nextAction"] == "restart_medium" || event["reason"] == "migrate_failed";
+        self.run
+            .note(&format!("=== fishermand install: {state:?} ==="));
+        self.end(outcome);
+    }
+
+    /// The daemon went away. It may go on writing or not.
+    fn lose_daemon(&mut self, why: &str) {
+        let step = self.run.progress.step_id.clone();
+        self.run.note(&format!("=== {why} ==="));
+        // The running system may be half on the disk by now.
+        let moves = self.system.facts.handoff_mode == "migrate";
+        self.run.needs_medium = moves
+            && ![
+                "",
+                "validate_device",
+                "partition",
+                "luks",
+                "tpm2_enroll",
+                "mount",
+            ]
+            .contains(&step.as_str());
+        self.run.show(why);
+        // One that answers with an error before the first step refused to begin.
+        let answered = fishermand::stream_failure_reason(why) != "daemon_unreachable";
+        let refused = answered && step.is_empty();
+        let message = if refused {
+            words::NOT_ACCEPTED
+        } else {
+            words::NO_ANSWER
+        };
+        self.run.progress.error = Some(InstallError {
+            message: words::say(message),
+            code: String::new(),
+            field: String::new(),
+            disk_changed: if refused {
+                Some(false)
+            } else {
+                fishermand::disk_changed_at(&step)
+            },
+            step_id: step,
+            cleanup: None,
+        });
+        self.end(Outcome::Failed);
+    }
+
+    /// Stops the install. The page says how it ended when it did.
+    pub(crate) fn cancel_install(&mut self) {
+        self.dialog = None;
+        if !self.run.can_cancel() {
+            return;
+        }
+        self.run.cancelled = true;
+        if self.system.demo {
+            return self.end(Outcome::Cancelled);
+        }
+        if self.system.daemon {
+            let stop = || fishermand::cancel(&mut fishermand::connect("io.tunaos.Fisherman")?);
+            return self.background(stop, |wizard, answer| {
+                let Err(error) = answer else { return };
+                eprintln!("the daemon: {error}");
+                // It goes on, and says itself how it ends.
+                wizard.run.cancelled = false;
+                wizard.run.unstoppable |= matches!(&error, Error::Varlink { name, .. }
+                    if name.ends_with(".NotCancellable"));
+            });
+        }
+        if let Some(process) = &self.run.process {
+            process.stop();
+        }
+    }
+
+    fn fail(&mut self, why: &str) {
+        self.run.say(why);
+        self.run.progress.error = Some(InstallError {
+            message: why.lines().next().unwrap_or("").into(),
+            code: String::new(),
+            field: String::new(),
+            disk_changed: Some(false),
+            step_id: String::new(),
+            cleanup: None,
+        });
+        self.end(Outcome::Failed);
+    }
+
+    /// Goes to the page that says how it ended.
+    fn end(&mut self, outcome: Outcome) {
+        if !self.run.on {
+            return;
+        }
+        self.run.on = false;
+        self.run.log = None;
+        self.run.process = None;
+        self.run.outcome = Some(outcome);
+        match outcome {
+            Outcome::Succeeded => self.advance(),
+            _ => self.show(Page::Done),
+        }
+    }
+
+    // The recovery key.
+
+    /// The command already said the key; the daemon makes it when it is asked.
+    pub(crate) fn make_key(&mut self) {
+        self.copied = false;
+        self.key = RecoveryKey {
+            key: self.run.progress.recovery_key.clone(),
+            ..RecoveryKey::default()
+        };
+        if self.system.demo {
+            self.key.key = EXAMPLE_KEY.into();
+            return;
+        }
+        if !self.system.daemon {
+            return;
+        }
+        self.key.busy = words::MAKING_KEY;
+        let make = || {
+            let mut conn = fishermand::connect("io.systemd.CryptEnroll")?;
+            fishermand::make_recovery_key(&mut conn)
+        };
+        self.background(
+            move || told(make()),
+            |wizard, key| {
+                wizard.key.busy = "";
+                match key {
+                    Some(key) => wizard.key.key = key,
+                    None => wizard.key.problem = words::NO_KEY,
+                }
+            },
+        );
+    }
+
+    /// Puts the daemon's key on the disk before the page is left. The command's own is there.
+    pub(crate) fn save_key(&mut self) {
+        if !self.system.daemon || self.system.demo {
+            return self.advance();
+        }
+        self.key.busy = words::SAVING_KEY;
+        self.key.problem = "";
+        let disk = self.disk.clone().unwrap_or_default();
+        let key = self.key.key.clone();
+        // Sealed to the TPM alone, the disk has an empty passphrase so far.
+        let unlock = match validate::needs_passphrase(&self.encryption) {
+            true => self.field("passphrase").to_owned(),
+            false => String::new(),
+        };
+        let save = move || {
+            let mut conn = fishermand::connect("io.systemd.CryptEnroll")?;
+            fishermand::enroll_recovery(&mut conn, &disk, &key, &unlock)
+        };
+        self.background(
+            move || told(save()),
+            |wizard, saved| {
+                wizard.key.busy = "";
+                match saved {
+                    Some(_) => wizard.advance(),
+                    None => wizard.key.problem = words::KEY_NOT_SAVED,
+                }
+            },
+        );
+    }
+
+    // The way into the new system.
+
+    pub(crate) fn enter_done(&mut self) {
+        // The key and the secrets are of no use any more. A try again keeps what was typed.
+        self.key = RecoveryKey::default();
+        if self.run.outcome != Some(Outcome::Succeeded) {
+            return;
+        }
+        for secret in [
+            "passphrase",
+            "passphrase-again",
+            "password",
+            "password-again",
+        ] {
+            self.set_field(secret, "");
+        }
+        let mode = self.system.facts.handoff_mode.clone();
+        if !self.system.daemon || self.system.demo {
+            let daemon = self.system.daemon && !mode.is_empty();
+            self.handoff.mode = if daemon { mode } else { "reboot".into() };
+            return;
+        }
+        // What the install did, and not what was planned: it copies the medium when it can't
+        // move the system, and nothing but a restart helps then.
+        self.handoff.mode = mode.clone();
+        self.handoff.busy = true;
+        let ask = || system::probe_daemon().map(|facts| facts.handoff_mode);
+        self.background(ask, move |wizard, said| {
+            wizard.handoff.busy = false;
+            wizard.handoff.mode = said.unwrap_or(mode);
+            // Nothing stops for this one, so nobody has to say when.
+            if wizard.handoff.mode == "migrate" {
+                wizard.hand_off();
+            }
+        });
+    }
+
+    /// Has the daemon go to the new system in the way the page names. It never chooses: a
+    /// restart comes only after a press.
+    fn hand_off(&mut self) {
+        self.handoff.busy = true;
+        self.handoff.problem = "";
+        let mode = self.handoff.mode.clone();
+        let hand = move || {
+            let mut conn = fishermand::connect("io.tunaos.Fisherman")?;
+            fishermand::handoff(&mut conn, Some(&mode))
+        };
+        self.background(
+            move || told(hand()),
+            |wizard, done| {
+                wizard.handoff.busy = false;
+                if done.is_some() {
+                    return;
+                }
+                // From now on in the way that always works.
+                wizard.handoff.refused = true;
+                if wizard.handoff.mode == "reboot" {
+                    return wizard.reboot();
+                }
+                wizard.handoff.mode = "reboot".into();
+                wizard.handoff.problem = words::NO_HANDOFF;
+            },
+        );
+    }
+
+    pub(crate) fn restart(&mut self) {
+        if self.system.demo {
+            return;
+        }
+        let installed = self.run.outcome == Some(Outcome::Succeeded);
+        match self.system.daemon && installed && !self.handoff.refused {
+            true => self.hand_off(),
+            false => self.reboot(),
+        }
+    }
+
+    fn reboot(&mut self) {
+        self.handoff.busy = true;
+        self.handoff.problem = "";
+        let daemon = self.system.daemon;
+        let restart = move || {
+            if !daemon {
+                return system::succeeds(&["systemctl", "reboot"]);
+            }
+            let ask = || {
+                let mut conn = fishermand::connect("io.systemd.Shutdown")?;
+                fishermand::reboot(&mut conn, false)
+            };
+            told(ask()).is_some()
+        };
+        self.background(restart, |wizard, restarts| {
+            wizard.handoff.busy = false;
+            if !restarts {
+                wizard.handoff.problem = words::NO_RESTART;
+            }
+        });
+    }
+
+    /// What the deprecated command said it will do, for the details.
+    pub(crate) fn plan_rows(&self) -> Vec<(String, String)> {
+        let brand = self.system.brand.clone();
+        plan::rows(self.plan.as_ref(), &move |key, values| {
+            brand.text_with(key, values)
+        })
+    }
+}
+
+/// Has the daemon install, and tells what it says until it is over. Returns why it stopped
+/// before that.
+fn ask_to_install(target: Value, config: Value, mut hear: impl FnMut(Value)) -> Option<String> {
+    let mut over = false;
+    let install = || {
+        let mut conn = fishermand::connect("io.tunaos.Fisherman")?;
+        fishermand::configure_target(&mut conn, target)?;
+        fishermand::install(&mut conn, config, true, |event| {
+            let kind = event["event"].as_str().unwrap_or("");
+            over |= ["complete", "cancelled", "failed"].contains(&kind);
+            hear(event);
+            !over
+        })
+    };
+    let result = install();
+    let why = result.err().map(|error| error.to_string());
+    (!over).then(|| why.unwrap_or_else(|| "lost the daemon".into()))
+}

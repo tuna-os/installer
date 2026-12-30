@@ -1,0 +1,279 @@
+//! `--page NAME`: a page as it looks after someone filled it in, for its picture. The computer
+//! is made up, so that the pictures are the same everywhere; the product is this one's.
+
+use bootc_shared::fishermand::daemon_probe_to_facts;
+use bootc_shared::rules::{InstallMode, Outcome};
+use bootc_shared::{branding, image_catalog};
+use serde_json::{Map, Value, json};
+
+use crate::companion;
+use crate::gate;
+use crate::install;
+use crate::region::Regions;
+use crate::run;
+use crate::screen::Paragraph;
+use crate::system::System;
+use crate::wizard::{Desktop, Dialog, Network, PAGES, Page, Wizard};
+
+/// Every page, and every state of one that has another picture.
+pub const NAMES: [&str; 35] = [
+    "welcome",
+    "language",
+    "keyboard",
+    "timezone",
+    "prerelease",
+    "eula",
+    "image",
+    "network",
+    "disk",
+    "no-disk",
+    "wipe-or-free",
+    "encryption",
+    "passphrase",
+    "account",
+    "phone",
+    "confirm",
+    "confirm-erase",
+    "erase",
+    "install",
+    "install-log",
+    "cannot-stop",
+    "stop",
+    "recovery-key",
+    "leave",
+    "done",
+    "done-soft-reboot",
+    "done-migrate",
+    "failed",
+    "failed-move",
+    "failed-log",
+    "cancelled",
+    "requirements-ram",
+    "requirements-cpu",
+    "requirements-uefi",
+    "rst",
+];
+
+/// A laptop with another system on its disk, a second disk and two that can't be used.
+fn probe() -> Value {
+    let gib = 1_u64 << 30;
+    let disk = |path: &str, model: &str, transport: &str, size: u64, serial: &str| {
+        json!({
+            "path": path, "model": model, "vendor": "", "transport": transport,
+            "sizeBytes": size * gib, "sizeLabel": format!("{size} GiB"), "serial": serial,
+            "removable": transport == "usb", "eligible": true, "freeBytes": size * gib,
+            "minimalSizeBytes": 20 * gib,
+            "existingData": { "hasPartitionTable": false, "operatingSystems": [] },
+        })
+    };
+    let mut disks = [
+        disk(
+            "/dev/nvme0n1",
+            "Samsung SSD 990 PRO",
+            "nvme",
+            931,
+            "S6Z1NJ0W123456",
+        ),
+        disk("/dev/sda", "WD Blue 2 TB", "sata", 1863, "WD-WX11A1234567"),
+        disk("/dev/sdb", "SanDisk Extreme", "usb", 119, "323130313233"),
+        disk("/dev/mmcblk0", "SD Card", "mmc", 15, ""),
+    ];
+    disks[0]["freeBytes"] = json!(412 * gib);
+    disks[0]["existingData"] = json!({
+        "hasPartitionTable": true, "partitionTableType": "gpt", "operatingSystems": ["Windows"],
+    });
+    json!({
+        "protocolVersion": 1, "disks": disks, "tpm": { "usable": false },
+        "live": { "isLive": true, "liveImage": "ghcr.io/example/os:stable" },
+        "handoff": { "mode": "reboot" },
+    })
+}
+
+/// The made-up computer, with fishermand on it.
+pub fn system(brand: branding::Branding) -> System {
+    let facts = daemon_probe_to_facts(&probe(), &Value::Null).expect("the probe above is one");
+    let catalog = include_str!("../../walkthrough/capture-catalog.json");
+    let catalog = image_catalog::parse_manifest(catalog).expect("CI has it");
+    let list = |values: &[(&str, &str)]| {
+        let values = values.iter();
+        values
+            .map(|(id, name)| ((*id).to_owned(), (*name).to_owned()))
+            .collect()
+    };
+    let mut system = System::new(Map::new(), brand, facts, catalog);
+    system.daemon = true;
+    system.demo = true;
+    system.regions = Regions {
+        lists: [
+            list(&[
+                ("da_DK.UTF-8", "Dansk (Danmark)"),
+                ("de_DE.UTF-8", "Deutsch (Deutschland)"),
+                ("en_GB.UTF-8", "English (United Kingdom)"),
+                ("en_US.UTF-8", "English (United States)"),
+                ("es_ES.UTF-8", "Español (España)"),
+                ("fr_FR.UTF-8", "Français (France)"),
+                ("it_IT.UTF-8", "Italiano (Italia)"),
+                ("nl_NL.UTF-8", "Nederlands (Nederland)"),
+                ("pl_PL.UTF-8", "Polski (Polska)"),
+                ("pt_BR.UTF-8", "Português (Brasil)"),
+                ("ru_RU.UTF-8", "Русский (Россия)"),
+                ("ja_JP.UTF-8", "日本語 (日本)"),
+            ]),
+            list(&[
+                ("dk", "Danish"),
+                ("gb", "English (UK)"),
+                ("us", "English (US)"),
+                ("us+dvorak", "English (Dvorak)"),
+                ("fr", "French"),
+                ("de", "German"),
+                ("de+neo", "German (Neo 2)"),
+                ("it", "Italian"),
+                ("no", "Norwegian"),
+                ("pl", "Polish"),
+                ("es", "Spanish"),
+            ]),
+            list(&[
+                ("Africa/Cairo", "Cairo (Africa)"),
+                ("America/Chicago", "Chicago (America)"),
+                ("America/New_York", "New York (America)"),
+                ("Asia/Tokyo", "Tokyo (Asia)"),
+                ("Australia/Sydney", "Sydney (Australia)"),
+                ("Europe/Berlin", "Berlin (Europe)"),
+                ("Europe/London", "London (Europe)"),
+                ("Europe/Paris", "Paris (Europe)"),
+                ("UTC", "UTC"),
+            ]),
+        ],
+        current: ["en_US.UTF-8", "us", "Europe/London"].map(Into::into),
+    };
+    system
+}
+
+/// The page as someone left it, or nothing when there is none of that name.
+pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
+    NAMES.contains(&name).then_some(())?;
+    let mut system = system(branding::get().clone());
+    match name {
+        // Only the deprecated command downloads an image.
+        "image" | "network" => {
+            system.daemon = false;
+            system.facts.is_live = false;
+            system.recipe.remove("imgref");
+        }
+        "encryption" => {
+            system.daemon = false;
+            system.facts.tpm_usable = true;
+        }
+        "no-disk" => {
+            system.facts.disks.clear();
+            system.facts.raw = "{}".into();
+        }
+        "rst" => system.facts.intel_rst = true,
+        "prerelease" => system.disclaimer = Some(String::new()),
+        "eula" => {
+            let heading = |text: &str| Paragraph::Heading(text.into());
+            let text = |text: &str| Paragraph::Text(text.into());
+            system.agreement = Some(vec![
+                heading("Your use of this software"),
+                text(
+                    "You may use, copy and share this software. It comes as it is, without a \
+                      warranty of any kind.",
+                ),
+                Paragraph::Item("\u{2022} Parts of it have licenses of their own.".into()),
+                Paragraph::Item("\u{2022} Those licenses go before this text.".into()),
+                heading("Your data"),
+                text("Nothing you do is sent anywhere unless you ask for it."),
+            ]);
+        }
+        "done-migrate" => system.facts.handoff_mode = "migrate".into(),
+        "done-soft-reboot" => system.facts.handoff_mode = "soft_reboot".into(),
+        _ => {}
+    }
+    let mut wizard = Wizard::new(system, desktop);
+    let page = PAGES.into_iter().find(|page| page.id() == name);
+    let page = page.unwrap_or(match name {
+        "no-disk" | "rst" => Page::Disk,
+        "passphrase" => Page::Encryption,
+        "phone" => Page::Account,
+        "confirm-erase" | "erase" => Page::Confirm,
+        "install-log" | "cannot-stop" | "stop" => Page::Progress,
+        "leave" => Page::Recovery,
+        name if name.starts_with("requirements") => Page::Welcome,
+        _ => Page::Done,
+    });
+    wizard.gate = gate::find(name);
+    // What comes before the page.
+    if page >= Page::Disk && name != "no-disk" {
+        wizard.show(Page::Disk);
+        wizard.pick_disk("/dev/nvme0n1".into());
+    }
+    if page >= Page::Encryption {
+        wizard.show(Page::Account);
+        let filled = [
+            ("fullname", "Jo Fisher"),
+            ("username", "jo"),
+            ("password", "correct horse"),
+            ("password-again", "correct horse"),
+            ("passphrase", "correct horse"),
+            ("passphrase-again", "correct horse"),
+            ("hostname", "jo-laptop"),
+        ];
+        for (id, text) in filled {
+            wizard.set_field(id, text);
+        }
+    }
+    if ["confirm-erase", "erase"].contains(&name) {
+        wizard.mode = InstallMode::Erase;
+    }
+    if page >= Page::Progress {
+        wizard.run = install::Run::new(&wizard.system.brand.name);
+        run::half_way().for_each(|line| wizard.run.hear(line));
+        wizard.run.progress.recovery_key.clear();
+        wizard.page = page;
+    }
+    match name {
+        "network" => {
+            wizard.page = page;
+            wizard.network = Network::Offline;
+        }
+        "eula" => {
+            wizard.page = page;
+            wizard.toggle("accept", true);
+        }
+        "erase" => {
+            wizard.show(page);
+            wizard.dialog = Some(Dialog::Erase { left: 0 });
+        }
+        "phone" => wizard.dialog = Some(Dialog::Phone(None::<companion::Server>)),
+        "install-log" => wizard.toggle("details", true),
+        "cannot-stop" => wizard.run.unstoppable = true,
+        "stop" => wizard.dialog = Some(Dialog::Stop),
+        "recovery-key" => {
+            wizard.show(page);
+            wizard.key.noted = true;
+        }
+        "leave" => {
+            wizard.show(page);
+            wizard.dialog = Some(Dialog::Leave);
+        }
+        "done" | "done-migrate" | "done-soft-reboot" => {
+            wizard.run.outcome = Some(Outcome::Succeeded);
+            wizard.show(page);
+        }
+        "failed" | "failed-move" | "failed-log" => {
+            let moved = name == "failed-move";
+            wizard.run.preview_failure(moved);
+            wizard.page = page;
+            wizard.toggle("details", name == "failed-log");
+        }
+        "cancelled" => wizard.run.outcome = Some(Outcome::Cancelled),
+        _ if page < Page::Progress => wizard.show(page),
+        _ => {}
+    }
+    if page == Page::Progress {
+        wizard.run.preview_on();
+    }
+    // A picture has no cursor in it.
+    wizard.effects();
+    Some(wizard)
+}

@@ -1,0 +1,1027 @@
+//! The wizard: what is chosen, which page is shown, and what happens on a press. It draws
+//! nothing. A renderer shows [`Wizard::screen`] and [`Wizard::dialog`], hands back what the user
+//! does by its id, and then does what [`Wizard::effects`] says.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use std::time::Duration;
+
+use bootc_shared::hardware::{self, GateKind};
+use bootc_shared::image_catalog::ImageLeaf;
+use bootc_shared::rules::{self, InstallMode, Outcome};
+use bootc_shared::{fishermand, model, offline, preflight, readiness, validate};
+use serde_json::Value;
+
+use crate::check::Asked;
+use crate::companion::{self, Submission};
+use crate::disks::{self, Disk};
+use crate::install::{Handoff, RecoveryKey, Run};
+use crate::keyboard::Layout;
+use crate::recipe::{Account, Choices, Image};
+use crate::region::Region;
+use crate::screen::{Block, Kind, Screen};
+use crate::system::{self, System};
+use crate::{gate, legacy, words};
+
+/// The least characters of a password and of a passphrase.
+pub const MIN_PASSWORD: usize = 8;
+/// How long a copied key stays in the clipboard.
+pub const SECRET_STAYS: Duration = Duration::from_secs(120);
+
+/// Something to do in the wizard, from another thread.
+pub type Job = Box<dyn FnOnce(&mut Wizard) + Send>;
+/// Has the thread of the window do a job.
+pub type Remote = Arc<dyn Fn(Job) + Send + Sync>;
+
+/// What a desktop has of its own besides its look.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Desktop {
+    pub app_id: &'static str,
+    /// The command that has the session type with a layout; `{id}`, `{layout}` and
+    /// `{variant}` are filled in.
+    pub keyboard: &'static [&'static str],
+}
+
+impl Desktop {
+    /// The id of the app, or the one that the environment has for it: a test runs it beside
+    /// another.
+    pub fn id(&self) -> String {
+        let named = std::env::var("BOOTC_APP_ID").ok();
+        let named = named.filter(|id| !id.is_empty());
+        named.unwrap_or_else(|| self.app_id.into())
+    }
+}
+
+/// What a renderer does for the wizard, in this order.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Effect {
+    /// Nothing has the focus. A button of the page before could be on the next one too, and a
+    /// second press of Enter would press it.
+    Blur,
+    Focus(String),
+    Scroll(String),
+    Copy(String),
+    /// Copies a secret, and empties the clipboard after this long.
+    CopySecret(String, Duration),
+    Close,
+}
+
+/// The pages, in their order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Page {
+    Welcome,
+    Language,
+    Keyboard,
+    Timezone,
+    Prerelease,
+    Terms,
+    Image,
+    Network,
+    Disk,
+    Existing,
+    Encryption,
+    Account,
+    Confirm,
+    Progress,
+    Recovery,
+    Done,
+}
+
+pub const PAGES: [Page; 16] = [
+    Page::Welcome,
+    Page::Language,
+    Page::Keyboard,
+    Page::Timezone,
+    Page::Prerelease,
+    Page::Terms,
+    Page::Image,
+    Page::Network,
+    Page::Disk,
+    Page::Existing,
+    Page::Encryption,
+    Page::Account,
+    Page::Confirm,
+    Page::Progress,
+    Page::Recovery,
+    Page::Done,
+];
+
+impl Page {
+    /// Its name in `shared/flow/screens.yaml`, where that has it.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Welcome => "welcome",
+            Self::Language => "language",
+            Self::Keyboard => "keyboard",
+            Self::Timezone => "timezone",
+            Self::Prerelease => "prerelease",
+            Self::Terms => "eula",
+            Self::Image => "image",
+            Self::Network => "network",
+            Self::Disk => "disk",
+            Self::Existing => "wipe-or-free",
+            Self::Encryption => "encryption",
+            Self::Account => "account",
+            Self::Confirm => "confirm",
+            Self::Progress => "install",
+            Self::Recovery => "recovery-key",
+            Self::Done => "done",
+        }
+    }
+}
+
+pub(crate) enum Dialog {
+    /// Confirms that the disk is erased. The button works when nothing is left.
+    Erase { left: u8 },
+    /// Stops the install.
+    Stop,
+    /// Goes on without the recovery key.
+    Leave,
+    /// The form on a phone. There is no server when no phone could reach it.
+    Phone(Option<companion::Server>),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Network {
+    #[default]
+    Unknown,
+    Checking,
+    Online,
+    Offline,
+    /// The same, and the desktop has no settings to open.
+    OfflineNoTool,
+}
+
+pub struct Wizard {
+    pub system: System,
+    pub desktop: Desktop,
+    remote: Option<Remote>,
+    effects: Vec<Effect>,
+    pub page: Page,
+    pub gate: Option<GateKind>,
+    pub(crate) dialog: Option<Dialog>,
+    pub(crate) asked: Asked,
+    /// What is typed, by the id of its field. Passwords too, so this is never printed.
+    fields: BTreeMap<&'static str, String>,
+    /// What is wrong with a field or a page.
+    pub(crate) problems: BTreeMap<&'static str, String>,
+    /// The details that are open.
+    open: BTreeSet<&'static str>,
+
+    /// The language, the keyboard and the time zone, in the order of [`Region`]. Empty where
+    /// the image keeps its own.
+    pub(crate) picked: [String; 3],
+    pub(crate) location: Option<bool>,
+    pub(crate) accepted: bool,
+    pub(crate) network: Network,
+    pub(crate) image: Image,
+    pub(crate) filesystem: Option<String>,
+    pub(crate) disks: Vec<Disk>,
+    pub(crate) disk: Option<String>,
+    pub(crate) mode: InstallMode,
+    pub(crate) encryption: String,
+    suggested_username: String,
+    suggested_hostname: String,
+    pub(crate) autologin: bool,
+
+    /// Counts the visits to the last page before the install, so that a late answer is dropped.
+    pub(crate) visit: u64,
+    pub(crate) checking: bool,
+    pub(crate) on_battery: bool,
+    /// Why this can't be installed.
+    pub(crate) refused: Vec<String>,
+    /// What the deprecated command said it will do. The install is bound to it.
+    pub(crate) plan: Option<Value>,
+    pub(crate) run: Run,
+    pub(crate) key: RecoveryKey,
+    pub(crate) copied: bool,
+    pub(crate) handoff: Handoff,
+    /// A recipe that was given, to install instead of what is chosen here.
+    pub(crate) finished: Option<Value>,
+}
+
+impl Wizard {
+    pub fn new(system: System, desktop: Desktop) -> Self {
+        let regions = &system.regions;
+        let picked = [Region::Language, Region::Keyboard, Region::Timezone].map(|region| {
+            let current = &regions.current[region as usize];
+            let listed = regions.list(region).iter().any(|(id, _)| id == current);
+            current
+                .clone()
+                .split_off(if listed { 0 } else { current.len() })
+        });
+        let default = system.catalog.default_index(&system.brand.default_image);
+        let leaf = default.filter(|_| !system.daemon && system.asks("image"));
+        let image = leaf.map_or(Image::Medium, |at| {
+            Image::Listed(Box::new(system.catalog.leaves[at].clone()))
+        });
+        let mut wizard = Self {
+            desktop,
+            remote: None,
+            effects: Vec::new(),
+            page: Page::Welcome,
+            gate: None,
+            dialog: None,
+            asked: Asked::default(),
+            fields: BTreeMap::new(),
+            problems: BTreeMap::new(),
+            open: BTreeSet::new(),
+            picked,
+            location: None,
+            accepted: false,
+            network: Network::Unknown,
+            image,
+            filesystem: None,
+            disks: disks::list(&system.facts),
+            disk: None,
+            mode: InstallMode::Erase,
+            encryption: String::new(),
+            suggested_username: String::new(),
+            suggested_hostname: String::new(),
+            autologin: false,
+            visit: 0,
+            checking: false,
+            on_battery: false,
+            refused: Vec::new(),
+            plan: None,
+            run: Run::default(),
+            key: RecoveryKey::default(),
+            copied: false,
+            handoff: Handoff::default(),
+            finished: None,
+            system,
+        };
+        wizard.choose_encryption();
+        wizard
+    }
+
+    /// Gives the wizard a window. Without one, as in a test, everything happens at once and
+    /// nothing of this session is changed.
+    pub fn connect(&mut self, remote: Remote) {
+        self.remote = Some(remote);
+        if self.is_real() && self.needs_network() {
+            self.check_network();
+        }
+    }
+
+    /// Says that the window is there, once it is known what it shows first.
+    pub fn stamp(&self) {
+        readiness::stamp_first_frame(&self.desktop.id(), self.screen().id);
+    }
+
+    pub fn window_title(&self) -> String {
+        words::say_with(words::WINDOW, &[("product", &self.system.brand.name)])
+    }
+
+    /// Whether there is a window, and what is pressed is meant.
+    pub(crate) fn is_real(&self) -> bool {
+        self.remote.is_some() && !self.system.demo
+    }
+
+    pub(crate) fn remote(&self) -> Option<Remote> {
+        self.remote.clone()
+    }
+
+    pub(crate) fn effect(&mut self, effect: Effect) {
+        self.effects.push(effect);
+    }
+
+    /// What the renderer has to do since it last asked.
+    pub fn effects(&mut self) -> Vec<Effect> {
+        std::mem::take(&mut self.effects)
+    }
+
+    /// Runs `job` away from the window and `then` with what it gives.
+    pub(crate) fn background<T: Send + 'static>(
+        &mut self,
+        job: impl FnOnce() -> T + Send + 'static,
+        then: impl FnOnce(&mut Self, T) + Send + 'static,
+    ) {
+        let Some(remote) = self.remote() else {
+            let result = job();
+            return then(self, result);
+        };
+        std::thread::spawn(move || {
+            let result = job();
+            remote(Box::new(move |wizard| then(wizard, result)));
+        });
+    }
+
+    /// What is in a field.
+    pub fn field(&self, id: &str) -> &str {
+        self.fields.get(id).map_or("", String::as_str)
+    }
+
+    pub(crate) fn set_field(&mut self, id: &'static str, text: impl Into<String>) {
+        self.fields.insert(id, text.into());
+    }
+
+    pub(crate) fn is_open(&self, id: &str) -> bool {
+        self.open.contains(id)
+    }
+
+    pub(crate) fn problem(&self, id: &str) -> String {
+        self.problems.get(id).cloned().unwrap_or_default()
+    }
+
+    // What is chosen.
+
+    pub(crate) fn disk(&self) -> Option<&Disk> {
+        let path = self.disk.as_ref()?;
+        self.disks.iter().find(|disk| disk.info.path == *path)
+    }
+
+    pub(crate) fn leaf(&self) -> Option<&ImageLeaf> {
+        match &self.image {
+            Image::Listed(leaf) => Some(leaf),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn needs_account(&self) -> bool {
+        let image = match &self.image {
+            Image::Listed(leaf) => leaf.needs_user_creation,
+            Image::Custom(imgref) => self.system.catalog.needs_user_creation(imgref),
+            Image::Medium => self.system.needs_account(),
+        };
+        image && self.system.asks("user") && !rules::firstboot_owns_user()
+    }
+
+    /// Whether the image has to be downloaded.
+    pub(crate) fn needs_network(&self) -> bool {
+        let system = &self.system;
+        let image = system.source(&self.choices()).install;
+        let here = system.facts.is_live
+            || !system.text("local_imgref").is_empty()
+            || system.facts.offline_images.contains(&image);
+        !system.daemon && !here
+    }
+
+    /// Whether anything on the disk is lost.
+    pub(crate) fn erases(&self) -> bool {
+        self.mode == InstallMode::Erase && self.disk().is_none_or(Disk::has_data)
+    }
+
+    pub(crate) fn encryption_kinds(&self) -> Vec<&'static str> {
+        rules::encryption_choices_for(self.system.facts.tpm_usable, self.system.daemon)
+    }
+
+    fn choose_encryption(&mut self) {
+        let facts = &self.system.facts;
+        self.encryption = match self.system.daemon {
+            true if facts.tpm_usable => "tpm2-luks",
+            true => "luks-passphrase",
+            false => "none",
+        }
+        .into();
+    }
+
+    /// The choices for a recipe of the deprecated command.
+    pub fn choices(&self) -> Choices {
+        let some = |text: &str| Some(text.to_owned()).filter(|text| !text.is_empty());
+        let [locale, keyboard, timezone] = &self.picked;
+        let account = Account {
+            username: self.field("username").trim().into(),
+            fullname: self.field("fullname").trim().into(),
+            password: self.field("password").into(),
+        };
+        Choices {
+            locale: some(locale),
+            keyboard: some(keyboard).map(|id| Layout::of_id(&id)),
+            typed_with: None,
+            timezone: some(timezone),
+            image: self.image.clone(),
+            disk: self.disk.clone().unwrap_or_default(),
+            filesystem: self.filesystem.clone(),
+            hostname: self.field("hostname").trim().into(),
+            var_disk: None,
+            encryption: self.encryption.clone(),
+            passphrase: self.field("passphrase").into(),
+            account: self.needs_account().then_some(account),
+        }
+    }
+
+    /// The choices for the daemon. It installs the system that runs.
+    pub(crate) fn config(&self) -> model::Recipe {
+        let choices = self.choices();
+        let mut config = model::Recipe {
+            disk: choices.disk,
+            hostname: choices.hostname,
+            locale: choices.locale.unwrap_or_default(),
+            timezone: choices.timezone.unwrap_or_default(),
+            keyboard: choices.keyboard.map(|layout| model::Keyboard {
+                layout: layout.layout,
+                variant: layout.variant,
+                model: String::new(),
+            }),
+            user: choices.account.and_then(|account| {
+                let operator = Value::Object(self.system.recipe.clone());
+                model::user_block(
+                    &account.username,
+                    &account.fullname,
+                    &account.password,
+                    &model::groups_for(Some(&operator)),
+                )
+            }),
+            ..model::Recipe::default()
+        };
+        config.encryption.passphrase = choices.passphrase;
+        config.choose_encryption(&choices.encryption);
+        config
+    }
+
+    // The way through the pages.
+
+    fn is_shown(&self, page: Page) -> bool {
+        let system = &self.system;
+        match page {
+            Page::Language => system.asks("language"),
+            Page::Keyboard => system.asks("keyboard"),
+            Page::Timezone => system.asks("timezone"),
+            Page::Prerelease => system.disclaimer.is_some(),
+            Page::Terms => system.agreement.is_some(),
+            Page::Image => {
+                let any = system.images().next().is_some() || system.image().is_empty();
+                !system.daemon && system.asks("image") && any
+            }
+            Page::Network => {
+                let known = self.network == Network::Online || preflight::conn_check_skipped();
+                self.needs_network() && !known && !system.demo
+            }
+            Page::Existing => system.daemon && self.disk().is_some_and(Disk::has_room),
+            Page::Encryption if system.daemon => !system.facts.tpm_usable,
+            Page::Encryption => system.asks("encryption"),
+            Page::Recovery => self.makes_key(),
+            _ => true,
+        }
+    }
+
+    /// Whether the install leaves a recovery key to write down.
+    fn makes_key(&self) -> bool {
+        match self.system.daemon {
+            true => self.encryption != "none",
+            false => legacy::makes_key(&self.encryption),
+        }
+    }
+
+    /// The pages this install stops at. The one it is on is one of them.
+    pub(crate) fn way(&self) -> Vec<Page> {
+        let mut way = PAGES.to_vec();
+        way.retain(|page| *page == self.page || self.is_shown(*page));
+        way
+    }
+
+    pub(crate) fn can_continue(&self) -> bool {
+        let long = |id| self.field(id).chars().count() >= MIN_PASSWORD;
+        match self.page {
+            Page::Terms => {
+                let read = self
+                    .system
+                    .agreement
+                    .as_ref()
+                    .is_some_and(|t| !t.is_empty());
+                read && self.accepted
+            }
+            Page::Image => match &self.image {
+                Image::Medium => !self.system.image().is_empty(),
+                Image::Custom(imgref) => !imgref.is_empty(),
+                Image::Listed(_) => true,
+            },
+            Page::Network => self.network == Network::Online,
+            Page::Disk => self.disk().is_some_and(|disk| disk.needs.is_none()),
+            Page::Encryption => {
+                let same = self.field("passphrase") == self.field("passphrase-again");
+                let needs = validate::needs_passphrase(&self.encryption);
+                self.problem("passphrase").is_empty() && (!needs || long("passphrase") && same)
+            }
+            Page::Account => {
+                let fine = |id| !self.field(id).trim().is_empty() && self.problem(id).is_empty();
+                let same = self.field("password") == self.field("password-again");
+                let account = fine("username") && long("password") && same;
+                fine("hostname") && (account || !self.needs_account())
+            }
+            Page::Confirm => self.refused.is_empty() && !self.checking && self.disk.is_some(),
+            Page::Progress => false,
+            // The deprecated command may have made none. Nobody can save that one.
+            Page::Recovery if !self.system.daemon && self.key.key.is_empty() => true,
+            Page::Recovery => self.key.is_noted(),
+            _ => true,
+        }
+    }
+
+    pub(crate) fn show(&mut self, page: Page) {
+        self.page = page;
+        self.dialog = None;
+        self.effect(Effect::Blur);
+        self.enter_page();
+    }
+
+    fn enter_page(&mut self) {
+        let list = |region: Region| match region {
+            Region::Language => ("language", "search-language"),
+            Region::Keyboard => ("keyboard", "search-keyboard"),
+            Region::Timezone => ("timezone", "search-timezone"),
+        };
+        let region = match self.page {
+            Page::Language => Some(Region::Language),
+            Page::Keyboard => Some(Region::Keyboard),
+            Page::Timezone => Some(Region::Timezone),
+            _ => None,
+        };
+        if let Some(region) = region {
+            let (list, search) = list(region);
+            let row = format!("{list}-{}", self.picked[region as usize]);
+            self.effect(Effect::Focus(search.into()));
+            self.effect(Effect::Scroll(row));
+            return self.check_region(region);
+        }
+        match self.page {
+            Page::Network => self.check_network(),
+            Page::Disk => self.find_disks(),
+            Page::Encryption if validate::needs_passphrase(&self.encryption) => {
+                self.effect(Effect::Focus("passphrase".into()));
+            }
+            Page::Account => {
+                let leaf = self.leaf().map(|leaf| leaf.default_hostname.clone());
+                let name = self.system.suggest_hostname(&leaf.unwrap_or_default());
+                let typed = self.field("hostname");
+                if typed.is_empty() || typed == self.suggested_hostname {
+                    self.set_field("hostname", name.clone());
+                }
+                self.suggested_hostname = name;
+                let first = if self.needs_account() {
+                    "fullname"
+                } else {
+                    "hostname"
+                };
+                self.effect(Effect::Focus(first.into()));
+                self.check_account();
+            }
+            Page::Confirm => self.check_all(),
+            Page::Progress => self.start_install(),
+            Page::Recovery => self.make_key(),
+            Page::Done => self.enter_done(),
+            _ => {}
+        }
+    }
+
+    /// Goes to the page after this one, when this one lets it.
+    fn next(&mut self) {
+        if !self.can_continue() {
+            return;
+        }
+        match self.page {
+            Page::Recovery => self.save_key(),
+            _ => self.advance(),
+        }
+    }
+
+    pub(crate) fn advance(&mut self) {
+        let way = self.way();
+        if let Some(page) = way.into_iter().find(|page| *page > self.page) {
+            self.show(page);
+        }
+    }
+
+    fn back(&mut self) {
+        let way = self.way();
+        if let Some(page) = way.into_iter().rev().find(|page| *page < self.page) {
+            self.show(page);
+        }
+    }
+
+    // What the user does.
+
+    /// What takes the presses: the dialog, when there is one.
+    fn front(&self) -> Screen {
+        self.dialog().unwrap_or_else(|| self.screen())
+    }
+
+    /// A button was pressed. One that isn't there or doesn't work does nothing, so that no
+    /// renderer can get around a rule.
+    pub fn press(&mut self, id: &str) {
+        let front = self.front();
+        let there = front
+            .all_buttons()
+            .into_iter()
+            .any(|b| b.id == id && b.enabled);
+        if !there {
+            return;
+        }
+        match id {
+            "next" => self.next(),
+            "back" => self.back(),
+            "close" => self.close(),
+            "dialog-back" => self.dialog = None,
+            "continue-anyway" => self.open_gate(),
+            "power-off" => self.power_off(),
+            "rescan" => self.rescan(),
+            "recheck" => self.check_network(),
+            "network-settings" => self.open_network_settings(),
+            "use-phone" => self.open_phone(),
+            "copy-link" => {
+                if let Some(Dialog::Phone(Some(server))) = &self.dialog {
+                    let link = server.link.clone();
+                    self.effect(Effect::CopySecret(link, SECRET_STAYS));
+                }
+            }
+            "install" if self.erases() => self.ask_to_erase(),
+            "install" | "erase" => self.show(Page::Progress),
+            "cancel" => self.dialog = Some(Dialog::Stop),
+            "cancel-install" => self.cancel_install(),
+            "copy-key" => {
+                let key = self.key.key.clone();
+                self.copied = true;
+                self.effect(Effect::CopySecret(key, SECRET_STAYS));
+            }
+            "make-key" => self.make_key(),
+            "leave" => self.show(Page::Done),
+            "try-again" => self.try_again(),
+            "restart" => self.restart(),
+            _ => debug_assert!(false, "nothing is done for {id}"),
+        }
+    }
+
+    /// Enter was pressed where nothing else takes it. It goes on, except where that would
+    /// start the install, restart the computer or answer a question.
+    pub fn enter(&mut self) {
+        let goes_on = |button: &&crate::screen::Button| {
+            button.id == "next" && button.kind == Kind::Suggested && button.enabled
+        };
+        if self.dialog.is_none() && self.screen().buttons.iter().any(|b| goes_on(&b)) {
+            self.press("next");
+        }
+    }
+
+    /// Escape was pressed. It closes a dialog and changes nothing.
+    pub fn escape(&mut self) {
+        self.dialog = None;
+    }
+
+    /// A row was picked.
+    pub fn pick(&mut self, list: &str, id: &str) {
+        let front = self.front();
+        let there = front.all_blocks().into_iter().any(|block| match block {
+            Block::Choices(choices) | Block::List { choices, .. } => {
+                choices.id == list && choices.rows.iter().any(|row| row.id == id && row.enabled)
+            }
+            _ => false,
+        });
+        if !there {
+            return;
+        }
+        match list {
+            "language" => self.pick_region(Region::Language, id),
+            "keyboard" => self.pick_region(Region::Keyboard, id),
+            "timezone" => self.pick_region(Region::Timezone, id),
+            "image" if id == OTHER => {
+                self.image = Image::Custom(self.field("image-url").trim().into());
+                self.effect(Effect::Focus("image-url".into()));
+            }
+            "image" => {
+                let leaf = self.system.images().find(|leaf| leaf.imgref == id).cloned();
+                if let Some(leaf) = leaf {
+                    self.image = Image::Listed(Box::new(leaf));
+                    self.filesystem = None;
+                }
+            }
+            "disk" => self.pick_disk(id.into()),
+            "filesystem" => self.filesystem = Some(id.into()),
+            "existing" => {
+                self.mode = match id {
+                    "keep" => InstallMode::FreeSpace,
+                    _ => InstallMode::Erase,
+                }
+            }
+            "encryption" => {
+                self.encryption = id.into();
+                self.check_encryption();
+                if validate::needs_passphrase(id) {
+                    self.effect(Effect::Focus("passphrase".into()));
+                } else {
+                    // Left behind it could reach a disk nobody meant it for.
+                    self.set_field("passphrase", "");
+                    self.set_field("passphrase-again", "");
+                }
+            }
+            _ => debug_assert!(false, "nothing is picked in {list}"),
+        }
+    }
+
+    pub(crate) fn pick_disk(&mut self, path: String) {
+        self.disk = Some(path);
+        self.mode = match self.disk().is_some_and(Disk::has_room) && self.system.daemon {
+            true => InstallMode::FreeSpace,
+            false => InstallMode::Erase,
+        };
+    }
+
+    /// Text was typed.
+    pub fn write(&mut self, field: &str, text: &str) {
+        let front = self.front();
+        let mut ids = front
+            .all_blocks()
+            .into_iter()
+            .flat_map(|block| match block {
+                Block::List { search, .. } => vec![search.id],
+                Block::Fields(fields) => fields.iter().map(|field| field.id).collect(),
+                _ => Vec::new(),
+            });
+        let Some(id) = ids.find(|id| *id == field) else {
+            return;
+        };
+        self.set_field(id, text);
+        match id {
+            "image-url" => self.image = Image::Custom(text.trim().into()),
+            "passphrase" => self.check_encryption(),
+            "fullname" => {
+                if [&self.suggested_username, ""].contains(&self.field("username")) {
+                    let suggested = suggest_username(text);
+                    self.set_field("username", suggested.clone());
+                    self.suggested_username = suggested;
+                    self.check_account();
+                }
+            }
+            "username" | "hostname" => self.check_account(),
+            _ => {}
+        }
+    }
+
+    /// A switch was moved or details were opened.
+    pub fn toggle(&mut self, id: &str, on: bool) {
+        let front = self.front();
+        let mut ids = front
+            .all_blocks()
+            .into_iter()
+            .filter_map(|block| match block {
+                Block::Switch(switch) => Some((switch.id, false)),
+                Block::Details { id, .. } => Some((id, true)),
+                _ => None,
+            });
+        match ids.find(|(own, _)| *own == id) {
+            Some((id, true)) if on => {
+                self.open.insert(id);
+            }
+            Some((id, true)) => {
+                self.open.remove(id);
+            }
+            Some(("location", _)) => {
+                self.location = Some(on);
+                self.check_region(Region::Timezone);
+            }
+            Some(("accept", _)) => self.accepted = on,
+            Some(("autologin", _)) => self.autologin = on,
+            Some(("key-saved", _)) => self.key.noted = on,
+            _ => {}
+        }
+    }
+
+    /// Whether the window may close. It asks first where something would be lost.
+    pub fn may_close(&mut self) -> bool {
+        if self.gate.is_some() {
+            return true;
+        }
+        self.dialog = match self.page {
+            Page::Progress if self.run.can_cancel() => Some(Dialog::Stop),
+            // It goes on, and the page says why.
+            Page::Progress if self.run.is_on() => None,
+            // A key that isn't there can't be lost.
+            Page::Recovery if !self.key.key.is_empty() || self.system.daemon => Some(Dialog::Leave),
+            _ => return true,
+        };
+        false
+    }
+
+    fn close(&mut self) {
+        if self.may_close() {
+            self.effect(Effect::Close);
+        }
+    }
+
+    // What the presses do.
+
+    /// Goes past a gate, to the next that is shut or to the wizard.
+    fn open_gate(&mut self) {
+        let mut open = gate::overrides();
+        // The gates come in this order, so the one before the processor's is open.
+        open.ram = true;
+        open.cpu |= self.gate == Some(GateKind::Cpu);
+        self.gate = gate::shut(&self.system.facts.unmet, &open);
+    }
+
+    fn power_off(&mut self) {
+        if !self.is_real() {
+            return;
+        }
+        let daemon = self.system.daemon;
+        let off = move || {
+            let asked = daemon && {
+                let conn = fishermand::connect("io.systemd.Shutdown");
+                conn.is_ok_and(|mut conn| fishermand::power_off(&mut conn, false).is_ok())
+            };
+            asked || system::run(&hardware::poweroff_command())
+        };
+        self.background(off, |_, _| {});
+    }
+
+    fn pick_region(&mut self, region: Region, value: &str) {
+        self.picked[region as usize] = value.into();
+        self.check_region(region);
+        if value.is_empty() || self.remote.is_none() {
+            return;
+        }
+        if region == Region::Language {
+            words::use_language(value);
+        }
+        // Only a live session is there to be changed.
+        if !self.is_real() || !self.system.facts.is_live {
+            return;
+        }
+        let argv = match region {
+            Region::Language => preflight::apply_locale_command(value),
+            Region::Timezone => preflight::apply_timezone_command(value),
+            Region::Keyboard => {
+                let layout = Layout::of_id(value);
+                let fill = |part: &&str| {
+                    let part = part
+                        .replace("{id}", value)
+                        .replace("{layout}", &layout.layout);
+                    part.replace("{variant}", &layout.variant)
+                };
+                let argv: Vec<String> = self.desktop.keyboard.iter().map(fill).collect();
+                let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
+                if argv.is_empty() {
+                    return;
+                }
+                offline::host_command(&argv)
+            }
+        };
+        self.background(move || system::run(&argv), |_, _| {});
+    }
+
+    pub(crate) fn check_network(&mut self) {
+        if self.system.demo {
+            self.network = Network::Online;
+            return;
+        }
+        self.network = Network::Checking;
+        let image = self.system.source(&self.choices()).install;
+        let job = move || preflight::check_connectivity(&image);
+        self.background(job, |wizard, online| {
+            wizard.network = match online {
+                true => Network::Online,
+                false => Network::Offline,
+            };
+        });
+    }
+
+    fn open_network_settings(&mut self) {
+        if !self.is_real() {
+            return;
+        }
+        let open = || {
+            let argv = hardware::network_settings_command();
+            let (program, args) = argv.split_first()?;
+            let mut child = std::process::Command::new(program)
+                .args(args)
+                .spawn()
+                .ok()?;
+            // A moment for it to say that there is none.
+            std::thread::sleep(Duration::from_millis(300));
+            let ended = child.try_wait().ok().flatten();
+            ended.is_none_or(|status| status.success()).then_some(())
+        };
+        self.background(open, |wizard, opened| {
+            if opened.is_none() {
+                wizard.network = Network::OfflineNoTool;
+            }
+        });
+    }
+
+    fn find_disks(&mut self) {
+        self.disks = disks::list(&self.system.facts);
+        let mut usable = self.disks.iter().filter(|disk| disk.needs.is_none());
+        let there = self.disk().is_some_and(|disk| disk.needs.is_none());
+        // Of several, the user names the one that is written to.
+        let only = usable.next().filter(|_| usable.next().is_none());
+        match only.map(|disk| disk.info.path.clone()) {
+            _ if there => {}
+            Some(path) => self.pick_disk(path),
+            None => self.disk = None,
+        }
+    }
+
+    /// Looks for disks again.
+    pub(crate) fn rescan(&mut self) {
+        let daemon = self.system.daemon;
+        if self.system.demo {
+            return self.find_disks();
+        }
+        let job = move || {
+            if daemon {
+                system::probe_daemon()
+            } else {
+                legacy::probe()
+            }
+        };
+        self.background(job, |wizard, facts| {
+            match facts {
+                Ok(facts) => {
+                    wizard.system.facts = facts;
+                    wizard.system.probe_error = None;
+                }
+                Err(error) => wizard.system.probe_error = Some(error),
+            }
+            wizard.disk = None;
+            wizard.find_disks();
+        });
+    }
+
+    fn try_again(&mut self) {
+        // Someone wrote down what to install, and didn't choose it here.
+        if self.finished.is_some() {
+            return self.show(Page::Progress);
+        }
+        // What is on the disk is another now.
+        self.show(Page::Disk);
+        self.rescan();
+    }
+
+    fn open_phone(&mut self) {
+        let form = companion::form(&self.system.brand);
+        let server = self
+            .remote()
+            .filter(|_| !self.system.demo)
+            .and_then(|remote| {
+                let received = move |sent: Submission| {
+                    remote(Box::new(move |wizard: &mut Self| {
+                        wizard.take_account(&sent)
+                    }));
+                };
+                let server = companion::Server::start(form, received);
+                server
+                    .inspect_err(|error| eprintln!("the phone form: {error:?}"))
+                    .ok()
+            });
+        self.dialog = Some(Dialog::Phone(server));
+    }
+
+    /// Fills in what a phone sent.
+    fn take_account(&mut self, sent: &Submission) {
+        // Too late, or nobody asked for it any more.
+        if !matches!(self.dialog, Some(Dialog::Phone(_))) {
+            return;
+        }
+        self.dialog = None;
+        self.set_field("fullname", &sent.fullname);
+        self.set_field("username", &sent.username);
+        self.set_field("password", &sent.password);
+        self.set_field("password-again", &sent.password);
+        self.set_field("hostname", &sent.hostname);
+        self.check_account();
+    }
+
+    fn ask_to_erase(&mut self) {
+        let left = match self.remote {
+            Some(_) => rules::ERASE_COUNTDOWN_SECONDS,
+            None => 0,
+        };
+        self.dialog = Some(Dialog::Erase { left });
+        // A dialog that was closed and opened again has a count of its own.
+        self.visit += 1;
+        self.count_down(self.visit);
+    }
+
+    fn count_down(&mut self, visit: u64) {
+        if !matches!(self.dialog, Some(Dialog::Erase { left }) if left > 0) {
+            return;
+        }
+        let second = || std::thread::sleep(Duration::from_secs(1));
+        self.background(second, move |wizard, ()| {
+            if wizard.visit == visit
+                && let Some(Dialog::Erase { left }) = &mut wizard.dialog
+            {
+                *left = left.saturating_sub(1);
+                wizard.count_down(visit);
+            }
+        });
+    }
+
+    /// How the install ended, once it did.
+    pub fn outcome(&self) -> Option<Outcome> {
+        self.run.outcome
+    }
+}
+
+/// The row for an image that isn't in the list.
+pub(crate) const OTHER: &str = "other";
+
+/// The first word of a name, with what a username can have.
+fn suggest_username(fullname: &str) -> String {
+    let first = fullname.to_lowercase();
+    let first = first.split_whitespace().next().unwrap_or("");
+    let fits = |c: &char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(*c);
+    let name: String = first.chars().filter(fits).collect();
+    name.trim_start_matches(|c: char| !c.is_ascii_lowercase())
+        .into()
+}

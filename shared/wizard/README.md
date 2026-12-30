@@ -1,0 +1,77 @@
+# The wizard of the frontends on Rune
+
+`bootc-wizard` is everything of an installer but the drawing. It knows no toolkit. A frontend
+on Rune draws what `Wizard::screen()` says with the widgets of its desktop, and tells the
+wizard what the user did. It has no words and no logic of its own;
+`tests/unit/test_rune_frontends.py` holds it to that.
+
+| Module | What |
+|---|---|
+| `screen` | The pages as data: a `Screen` has an icon, a title, a line, `Block`s and `Action`s |
+| `words` | Every word, in English, with the translations of all frontends (`po/`) |
+| `icon` | What an icon means, its names in the icon theme of a desktop, and a built-in one |
+| `wizard`, `pages` | Which pages show, the choices, what is missing, and each page |
+| `disks`, `region`, `check`, `gate`, `eula` | The choices and rules of single pages |
+| `install`, `recipe` | The run through fishermand: Install, Cancel, the recovery key, Handoff |
+| `legacy`, `run` | The deprecated `fisherman` command: `TUNA_INSTALLER_BACKEND=legacy`, or no socket |
+| `autoinstall`, `companion` | A recipe from the command line; the form on a phone |
+| `preview` | Every page, filled for a picture: `--page NAME`, `--list-pages` |
+| `drive` | Goes through it by itself, with the feature `e2e` |
+
+## A frontend
+
+`xfce-rune/` and `gnome-rune/` are the examples; `main.rs` hardly differs between them.
+
+```rust
+let start = Start::from_args(DESKTOP);       // the id, the folder and the settings of this desktop
+Application::new(DESKTOP.id(), start.title()).run(|handle| {
+    let remote = move |job| handle.update(|app, ev| ask(app, ev, job));
+    Installer(start.open(Arc::new(remote)))
+});
+```
+
+- `view` draws `wizard.screen()`, with `wizard.dialog()` over it when there is one.
+- A widget calls `press(id)` for an action, `pick(list, id)` for a row, `write(field, text)`
+  and `toggle(id, on)`. Escape is `escape()` and Enter is `enter()`: that one never starts an
+  install. Ask `may_close()` before the window goes.
+- After each of them it does what `effects()` returns: move the focus, scroll, copy, close.
+- Icons: hand `Icon::built_in()` to the kit once, then draw `icon.name(suffix, has)`: the
+  first name that the theme of the desktop has, or the built-in icon.
+
+## Text
+
+Each page has an icon, a title of up to 30 characters and one sentence of up to 90. A row has
+a title and at most one detail of up to 60. What only an expert needs (serials, the image, the
+log) goes in `Block::Details`, which is closed. A test holds every page to this in English.
+
+A new string goes in `words.rs`. Then write the template anew:
+
+```bash
+UPDATE=1 cargo test
+```
+
+`branding.json` replaces the lines that have a `copy` key (`shared/branding/README.md`).
+
+## Tests
+
+```bash
+FISHERMAND_BIN=/path/to/fishermand cargo test --all-features
+```
+
+With `FISHERMAND_BIN` it also walks against `fishermand --mock`: an install, with and without a
+TPM, one that fails, one that is cancelled, a disk in use, and moving the running system.
+Without it these walks are skipped.
+
+To picture the pages of a frontend, check that none is blank, and read what a screen reader gets:
+
+```bash
+shared/wizard/scripts/capture.sh BINARY DIR
+```
+
+```bash
+shared/wizard/scripts/audit.py BINARY DIR
+```
+
+```bash
+xvfb-run -a dbus-run-session -- shared/wizard/scripts/screen-reader.py BINARY
+```
