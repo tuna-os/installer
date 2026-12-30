@@ -3482,6 +3482,8 @@ ApplicationWindow {
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: Math.min(parent.width, Theme.scaled(520))
+                    // The terms take the free room of the page, up to 320.
+                    height: Math.min(parent.height, implicitHeight + eulaCard.growth)
                     spacing: Theme.spacingM
                     StyledText {
                         objectName: "eulaTitle"
@@ -3491,16 +3493,19 @@ ApplicationWindow {
                         font.weight: Theme.fontWeightMedium
                     }
                     DCard {
+                        id: eulaCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        // From the text, not from the card's own content: the
+                        // view fills the card. The page scrolls only when
+                        // this smaller height has no room.
+                        readonly property real viewHeight: Math.min(eulaText.implicitHeight, Theme.scaled(160))
+                        readonly property real growth: Math.min(eulaText.implicitHeight, Theme.scaled(320)) - viewHeight
+                        Layout.preferredHeight: chromeHeight + viewHeight
                         title: qsTr("License agreement")
                         Flickable {
-                            width: parent.width
-                            // A large text scale needs a height of its own:
-                            // the card takes its height from this item.
-                            height: Theme.textScale > 1
-                                ? Math.min(eulaText.implicitHeight, Theme.scaled(160))
-                                : Math.min(320, parent.height)
+                            objectName: "eulaScroll"
+                            anchors.fill: parent
                             clip: true
                             contentWidth: width
                             contentHeight: eulaText.implicitHeight
