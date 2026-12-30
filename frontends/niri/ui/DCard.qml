@@ -10,10 +10,12 @@ Rectangle {
     property string title: ""
     default property alias content: contentItem.data
     readonly property real contentHeight: contentItem.childrenRect.height
+    // What the card adds around its content: the padding and the title.
+    readonly property real chromeHeight: pad * 2 + (titleLabel.visible ? titleLabel.height + Theme.spacingXS : 0)
 
     radius: Theme.cornerRadiusM
     color: Theme.surfaceContainerHigh
-    implicitHeight: contentItem.childrenRect.height + pad * 2 + (titleLabel.visible ? titleLabel.height + Theme.spacingXS : 0)
+    implicitHeight: contentItem.childrenRect.height + chromeHeight
     Accessible.role: Accessible.Pane
     Accessible.name: title
 

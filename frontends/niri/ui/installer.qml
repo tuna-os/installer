@@ -3379,6 +3379,7 @@ ApplicationWindow {
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: Math.min(parent.width, 520)
+                    height: Math.min(implicitHeight, parent.height)
                     spacing: Theme.spacingM
                     StyledText {
                         objectName: "eulaTitle"
@@ -3390,10 +3391,14 @@ ApplicationWindow {
                     DCard {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        // From the text, not from the card's own content:
+                        // the view fills the card. The layout makes the
+                        // card smaller when the page has less room.
+                        Layout.preferredHeight: chromeHeight + Math.min(320, eulaText.implicitHeight)
                         title: qsTr("License agreement")
                         Flickable {
-                            width: parent.width
-                            height: Math.min(320, parent.height)
+                            objectName: "eulaScroll"
+                            anchors.fill: parent
                             clip: true
                             contentWidth: width
                             contentHeight: eulaText.implicitHeight

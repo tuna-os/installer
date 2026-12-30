@@ -91,6 +91,7 @@ ACCOUNT = {"username": "alex", "fullname": "Alex Example",
 # Pages by role, so the checks below do not hard-code positions twice.
 PROGRESS_PAGE = 7
 DONE_PAGE = 8
+EULA_PAGE = 12
 
 # The recovery event is synthesised (no CI runner does a TPM install), but it
 # goes in through appendLog(), the function a real install calls, so this
@@ -503,6 +504,62 @@ def check_accessible_names():
     return ""
 
 
+def check_eula_text():
+    """The terms card shows its text: a short one, a long one, and the line
+    for a file that could not be loaded.
+
+    The card takes its height from its content. A Flickable that took its
+    height from the card held both at 0, and the page showed a title over
+    an empty card. The pixel audit passes such a page. Returns the failure,
+    or "".
+    """
+    engine = QQmlApplicationEngine()
+    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    settle(300)
+    root.setProperty("currentPage", EULA_PAGE)
+
+    def bottom_of(item):
+        return item.mapToScene(QPointF(0, item.height())).y()
+
+    long_text = "\n\n".join(f"{n}. These terms govern the trial of this image."
+                            for n in range(1, 61))
+    for case, info, button_name in (
+            ("short", {"present": True, "text": "Example Terms of Use."}, "eulaContinueButton"),
+            ("long", {"present": True, "text": long_text}, "eulaContinueButton"),
+            ("unreadable", {"present": True, "unreadable": True}, "eulaPowerButton")):
+        root.setProperty("eulaInfo", info)
+        settle(200)
+        where = f"{case} terms"
+        text = find_item(window.contentItem(), "eulaText")
+        view = find_item(window.contentItem(), "eulaScroll")
+        button = find_item(window.contentItem(), button_name)
+        title = find_item(window.contentItem(), "eulaTitle")
+        if not text.isVisible() or not text.property("text") or text.height() <= 0:
+            return f"{where}: there is no visible text"
+        # The text has its own height even when the view clips it all.
+        line = text.height() / text.property("lineCount")
+        if view.height() < line:
+            return f"{where}: the view is {view.height():.0f} high, less than one line"
+        if case == "long":
+            if not view.height() < view.property("contentHeight"):
+                return f"{where}: the text does not scroll"
+        elif view.height() < text.height():
+            return f"{where}: the view cuts a text that fits"
+        if not button.isVisible() or bottom_of(button) > window.height():
+            return f"{where}: {button_name} is not on the screen"
+        if title.mapToScene(QPointF(0, 0)).y() < 0:
+            return f"{where}: the title is above the window"
+        stack = title.parentItem().parentItem()
+        print(f"    eula {where}: view {view.height():.0f} of {text.height():.0f}, "
+              f"column {title.parentItem().height():.0f} in page {stack.height():.0f}",
+              file=sys.stderr)
+        if title.parentItem().height() > stack.height():
+            return f"{where}: the page is taller than its space"
+    return ""
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
@@ -519,6 +576,10 @@ def main():
     problem = check_daemon_filesystem()
     if problem:
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
+        return 1
+    problem = check_eula_text()
+    if problem:
+        print(f"FAIL: {problem}", file=sys.stderr)
         return 1
 
     engine = QQmlApplicationEngine()
