@@ -321,6 +321,8 @@ pub const NOT_ACCEPTED: &str = "The installer did not accept these settings.";
 pub const NO_ANSWER: &str = "The installer stopped answering.";
 pub const STARTING: &str = "Starting…";
 pub const STEP_OF: &str = "{step} of {total}";
+/// The parts of the install, in order.
+pub const PHASES: [&str; 6] = ["Start", "Basics", "Disk", "Account", "Review", "Install"];
 pub const WIZARD_STEP: &str = "Step {step} of {total}";
 pub const LANGUAGE_NOT_APPLIED: &str = "The new system uses it. This session stays as it is.";
 pub const MAKING_KEY: &str = "Making the key…";

@@ -38,6 +38,14 @@ pub struct Step {
     pub of: usize,
 }
 
+/// A part of the install, for a desktop that names them instead of counting pages.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Phase {
+    pub name: String,
+    /// Before, at or after the page that shows.
+    pub at: std::cmp::Ordering,
+}
+
 /// A part of a page, from the top down.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Block {

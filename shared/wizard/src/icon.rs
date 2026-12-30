@@ -88,7 +88,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::Clock,
         "clock",
-        &["preferences-system-time", "clock"],
+        &["preferences-system-time", "clock", "accessories-clock"],
         drawn!("M14.2 8A6.2 6.2 0 1 1 1.8 8A6.2 6.2 0 1 1 14.2 8M8 4.2V8L10.6 9.6"),
     ),
     (
@@ -128,7 +128,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::Disk,
         "disk",
-        &["drive-harddisk"],
+        &["drive-harddisk", "drive-harddisk-system"],
         drawn!("M2 9.5L4 3H12L14 9.5V13H2ZM2 9.5H14M11.3 11.3H11.4"),
     ),
     (
@@ -280,7 +280,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::Firmware,
         "firmware",
-        &["computer-fail", "computer"],
+        &["computer-fail", "application-x-firmware", "computer"],
         drawn!(
             "M4 4H12V12H4ZM6 1.8V4M10 1.8V4M6 12V14.2M10 12V14.2M1.8 6H4M1.8 10H4M12 6H14.2M12 10H14.2"
         ),
