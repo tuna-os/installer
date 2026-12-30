@@ -339,6 +339,12 @@ class BootcWindow(Adw.ApplicationWindow):
         page = self.carousel.get_nth_page(cur_index)
         self.__contain_focus()
 
+        # A phone's account goes into the user page as soon as it is here, so
+        # that fisherman has checked the username before next() gets there.
+        user_page = self.__account_page()
+        if user_page is not None:
+            user_page.apply_phone_account()
+
         logger.info("(%s) Page is changing...", getattr(page, "__gtype_name__", type(page).__name__))
 
         # Disconnect sensitivity tracking from previous page
@@ -864,11 +870,35 @@ class BootcWindow(Adw.ApplicationWindow):
             fn()
             logger.info("Finished executing page's custom function")
 
-        page = self.carousel.get_nth_page(cur_index + 1)
+        target = int(cur_index + 1)
+        page = self.carousel.get_nth_page(target)
+        # The phone already gave the account: do not ask again (#816). The
+        # confirm page shows it, with a way back here.
+        skip = page is self.__account_page() and page is not None \
+            and page.accepts_phone_account()
+        if skip:
+            logger.info("The account came from the phone: skipping the user page")
+            target += 1
+            page = self.carousel.get_nth_page(target)
         self.carousel.scroll_to(page, True)
         if getattr(page, "delta", False):
-            logger.info(f"Generating deltas of page {int(cur_index + 1)}")
+            logger.info(f"Generating deltas of page {target}")
             page.gen_deltas()
+        # The last step's button collects the finals; a skipped one cannot.
+        if skip and page is self.__view_confirm:
+            self.update_finals()
+
+    def __account_page(self):
+        """The Create User step, when it is a page of the carousel."""
+        for widget in self.__builder.widgets:
+            if getattr(widget, "_bootc_step_key", None) == "user" \
+                    and widget.get_parent() is self.carousel:
+                return widget
+        return None
+
+    def edit_account(self, *args):
+        """The confirm page's Edit: back to the Create User page."""
+        self.__go_to_page(self.__account_page())
 
     def back(self, *args):
         if self.__destroyed:

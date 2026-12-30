@@ -37,6 +37,9 @@ class BootcDefaultUsers(Adw.Bin):
         self.__step = step
         self.delta = False
 
+        # The phone account last put into the entries.
+        self.__applied_companion = None
+
         # The username rule is fisherman's (`fisherman validate --json
         # --partial -`): it also refuses names the target already has, such
         # as root or wheel, which a pattern here never could. A username
@@ -44,9 +47,13 @@ class BootcDefaultUsers(Adw.Bin):
         # was on disk.
         self.username_message = Gtk.Label(xalign=0, wrap=True, margin_top=6)
         self.username_message.add_css_class("error")
+        # What a phone's account lacks, when the page shows because of it.
+        self.phone_message = Gtk.Label(xalign=0, wrap=True, margin_top=6, visible=False)
+        self.phone_message.add_css_class("error")
         group = self.username_entry.get_ancestor(Adw.PreferencesGroup)
         if group is not None:
             group.add(self.username_message)
+            group.add(self.phone_message)
         self.username_check = FieldCheck(
             window, self.username_entry, "user.username",
             lambda text: {"user": {"username": text.strip()}},
@@ -56,21 +63,32 @@ class BootcDefaultUsers(Adw.Bin):
         self.username_entry.connect("changed", self.__on_field_changed)
         self.password_entry.connect("changed", self.__on_field_changed)
         self.password_confirmation.connect("changed", self.__on_field_changed)
+        for entry in (self.fullname_entry, self.username_entry, self.password_entry):
+            entry.connect("changed", self.__update_phone_message)
         self.btn_next.connect("clicked", self.__window.next)
 
         # The account a phone sent, if one did. Every step is built at start,
         # before any phone can have sent anything, so the real work is in
         # on_shown(); this covers a window built after the fact.
-        self.__applied_companion = None
-        self.__apply_companion_config()
+        self.apply_phone_account()
 
         self.__update_btn_next()
 
     def on_shown(self, context=None):
         """The window calls this each time the page becomes current."""
-        self.__apply_companion_config()
+        self.apply_phone_account()
 
-    def __apply_companion_config(self):
+    def accepts_phone_account(self) -> bool:
+        """Whether a phone sent the account and nothing is left to ask, so
+        going forward can leave this page out (#816). A username that
+        fisherman has not answered for yet is not accepted."""
+        self.apply_phone_account()
+        return (self.__applied_companion is not None
+                and not self.username_check.pending
+                and bool(self.fullname_entry.get_text().strip())
+                and self.btn_next.get_sensitive())
+
+    def apply_phone_account(self):
         """Put the account from the phone companion into the entries.
 
         Once per submission: a later visit must not undo what the user then
@@ -92,6 +110,7 @@ class BootcDefaultUsers(Adw.Bin):
             self.password_entry.set_text(config["password"])
             self.password_confirmation.set_text(config["password"])
         self.__update_btn_next()
+        self.__update_phone_message()
 
     def should_show(self, context: dict) -> bool:
         """Show this step only when the selected image requires user creation."""
@@ -211,6 +230,22 @@ class BootcDefaultUsers(Adw.Bin):
 
         self.btn_next.set_sensitive(username_ok and password_ok)
 
+    def __update_phone_message(self, *args):
+        """Name the fields that a phone's account left empty. A value that is
+        there but wrong has its own message under the entries."""
+        if getattr(self, "phone_message", None) is None:
+            return  # a page built without __init__ (the unit tests)
+        missing = []
+        if self.__applied_companion is not None:
+            missing = [label for entry, label in (
+                (self.fullname_entry, _("Name")),
+                (self.username_entry, _("Username")),
+                (self.password_entry, _("Password")),
+            ) if not entry.get_text().strip()]
+        self.phone_message.set_label(
+            _("Still needed: %s") % ", ".join(missing) if missing else "")
+        self.phone_message.set_visible(bool(missing))
+
     def retranslate(self):
         if getattr(self, "page_header", None) is not None:
             self.page_header.title = _("Create User")
@@ -222,3 +257,4 @@ class BootcDefaultUsers(Adw.Bin):
         self.btn_next.set_tooltip_text(_("Next"))
         if self.password_entry.get_text() or self.password_confirmation.get_text():
             self.__on_field_changed()
+        self.__update_phone_message()

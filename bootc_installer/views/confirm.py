@@ -281,13 +281,19 @@ class BootcConfirm(Adw.Bin):
                     # account never reached the summary (#313).
                     account = user_summary(value)
                     if account:
-                        self.active_widgets.append(
-                            BootcChoiceEntry(
-                                _("Users"),
-                                account,
-                                "system-users-symbolic",
-                            )
+                        row = BootcChoiceEntry(
+                            _("Users"),
+                            account,
+                            "system-users-symbolic",
                         )
+                        # The page may have been skipped (#816).
+                        edit_account = getattr(self.__window, "edit_account", None)
+                        if callable(edit_account):
+                            edit = Gtk.Button(label=_("Edit"), valign=Gtk.Align.CENTER)
+                            edit.add_css_class("flat")
+                            edit.connect("clicked", edit_account)
+                            row.add_suffix(edit)
+                        self.active_widgets.append(row)
                 elif key == "var_disk":
                     # A second disk for /var is formatted too, unless the
                     # user keeps it (#313).
