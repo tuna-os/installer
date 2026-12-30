@@ -10,8 +10,24 @@ The repository `tuna-os/tuna-installer-niri` does not exist any more. An issue
 number in this file is an issue in `tuna-os/bootc-installer`.
 
 The backend job in `ci-niri.yml` builds the mock `fishermand` and runs
-`TestDaemonIntegration` against it, failing on a skip. The GPU-rendered
-seven-stage run is still open (#445).
+`TestDaemonIntegration` against it, failing on a skip. The bonito:niri cell
+passed all seven image-installer stages (tuna-os/tunaos#5879, run 52116840296).
+`screenshots-niri.yml` requires a frame of every page of
+`frontends/niri/ui/installer.qml`, including the failed install. It renders them
+with stubs, not under real niri. `screenshots-niri-gpu.yml` (dispatch only)
+captures the successful install path under real niri and Quickshell on a GPU.
+
+These parts of #445 are still open:
+
+- Page-by-page test: the mock daemon tests in `ci-niri.yml` call the Go backend
+  and walk no page. The page capture in CI uses stubs, not the mock daemon.
+- High contrast: `frontends/niri/ui/Theme.qml` has one dark palette.
+- Scaling: the font sizes are fixed, with no text-size setting and no scaling
+  test.
+- Screen reader names: `frontends/niri/ui/DTextField.qml` and its uses set none,
+  and N-11 in `frontends/niri/docs/HIG-AUDIT.md` lists more gaps.
+- AT-SPI: `frontends/niri/docs/harness.md` still records exposure as unchecked,
+  so it names nothing that the shared harness can rely on.
 
 ## Where to look
 
