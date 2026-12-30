@@ -47,7 +47,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
-            mesa-vulkan-drivers libvulkan1 libxkbcommon0 xvfb xauth \
+            mesa-vulkan-drivers libvulkan1 libxkbcommon0 libxkbcommon-x11-0 xvfb xauth \
             fonts-inter python3-pil \
             at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
 
