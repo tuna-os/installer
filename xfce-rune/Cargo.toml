@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-rune-xfce = { git = "https://github.com/hanthor/rune-adwaita", rev = "c97ae9bdc211472e616d5299979ad1504a58394a" }
+rune-xfce = { git = "https://github.com/hanthor/rune-adwaita", rev = "b0620c4bfd2343641b8ba8a4ef285039b1e3e593" }
 bootc-shared = { path = "../shared/rust" }
 bootc-wizard = { path = "../shared/wizard" }
 qrcodegen = "1.8"
