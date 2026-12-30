@@ -39,6 +39,7 @@ pub enum Icon {
     Failure,
     Stopped,
     Restart,
+    Refresh,
     Power,
     Memory,
     Firmware,
@@ -64,7 +65,7 @@ macro_rules! drawn {
 type Row = (Icon, &'static str, &'static [&'static str], &'static str);
 
 /// Each icon: its own name, the names to look for in a theme, and the one that is built in.
-const ICONS: [Row; 36] = [
+const ICONS: [Row; 37] = [
     (
         Icon::Welcome,
         "welcome",
@@ -279,6 +280,12 @@ const ICONS: [Row; 36] = [
         Icon::Restart,
         "restart",
         &["system-reboot", "view-refresh"],
+        drawn!("M13.5 8A5.5 5.5 0 1 1 11.5 3.8M11.8 1.5V4.2H9"),
+    ),
+    (
+        Icon::Refresh,
+        "refresh",
+        &["view-refresh"],
         drawn!("M13.5 8A5.5 5.5 0 1 1 11.5 3.8M11.8 1.5V4.2H9"),
     ),
     (

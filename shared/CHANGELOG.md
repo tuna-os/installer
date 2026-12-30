@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: look-again buttons on Rune have a refresh icon (#777)
+
+- Added: `Icon::Refresh` in `wizard/`. "Recheck", "Look again" and "Try
+  again" use it, where they had the icon of a restart. The six `<name>-rune/`
+  folders draw it with no change of their own. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.10.0`
+Contracts sha256: `5b803024d1cc512e2eb4a4de3348ebbd9899654da73d867dbc2607ecbe2ec9ac`
+
 ## 2026-12-30: the wizard's fishermand walks run in CI (#778)
 
 - Changed: a test of `wizard/`. With `FISHERMAND_REQUIRED` set, a walk that

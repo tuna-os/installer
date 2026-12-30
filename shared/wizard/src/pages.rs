@@ -355,7 +355,7 @@ impl Wizard {
             blocks.push(Block::Buttons(vec![
                 Button::new("network-settings", say(words::NETWORK_SETTINGS)),
                 Button::new("recheck", say(words::RECHECK))
-                    .icon(Icon::Restart)
+                    .icon(Icon::Refresh)
                     .enabled(self.network != Network::Checking),
             ]));
         }
@@ -385,7 +385,7 @@ impl Wizard {
         }
         if std::ptr::eq(head, &words::NO_DISK) {
             blocks.push(Block::Buttons(vec![
-                Button::new("rescan", say(words::RESCAN)).icon(Icon::Restart),
+                Button::new("rescan", say(words::RESCAN)).icon(Icon::Refresh),
                 Button::new("power-off", say(words::POWER_OFF)).icon(Icon::Power),
             ]));
         } else if let Some(more) = self.disk_details() {
@@ -855,7 +855,7 @@ impl Wizard {
         };
         screen.buttons = vec![
             Button::new("close", say(words::CLOSE)),
-            suggested("try-again", words::TRY_AGAIN).icon(Icon::Restart),
+            suggested("try-again", words::TRY_AGAIN).icon(Icon::Refresh),
         ];
         screen
     }
