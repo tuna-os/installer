@@ -885,16 +885,18 @@ class ConfirmPage(Page):
                 and not (self.reuse_selected and self.reuse_problems))
 
     def forced_erase(self):
-        """Whether Next must pass the countdown dialog: a forced fit
-        (insufficient free space, a foreign disk label) on the daemon
-        backend. The recipe backend never knows the fit, so Next installs
-        as before."""
+        """Whether Next must pass the countdown dialog: on the daemon
+        backend, a forced fit (insufficient free space, a foreign disk
+        label), or a disk with data that offered no wipe-or-free choice. The
+        recipe backend never knows the fit, so Next installs as before."""
         if core.backend() != "daemon":
             return False
         destination = (self.win.pages or {}).get("destination")
         select = getattr(destination, "selected_disk", None)
         selected = select() if callable(select) else None
-        return (selected or {}).get("fit") in core.FORCED_FITS
+        return ((selected or {}).get("fit") in core.FORCED_FITS
+                or (core.disk_has_data(selected)
+                    and not core.disk_can_share(selected)))
 
     def confirm_advance(self):
         """Run the forced-erase countdown dialog; False stays on confirm."""
