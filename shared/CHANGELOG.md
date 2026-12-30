@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: still slides in the branding file (#785)
+
+- Added: an optional `slides` list in `branding.json` (`branding/README.md`,
+  "Progress slides"): `title`, `description` and an optional `image`. The
+  Bluefin example has two. No frontend renders the key yet; the Rune
+  frontends will after #752. The GNOME `video` key stays.
+
+Contracts version: `2.8.0`
+Contracts sha256: `38e77380acec8bc5509c57c142bbce2f4a458988de635697ab01c05b3ada57eb`
+
 ## 2026-12-29: count changed pixels the same on ImageMagick 6 and 7 (#743)
 
 - Fixed: `changed_pixels()` in `walkthrough/parity_report.py` read the output

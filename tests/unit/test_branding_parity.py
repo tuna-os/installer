@@ -368,5 +368,48 @@ class TestRecipeJsonParity(unittest.TestCase):
             )
 
 
+# ---------------------------------------------------------------------------
+# branding.schema.json — the still slides of the progress page
+# ---------------------------------------------------------------------------
+
+SCHEMA_PATH = os.path.join(
+    os.path.dirname(__file__), "..", "..", "shared", "branding", "branding.schema.json"
+)
+
+
+class TestSlidesSchema(unittest.TestCase):
+    """The schema accepts well-formed `slides` and rejects malformed ones."""
+
+    def setUp(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema not installed")
+        with open(SCHEMA_PATH) as f:
+            self.validator = jsonschema.Draft7Validator(json.load(f))
+
+    def test_valid_slides(self):
+        for slides in (
+            [],
+            [{"title": "Marlin", "description": "An example workstation."}],
+            [{"title": "Marlin", "description": "Fast.", "image": "/usr/share/a.png"}],
+        ):
+            self.assertTrue(self.validator.is_valid({"slides": slides}), slides)
+
+    def test_malformed_slides_are_rejected(self):
+        good = {"title": "Marlin", "description": "Fast."}
+        for slides in (
+            good,
+            ["Marlin"],
+            [{"title": "Marlin"}],
+            [{"description": "Fast."}],
+            [dict(good, title="")],
+            [dict(good, description="")],
+            [dict(good, image=1)],
+            [dict(good, video="/usr/share/a.webm")],
+        ):
+            self.assertFalse(self.validator.is_valid({"slides": slides}), slides)
+
+
 if __name__ == "__main__":
     unittest.main()
