@@ -38,7 +38,7 @@ DETECTION = {
 STDIN_COMMAND = {
     "gnome": ("bootc_installer/utils/fisherman_runner.py", "fisherman_host.command("),
     "kde": ("frontends/kde/src/fisherman.cpp", 'pkexec /usr/local/bin/fisherman -; exit $?'),
-    "cosmic": ("frontends/cosmic/src/offline.rs", "pkexec /usr/local/bin/fisherman -; exit $?"),
+    "cosmic": ("shared/rust/src/offline.rs", "pkexec /usr/local/bin/fisherman -; exit $?"),
     "niri": ("frontends/niri/installer/offline.go", "pkexec /usr/local/bin/fisherman -; exit $?"),
     "xfce": ("frontends/xfce/tuna_installer_xfce/core.py", "fisherman_host.command("),
     "pantheon": ("frontends/pantheon/tuna_installer_pantheon/core.py", "fisherman_host.command("),

@@ -397,7 +397,7 @@ mod tests {
     fn reproduces_the_shared_fraction_cases() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../shared/progress/fraction-cases.json"
+            "/../progress/fraction-cases.json"
         );
         let text = std::fs::read_to_string(path).expect("shared/progress/fraction-cases.json");
         let doc: Value = serde_json::from_str(&text).unwrap();
@@ -437,7 +437,7 @@ mod tests {
     /// page gets the lines of the case.
     #[test]
     fn reproduces_the_shared_error_cases() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/progress/error-cases.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../progress/error-cases.json");
         let text = std::fs::read_to_string(path).expect("shared/progress/error-cases.json");
         let doc: Value = serde_json::from_str(&text).unwrap();
         let cases = doc["cases"].as_array().unwrap();
@@ -480,7 +480,7 @@ mod tests {
     fn reproduces_the_shared_overall_pct_cases() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../shared/progress/overall-pct-cases.json"
+            "/../progress/overall-pct-cases.json"
         );
         let text = std::fs::read_to_string(path).expect("shared/progress/overall-pct-cases.json");
         let doc: Value = serde_json::from_str(&text).unwrap();

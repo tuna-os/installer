@@ -1,0 +1,26 @@
+[package]
+name = "bootc-shared"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The contract code of the Rust frontends of bootc-installer"
+publish = false
+
+# A library that frontends take by path. It is a workspace of its own, so
+# that `cargo test` here needs no toolkit.
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tracing = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[features]
+# The seams that a frontend's own tests use: the backend and the socket
+# directory of a mock daemon, and the record of each use of the CLI. Only
+# for [dev-dependencies]: a shipped build must read the environment.
+test-seam = []

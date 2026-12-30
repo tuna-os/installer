@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the contract code of the Rust frontends is one crate
+
+- Added: `rust/`, the crate `bootc-shared`. Its modules come from
+  `frontends/cosmic/src`, with their tests, and COSMIC now takes them from
+  here. What COSMIC shows and what it writes to the recipe do not change. No
+  other frontend has to do anything. A new Rust frontend uses the crate.
+
+Contracts version: `2.8.0`
+Contracts sha256: `3760e3ee47052959bb9bf8acab41335c208d93a56202773c9a65e1df41406435`
+
 ## 2026-12-29: count changed pixels the same on ImageMagick 6 and 7 (#743)
 
 - Fixed: `changed_pixels()` in `walkthrough/parity_report.py` read the output

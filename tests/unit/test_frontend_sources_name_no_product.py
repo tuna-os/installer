@@ -29,6 +29,7 @@ SOURCES = {
     "frontends/kde/src": (".cpp", ".h", ".qml"),
     "frontends/kde/modules": (".qml", ".js"),
     "frontends/cosmic/src": (".rs",),
+    "shared/rust/src": (".rs",),
     "frontends/niri/installer": (".go",),
     "frontends/niri/ui": (".qml", ".js"),
     "frontends/xfce/tuna_installer_xfce": (".py",),

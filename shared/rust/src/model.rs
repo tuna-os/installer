@@ -360,7 +360,7 @@ mod tests {
     use super::*;
 
     const SHARED_GROUPS: &str =
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/account/groups.json");
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../account/groups.json");
 
     /// The compiled-in list is the shared file (build.rs copies it), and
     /// default_groups() reads it.

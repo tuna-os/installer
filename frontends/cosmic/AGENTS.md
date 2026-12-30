@@ -100,18 +100,23 @@ regenerate the sources file in the same commit.
 
 ## Layout
 
-`src/main.rs` (app + update loop), `ui.rs` (screens), `offline.rs` (the
+`src/main.rs` (app + update loop), `ui.rs` (screens), `i18n.rs` (the
+catalogs), `a11y.rs`, `capture.rs` (the screenshot harness entry point),
+`recipe_compliance.rs` (the test that holds the recipe to
+`shared/recipe/fixtures/compliance.json`).
+
+Everything with no toolkit in it is the crate `../../shared/rust`
+(`bootc-shared`), which the other Rust frontends use too: `offline.rs` (the
 fisherman resolver, the staging and host commands), `image_catalog.rs` (the
 catalog reader), `model.rs` (the recipe, `Recipe::apply_leaf`, the account
-groups), `validate.rs` (`fisherman validate` and the encryption choices),
-`i18n.rs` (`tr`), `readiness.rs`, `branding.rs`, `capture.rs` (the
-screenshot harness entry point), `recipe_compliance.rs` (the test that holds
-the recipe to `shared/recipe/fixtures/compliance.json`). The update loop
-changes the recipe through the methods of `Recipe` (`apply_leaf`,
-`choose_filesystem`, `choose_encryption`, `choose_keyboard`), and the test
-calls the same methods.
+groups), `validate.rs`, `probe.rs`, `progress.rs`, `fishermand.rs`,
+`branding.rs`, `readiness.rs`, `rules.rs`. `main.rs` re-exports the modules, so
+code here says `crate::model`. The update loop changes the recipe through the
+methods of `Recipe` (`apply_leaf`, `choose_filesystem`, `choose_encryption`,
+`choose_keyboard`), and the test calls the same methods. A change there needs
+an entry in `../../shared/CHANGELOG.md`.
 
-`build.rs` copies three data files from `../../shared/` into `OUT_DIR`:
+The `build.rs` of that crate copies three data files from `../../shared/` into `OUT_DIR`:
 `branding/copy-defaults.json`, `recipe/encryption-choices.json` and
 `account/groups.json`. The code compiles them in from there. This tree has
 no copy of them. A build without the monorepo around it sets

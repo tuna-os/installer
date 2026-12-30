@@ -32,6 +32,7 @@
     {
       "name": "tuna-installer-cosmic",
       "buildsystem": "simple",
+      "subdir": "frontends/cosmic",
       "build-commands": [
         "cargo --offline build --config native/cargo-patch.toml --release",
         "install -Dm755 target/release/tuna-installer-cosmic /app/bin/tuna-installer-cosmic",
@@ -41,7 +42,7 @@
         "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg"
       ],
       "sources": [
-        { "type": "dir", "path": ".." },
+        { "type": "dir", "path": "..", "dest": "frontends/cosmic" },
         { "type": "dir", "path": "../../../shared", "dest": "shared" },
         "cargo-sources.json"
       ]

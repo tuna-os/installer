@@ -260,7 +260,7 @@ mod tests {
         // shared/probe/fixtures/pci/cases.json: a PCI display device with
         // NVIDIA's vendor id, and nothing else, is an NVIDIA GPU.
         let pci = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../shared/probe/fixtures/pci");
+            .join("../probe/fixtures/pci");
         let text = std::fs::read_to_string(pci.join("cases.json")).unwrap();
         let fixture: serde_json::Value = serde_json::from_str(&text).unwrap();
         let cases = fixture["cases"].as_array().unwrap();

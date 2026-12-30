@@ -286,7 +286,7 @@ The test fails when the frontend gives a different answer.
 |---|---|
 | GNOME | `tests/unit/test_gnome_catalog_contract.py`, and `tests/unit/test_shared_python_catalog.py` for the shared reader |
 | KDE | the `catalogContract` cases in `frontends/kde/tests/test_backend.cpp` |
-| COSMIC | the tests in `frontends/cosmic/src/image_catalog.rs` |
+| COSMIC | the tests in `shared/rust/src/image_catalog.rs` |
 | Niri | the `TestSharedCatalog` cases in `frontends/niri/installer/catalog_test.go` |
 | XFCE | `frontends/xfce/tests/test_catalog_contract.py` |
 

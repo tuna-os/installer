@@ -114,7 +114,7 @@ mod tests {
     use super::*;
     use crate::progress::Progress;
 
-    const SHARED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/progress");
+    const SHARED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../progress");
 
     fn spec() -> Option<serde_json::Value> {
         let text = std::fs::read_to_string(format!("{SHARED}/recovery-key-cases.json")).ok()?;

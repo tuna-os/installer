@@ -124,7 +124,10 @@ pub mod copy {
     pub const RAIL_DISK: &str = "Disk";
     pub const RAIL_REVIEW: &str = "Review";
     pub const RAIL_INSTALL: &str = "Install";
-    // A disk that names no vendor and no model.
+    // A disk that names no vendor and no model. bootc_shared::fishermand
+    // shows it; it is here for the translation template, and a test holds
+    // the two to one text.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub const DISK_BUS_TITLE: &str = "{bus} disk";
     // The row that is chosen until the person picks another one.
     pub const REGION_KEEP: &str = "Keep the image's setting";
@@ -3262,6 +3265,11 @@ mod tests {
 
     /// shared/probe/handoff-cases.json: the parsed mode picks the page copy.
     #[test]
+    fn the_disk_title_of_the_shared_code_is_in_the_catalog() {
+        assert_eq!(super::copy::DISK_BUS_TITLE, crate::fishermand::DISK_BUS_TITLE);
+    }
+
+    #[test]
     fn the_handoff_page_copy_follows_the_shared_cases() {
         use super::copy::*;
         use super::handoff_mode_text;
@@ -3797,7 +3805,13 @@ mod tests {
 
     /// The production part of a source file: everything before its tests.
     fn production(file: &str) -> String {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file);
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        // A module that moved to the shared crate is still checked.
+        let path = [here.join("src"), here.join("../../shared/rust/src")]
+            .map(|src| src.join(file))
+            .into_iter()
+            .find(|path| path.exists())
+            .unwrap_or_else(|| panic!("{file} is in neither crate"));
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{file}: {e}"));
         text.split("#[cfg(test)]").next().unwrap().to_string()
     }

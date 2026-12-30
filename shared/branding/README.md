@@ -250,7 +250,7 @@ One per language, each reading the same fixtures under `fixtures/`:
 | XFCE | `bootc_shared.branding`, the same module | `frontends/xfce/tests/test_branding.py` |
 | Niri | `frontends/niri/installer/branding.go` | `frontends/niri/installer/branding_test.go` |
 | KDE | `frontends/kde/src/branding.{h,cpp}` | `frontends/kde/tests/test_backend.cpp` |
-| COSMIC | `frontends/cosmic/src/branding.rs` | its `#[cfg(test)]` module |
+| COSMIC | `shared/rust/src/branding.rs` | its `#[cfg(test)]` module |
 
 `fixtures/expected.json` lists the outcome for three cases: file plus
 os-release, os-release only, nothing readable. A resolver that disagrees

@@ -34,7 +34,7 @@ SHARED_PYTHON = "shared/python/bootc_shared/fisherman_host.py"
 RESOLVER = {
     "gnome": (SHARED_PYTHON,),
     "kde": ("frontends/kde/src/fisherman.h", "frontends/kde/src/fisherman.cpp"),
-    "cosmic": ("frontends/cosmic/src/offline.rs",),
+    "cosmic": ("shared/rust/src/offline.rs",),
     "niri": ("frontends/niri/installer/offline.go",),
     "xfce": (SHARED_PYTHON,),
     "pantheon": (SHARED_PYTHON,),

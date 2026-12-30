@@ -83,7 +83,7 @@ def test_the_job_is_not_in_the_promote_gate():
 
 def test_the_workflow_is_path_filtered_to_cosmic():
     on = triggers(workflow())
-    expected = ["frontends/cosmic/**", ".github/workflows/wasm-cosmic.yml"]
+    expected = ["frontends/cosmic/**", "shared/rust/**", ".github/workflows/wasm-cosmic.yml"]
     assert on["push"]["paths"] == expected
     assert on["pull_request"]["paths"] == expected
     assert "schedule" not in on

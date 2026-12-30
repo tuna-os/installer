@@ -34,6 +34,10 @@ fn first(names: [&str; 2], get: Lookup) -> Option<String> {
     names.iter().find_map(|name| get(name).filter(|value| !value.is_empty()))
 }
 
+/// A disk that names no vendor and no model. A message id: a frontend has
+/// the same text in its own catalog.
+pub const DISK_BUS_TITLE: &str = "{bus} disk";
+
 /// The backend by the rule of shared/backend/README.md, and a message for
 /// each variable that holds a value that names no backend.
 pub fn backend_from(get: Lookup, is_socket: &dyn Fn(&str) -> bool) -> (Backend, Vec<String>) {
@@ -82,7 +86,7 @@ fn env(name: &str) -> Option<String> {
 fn backend_from_env() -> Backend {
     // A unit test never follows the machine: a developer with a daemon
     // socket gets the same answers as CI.
-    let (backend, unknown) = backend_from(&env, &|path| !cfg!(test) && is_socket(path));
+    let (backend, unknown) = backend_from(&env, &|path| !cfg!(any(test, feature = "test-seam")) && is_socket(path));
     for line in unknown {
         eprintln!("{line}");
     }
@@ -93,7 +97,7 @@ fn backend_from_env() -> Backend {
 /// switch). Read once: a socket that appears later must not move a
 /// running wizard to another backend between two pages.
 pub fn use_daemon() -> bool {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-seam"))]
     if let Some(forced) = *test_seam::DAEMON.lock().unwrap() {
         return forced;
     }
@@ -147,7 +151,7 @@ pub fn socket_path_from(interface: &str, get: Lookup) -> String {
 /// the socket directory of its mock. The update loop reads both on worker
 /// threads, so a thread-local value does not reach it. Those tests hold
 /// one lock and run one at a time; no other test builds the application.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-seam"))]
 pub mod test_seam {
     use std::sync::Mutex;
     pub static DAEMON: Mutex<Option<bool>> = Mutex::new(None);
@@ -169,7 +173,7 @@ pub mod test_seam {
 /// `offline::fisherman` calls this for each command that it gives, so that
 /// a test sees a use of the CLI. Outside the tests it does nothing.
 pub fn note_cli_use(_what: crate::offline::Use) {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-seam"))]
     test_seam::CLI_CALLS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -178,7 +182,7 @@ pub fn note_cli_use(_what: crate::offline::Use) {
 
 /// Resolve the socket for `interface` from the environment.
 pub fn socket_path(interface: &str) -> String {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-seam"))]
     if let Some(dir) = test_seam::SOCKET_DIR.lock().unwrap().as_deref() {
         return format!("{dir}/{interface}");
     }
@@ -617,7 +621,7 @@ fn disk_title(vendor: &str, model: &str, bus: &str, path: &str) -> String {
     } else if bus.is_empty() {
         path.to_string()
     } else {
-        crate::i18n::tr_with(crate::ui::copy::DISK_BUS_TITLE, &[("bus", bus)])
+        crate::i18n::tr_with(DISK_BUS_TITLE, &[("bus", bus)])
     }
 }
 
@@ -642,7 +646,7 @@ fn bus_label(transport: &str) -> String {
 /// daemon partitions and configures, it does not fetch an image. Groups
 /// have no daemon field yet, so the account's groups travel only through
 /// `ConfigureTarget` once the daemon names one.
-pub fn daemon_config(recipe: &crate::Recipe, install_mode: Option<crate::InstallMode>) -> Value {
+pub fn daemon_config(recipe: &crate::model::Recipe, install_mode: Option<crate::rules::InstallMode>) -> Value {
     let mut config = serde_json::Map::new();
     if !recipe.disk.is_empty() {
         config.insert("disk".into(), Value::from(recipe.disk.clone()));
@@ -674,7 +678,7 @@ pub fn daemon_config(recipe: &crate::Recipe, install_mode: Option<crate::Install
 /// The daemon `User` object from the recipe, shared by `daemon_config`
 /// and `configure_params`. The password travels only inside the Varlink
 /// parameters; nothing logs it.
-fn daemon_user(recipe: &crate::Recipe) -> Option<Value> {
+fn daemon_user(recipe: &crate::model::Recipe) -> Option<Value> {
     let user = recipe.user.as_ref()?;
     let mut u = serde_json::Map::new();
     u.insert("username".into(), Value::from(user.username.clone()));
@@ -694,7 +698,7 @@ fn daemon_user(recipe: &crate::Recipe) -> Option<Value> {
 /// the image keeps its own values. `location_services` is the switch on
 /// the timezone page: `None` while the user did not move it, and then no
 /// privacy object goes and the daemon default stands (ruling on #442).
-pub fn configure_params(recipe: &crate::Recipe, location_services: Option<bool>) -> Value {
+pub fn configure_params(recipe: &crate::model::Recipe, location_services: Option<bool>) -> Value {
     let mut params = serde_json::Map::new();
     if let Some(user) = daemon_user(recipe) {
         params.insert("user".into(), user);
@@ -931,7 +935,7 @@ mod tests {
     #[test]
     fn the_backend_and_the_sockets_meet_the_shared_cases() {
         let file: Value =
-            serde_json::from_str(include_str!("../../../shared/backend/cases.json")).unwrap();
+            serde_json::from_str(include_str!("../../backend/cases.json")).unwrap();
         let mut failures = Vec::new();
         let mut ran = 0;
         for (i, case) in file["cases"].as_array().unwrap().iter().enumerate() {
@@ -984,7 +988,7 @@ mod tests {
 
     #[test]
     fn privacy_goes_to_configure_target_only_when_the_user_changed_it() {
-        let mut recipe = crate::Recipe::default();
+        let mut recipe = crate::model::Recipe::default();
         recipe.timezone = "Europe/Berlin".into();
         // Untouched switch: no privacy object, the daemon default stands.
         let untouched = configure_params(&recipe, None);
@@ -999,7 +1003,7 @@ mod tests {
 
     #[test]
     fn the_keymap_and_the_admin_flag_are_in_the_daemons_form() {
-        let mut recipe = crate::Recipe::default();
+        let mut recipe = crate::model::Recipe::default();
         recipe.choose_keyboard("de");
         assert_eq!(configure_params(&recipe, None)["keymap"], Value::from("de"));
         recipe.keyboard.as_mut().unwrap().variant = "nodeadkeys".into();
@@ -1028,7 +1032,7 @@ mod tests {
     #[test]
     fn handoff_mode_meets_the_shared_cases() {
         let file: Value = serde_json::from_str(include_str!(
-            "../../../shared/probe/handoff-cases.json"
+            "../../probe/handoff-cases.json"
         ))
         .unwrap();
         let cases = file["cases"].as_array().unwrap();
@@ -1256,13 +1260,13 @@ mod tests {
 
     #[test]
     fn recipe_maps_to_daemon_config_without_image_fields() {
-        let mut recipe = crate::Recipe::default();
+        let mut recipe = crate::model::Recipe::default();
         recipe.disk = "/dev/nvme0n1".into();
         recipe.hostname = "tuna".into();
         recipe.encryption.enc_type = "tpm2-luks-passphrase".into();
         recipe.encryption.passphrase = "secret".into();
         recipe.user = crate::model::user_block("alex", "Alex Example", "pw", &["wheel".into()]);
-        let config = daemon_config(&recipe, Some(crate::InstallMode::Erase));
+        let config = daemon_config(&recipe, Some(crate::rules::InstallMode::Erase));
         assert_eq!(config["disk"], Value::from("/dev/nvme0n1"));
         assert_eq!(config["installMode"], Value::from("erase"));
         assert_eq!(config["encryption"]["type"], Value::from("tpm2_luks_passphrase"));

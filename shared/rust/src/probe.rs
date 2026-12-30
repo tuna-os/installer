@@ -254,7 +254,7 @@ mod tests {
     use super::*;
 
     fn fixtures() -> std::path::PathBuf {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shared/probe/fixtures")
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../probe/fixtures")
     }
 
     /// The same fixtures and expected renderings every frontend is tested

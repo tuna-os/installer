@@ -32,6 +32,7 @@ FRONTEND_SOURCES = [
     ("frontends/pantheon/tuna_installer_pantheon", (".py",)),
     ("frontends/kde/src", (".cpp", ".h")),
     ("frontends/cosmic/src", (".rs",)),
+    ("shared/rust/src", (".rs",)),
     ("frontends/niri/installer", (".go",)),
 ]
 # A path in a string literal: the probe itself, not a comment about it.

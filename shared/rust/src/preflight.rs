@@ -428,7 +428,7 @@ mod tests {
     fn connect_targets_follow_the_shared_fixture() {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../shared/network/targets.json"
+            "/../network/targets.json"
         ))
         .unwrap();
         let fixture: serde_json::Value = serde_json::from_str(&text).unwrap();

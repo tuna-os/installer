@@ -272,6 +272,24 @@ recipe. The `Recipe compliance` workflow runs the six tests, and fails when
 one recipe is different. A new frontend adds its test and a job to that
 workflow ("The compliance fixture" in [recipe/README.md](recipe/README.md)).
 
+## `rust/`
+
+The crate `bootc-shared` (`bootc_shared` in code): the contract code of the
+Rust frontends, and what `python/` is to the Python ones. It has the readers
+for `probe/`, `recipe/`, `progress/`, `catalog/`, `branding/`, `account/` and
+`network/`, the client of the daemon and the choice of the backend, the one
+resolver for fisherman (`offline`), and the rules of the wizard that no
+toolkit is part of (`rules`). It links no toolkit, so its tests run without
+one: `cargo test` in this directory. COSMIC uses it. It stays free of pages
+and of a frontend's own wording.
+
+`build.rs` compiles in three data files from their contract directories. A
+build that has `shared/` in another place sets `TUNA_SHARED_DIR`. A new Rust
+frontend takes the crate by path, gives its catalog to `i18n::install`, and
+puts both `shared/` and its own tree in its Flatpak sources at the paths that
+the repository has. Do not copy a module. The feature `test-seam` is for
+`[dev-dependencies]` only.
+
 ## `tpm/`
 
 How to decide whether to offer the TPM encryption types. fisherman makes
@@ -329,7 +347,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.7.1`.
+  now `2.8.0`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the

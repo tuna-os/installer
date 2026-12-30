@@ -2,17 +2,17 @@
   "$comment": "The canonical build and test commands of the COSMIC frontend. shared/ci/frontend_tests.py runs these; tests/unit/test_ci_frontend_meta.py holds each command to the workflow step that it names.",
   "frontend": "cosmic",
   "contracts": {
-    "version": "2.7.1",
+    "version": "2.8.0",
     "consumes": {
-      "account": "frontends/cosmic/src/model.rs",
-      "backend": "frontends/cosmic/src/fishermand.rs",
-      "branding": "frontends/cosmic/src/branding.rs",
-      "catalog": "frontends/cosmic/src/image_catalog.rs",
-      "completion": "frontends/cosmic/src/source_check.rs",
+      "account": "shared/rust/src/model.rs",
+      "backend": "shared/rust/src/fishermand.rs",
+      "branding": "shared/rust/src/branding.rs",
+      "catalog": "shared/rust/src/image_catalog.rs",
+      "completion": "shared/rust/src/source_check.rs",
       "flow": "frontends/cosmic/src/main.rs",
-      "network": "frontends/cosmic/src/preflight.rs",
-      "probe": "frontends/cosmic/src/probe.rs",
-      "progress": "frontends/cosmic/src/progress.rs",
+      "network": "shared/rust/src/preflight.rs",
+      "probe": "shared/rust/src/probe.rs",
+      "progress": "shared/rust/src/progress.rs",
       "recipe": "frontends/cosmic/src/recipe_compliance.rs"
     }
   },

@@ -685,7 +685,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn shared() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shared")
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
     }
 
     fn cases(path: PathBuf) -> Vec<Value> {

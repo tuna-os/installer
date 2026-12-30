@@ -312,6 +312,7 @@ FRONTEND_SOURCES = [
     ("frontends/kde/src", (".cpp", ".h")),
     ("frontends/kde/modules", (".qml",)),
     ("frontends/cosmic/src", (".rs",)),
+    ("shared/rust/src", (".rs",)),
     ("frontends/niri/installer", (".go",)),
     ("frontends/niri/ui", (".qml",)),
 ]
