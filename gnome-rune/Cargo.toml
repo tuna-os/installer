@@ -15,7 +15,8 @@ e2e = []
 
 [dependencies]
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "c97ae9bdc211472e616d5299979ad1504a58394a" }
+# Without its default `gsettings`, which nothing here reads and which needs GLib's headers.
+adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "c97ae9bdc211472e616d5299979ad1504a58394a", default-features = false, features = ["blueprint"] }
 bootc-shared = { path = "../shared/rust" }
 jiff = "0.2"
 qrcodegen = "1.8"
