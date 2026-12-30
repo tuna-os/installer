@@ -25,8 +25,10 @@ func TestDetectReportsTheMediumFilesystemOnTheDaemonPath(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			writeStub(t, dir, "cat", "#!/bin/sh\necho '"+tc.cmdline+"'\n")
-			writeStub(t, dir, "lsblk", "#!/bin/sh\n"+
-				"[ \"$3\" = /dev/disk/by-uuid/9f3a-01 ] && echo '"+tc.fstype+"'\n")
+			writeStub(t, dir, "udevadm", "#!/bin/sh\n"+
+				"for last; do :; done\n"+
+				"[ \"$last\" = --name=/dev/disk/by-uuid/9f3a-01 ] && "+
+				"printf 'DEVTYPE=partition\\nID_FS_TYPE=%s\\n' '"+tc.fstype+"'\n")
 			got := runCLI(t, []string{pathWith(dir), "XDG_RUNTIME_DIR=" + t.TempDir(),
 				"TUNA_INSTALLER_BACKEND=" + tc.backend,
 				"TUNA_FISHERMAN_SOCKET=" + dir + "/none"}, "detect")

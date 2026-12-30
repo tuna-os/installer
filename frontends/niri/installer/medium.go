@@ -19,10 +19,14 @@ func mediumFilesystem() string {
 		if !ok || strings.Contains(uuid, "/") {
 			continue
 		}
-		// The filesystems fishermand can copy as a root.
-		switch fs := run("lsblk", "-ndo", "FSTYPE", "/dev/disk/by-uuid/"+uuid); fs {
-		case "btrfs", "ext4", "xfs":
-			return fs
+		// udev's record needs no privileges to read.
+		props := run("udevadm", "info", "--query=property", "--name=/dev/disk/by-uuid/"+uuid)
+		for _, prop := range strings.Split(props, "\n") {
+			// The filesystems fishermand can copy as a root.
+			switch fs, _ := strings.CutPrefix(prop, "ID_FS_TYPE="); fs {
+			case "btrfs", "ext4", "xfs":
+				return fs
+			}
 		}
 	}
 	return ""
