@@ -588,7 +588,13 @@ class ConfirmPage(Page):
             if selected and selected.get("removable")
             else "confirm_warning"
         )
-        self.warn_text.set_text(core.BRANDING.text(warn_key, disk=disk))
+        if self._install_mode() == "free_space":
+            # COSMIC's line: nothing that is on the disk goes.
+            self.warn_text.set_text(
+                _("The installer writes to the free space on {disk}. It keeps "
+                  "the data that is there.").format(disk=disk))
+        else:
+            self.warn_text.set_text(core.BRANDING.text(warn_key, disk=disk))
         self._start_plan(r)
         self._check_source(r)
         self._check_network()
@@ -624,8 +630,14 @@ class ConfirmPage(Page):
             i += 1
         return "\n".join(lines)
 
+    def _install_mode(self):
+        """The mode that the install sends, as InstallerWindow.daemon_config()."""
+        wipe = self.win.pages.get("wipe")
+        return wipe.install_mode() if wipe is not None else "erase"
+
     # How the daemon is asked; tests replace both.
-    refused_request = staticmethod(lambda recipe: core.recipe_problems(recipe))
+    refused_request = staticmethod(
+        lambda recipe, mode: core.recipe_problems(recipe, mode))
     refused_start = staticmethod(lambda fn: threading.Thread(target=fn, daemon=True).start())
 
     def _check_refused(self, recipe):
@@ -638,9 +650,10 @@ class ConfirmPage(Page):
         if core.backend() != "daemon" or core.dry_run():
             return
         request = self.refused_request
+        mode = self._install_mode()
 
         def work():
-            GLib.idle_add(self._on_refused, generation, request(recipe))
+            GLib.idle_add(self._on_refused, generation, request(recipe, mode))
 
         self.refused_start(work)
 
@@ -885,16 +898,18 @@ class ConfirmPage(Page):
                 and not (self.reuse_selected and self.reuse_problems))
 
     def forced_erase(self):
-        """Whether Next must pass the countdown dialog: a forced fit
-        (insufficient free space, a foreign disk label) on the daemon
-        backend. The recipe backend never knows the fit, so Next installs
-        as before."""
+        """Whether Next must pass the countdown dialog: on the daemon
+        backend, a forced fit (insufficient free space, a foreign disk
+        label), or a disk with data that offered no wipe-or-free choice. The
+        recipe backend never knows the fit, so Next installs as before."""
         if core.backend() != "daemon":
             return False
         destination = (self.win.pages or {}).get("destination")
         select = getattr(destination, "selected_disk", None)
         selected = select() if callable(select) else None
-        return (selected or {}).get("fit") in core.FORCED_FITS
+        return ((selected or {}).get("fit") in core.FORCED_FITS
+                or (core.disk_has_data(selected)
+                    and not core.disk_can_share(selected)))
 
     def confirm_advance(self):
         """Run the forced-erase countdown dialog; False stays on confirm."""

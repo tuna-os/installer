@@ -65,6 +65,7 @@ jobs:
           # Every frontend builds the data files in shared/account, branding
           # and recipe. XFCE and Pantheon also ship the shared Python package and the
           # dry-run transcript (shared/python/bootc_shared/_data.py, FILES).
+          # COSMIC also compiles the crate in shared/rust.
           # Every frontend builds the go and fisherman modules in
           # shared/flatpak/ and fisherman from the submodule, so a change to
           # either, or a move of the gitlink (the path `fisherman`), builds
@@ -72,7 +73,10 @@ jobs:
           py_shared='shared/python/|shared/progress/dry-run-transcript\.ndjson|'
           for n in kde cosmic niri xfce pantheon; do
             extra=""
-            case "$n" in xfce|pantheon) extra="$py_shared" ;; esac
+            case "$n" in
+              xfce|pantheon) extra="$py_shared" ;;
+              cosmic) extra='shared/rust/|' ;;
+            esac
             if echo "$changed" | grep -qE "^(${extra}frontends/$n/|shared/(account|branding|recipe|flatpak)/|fisherman$|shared/ci/frontends\.json|shared/ci/frontend_table\.py|\.github/workflows/(flatpak-frontends|publish-flatpak|publish-oci)\.yml)"; then
               echo "$n=true" >> "$GITHUB_OUTPUT"
             else

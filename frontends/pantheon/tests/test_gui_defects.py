@@ -211,7 +211,7 @@ class _Confirm:
 def _confirm(monkeypatch, problems):
     monkeypatch.setattr(core, "backend", lambda: "daemon")
     page = pages.ConfirmPage(_Confirm())
-    page.refused_request = lambda recipe: problems
+    page.refused_request = lambda recipe, mode: problems
     page.refused_start = lambda fn: fn()
     monkeypatch.setattr(pages_setup.GLib, "idle_add", lambda fn, *args: fn(*args))
     page.on_enter()

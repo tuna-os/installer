@@ -344,6 +344,10 @@ msgstr ""
 msgid "User"
 msgstr ""
 
+#, python-brace-format
+msgid "The installer writes to the free space on {disk}. It keeps the data that is there."
+msgstr ""
+
 msgid "Search languages"
 msgstr "Rechercher une langue"
 
@@ -390,6 +394,14 @@ msgid "Search images"
 msgstr ""
 
 #, python-brace-format
+msgid "{title} ({path}) — needs at least {minimum}"
+msgstr ""
+
+#, python-brace-format
+msgid "{title} ({path}) has {free} free, and the installation needs {minimum}. Everything on the disk will be erased."
+msgstr ""
+
+#, python-brace-format
 msgid "Where should {product} be installed?"
 msgstr ""
 
@@ -422,6 +434,10 @@ msgid ""
 msgstr ""
 
 msgid "Choose an image to continue."
+msgstr ""
+
+#, python-brace-format
+msgid "The partition table of {title} ({path}) does not allow another system. Everything on the disk will be erased."
 msgstr ""
 
 msgid "Rescan"
@@ -462,7 +478,7 @@ msgid "The live session clock could not change; the installed system still uses 
 msgstr ""
 
 #, python-brace-format
-msgid "Everything on {title} ({path}) will be erased."
+msgid "{title} ({path}) has data. The next step asks whether to keep it."
 msgstr ""
 
 msgid "[available offline]"
@@ -473,7 +489,7 @@ msgid "Could not detect disks: {error}"
 msgstr ""
 
 #, python-brace-format
-msgid "{title} ({path}) — needs at least {minimum}"
+msgid "Everything on {title} ({path}) will be erased."
 msgstr ""
 
 msgid "Previous"

@@ -149,7 +149,7 @@
       "flat": 0.6473781291172596,
       "ink": 0.024387351778656127,
       "stddev": 0.10654880305274253,
-      "sha256": "4df0c7fa11e965abbceb6c2c70d796c48c73c6218e9513ad37b0dfb0d90a8386",
+      "sha256": "e1be880b5577fbf058e05cbe86dc437e79100a98e372296aa35bda46b920fbc7",
       "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
@@ -190,10 +190,10 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545849802371541,
-      "ink": 0.03666666666666667,
-      "stddev": 0.15314957313358035,
-      "sha256": "e259ce74d616f1bad399038a47f3bfe8744359093aa60643b8a2c34ef4909dd7",
+      "flat": 0.8545718050065876,
+      "ink": 0.0366798418972332,
+      "stddev": 0.1531581333598563,
+      "sha256": "9faf8ba892ffb7b0376fe6dbe9e477e08398eb7c5a576cdbd6900181307fb28e",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -222,11 +222,11 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 327,
+      "colours": 323,
       "flat": 0.6898155467720685,
-      "ink": 0.019696969696969695,
-      "stddev": 0.07726206686276339,
-      "sha256": "8de4d60ee0c5e04ce2ae1898d908f1996a348e390f3f61d36f217b2ab76ce3f5",
+      "ink": 0.01764163372859025,
+      "stddev": 0.07405075297996758,
+      "sha256": "74300f5c128340ac7bd8c05648e0f55a1cd9c3f53a12fb74cc4cb92d90413ec2",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -235,9 +235,9 @@
       "rendered": true,
       "colours": 391,
       "flat": 0.6097364953886693,
-      "ink": 0.015428194993412385,
-      "stddev": 0.08279167919090494,
-      "sha256": "2977faefd58cded9038f12f8ca3599803c02cc54e200f2fabf77488132e89389",
+      "ink": 0.015375494071146245,
+      "stddev": 0.0825979681307343,
+      "sha256": "227d90be3cf498b0131b7aab0d7a4ca395a7fb5c0f3c55f88731f286f3828af9",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -279,12 +279,12 @@
     39503,
     29442,
     25157,
-    71220,
-    64565,
+    71222,
+    64569,
     44507,
     45152,
-    47255,
-    41038,
+    47173,
+    40978,
     40796,
     44061
   ],
