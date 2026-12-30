@@ -59,6 +59,12 @@ pub struct Branding {
     pub copy: HashMap<String, String>,
     pub assets: HashMap<String, String>,
     pub confirm_quotes: HashMap<String, Vec<String>>,
+    /// The file's `extensions.<frontend>` objects, each for one frontend
+    /// only (shared/branding/README.md). Null when the file has none.
+    pub extensions: serde_json::Value,
+    /// Whether a branding file was read. It then names the product before a
+    /// frontend's own configuration does.
+    pub from_file: bool,
 }
 
 impl Branding {
@@ -69,11 +75,11 @@ impl Branding {
 
     pub fn text_with(&self, key: &str, values: &[(&str, &str)]) -> String {
         let mut line = self.copy.get(key).cloned().unwrap_or_default();
-        line = line.replace("{name}", &self.name);
         for (k, v) in values {
             line = line.replace(&format!("{{{k}}}"), v);
         }
-        line
+        // Last, so that a given name goes before the product's.
+        line.replace("{name}", &self.name)
     }
 }
 
@@ -193,6 +199,8 @@ pub fn from_sources(
         copy: copy_defaults(),
         assets: ASSET_KEYS.iter().map(|k| (k.to_string(), String::new())).collect(),
         confirm_quotes: HashMap::new(),
+        extensions: file.and_then(|f| f.get("extensions")).cloned().unwrap_or_default(),
+        from_file: file.is_some(),
     };
     let o = name_override.trim();
     if !o.is_empty() {
@@ -343,6 +351,18 @@ mod tests {
             .join("branding")
             .join("fixtures");
         dir.is_dir().then_some(dir)
+    }
+
+    #[test]
+    fn a_given_name_goes_before_the_products() {
+        let branding = Branding {
+            name: "Product".into(),
+            copy: HashMap::from([("done".into(), "{name} is installed".into())]),
+            ..get().clone()
+        };
+        assert_eq!(branding.text("done"), "Product is installed");
+        let named = branding.text_with("done", &[("name", "Image")]);
+        assert_eq!(named, "Image is installed");
     }
 
     fn as_map(b: &Branding) -> HashMap<&'static str, &str> {

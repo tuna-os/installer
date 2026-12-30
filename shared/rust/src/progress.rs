@@ -352,7 +352,7 @@ pub fn holds_restart(install_ok: bool, recovery_key: &str, acknowledged: bool) -
 }
 
 /// `Pulling image: layer 23/71` -> (23.0, 71.0).
-fn layer_progress(message: &str) -> Option<(f32, f32)> {
+pub fn layer_progress(message: &str) -> Option<(f32, f32)> {
     let rest = message.strip_prefix("Pulling image: layer ")?;
     let (done, total) = rest.split_once('/')?;
     let done: f32 = done.trim().parse().ok()?;

@@ -1,15 +1,16 @@
 //! Translation by the English text, for the lines that this crate and the
-//! frontends show. A frontend gives its catalog once, at the start
-//! ([`install`]); with none, a message is its own text.
+//! frontends show. A frontend gives its catalog at the start ([`install`]),
+//! and again when the user picks a language; with none, a message is its own
+//! text.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{PoisonError, RwLock};
 
-static CATALOG: OnceLock<HashMap<String, String>> = OnceLock::new();
+static CATALOG: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
 
-/// The catalog that [`tr`] uses from now on. The first call counts.
+/// The catalog that [`tr`] uses from now on.
 pub fn install(catalog: HashMap<String, String>) {
-    let _ = CATALOG.set(catalog);
+    *CATALOG.write().unwrap_or_else(PoisonError::into_inner) = Some(catalog);
 }
 
 /// The locale of the messages: the first of the three variables with a value.
@@ -65,8 +66,9 @@ pub fn translate(catalog: &HashMap<String, String>, msgid: &str) -> String {
 
 /// The text to show for a message id.
 pub fn tr(msgid: &str) -> String {
-    CATALOG
-        .get()
+    let catalog = CATALOG.read().unwrap_or_else(PoisonError::into_inner);
+    catalog
+        .as_ref()
         .map_or_else(|| msgid.to_string(), |catalog| translate(catalog, msgid))
 }
 

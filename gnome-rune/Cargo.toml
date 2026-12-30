@@ -1,0 +1,32 @@
+[package]
+name = "bootc-installer-gnome"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.99"
+description = "The GNOME frontend of bootc-installer, on Rune"
+publish = false
+
+[workspace]
+
+[dependencies]
+# The toolkit and the Rune revision it pins. There are no releases of either yet.
+adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "b81244beac0ab3510528214e1bd1a884d35536e9" }
+bootc-shared = { path = "../shared/rust" }
+jiff = "0.2"
+roxmltree = "0.21"
+# `preserve_order`: the wizard's pages are in the order of the recipe's `steps`.
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+unicode-normalization = "0.1"
+ureq = { version = "3", features = ["json"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[build-dependencies]
+serde_json = "1"

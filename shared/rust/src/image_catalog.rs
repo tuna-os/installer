@@ -63,6 +63,22 @@ pub struct ImageLeaf {
     pub carousel: Vec<Value>,
     /// Extra words the search box matches (`search_extra`). Page only.
     pub search_extra: String,
+    /// The `icon` of the nearest node that has one, or "". Page only.
+    pub icon: String,
+    /// The nodes around the leaf, the outermost first, for a page that shows
+    /// the catalog as a tree. Page only.
+    pub groups: Vec<Group>,
+}
+
+/// A catalog node that holds others.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Group {
+    pub name: String,
+    pub subtitle: String,
+    /// Its own `icon`, or "".
+    pub icon: String,
+    /// Extra words the search box matches for every image inside.
+    pub search_extra: String,
 }
 
 /// The filesystems this frontend offers when the leaf names none.
@@ -207,6 +223,8 @@ struct Context {
     /// The raw `extras` object of the nearest node that has one.
     extras: Option<Value>,
     carousel: Vec<Value>,
+    icon: String,
+    groups: Vec<Group>,
 }
 
 impl Default for Context {
@@ -226,6 +244,8 @@ impl Default for Context {
             image_type: "bootc".into(),
             extras: None,
             carousel: Vec::new(),
+            icon: String::new(),
+            groups: Vec::new(),
         }
     }
 }
@@ -262,6 +282,9 @@ impl Context {
         }
         if let Some(v) = node.get("filesystems").and_then(string_list) {
             ctx.filesystems = v;
+        }
+        if let Some(v) = node.get("icon").and_then(Value::as_str) {
+            ctx.icon = v.to_string();
         }
         if let Some(v) = node.get("carousel").and_then(Value::as_array) {
             ctx.carousel = v.clone();
@@ -373,6 +396,14 @@ fn walk(nodes: &[Value], inherited: &Context, product: &str, path: &[String], ou
             (imgref, product, channel)
         } else {
             if let Some(children) = obj.get("children").and_then(Value::as_array) {
+                let text = |key: &str| obj.get(key).and_then(Value::as_str).unwrap_or("").to_string();
+                let mut ctx = ctx;
+                ctx.groups.push(Group {
+                    name,
+                    subtitle: text("subtitle"),
+                    icon: text("icon"),
+                    search_extra: text("search_extra"),
+                });
                 walk(children, &ctx, &node_product, &here, out);
             }
             continue;
@@ -421,6 +452,8 @@ fn walk(nodes: &[Value], inherited: &Context, product: &str, path: &[String], ou
             extras: ctx.extras(),
             carousel: ctx.carousel.clone(),
             search_extra: text("search_extra"),
+            icon: ctx.icon.clone(),
+            groups: ctx.groups.clone(),
         });
     }
 }
@@ -936,6 +969,24 @@ mod tests {
         .unwrap();
         assert_eq!(catalog.leaves[0].imgref, "x:@t");
         assert_eq!(catalog.leaves[1].imgref, "stable");
+    }
+
+    #[test]
+    fn leaves_know_the_groups_and_the_icon_around_them() {
+        let catalog = parse_manifest(
+            r#"{"images": [{"name": "Tuna", "subtitle": "Fish", "icon": "/fish.svg", "children": [
+                {"name": "Fin", "search_extra": "wing", "children": [
+                    {"name": "A", "imgref": "example.org/a:1"},
+                    {"name": "B", "imgref": "example.org/b:1", "icon": "b"}]}]}]}"#,
+        )
+        .unwrap();
+        let names = |leaf: &ImageLeaf| leaf.groups.iter().map(|g| g.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&catalog.leaves[0]), ["Tuna", "Fin"]);
+        assert_eq!(catalog.leaves[0].icon, "/fish.svg");
+        assert_eq!(catalog.leaves[1].icon, "b");
+        assert_eq!(catalog.leaves[0].groups[0].subtitle, "Fish");
+        assert_eq!(catalog.leaves[0].groups[1].search_extra, "wing");
+        assert_eq!(catalog.leaves[0].groups[1].icon, "");
     }
 
     #[test]

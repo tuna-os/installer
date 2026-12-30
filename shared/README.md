@@ -358,7 +358,7 @@ refuses it with the reason, and does not use a different backend. For
 example, GNOME declares `legacy` only, and does not start with
 `TUNA_INSTALLER_BACKEND=daemon`. XFCE and Pantheon declare both backends:
 when the daemon does not answer, the install fails with the reason, and the
-recipe CLI does not run. `tests/test_backend_support.py` in each of the two
+recipe CLI does not run. `test_backend_support.py` in each of the two
 trees holds the code to the declaration. Niri, COSMIC and KDE declare both
 backends too. `frontends/niri/installer/backend_support_test.go`,
 `frontends/cosmic/src/backend_support_tests.rs` and
@@ -376,7 +376,7 @@ These tests compare files and run fixtures. A pass is not evidence of a
 native install. That evidence comes from the install jobs (`e2e/`) and from
 the qualification of the shipped media.
 
-tunaOS has four conformance corpora in its `tests/fixtures/`
+tunaOS has four conformance corpora in its `fixtures`
 (tuna-os/tunaos#3475). This table is from tunaOS commit
 `79288ce6147708d50e008a2323d44ff178817507`. No code here reads one of these
 formats, so no test here runs them:

@@ -1,0 +1,111 @@
+using Gtk 4.0;
+using Adw 1;
+
+// The rows that the GTK frontend's pages make from code.
+
+template $ImageRow: Adw.ActionRow {
+  use-markup: false;
+  activatable-widget: select_button;
+
+  [prefix]
+  CheckButton select_button {
+    valign: center;
+  }
+
+  [suffix]
+  Image icon {
+    visible: false;
+    pixel-size: 24;
+  }
+}
+
+template $ImageGroup: Adw.ExpanderRow {
+  use-markup: false;
+
+  [prefix]
+  Image icon {
+    visible: false;
+    pixel-size: 32;
+  }
+}
+
+template $PickRow: Adw.ActionRow {
+  use-markup: false;
+  title-lines: 0;
+  subtitle-lines: 0;
+  activatable-widget: select_button;
+
+  [prefix]
+  CheckButton select_button {
+    valign: center;
+  }
+}
+
+template $FactRow: Adw.ActionRow {
+  use-markup: false;
+  title-lines: 0;
+  subtitle-lines: 0;
+
+  [prefix]
+  Image icon {
+    visible: false;
+  }
+}
+
+template $FieldMessage: Label {
+  visible: false;
+  xalign: 0;
+  wrap: true;
+  margin-top: 6;
+
+  styles [
+    "error",
+  ]
+}
+
+template $HostnameRow: Adw.EntryRow {
+  title: _("Hostname");
+}
+
+// The credits: a title over a card for each person.
+
+template $CreditsSection: Box {
+  orientation: vertical;
+  spacing: 12;
+
+  Label title_label {
+    halign: start;
+
+    styles [
+      "title-4",
+    ]
+  }
+
+  Label subtitle_label {
+    halign: start;
+    visible: false;
+
+    styles [
+      "dimmed",
+      "caption",
+    ]
+  }
+
+  ListBox people {
+    selection-mode: none;
+
+    styles [
+      "boxed-list",
+    ]
+  }
+}
+
+template $CreditsPerson: Adw.ActionRow {
+  use-markup: false;
+
+  [prefix]
+  Adw.Avatar avatar {
+    size: 48;
+    show-initials: true;
+  }
+}

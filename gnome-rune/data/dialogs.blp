@@ -1,0 +1,38 @@
+using Gtk 4.0;
+using Adw 1;
+
+// The questions that the GTK frontend's main_window.py asks from code.
+
+Adw.AlertDialog exit_dialog {
+  heading: _("Exit Installer?");
+  default-response: "cancel";
+  close-response: "cancel";
+  response => $exit_response();
+
+  responses [
+    cancel: _("Cancel"),
+    exit: _("Exit") destructive,
+  ]
+}
+
+Adw.AlertDialog cancel_dialog {
+  heading: _("Cancel the installation?");
+  default-response: "continue";
+  close-response: "continue";
+  response => $cancel_response();
+
+  responses [
+    continue: _("Continue Installation"),
+    stop: _("Cancel Installation") destructive,
+  ]
+}
+
+Adw.AlertDialog reboot_dialog {
+  heading: _("Could not reboot");
+  body: _("Please reboot manually by running: systemctl reboot");
+  close-response: "ok";
+
+  responses [
+    ok: _("OK"),
+  ]
+}

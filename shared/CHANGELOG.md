@@ -24,9 +24,16 @@ schema only.
   `frontends/cosmic/src`, with their tests, and COSMIC now takes them from
   here. What COSMIC shows and what it writes to the recipe do not change. No
   other frontend has to do anything. A new Rust frontend uses the crate.
+- Added: what a frontend that draws the catalog as a tree needs. An image
+  has its `icon` and the `groups` around it. `Branding` has the `extensions`
+  of the file, and says whether a file was read. `i18n::install` can be
+  called again, when the user picks a language.
+- Fixed: `Branding::text_with` filled `{name}` with the name of the product
+  also when the caller gave one, as Python does not do. No line of COSMIC
+  gives a name.
 
 Contracts version: `2.8.0`
-Contracts sha256: `3760e3ee47052959bb9bf8acab41335c208d93a56202773c9a65e1df41406435`
+Contracts sha256: `c0cafef64162f41ca52db2f5bfd3e927cbaa6d729973c570975cab19fc4cfba9`
 
 ## 2026-12-29: count changed pixels the same on ImageMagick 6 and 7 (#743)
 

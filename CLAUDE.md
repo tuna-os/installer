@@ -7,11 +7,13 @@ bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer front
 | Path | What |
 |---|---|
 | `bootc_installer/`, `data/`, `flatpak/`, `tests/` | GNOME frontend (this file's original subject) |
+| `gnome-rune/` | the GNOME frontend's port to Rune and rune-adwaita, not shipped yet. It draws `bootc_installer/gtk/*.blp`, so a change there shows in both |
 | `frontends/kde|cosmic|niri|xfce|pantheon/` | the other frontends, imported with history from `tuna-os/tuna-installer-*`; read their `AGENTS.md` first |
 | `shared/recipe/` | the recipe schema, the one copy (a unit test fails if a frontend adds a second) |
 | `shared/catalog/` | image catalog contract: search path, fields that reach the recipe, default selection; `fixtures/` + reference `resolve.py` |
 | `shared/account/` | default groups of the first account and the operator override |
 | `shared/python/` | `bootc_shared`: the one Python package that GNOME, XFCE and Pantheon import for the probe, validate, progress, readiness, branding and account contracts. Do not copy a module into a frontend; `tests/unit/test_shared_python_package.py` holds the two builds to it |
+| `shared/rust/` | `bootc-shared`: the same contracts for the Rust frontends (COSMIC and `gnome-rune`). Do not copy a module into a frontend |
 | `shared/branding/` | product identity contract: `branding.json` first, `os-release` second, neutral last; one resolver per language, all tested against `fixtures/` |
 | `shared/walkthrough/` | screen contract + parity report + `aggregate.py` that builds `docs/walkthrough/` |
 | `shared/flatpak/` | the `go` and `fisherman` Flatpak modules; every manifest lists `go.json` by path, the five frontends list `fisherman.json`, which builds the submodule, so the gitlink is the one fisherman pin |
