@@ -1,0 +1,300 @@
+af	af_ZA	Afrikaans
+agq	agq_CM	Aghem
+ak	ak_GH	Akan
+bss	bss_CM	Akoose
+en	en_US	American English
+smn	smn_FI	Anarâškielâ
+blo	blo_BJ	Anii kagɩja
+an	an_ES	Aragonés
+ast	ast_ES	Asturianu
+cch	cch_NG	Atsam
+gn	gn_PY	Avañe’ẽ
+az	az_AZ	Azərbaycan
+bm	bm_ML	Bamanakan
+su	su_ID	Basa Sunda
+bs	bs_BA	Bosanski
+br	br_FR	Brezhoneg
+C		C
+ca	ca_ES	Català
+ceb	ceb_PH	Cebuano
+sn	sn_ZW	ChiShona
+cic	cic_US	Chikashshanompaʼ
+kde	kde_TZ	Chimakonde
+co	co_FR	Corsu
+cy	cy_GB	Cymraeg
+da	da_DK	Dansk
+se	se_NO	Davvisámegiella
+de	de_DE	Deutsch
+luo	luo_KE	Dholuo
+nv	nv_US	Diné Bizaad
+dsb	dsb_DE	Dolnoserbšćina
+dua	dua_CM	Duálá
+et	et_EE	Eesti
+guz	guz_KE	Ekegusii
+es	es_ES	Español de España
+eo		Esperanto
+eu	eu_ES	Euskara
+ewo	ewo_CM	Ewondo
+ee	ee_GH	Eʋegbe
+fil	fil_PH	Filipino
+fr	fr_FR	Français
+fy	fy_NL	Frysk
+fur	fur_IT	Furlan
+fo	fo_FO	Føroyskt
+ga	ga_IE	Gaeilge
+gv	gv_IM	Gaelg
+gl	gl_ES	Galego
+ki	ki_KE	Gikuyu
+gd	gd_GB	Gàidhlig
+gaa	gaa_GH	Gã
+ha	ha_NG	Hausa
+bez	bez_TZ	Hibena
+hsb	hsb_DE	Hornjoserbšćina
+hr	hr_HR	Hrvatski
+bem	bem_ZM	Ichibemba
+io		Ido
+ig	ig_NG	Igbo
+rw	rw_RW	Ikinyarwanda
+rn	rn_BI	Ikirundi
+id	id_ID	Indonesia
+ia		Interlingua
+ie	ie_EE	Interlingue
+sbp	sbp_TZ	Ishisangu
+nd	nd_ZW	IsiNdebele
+nr	nr_ZA	IsiNdebele
+xh	xh_ZA	IsiXhosa
+zu	zu_ZA	IsiZulu
+it	it_IT	Italiano
+jv	jv_ID	Jawa
+dyo	dyo_SN	Joola
+smj	smj_SE	Julevsámegiella
+kea	kea_CV	Kabuverdianu
+kaj	kaj_NG	Kaje
+kkj	kkj_CM	Kakɔ
+kl	kl_GL	Kalaallisut
+kln	kln_KE	Kalenjin
+kgp	kgp_BR	Kanhgág
+moh	moh_CA	Kanienʼkéha
+kcg	kcg_NG	Katab
+kw	kw_GB	Kernewek
+naq	naq_NA	Khoekhoegowab
+rof	rof_TZ	Kihorombo
+kam	kam_KE	Kikamba
+jmc	jmc_TZ	Kimachame
+asa	asa_TZ	Kipare
+rwk	rwk_TZ	Kiruwa
+saq	saq_KE	Kisampur
+ksb	ksb_TZ	Kishambaa
+sw	sw_TZ	Kiswahili
+dav	dav_KE	Kitaita
+teo	teo_UG	Kiteso
+khq	khq_ML	Koyra ciini
+ses	ses_ML	Koyraboro senni
+kpe	kpe_LR	Kpɛlɛɛ
+mfe	mfe_MU	Kreol morisien
+ht	ht_HT	Kreyòl Ayisyen
+ku	ku_TR	Kurdî (kurmancî)
+kxv	kxv_IN	Kuvi
+nmg	nmg_CM	Kwasio
+vun	vun_TZ	Kyivunjo
+ksh	ksh_DE	Kölsch
+ebu	ebu_KE	Kĩembu
+mer	mer_KE	Kĩmĩrũ
+ken	ken_CM	Kɛnyaŋ
+lag	lag_TZ	Kɨlaangi
+quc	quc_GT	Kʼicheʼ
+jbo		La .lojban.
+lld	lld_IT	Ladin
+lkt	lkt_US	Lakȟólʼiyapi
+la	la_VA	Latina
+lv	lv_LV	Latviešu
+to	to_TO	Lea fakatonga
+lt	lt_LT	Lietuvių
+lij	lij_IT	Ligure
+ln	ln_CD	Lingála
+lg	lg_UG	Luganda
+luy	luy_KE	Luluhia
+lb	lb_LU	Lëtzebuergesch
+mua	mua_CM	MUNDAŊ
+mas	mas_KE	Maa
+hu	hu_HU	Magyar
+mgh	mgh_MZ	Makua
+mg	mg_MG	Malagasy
+mt	mt_MT	Malti
+arn	arn_CL	Mapudungun
+ms	ms_MY	Melayu
+mgo	mgo_CM	Metaʼ
+mus	mus_US	Mvskoke
+mi	mi_NZ	Māori
+pcm	pcm_NG	Naijíriá Píjin
+jgo	jgo_CM	Ndaꞌa
+nds	nds_DE	Neddersass’sch
+nl	nl_NL	Nederlands
+yrl	yrl_BR	Nheẽgatu
+frr	frr_DE	Nordfriisk
+nb	nb_NO	Norsk bokmål
+nn	nn_NO	Norsk nynorsk
+yav	yav_CM	Nuasue
+ny	ny_MW	Nyanja
+ann	ann_NG	Obolo
+oc	oc_FR	Occitan
+xog	xog_UG	Olusoga
+om	om_ET	Oromoo
+uz	uz_UZ	O‘zbek
+pap	pap_CW	Papiamentu
+trv	trv_TW	Patas Taroko
+pis	pis_SB	Pijin
+pl	pl_PL	Polski
+pt	pt_BR	Português
+prg	prg_PL	Prūsiskan
+ff	ff_SN	Pulaar
+aa	aa_ET	Qafar
+ksf	ksf_CM	Rikpa
+ro	ro_RO	Română
+cgg	cgg_UG	Rukiga
+rm	rm_CH	Rumantsch
+qu	qu_PE	Runasimi
+nyn	nyn_UG	Runyankore
+ssy	ssy_ER	Saho
+sc	sc_IT	Sardu
+gsw	gsw_CH	Schwiizertüütsch
+seh	seh_MZ	Sena
+st	st_ZA	Sesotho
+nso	nso_ZA	Sesotho sa Leboa
+tn	tn_ZA	Setswana
+sq	sq_AL	Shqip
+nnh	nnh_CM	Shwóŋò ngiembɔɔn
+ss	ss_ZA	SiSwati
+scn	scn_IT	Sicilianu
+sid	sid_ET	Sidaamu Afo
+sk	sk_SK	Slovenčina
+sl	sl_SI	Slovenščina
+so	so_SO	Soomaali
+fi	fi_FI	Suomi
+sv	sv_SE	Svenska
+sg	sg_CF	Sängö
+sms	sms_FI	Sääʹmǩiõll
+tzm	tzm_MA	Tamaziɣt n laṭlaṣ
+kab	kab_DZ	Taqbaylit
+twq	twq_NE	Tasawaq senni
+nus	nus_SS	Thok Nath
+vi	vi_VN	Tiếng Việt
+tpi	tpi_PG	Tok Pisin
+tok		Toki pona
+lu	lu_CD	Tshiluba
+ve	ve_ZA	Tshivenḓa
+tk	tk_TM	Türkmen dili
+tr	tr_TR	Türkçe
+za	za_CN	Vahcuengh
+vec	vec_IT	Veneto
+vo		Volapük
+wa	wa_BE	Walon
+wae	wae_CH	Walser
+wbp	wbp_AU	Warlpiri
+wo	wo_SN	Wolof
+ts	ts_ZA	Xitsonga
+dje	dje_NE	Zarmaciine
+pi	pi_GB	pi
+sma	sma_SE	Åarjelsaemien gïele
+yo	yo_NG	Èdè Yorùbá
+is	is_IS	Íslenska
+cs	cs_CZ	Čeština
+szl	szl_PL	Ślōnski
+bas	bas_CM	Ɓàsàa
+haw	haw_US	ʻŌlelo Hawaiʻi
+el	el_GR	Ελληνικά
+cop	cop_EG	Ϯⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ
+ab	ab_GE	Аԥсшәа
+ba	ba_RU	Башҡорт
+be	be_BY	Беларуская
+bg	bg_BG	Български
+os	os_GE	Ирон
+ky	ky_KG	Кыргызча
+mk	mk_MK	Македонски
+mdf	mdf_RU	Мокшень кяль
+mn	mn_MN	Монгол
+ce	ce_RU	Нохчийн
+ru	ru_RU	Русский
+sah	sah_RU	Саха тыла
+sr	sr_RS	Српски
+tt	tt_RU	Татар
+tg	tg_TJ	Тоҷикӣ
+uk	uk_UA	Українська
+cu	cu_RU	Церковнослове́нскїй
+cv	cv_RU	Чӑваш чӗлхи
+myv	myv_RU	Эрзянь кель
+kk	kk_KZ	Қазақ тілі
+kaa	kaa_UZ	Қарақалпақша
+hy	hy_AM	Հայերեն
+yi	yi_UA	ייִדיש
+he	he_IL	עברית
+ug	ug_CN	ئۇيغۇرچە
+ur	ur_PK	اردو
+ar	ar_EG	العربية
+bgn	bgn_PK	بلوچی (رخشانی)
+bal	bal_PK	بلۆچی
+trw	trw_PK	توروالی
+sd	sd_PK	سنڌي
+fa	fa_IR	فارسی
+lrc	lrc_IR	لۊری شومالی
+mzn	mzn_IR	مازرونی
+ps	ps_AF	پښتو
+sdh	sdh_IR	کوردی خوارگ
+ckb	ckb_IQ	کوردیی ناوەندی
+ks	ks_IN	کٲشُر
+syr	syr_IQ	ܣܘܪܝܝܐ
+dv	dv_MV	ދިވެހިބަސް
+nqo	nqo_GN	ߒߞߏ
+xnr	xnr_IN	कांगड़ी
+kok	kok_IN	कोंकणी
+doi	doi_IN	डोगरी
+ne	ne_NP	नेपाली
+brx	brx_IN	बर’
+bho	bho_IN	भोजपुरी
+mr	mr_IN	मराठी
+mai	mai_IN	मैथिली
+raj	raj_IN	राजस्थानी
+sa	sa_IN	संस्कृत भाषा
+bgc	bgc_IN	हरियाणवी
+hi	hi_IN	हिन्दी
+as	as_IN	অসমীয়া
+bn	bn_BD	বাংলা
+mni	mni_IN	মৈতৈলোন্
+pa	pa_IN	ਪੰਜਾਬੀ
+gu	gu_IN	ગુજરાતી
+or	or_IN	ଓଡ଼ିଆ
+ta	ta_IN	தமிழ்
+te	te_IN	తెలుగు
+kn	kn_IN	ಕನ್ನಡ
+ml	ml_IN	മലയാളം
+si	si_LK	සිංහල
+th	th_TH	ไทย
+lo	lo_LA	ລາວ
+bo	bo_CN	བོད་སྐད་
+dz	dz_BT	རྫོང་ཁ
+shn	shn_MM	တႆး
+my	my_MM	မြန်မာ
+byn	byn_ER	ብሊን
+tig	tig_ER	ትግረ
+ti	ti_ET	ትግርኛ
+am	am_ET	አማርኛ
+wal	wal_ET	ወላይታቱ
+gez	gez_ET	ግዕዝኛ
+chr	chr_US	ᏣᎳᎩ
+iu	iu_CA	ᐃᓄᒃᑎᑐᑦ
+csw	csw_CA	ᓀᐦᐃᓇᐍᐏᐣ
+km	km_KH	ខ្មែរ
+sat	sat_IN	ᱥᱟᱱᱛᱟᱲᱤ
+ka	ka_GE	Ქართული
+zgh	zgh_MA	ⵜⴰⵎⴰⵣⵉⵖⵜ
+shi	shi_MA	ⵜⴰⵛⵍⵃⵉⵜ
+ja	ja_JP	日本語
+zh	zh_CN	简体中文
+yue	yue_HK	粵語
+ii	ii_CN	ꆈꌠꉙ
+vai	vai_LR	ꕙꔤ
+blt	blt_VN	ꪼꪕꪒꪾ
+ko	ko_KR	한국어
+osa	osa_US	𐓏𐓘𐓻𐓘𐓻𐓟
+rhg	rhg_MM	𐴌𐴗𐴥𐴝𐴙𐴚𐴒𐴙𐴝
+ccp	ccp_BD	𑄌𑄋𑄴𑄟𑄳𑄦
