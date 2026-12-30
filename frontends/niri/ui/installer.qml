@@ -539,6 +539,10 @@ ApplicationWindow {
     // The backend path: the daemon answers Varlink, the legacy path shells
     // out to fisherman. `detect` reports which one is driving.
     property bool daemonMode: false
+    // The daemon copies the medium's root partition, so its filesystem is
+    // the installed one; `filesystem` is the recipe path's (#747). "" when
+    // `detect` could not read it, and then Confirm has no row.
+    property string mediumFilesystem: ""
     // The handoff call after an install. Once per install: startHandoff
     // refuses a second run while one is in flight or done.
     property bool handoffStarted: false
@@ -1070,6 +1074,7 @@ ApplicationWindow {
                     root.hasTpm = facts.hasTpm === true
                     root.unmet = facts.unmet || []
                     root.daemonMode = facts.daemon === true
+                    root.mediumFilesystem = facts.mediumFilesystem || ""
                     // Sealed to the TPM with nothing to type, else a passphrase.
                     if (root.daemonMode && root.encType === "none")
                         root.encType = root.hasTpm ? "tpm2-luks" : "luks-passphrase"
@@ -2468,6 +2473,8 @@ ApplicationWindow {
                         // Filesystem: the selected image's choices (its own list for
                         // an image that names none), starting at the image's value.
                         DCard {
+                            objectName: "filesystemCard"
+                            visible: !root.daemonMode
                             Layout.fillWidth: true
                             title: qsTr("Advanced")
                             Column {
@@ -2751,9 +2758,13 @@ ApplicationWindow {
                                     wrapMode: Text.WrapAnywhere
                                     Layout.fillWidth: true
                                 }
-                                StyledText { text: qsTr("Filesystem"); color: Theme.surfaceVariantText }
+                                StyledText { text: qsTr("Filesystem"); color: Theme.surfaceVariantText; visible: confirmFilesystem.visible }
                                 StyledText {
-                                    text: root.filesystem === "btrfs" && root.btrfsSubvolumes
+                                    id: confirmFilesystem
+                                    objectName: "confirmFilesystem"
+                                    visible: !root.daemonMode || root.mediumFilesystem !== ""
+                                    text: root.daemonMode ? root.mediumFilesystem
+                                        : root.filesystem === "btrfs" && root.btrfsSubvolumes
                                         ? qsTr("%1  (subvolumes)").arg(root.filesystem)
                                         : root.filesystem === "zfs"
                                             ? (root.text("filesystem_zfs_label") || root.filesystem)

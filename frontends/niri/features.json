@@ -16,7 +16,7 @@
     "disk_probe_failure": "yes",
     "requirements_check": "blocks (gate dialog)",
     "connectivity_check": "blocks on source and confirm when the image needs a download, not for a copy of this computer's system; probes the image's registry first; Network settings button",
-    "filesystem_choice": "yes (Advanced, list from the image)",
+    "filesystem_choice": "yes (Advanced, list from the image; legacy backend). The daemon backend copies the live medium's root: no choice, and confirm shows the medium's filesystem",
     "encryption_passphrase": "yes (legacy backend); the daemon backend offers no none, only a passphrase or a TPM type (TPM first when there is one)",
     "passphrase_confirmation": "yes",
     "encryption_tpm": "yes",

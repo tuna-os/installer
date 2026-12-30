@@ -93,6 +93,28 @@ func TestSessionGetReadsStubbedHostTools(t *testing.T) {
 	}
 }
 
+// #747: a host with no X11 layout and no console keymap has no current
+// keyboard. The list still comes through, and no entry of it is made up: the
+// wizard would show it as the session's own and install it.
+func TestSessionGetWithNoKeymapReportsNoCurrentKeyboard(t *testing.T) {
+	if inFlatpak() {
+		t.Skip("running inside a Flatpak sandbox")
+	}
+	dir := t.TempDir()
+	writeStub(t, dir, "localectl", "#!/bin/sh\n"+
+		"if [ \"$1\" = \"status\" ]; then echo 'VC Keymap: (unset)'; echo 'X11 Layout: (unset)'; "+
+		"elif [ \"$1\" = \"list-x11-keymap-layouts\" ]; then echo 'de'; echo 'us'; fi\n")
+	writeStub(t, dir, "timedatectl", "#!/bin/sh\n")
+	got := runCLI(t, []string{pathWith(dir), "XDG_RUNTIME_DIR=" + t.TempDir()}, "session-get")
+	var state SessionState
+	if err := json.Unmarshal([]byte(got.stdout), &state); err != nil {
+		t.Fatalf("stdout is not a SessionState: %v\n%s", err, got.stdout)
+	}
+	if state.Keyboard.Current != "" || len(state.Keyboard.Available) != 2 {
+		t.Errorf("keyboard = %+v, want no current value and both layouts", state.Keyboard)
+	}
+}
+
 // session-set applies each requested field through the host tools and reads
 // the request from stdin (never argv: values are session configuration). On
 // live media, which is the only place it changes anything.

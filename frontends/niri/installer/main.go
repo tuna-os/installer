@@ -282,6 +282,8 @@ func detectEnvironment() {
 		// Which path answers: the QML routes the handoff and the key fetch
 		// through it.
 		"daemon": useDaemon(),
+		// The filesystem the daemon's install has: the medium's (#747).
+		"mediumFilesystem": mediumFilesystem(),
 		// probe's live.is_live: only then may the recipe leave `image`
 		// empty, which installs the running system.
 		"isLive": facts.IsLive,
