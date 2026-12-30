@@ -16,6 +16,11 @@ const USERNAME: &str = "e2euser";
 /// It opens nothing: `shared/e2e/test-credentials.json` has it too.
 const PASSWORD: &str = "e2e-password";
 
+/// Not what an image has without being asked, so that the booted system shows that they were.
+const LOCALE: &str = "de_DE.UTF-8";
+const KEYBOARD: &str = "de";
+const TIMEZONE: &str = "Europe/Berlin";
+
 /// How long a page is there before the next step on it.
 const STEP: Duration = Duration::from_millis(400);
 
@@ -43,17 +48,17 @@ fn step(app: &mut Installer, ev: &mut Event<'_>) {
         // These two go on when they are done.
         Page::Connection | Page::Progress => {}
         Page::Welcome => app.advance(ev),
-        Page::Language if app.choices.locale.is_none() => {
-            let english = language::all()
-                .iter()
-                .position(|(id, _)| id == "en_US.UTF-8");
-            language::pick(app, english.expect("English"), ev);
+        Page::Language if app.choices.locale.as_deref() != Some(LOCALE) => {
+            let german = language::all().iter().position(|(id, _)| id == LOCALE);
+            language::pick(app, german.expect("a language of the list"), ev);
         }
-        Page::Keyboard if app.choices.keyboard.is_none() => {
-            app.choices.keyboard = Some(keyboard::Layout::of_id("us"));
+        Page::Keyboard if app.choices.keyboard != Some(keyboard::Layout::of_id(KEYBOARD)) => {
+            app.choices.keyboard = Some(keyboard::Layout::of_id(KEYBOARD));
             app.refresh();
         }
-        Page::Timezone if !page.complete(app) => timezone::pick_name(app, "Etc/UTC", ev),
+        Page::Timezone if app.choices.timezone.as_deref() != Some(TIMEZONE) => {
+            timezone::pick_name(app, TIMEZONE, ev);
+        }
         Page::Disk if app.choices.disk.is_empty() => {
             disk::pick(app, 0);
             app.next(ev);

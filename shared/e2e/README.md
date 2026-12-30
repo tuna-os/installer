@@ -63,7 +63,7 @@ the two canary leaves. The
 | Driver | Leaf that it installs | Account in the VM |
 |---|---|---|
 | GNOME (`tests/e2e/run_gnome.py`) | `default_image` | yes: the driver types `e2euser` on the user step |
-| GNOME on Rune (`tests/e2e/run_gnome_rune.py`) | `default_image` | yes: `gnome-rune/src/drive.rs` types `e2euser` |
+| GNOME on Rune (`tests/e2e/run_gnome_rune.py`) | `default_image` | yes: `gnome-rune/src/drive.rs` types `e2euser`. Also German locale and keyboard, and `Europe/Berlin` |
 | XFCE (`frontends/xfce/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | Pantheon (`frontends/pantheon/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | KDE (`frontends/kde/tests/e2e.cpp`) | `default_image` | yes. Also German locale and keyboard, `Europe/Berlin` and LUKS (#325) |
