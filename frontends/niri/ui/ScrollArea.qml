@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import "."
 
 // A page, or a dialog, that scrolls when its one child is taller than the
@@ -12,15 +11,18 @@ Flickable {
 
     readonly property Item body: contentItem.children.length > 0 ? contentItem.children[0] : null
 
-    // At scale 1 a page in a layout is as tall as its content, as without
-    // this item: the default rendering does not change.
-    Layout.minimumHeight: Theme.textScale > 1 || !body ? 0 : body.implicitHeight
+    // No minimum height from the body, at any scale: a page that was never
+    // shown is not at its real width, its wrapped text is far too tall, and
+    // a StackLayout gives the largest minimum to every page.
 
     contentWidth: width
     contentHeight: Math.max(height, body ? body.implicitHeight : 0)
     clip: contentHeight > height
     interactive: contentHeight > height
-    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+    // The bar stays while there is more below, so that it is not missed.
+    ScrollBar.vertical: ScrollBar {
+        policy: flick.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+    }
 
     // Tab may move the focus to a control that is scrolled out of view.
     function reveal(item) {

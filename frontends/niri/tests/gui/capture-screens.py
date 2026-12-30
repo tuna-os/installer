@@ -776,6 +776,44 @@ def layout_problems(window):
     return problems
 
 
+def check_fresh_layout():
+    """#754: a wizard that has just started has all of its text and controls
+    in the window, the hint bar included, at the default text size and at
+    larger ones. No other page is visited first: a page that was never shown
+    is not yet at its real width, and the captured frames come after other
+    pages have been. Returns the failure, or "".
+    """
+    before = os.environ.get("TUNA_TEXT_SCALE")
+    try:
+        for scale in (None, "1.5", "2"):
+            os.environ.pop("TUNA_TEXT_SCALE", None)
+            if scale is not None:
+                os.environ["TUNA_TEXT_SCALE"] = scale
+            # One new wizard for each: the first screen, then pages that are
+            # reached before the ones that scroll have been shown, then
+            # those themselves.
+            for name in ("Welcome", "Disk", "Encryption", "Confirm",
+                         "Session", "Source", "Account"):
+                engine = load_wizard()
+                root = engine.rootObjects()[0]
+                window = sip.cast(root, QQuickWindow)
+                settle(300)
+                page = QQmlExpression(
+                    QQmlEngine.contextForObject(root), root,
+                    f"pageNames.indexOf(qsTr('{name}'))").evaluate()[0]
+                root.setProperty("currentPage", page)
+                settle(300)
+                problems = layout_problems(window)
+                if page < 0 or problems:
+                    return (f"a new wizard with TUNA_TEXT_SCALE={scale!r}, on "
+                            f"{name}: " + ("; ".join(problems) or "no such page"))
+    finally:
+        os.environ.pop("TUNA_TEXT_SCALE", None)
+        if before is not None:
+            os.environ["TUNA_TEXT_SCALE"] = before
+    return ""
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
@@ -796,7 +834,8 @@ def main():
     if problem:
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
-    problem = check_high_contrast() or check_text_scale()
+    problem = (check_high_contrast() or check_text_scale()
+               or check_fresh_layout())
     if problem:
         print(f"FAIL: {problem} (#754)", file=sys.stderr)
         return 1
