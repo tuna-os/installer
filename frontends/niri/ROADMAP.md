@@ -31,8 +31,6 @@ These parts of #445 are still open. Each one has a follow-up issue:
 
 - Scaling (#754): the font sizes are fixed, with no text-size setting and no
   scaling test.
-- AT-SPI (#753): `frontends/niri/docs/harness.md` still records exposure as
-  unchecked, so it names nothing that the shared harness can rely on.
 
 ## Where to look
 
