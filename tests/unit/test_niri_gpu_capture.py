@@ -5,6 +5,7 @@ the job cannot use a job-level `container:`; a step calls `podman run`. The
 capture needs a GPU, so these tests hold only the parts that need none.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -66,6 +67,7 @@ def _fake_session(
     handoff_mode: str = "reboot",
     immediate_quit: bool = False,
     reap_children: bool = True,
+    second_window: bool = True,
 ) -> dict:
     """Stand-ins for the daemon, weston, niri, quickshell, grim and wtype.
 
@@ -100,9 +102,13 @@ exec python3 -c '{sock}' "$dir/io.tunaos.Fisherman"
 ''',
     )
     _stub(bin_dir / "weston", f'exec python3 -c \'{sock}\' "$XDG_RUNTIME_DIR/host-0"\n')
+    # The second Quickshell (no accessibility variable) marks that its window
+    # is on screen, unless the test says that it opens none.
+    window = ":" if not second_window else f'touch "{state / "second_window"}"'
     _stub(
         bin_dir / "quickshell",
-        f'''exec python3 -c '
+        f'''[ -n "$QT_LINUX_ACCESSIBILITY_ALWAYS_ON" ] || {window}
+exec python3 -c '
 import os, sys, time
 while not os.path.exists(sys.argv[1]):
     time.sleep(0.005)
@@ -146,6 +152,10 @@ s.bind(sys.argv[1])
 cd "{state}"
 if [ -e quickshell_quit ]; then
   echo "BLANK COMPOSITOR FRAME" > "$1"
+  exit 0
+fi
+if [ -e second_window ]; then
+  echo "second window" > "$1"
   exit 0
 fi
 page=$(cat page)
@@ -289,6 +299,7 @@ def _capture(
     handoff_mode: str = "reboot",
     immediate_quit: bool = False,
     reap_children: bool = True,
+    second_window: bool = True,
 ):
     fake = _fake_session(
         tmp_path,
@@ -296,6 +307,7 @@ def _capture(
         handoff_mode=handoff_mode,
         immediate_quit=immediate_quit,
         reap_children=reap_children,
+        second_window=second_window,
     )
     # run.sh sleeps between steps; shadow sleep so the test is quick.
     _stub(tmp_path / "bin" / "sleep", "exit 0\n")
@@ -331,6 +343,20 @@ def test_the_capture_walks_the_full_happy_flow_and_stops_on_done(tmp_path):
     assert not (fake["state"] / "bad_actions").exists()
     assert all("BLANK COMPOSITOR FRAME" not in c for c in contents)
     assert "skip-at-startup" in (fake["state"] / "niri.kdl").read_text(encoding="utf-8")
+    # One AT-SPI dump per capture and one without the variable. The stubs have
+    # no accessibility bus, which is reported and does not fail the capture.
+    dumps = sorted(p.name for p in (fake["out"] / "atspi").glob("*.json"))
+    assert dumps == ["no-env-page-01.json"] + [f"page-{n:02d}.json" for n in range(1, 15)]
+    report = (fake["out"] / "atspi-report.md").read_text(encoding="utf-8")
+    assert report.strip() in result.stdout
+
+
+def test_a_second_quickshell_without_a_window_is_not_dumped(tmp_path):
+    result, fake = _capture(tmp_path, second_window=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    record = json.loads((fake["out"] / "atspi" / "no-env-page-01.json").read_text())
+    assert record == {"status": "failed", "error": "the second Quickshell showed no window"}
 
 
 def test_the_capture_stops_cleanly_without_blank_frame_on_migrate_exit(tmp_path):
@@ -387,6 +413,21 @@ def test_ci_installs_symbol_fonts_for_ui_glyphs():
 def test_dlistitem_focus_ring_stays_inside_clipped_list_bounds():
     text = (UI / "DListItem.qml").read_text(encoding="utf-8")
     assert "-Theme.focusRingOffset" not in text
-    assert "border.color: Theme.primary" in text
+    assert "border.color: root.isSelected ? Theme.selectionMark : Theme.primary" in text
     assert "topLeftRadius: parent.topLeftRadius" in text
     assert "bottomLeftRadius: parent.bottomLeftRadius" in text
+
+
+def test_ci_runs_the_capture_with_what_the_atspi_dump_needs():
+    ci = (GPU / "ci.sh").read_text(encoding="utf-8")
+    for pkg in ("at-spi2-core", "dbus-daemon", "python3-pyatspi"):
+        assert pkg in ci, f"missing package {pkg} in ci.sh"
+    assert "dbus-run-session -- frontends/niri/tests/gpu/run.sh" in ci
+
+
+def test_ci_checks_the_atspi_dump_imports_before_it_builds():
+    ci = (GPU / "ci.sh").read_text(encoding="utf-8")
+    # pyatspi needs DBus-1.0.typelib, which python3-pyatspi does not pull in.
+    assert re.search(r"(?<![\w-])gobject-introspection(?![\w-])", ci)
+    preflight = ci.index("python3 -I -c 'import pyatspi'")
+    assert ci.rindex("dnf -y install") < preflight < ci.index("go build")

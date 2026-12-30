@@ -241,5 +241,31 @@ class NiriRequirementsTest(unittest.TestCase):
         self.assertLessEqual({"pyqt6", "pyqt6-qt6", "pyqt6-sip", "qrcode"}, names)
 
 
+class NiriPageWalkInstallTest(unittest.TestCase):
+    """The page walk of ci-niri.yml runs on the packages of the hashed file."""
+
+    REQUIREMENTS = "frontends/niri/tests/gui/requirements.txt"
+
+    def setUp(self):
+        with open(os.path.join(REPO, ".github", "workflows", "ci-niri.yml"),
+                  encoding="utf-8") as stream:
+            self.workflow = ji.yaml.safe_load(stream)
+
+    def test_pip_installs_only_from_the_hashed_file(self):
+        job = self.workflow["jobs"]["backend"]
+        installs = [words for step in job["steps"]
+                    for words in ji.commands(step.get("run", ""))
+                    if words[:2] == ["pip", "install"]]
+        self.assertEqual(installs, [["pip", "install", "--quiet", "--require-hashes",
+                                     "-r", "../tests/gui/requirements.txt"]])
+
+    def test_a_version_bump_runs_the_workflow(self):
+        # YAML 1.1 reads the key `on` as true.
+        events = self.workflow[True]
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event):
+                self.assertIn(self.REQUIREMENTS, events[event]["paths"])
+
+
 if __name__ == "__main__":
     unittest.main()

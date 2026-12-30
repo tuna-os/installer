@@ -29,9 +29,9 @@ call. Run it with `python3 tests/gui/capture-screens.py /tmp/shots`.
 ## Accessible names
 
 These are the QML `Accessible.*` values. `check_accessible_names()` in
-`tests/gui/capture-screens.py` holds them (#753). The harness may rely on
-them over AT-SPI only after the check below passes. The names are the
-English ones; other locales translate them.
+`tests/gui/capture-screens.py` holds them (#753). Not all of them reach
+AT-SPI: rely there only on what the checked result below lists as present.
+The names are the English ones; other locales translate them.
 
 | Element | Name |
 |---|---|
@@ -50,26 +50,84 @@ English ones; other locales translate them.
 
 The step dots and the QR modules are ignored.
 
-## AT-SPI status: unchecked
+## AT-SPI status: checked, partly exposed
 
-No one has checked whether Quickshell exposes Qt Quick accessibility over
-AT-SPI. The test above reads the QML scene under PyQt6, not Quickshell and
-not the AT-SPI bus. So it says nothing about exposure. The check needs a
-live niri session in a VM, and CI has no compositor.
+Checked on 2026-12-30 in
+[run 52690772120](https://github.com/tuna-os/installer/actions/runs/52690772120)
+of `screenshots-niri-gpu.yml` on `dev` (real niri and Quickshell, mock
+daemon, 14 captured pages).
 
-To check it, start the installer in that session with
-`QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` (without it, Qt connects only when the
-session reports that accessibility is on). Then dump the AT-SPI tree in the
-guest, and compare it with the table above. Record the result here, and
-whether it needs that variable. Until then, use the fallback below.
+- With `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`: the tree was not empty (14 ok,
+  0 empty, 0 failed).
+- Without it: the tree was empty (0 ok, 1 empty, 0 failed; `IsEnabled=False`,
+  no application on the bus). **The harness must set the variable.** This
+  was one dump of the first page. A session that enables accessibility
+  itself (`IsEnabled=True`) was not tried.
 
-## Fallback if AT-SPI is absent
+No dump failed, but all 14 dumps with the variable are incomplete. The only
+reported reason is "a child could not be read", on the one container of the
+controls and on each button and list row. The cause is not known. So a name
+that was not seen is not proven absent.
+
+### What the harness may rely on
+
+- Buttons, by label: `Back`, `Cancel`, `Close`, `Continue`, `Copy log`,
+  `Copy to clipboard`, `Firmware setup`, `Get started`,
+  `I have read and accept the Terms of Use`, `I have saved my recovery key`
+  (`✓  I have saved my recovery key` once ticked), `Install`, `Install now`,
+  `Network settings`, `Not now`, `Power off`, `Recheck`, `Restart`,
+  `Restart now`, `Retry`, `Show QR Code for Recovery Key`, `Take a tour`,
+  `Try Fedora Linux 45 (Container Image)`.
+- List rows, by first line: `Install Fedora Linux 45 (Container Image)`,
+  `Install to Free Space`, `Mock NVMe 512`, `Mock USB Stick`, `Passphrase`,
+  `TPM`, `TPM + passphrase`, `Use Entire Disk`.
+
+The product and disk names come from the run's image and mock daemon.
+
+A name in the tree does not mean that its control is on screen. The dumps
+hold buttons and rows of other steps: the first page already has `Back`,
+`Continue` and `Copy log`, and `Continue` occurs many times. The dump records
+only role and name, so whether states or positions tell them apart is not
+checked. Read the current screen from OCR.
+
+Of the literal names in the table, only `Passphrase` was seen, and it is the
+encryption choice row (a list item), not the `Passphrase` field.
+
+### Known gaps: on a captured page, not in the tree
+
+Use key events and OCR for these.
+
+- `Keyboard`, `Language`, `Timezone` (Session).
+- `Username`, `Full name`, `Password`, `Password again` (Account).
+- `Hostname` (Confirm).
+- `Install log` (Installing).
+- The `Show passwords` button (Account) and the `Location services` row
+  (Session), although other buttons and rows are exposed.
+- Page titles: no dump has a node with the heading role.
+
+### Not checked: on no captured page
+
+These were not seen either. Use key events and OCR until a run shows them.
+
+- `Search images`.
+- The `Passphrase` and `Confirm passphrase` fields (the run kept TPM).
+- `Previous slide`, `Next slide` (the tour was not opened).
+- `Recovery Key QR Code` (the overlay was not opened).
+- Overlay cards: no dump has a node with the dialog role, but no overlay was
+  open in any capture.
+
+To check again, dispatch `screenshots-niri-gpu.yml`. `tests/gpu/atspi-dump.py`
+writes the trees and `atspi-report.md` to the `gui-screenshots-niri-gpu`
+artifact.
+
+## Fallback for what AT-SPI does not expose
 
 `scripts/installer-walkthrough.py` already drives installs with QEMU key
-events and OCR. If the AT-SPI tree is empty, this frontend falls back to
-that. Send keys from the host with QMP `input-send-event` on a USB tablet:
-Wayland refuses input that a program inside the guest sends. Read the
-screen from OCR of the header and the button labels. Match the recovery
-key by shape, never by node name. The screenshots in `docs/screenshots/`
-are the OCR reference set: one per screen, rendered from the same QML the
-installer ships.
+events and OCR. For every control, title and dialog that the result above
+does not list as present, and for the whole screen if the tree is empty, this
+frontend falls back to that. Send keys from the host with QMP
+`input-send-event` on a USB tablet: Wayland refuses input that a program
+inside the guest sends. Read the screen from OCR of the header and the button
+labels. Match the recovery key by shape, never by node name. The screenshots
+in `docs/screenshots/` are the OCR reference set: one per screen, rendered
+from the same QML the installer ships.

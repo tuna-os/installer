@@ -18,7 +18,10 @@ AbstractButton {
     readonly property color contentColor: !enabled ? Theme.surfaceText38 : (isSelected ? Theme.primaryContainerText : Theme.surfaceText)
     readonly property color supportingColor: !enabled ? Theme.surfaceText38 : (isSelected ? Theme.primaryContainerText : Theme.surfaceVariantText)
 
-    implicitHeight: Theme.listItemHeight
+    // At a larger text scale the lines wrap more: the row holds them all.
+    implicitHeight: Theme.textScale > 1
+        ? Math.max(Theme.listItemHeight, labels.implicitHeight + Theme.spacingM)
+        : Theme.listItemHeight
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     // Enter activates the focused control (the page-level Return shortcut
@@ -32,6 +35,8 @@ AbstractButton {
     background: Rectangle {
         color: root.isSelected ? Theme.primaryContainer : Theme.surfaceContainerLow
         radius: Theme.groupedListInnerRadius
+        border.width: Theme.edgeWidth
+        border.color: Theme.outline
         topLeftRadius: root.firstInGroup ? Theme.groupedListOuterRadius : radius
         topRightRadius: topLeftRadius
         bottomLeftRadius: root.lastInGroup ? Theme.groupedListOuterRadius : radius
@@ -54,7 +59,7 @@ AbstractButton {
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
             color: "transparent"
-            border.color: Theme.primary
+            border.color: root.isSelected ? Theme.selectionMark : Theme.primary
             border.width: Theme.focusRingWidth
             visible: root.visualFocus
         }
@@ -62,6 +67,7 @@ AbstractButton {
 
     contentItem: Item {
         Column {
+            id: labels
             anchors { left: parent.left; right: radio.left; verticalCenter: parent.verticalCenter; leftMargin: Theme.spacingL; rightMargin: Theme.spacingM }
             spacing: Theme.spacingXXS
             StyledText {
@@ -86,11 +92,11 @@ AbstractButton {
             width: 20; height: 20; radius: 10
             color: "transparent"
             border.width: 2
-            border.color: root.isSelected ? Theme.primary : root.supportingColor
+            border.color: root.isSelected ? Theme.selectionMark : root.supportingColor
             Rectangle {
                 anchors.centerIn: parent
                 width: 10; height: 10; radius: 5
-                color: Theme.primary
+                color: Theme.selectionMark
                 visible: root.isSelected
             }
         }

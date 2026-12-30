@@ -146,13 +146,14 @@ Utah run of gnome-setup (projectbluefin/utah#1437).
 6. Where a toolkit has no AT-SPI, record that. Fall back to QEMU key events
    and OCR, as `scripts/installer-walkthrough.py` does.
 
-Toolkit status. Only the COSMIC names below are gated in CI; the rest is not
-yet checked on a live frontend:
+Toolkit status. CI gates the AT-SPI tree for COSMIC only. Niri was checked on
+a live frontend, but CI does not gate its names there. KDE and XFCE are not
+checked yet:
 
 | Toolkit | Frontend | AT-SPI |
 |---|---|---|
 | GTK 4 | gnome-setup | yes, Utah drives it |
-| Qt 6 Quick | KDE, Niri | expected for KDE. Quickshell: unchecked |
+| Qt 6 Quick | KDE, Niri | KDE: expected. Unchecked. Niri (Quickshell): partly, and only with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`. Buttons and list rows were seen; fields and headings were not: use key events and OCR (`frontends/niri/docs/harness.md`) |
 | libcosmic | COSMIC | `a11y` (accesskit) is on. The step header, Continue and Back are gated in CI. Text fields are not in the tree: use OCR |
 | GTK 3 | XFCE | expected. Unchecked |
 

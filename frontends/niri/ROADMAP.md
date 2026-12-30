@@ -1,6 +1,6 @@
 # Niri frontend roadmap
 
-**Last updated**: 2026-11-10
+**Last updated**: 2026-12-30
 
 This frontend (Quickshell QML and a Go backend) is one of five in the `tuna-os/bootc-installer`
 monorepo. It has no plan of its own. The plan for all five is the root
@@ -17,15 +17,15 @@ passed all seven image-installer stages (tuna-os/tunaos#5879, run 52116840296).
 with stubs, not under real niri. `screenshots-niri-gpu.yml` (dispatch only)
 captures the successful install path under real niri and Quickshell on a GPU.
 
-These parts of #445 are still open:
+The page-by-page test of #445 is done: `frontends/niri/tests/e2e/pages_mock.py`
+runs in `ci-niri.yml`. It drives the real QML and backend against the mock
+`fishermand`, and it walks every page of
+`frontends/niri/ui/installer.qml`. The mock always reports live media, so the
+welcome page is walked only in its live form.
 
-- Page-by-page test: the mock daemon tests in `ci-niri.yml` call the Go backend
-  and walk no page. The page capture in CI uses stubs, not the mock daemon.
-- High contrast: `frontends/niri/ui/Theme.qml` has one dark palette.
-- Scaling: the font sizes are fixed, with no text-size setting and no scaling
-  test.
-- AT-SPI: `frontends/niri/docs/harness.md` still records exposure as unchecked,
-  so it names nothing that the shared harness can rely on.
+The walk also has a non-Latin case (#764): `ru` and `ru_RU.UTF-8`, and the way
+back to a Latin layout to type a username.
+[README.md](README.md#workflow) records the limit of one layout.
 
 ## Where to look
 

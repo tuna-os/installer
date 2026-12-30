@@ -36,6 +36,18 @@ Mirrors DMS `Style` for a dark Material 3 scheme.
 Dark only, like the live-session shell it fronts. A future light scheme is a
 second token set, not a rewrite.
 
+`TUNA_HIGH_CONTRAST=1` keeps the token names and swaps the values: black
+surface, white text, a light accent, text at 7:1 or more. Rows, cards, combo
+boxes and tonal buttons get a 1 px `outline` edge, and focus rings are 3 px. A
+button's ring keeps a dark gap to the button, and a focused combo box gets a
+thicker `primary` edge.
+
+`TUNA_TEXT_SCALE` (1.0 to 2.0; unset or invalid means 1.0) multiplies the six
+`fontSize*` tokens. Rows, buttons, fields, discs and dialog widths grow with
+them. A page or dialog that no longer fits scrolls (`ui/ScrollArea.qml`), and
+the navigation buttons stay in place. Every list and scroll area scrolls to the
+control that the keyboard focuses; a mouse press does not scroll.
+
 ## Type
 
 - Body/UI: **Google Sans Flex** (DMS's `Fonts.sans`), falling back to Inter

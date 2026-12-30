@@ -20,18 +20,22 @@ dnf -y install --setopt=install_weak_deps=False \
   niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
   dejavu-sans-fonts dejavu-sans-mono-fonts \
   google-noto-sans-symbols-fonts google-noto-sans-symbols-2-fonts \
+  at-spi2-core dbus-daemon dbus-tools python3 python3-pyatspi gobject-introspection \
   dnf-plugins-core
 if ! dnf -y install quickshell; then
   dnf -y copr enable errornointernet/quickshell
   dnf -y install quickshell
 fi
+# Fail here, not after the captures, when atspi-dump.py cannot load.
+python3 -I -c 'import pyatspi'
 
 # -buildvcs=false: the mounted checkout may have a different owner, and git
 # then refuses to give go the revision.
 (cd fishermand-src/fisherman && CGO_ENABLED=0 go build -buildvcs=false -o "$work/fishermand" ./cmd/fishermand)
 (cd frontends/niri/installer && go build -buildvcs=false -o tuna-installer-niri .)
 
-frontends/niri/tests/gpu/run.sh "$work/fishermand" "$out"
+# The session bus is for the AT-SPI check (atspi-dump.py).
+dbus-run-session -- frontends/niri/tests/gpu/run.sh "$work/fishermand" "$out"
 
 # Black frames and stalled duplicates are known failures, so fail the job on either.
 shopt -s nullglob

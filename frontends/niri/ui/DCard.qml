@@ -15,6 +15,8 @@ Rectangle {
 
     radius: Theme.cornerRadiusM
     color: Theme.surfaceContainerHigh
+    border.width: Theme.edgeWidth
+    border.color: Theme.outline
     implicitHeight: contentItem.childrenRect.height + chromeHeight
     Accessible.role: Accessible.Pane
     Accessible.name: title

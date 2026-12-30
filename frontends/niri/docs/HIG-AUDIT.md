@@ -134,7 +134,8 @@ titles are `StyledText`, not headings. Spec: dux-audit cat. 6, native-ness. Fix 
 `Accessible.role: Accessible.Heading` on page titles, `Accessible.ignored: true` on the QR
 cells and a name on the QR container, `Accessible.name` on the log. *Fixed:* names on every field,
 the log, the tour arrows and the QR code, page titles as headings, overlay cards as dialogs
-(#753). AT-SPI exposure is unchecked: see `harness.md`.
+(#753). AT-SPI exposes only part of this (buttons and list rows, no fields or headings):
+see `harness.md`.
 
 **N-12 Packaging: broad Flatpak permissions and no `StartupNotify`.**
 `flatpak/org.tunaos.InstallerNiri.json:8-12`: `--filesystem=host`, `--device=all`,
