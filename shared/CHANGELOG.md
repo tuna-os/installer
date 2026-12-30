@@ -29,7 +29,18 @@ schema only.
   nothing.
 
 Contracts version: `2.10.0`
-Contracts sha256: `a60d60cdd3efc3d7a44c74426be138f03532f144b14d64ed77419acd0a7624af`
+Contracts sha256: `91d59de24a01fc045a2a74b50c2fb9c7396d42df71d468162c8faee226c701e5`
+
+## 2026-12-30: the wizard's fishermand walks run in CI (#778)
+
+- Changed: a test of `wizard/`. With `FISHERMAND_REQUIRED` set, a walk that
+  has no daemon or no scenario fails, where it was left out. CI builds
+  `fishermand` from the submodule and sets it. What a frontend shows and
+  what it writes to the recipe do not change. No frontend has to do
+  anything.
+
+Contracts version: `2.9.1`
+Contracts sha256: `2623a52575063f610747378f4035987a18550bdf023e4eebed99e7ce1813d377`
 
 ## 2026-12-30: the frontends on Rune share one wizard
 
