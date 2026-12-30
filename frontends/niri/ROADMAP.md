@@ -23,12 +23,12 @@ runs in `ci-niri.yml`. It drives the real QML and backend against the mock
 `frontends/niri/ui/installer.qml`. The mock always reports live media, so the
 welcome page is walked only in its live form.
 
-The accessibility items are tracked as follow-up issues of #445:
+These parts of #445 are still open. Each one has a follow-up issue:
 
-- Scaling: the font sizes are fixed, with no text-size setting and no scaling
-  test.
-- AT-SPI: `frontends/niri/docs/harness.md` still records exposure as unchecked,
-  so it names nothing that the shared harness can rely on.
+- Scaling (#754): the font sizes are fixed, with no text-size setting and no
+  scaling test.
+- AT-SPI (#753): `frontends/niri/docs/harness.md` still records exposure as
+  unchecked, so it names nothing that the shared harness can rely on.
 
 ## Where to look
 
