@@ -423,3 +423,11 @@ def test_ci_runs_the_capture_with_what_the_atspi_dump_needs():
     for pkg in ("at-spi2-core", "dbus-daemon", "python3-pyatspi"):
         assert pkg in ci, f"missing package {pkg} in ci.sh"
     assert "dbus-run-session -- frontends/niri/tests/gpu/run.sh" in ci
+
+
+def test_ci_checks_the_atspi_dump_imports_before_it_builds():
+    ci = (GPU / "ci.sh").read_text(encoding="utf-8")
+    # pyatspi needs DBus-1.0.typelib, which python3-pyatspi does not pull in.
+    assert re.search(r"(?<![\w-])gobject-introspection(?![\w-])", ci)
+    preflight = ci.index("python3 -I -c 'import pyatspi'")
+    assert ci.rindex("dnf -y install") < preflight < ci.index("go build")

@@ -20,12 +20,14 @@ dnf -y install --setopt=install_weak_deps=False \
   niri weston grim wtype ImageMagick git golang mesa-dri-drivers \
   dejavu-sans-fonts dejavu-sans-mono-fonts \
   google-noto-sans-symbols-fonts google-noto-sans-symbols-2-fonts \
-  at-spi2-core dbus-daemon dbus-tools python3 python3-pyatspi \
+  at-spi2-core dbus-daemon dbus-tools python3 python3-pyatspi gobject-introspection \
   dnf-plugins-core
 if ! dnf -y install quickshell; then
   dnf -y copr enable errornointernet/quickshell
   dnf -y install quickshell
 fi
+# Fail here, not after the captures, when atspi-dump.py cannot load.
+python3 -I -c 'import pyatspi'
 
 # -buildvcs=false: the mounted checkout may have a different owner, and git
 # then refuses to give go the revision.
