@@ -1,4 +1,5 @@
-# The packages for capture-screens.py, with hashes.
+# The packages for capture-screens.py and for the page walk in ci-niri.yml
+# (tests/e2e/pages_mock.py), with hashes.
 #
 #     pip install --require-hashes -r tests/gui/requirements.txt
 #

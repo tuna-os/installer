@@ -16,7 +16,13 @@
 # pages that count as a full run, 9), UI_WAIT (seconds for the window to open,
 # 15), SETTLE (seconds to wait for a page transition, 5), INSTALL_WAIT (seconds
 # to wait for the mock install to settle on Recovery key, 60), STEP_DELAY
-# (mock fishermand --step-delay, 250ms).
+# (mock fishermand --step-delay, 250ms), ATSPI_TIMEOUT (seconds for one AT-SPI
+# dump, 20).
+#
+# It also reports what Quickshell exposes over AT-SPI (#753): one dump per
+# capture in <out-dir>/atspi/, one of a second Quickshell started without
+# QT_LINUX_ACCESSIBILITY_ALWAYS_ON, and <out-dir>/atspi-report.md. None of it
+# fails the run. It needs a D-Bus session (ci.sh uses dbus-run-session).
 set -euo pipefail
 
 fishermand=$1
@@ -31,6 +37,8 @@ ui_wait=${UI_WAIT:-15}
 settle=${SETTLE:-5}
 install_wait=${INSTALL_WAIT:-60}
 step_delay=${STEP_DELAY:-250ms}
+atspi_timeout=${ATSPI_TIMEOUT:-20}
+mkdir -p "$out/atspi"
 
 export XDG_RUNTIME_DIR=$work/run
 mkdir -p "$XDG_RUNTIME_DIR" "$work/fsock"
@@ -45,6 +53,8 @@ cleanup() {
       tail -n 60 "$log"
     done
   fi
+  timeout -k 5 "$atspi_timeout" python3 -I "$here/atspi-dump.py" report "$out" ||
+    echo "::warning::the AT-SPI report was not written"
   kill "${pids[@]}" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -69,6 +79,30 @@ for _ in $(seq 1 100); do
 done
 test -S "$XDG_RUNTIME_DIR/host-0"
 
+# The AT-SPI bus, before niri so that Quickshell finds it.
+if [ -x /usr/libexec/at-spi-bus-launcher ] && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  /usr/libexec/at-spi-bus-launcher --launch-immediately >"$out/atspi-bus.log" 2>&1 &
+  pids+=($!)
+  for _ in $(seq 1 50); do
+    dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus \
+      org.a11y.Bus.GetAddress >/dev/null 2>&1 && break
+    sleep 0.1
+  done
+fi
+
+# atspi_dump <file-name> <quickshell-pid>. The placeholder stays when the dump
+# hangs or crashes.
+atspi_dump() {
+  local file=$out/atspi/$1.json
+  echo '{"status": "failed", "error": "the dump hung or crashed"}' >"$file"
+  timeout -k 5 "$atspi_timeout" python3 -I "$here/atspi-dump.py" dump "$file" "$2" \
+    >>"$out/atspi-dump.log" 2>&1 || true
+}
+
+dump_page() {
+  atspi_dump "$(printf 'page-%02d' "$taken")" "$(cat "$work/quickshell.pid")"
+}
+
 export TUNA_BACKEND=$niri_dir/installer/tuna-installer-niri
 export TUNA_FISHERMAN_SOCKET=$work/fsock/io.tunaos.Fisherman
 export TUNA_INSTALLER_BACKEND=daemon
@@ -78,6 +112,7 @@ export TUNA_INSTALLER_BACKEND=daemon
 cat > "$work/quickshell.sh" <<SH
 #!/bin/sh
 echo \$\$ > "$work/quickshell.pid"
+export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
 exec quickshell -p "$niri_dir/ui/installer.qml" >"$out/quickshell.log" 2>&1
 SH
 chmod +x "$work/quickshell.sh"
@@ -168,6 +203,7 @@ capture_new() {
     if [ "$cur" != "$prev" ]; then
       prev=$cur
       taken=$((taken + 1))
+      dump_page
       return 0
     fi
     if [ "$i" -ge "$tries" ]; then
@@ -220,6 +256,7 @@ wait_settled_page() {
         mv "$probe" "$shot"
         prev=$cur
         taken=$((taken + 1))
+        dump_page
         return 0
       fi
     else
@@ -323,4 +360,35 @@ fi
 if [ "$taken" -lt "$min_pages" ]; then
   echo "::error::only $taken distinct pages were captured, expected at least $min_pages"
   exit 1
+fi
+
+# 12. Is the variable needed? After the captures, so they are not disturbed:
+# a second Quickshell without it, dumped on its first page. An empty tree means
+# nothing unless that window is on screen, so compare with the frame without it.
+kill "$(cat "$work/quickshell.pid")" 2>/dev/null || true
+for _ in $(seq 1 100); do
+  qs_alive || break
+  sleep 0.1
+done
+sleep 1 # let niri finish closing the window
+grim "$work/blank.png" || true
+env -u QT_LINUX_ACCESSIBILITY_ALWAYS_ON \
+  quickshell -p "$niri_dir/ui/installer.qml" >"$out/quickshell-no-env.log" 2>&1 &
+no_env=$!
+pids+=("$no_env")
+sleep "$ui_wait"
+shown=
+for _ in $(seq 1 100); do
+  if [ -f "$work/blank.png" ] && grim "$work/no-env.png" &&
+    [ "$(sha256sum <"$work/blank.png")" != "$(sha256sum <"$work/no-env.png")" ]; then
+    shown=yes
+    break
+  fi
+  sleep 0.1
+done
+if [ -n "$shown" ]; then
+  atspi_dump no-env-page-01 "$no_env"
+else
+  echo '{"status": "failed", "error": "the second Quickshell showed no window"}' \
+    >"$out/atspi/no-env-page-01.json"
 fi

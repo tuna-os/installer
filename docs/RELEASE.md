@@ -288,7 +288,8 @@ rule. The script is a report. It does not fail a check.
 `tests/unit/test_ci_job_installs.py` shows the report in the warnings of
 pytest.
 `frontends/niri/tests/gui/requirements.txt` is the file with hashes for
-`capture-screens.py` of the Niri frontend.
+`capture-screens.py` of the Niri frontend and for the page walk in
+`ci-niri.yml`.
 
 ## Things the flow does not do
 
