@@ -1,7 +1,8 @@
 # How the Rune frontends replace the shipped ones
 
-- Status: Proposed. Nothing switches until the maintainer accepts or amends
-  this record. Merging it changes no code, workflow or manifest.
+- Status: Accepted (decided for the maintainer on issue #782, 2026-12-30). No
+  desktop switches until it passes its gates. Merging this record changes no
+  code, workflow or manifest.
 - Date: 2026-12-30
 - Issue: [#782](https://github.com/tuna-os/installer/issues/782)
 - Related: [#774](https://github.com/tuna-os/installer/issues/774),
@@ -65,13 +66,15 @@ What differs today between the two sets:
 | B. Replace gnome-setup too | One installer core on every desktop. We lose the branch that we share with Utah and upstream, and ADR 0018 must change. |
 | C. Replace nothing; drop the Rune frontends | No new risk. Six frontends keep six copies of the pages and words. |
 
-**Recommendation: A.** gnome-setup is maintained with others, so it is not one
-of the two sets that we maintain alone. Look at this again if gnome-setup does
-not meet the exit criteria of the ADR.
+**Decision: A.** The Rune frontends replace only the frontends in this
+repository, and gnome-setup stays on the new medium. gnome-setup is maintained
+with others, so it is not one of the two sets that we maintain alone. Look at
+this again if gnome-setup does not meet the exit criteria of the ADR.
 
-A needs one amendment to ADR 0018: for KDE, COSMIC, Niri and XFCE, "native
-frontend" then means the Rune frontend with the kit of that desktop. If the
-maintainer wants the real toolkit of each desktop, choose C.
+For KDE, COSMIC, Niri and XFCE, "native frontend" in ADR 0018 means the Rune
+frontend with the kit of that desktop, not the real toolkit of the desktop. The
+amendment to the ADR is tracked in a tuna-os/tunaOS issue filed with this
+ruling.
 
 ## 2. Is #443 still wanted?
 
@@ -81,10 +84,13 @@ maintainer wants the real toolkit of each desktop, choose C.
 | B. Finish #443 and drop `kde-rune/` | KDE keeps Qt 6 and Kirigami, and stays a separate copy of the pages. |
 | C. Finish #443, then switch later | Work goes into code that we plan to delete. |
 
-**Recommendation: A.** The comments on #443 say that the screens of the port
-are merged, and `frontends/kde/` already declares the daemon backend. What
-stays open is mostly tests and the executor, which the switch needs too. Until the switch,
-`frontends/kde/` gets fixes only. It stays shipped.
+**Decision: A.** The KDE Rune frontend takes the place of #443. #443 is
+superseded and should be closed as such. Its test (the KDE cell passes all
+seven stages) moves to the KDE switch. The comments on #443 say that the
+screens of the port are merged, and `frontends/kde/` already declares the
+daemon backend. What stays open is mostly tests and the executor, which the
+switch needs too. Until the switch, `frontends/kde/` gets fixes only. It stays
+shipped.
 
 ## 3. The order of the desktops, and what each must pass
 
@@ -94,10 +100,11 @@ stays open is mostly tests and the executor, which the switch needs too. Until t
 | B. GNOME first | GNOME, then the others | Only GNOME has a Rune Flatpak and VM test now. But it is the frontend that the ADR retires. |
 | C. All six at once | one switch | Shortest time with two sets. One defect stops every desktop. |
 
-**Recommendation: A.** XFCE and Niri go first to prove the switch on two
-desktops. COSMIC comes after KDE because #752 already moves its contract code
-to the shared/rust folder, so two copies cost less there. The switches run one
-at a time, in this order.
+**Decision: A.** The order is XFCE, Niri, KDE, COSMIC, Pantheon, GNOME, and
+each desktop must pass all the gates below. XFCE and Niri go first to prove
+the switch on two desktops. COSMIC comes after KDE because #752 already moves
+its contract code to the shared/rust folder, so two copies cost less there.
+The switches run one at a time, in this order.
 
 If the new medium meets its exit criteria before Pantheon or GNOME switches, do
 not switch that desktop, because gnome-setup takes its place. Its Rune frontend
@@ -148,17 +155,20 @@ Each desktop must then pass all of these:
 | B. Per desktop, after two releases with the Rune frontend | Going back is a small change to what is published. |
 | C. After the last switch | Two sets stay until the end. |
 
-**Recommendation: B.** It follows the two `:stable` promotions of the ADR.
-"Two releases" means two runs of `release.yml` from `prod` with no open defect
-that blocks an install. During that time the old code gets no new features.
-The live ISOs pin the build that they ship, so the old code also stays until no
-live ISO pins a build of it.
-The removal PR deletes the old tree, its workflows and its tests.
-`shared/python/` goes when GNOME, XFCE and Pantheon are all gone.
+**Decision: B.** The old code of a desktop is removed after two releases with
+its Rune frontend. It follows the two `:stable` promotions of the ADR. "Two
+releases" means two runs of `release.yml` from `prod` with no open defect that
+blocks an install. During that time the old code gets no new features. The
+live ISOs pin the build that they ship, so the old code also stays until no
+live ISO pins a build of it. The removal PR deletes the old tree, its
+workflows and its tests. `shared/python/` goes when GNOME, XFCE and Pantheon
+are all gone.
 
-## Issues to file after acceptance
+## Switch issues
 
-File one in tuna-os/installer for each desktop, in this order.
+The switch issues are filed with this ruling, one in tuna-os/installer for
+each desktop, in this order, and linked from
+[#782](https://github.com/tuna-os/installer/issues/782).
 
 Each body below ends with the same text:
 
