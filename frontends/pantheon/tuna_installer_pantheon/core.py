@@ -810,7 +810,10 @@ def daemon_disk_view():
         candidate = fits.get(path) or {}
         fit = candidate.get("fit") or (
             "enough_free_space" if disk.get("eligible") else "")
-        eligible = bool(disk.get("eligible")) and fit == "enough_free_space"
+        # A forced fit can be picked: the install erases the whole disk,
+        # after the countdown on the confirm page (shared/flow/screens.yaml).
+        eligible = bool(disk.get("eligible")) and (
+            fit == "enough_free_space" or fit in FORCED_FITS)
         rows.append({
             "path": path, "title": title, "model": model,
             "size_label": disk.get("sizeLabel", ""),
@@ -955,7 +958,7 @@ def recipe_for_leaf(leaf, *, has_nvidia=False, live=False, offline=(), **fields)
         extras=leaf.extras, needs_user=leaf.needs_user_creation, **fields)
 
 
-def recipe_problems(recipe):
+def recipe_problems(recipe, install_mode=None):
     """Why a complete recipe (the --autoinstall file) cannot start, as lines
     for the result page; [] when it can.
 
@@ -964,9 +967,13 @@ def recipe_problems(recipe):
     process. This asks `fisherman validate --json -`, unprivileged. When
     fisherman cannot be asked the recipe starts: the install runs the same
     rules before it touches a disk.
+
+    `install_mode` is the wizard's erase or free_space. Without it (an
+    --autoinstall file has no such field) the daemon refuses a disk that
+    has a partition table: nobody chose to erase it.
     """
     if backend() == "daemon":
-        return _daemon_recipe_problems(recipe)
+        return _daemon_recipe_problems(recipe, install_mode)
 
     if not isinstance(recipe.get("disk"), str) or not recipe["disk"].strip():
         return [_("The recipe names no installation disk.")]
@@ -1012,7 +1019,7 @@ def daemon_live_runner():
     return lambda _command, fragment: {"errors": daemon_fragment_errors(fragment)}
 
 
-def _daemon_recipe_problems(recipe):
+def _daemon_recipe_problems(recipe, install_mode=None):
     """recipe_problems() on the daemon backend: full Validate of the
     translated config plus ConfigureTarget for the account/locale picks.
     An unreachable daemon yields [], as on the recipe path: the install
@@ -1021,7 +1028,7 @@ def _daemon_recipe_problems(recipe):
         return [_("The recipe names no installation disk.")]
     try:
         daemon = get_daemon()
-        config = daemon_client.recipe_to_config(recipe)
+        config = daemon_client.recipe_to_config(recipe, install_mode=install_mode)
         target = daemon_client.recipe_to_target(recipe)
         result = daemon.validate(config, partial=False)
         errors = list(result.get("errors") or [])

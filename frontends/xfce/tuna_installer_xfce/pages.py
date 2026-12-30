@@ -795,21 +795,12 @@ def disk_label(disk):
 
 
 def unusable_disk_label(disk):
-    """One row for a listed disk that cannot be picked: why not, from the
-    SysInstall fit of its core.daemon_disk_view() row."""
+    """One row for a listed disk that cannot be picked: it is too small."""
     from bootc_shared import probe as fisherman_probe
 
-    names = {"title": disk["title"], "path": disk["path"]}
     minimum = fisherman_probe.format_size(disk["minimal_size_bytes"] or 0)
-    if disk["fit"] == "conflicting_disk_label_present":
-        return _("{title} ({path}) — its partition table does not allow "
-                 "another system").format(**names)
-    if disk["fit"] == "insufficient_free_space":
-        return _("{title} ({path}) — {free} free, needs {minimum}").format(
-            free=fisherman_probe.format_size(disk["free_bytes"] or 0),
-            minimum=minimum, **names)
     return _("{title} ({path}) — needs at least {minimum}").format(
-        minimum=minimum, **names)
+        title=disk["title"], path=disk["path"], minimum=minimum)
 
 
 class DestinationPage(Page):
@@ -862,7 +853,6 @@ class DestinationPage(Page):
 
     def _enter_daemon(self):
         group = None
-        forced = False
         rows, error = core.daemon_disk_view()
         if sum(1 for row in rows if row["eligible"]) > 1:
             # Two disks or more: the person names the one to erase. A radio
@@ -878,30 +868,24 @@ class DestinationPage(Page):
                 self.listbox.pack_start(radio, False, False, 4)
                 self.radios.append(radio)
             else:
-                # Unusable disks sit in the list with the reason
+                # Unusable disks sit in the list with the minimum size
                 # (spec disk rows): visible, never selectable.
                 if row["excluded_reason"] not in ("", "too_small"):
                     # The medium itself, a loop device, a DVD drive: not a
                     # disk that a person could make fit.
                     continue
-                forced = forced or row["fit"] in core.FORCED_FITS
                 dim = Gtk.Label(xalign=0)
                 dim.set_markup(GLib.markup_escape_text(
                     unusable_disk_label(row)))
                 dim.set_sensitive(False)
                 self.listbox.pack_start(dim, False, False, 4)
         if not self.radios:
-            self._empty_state(error, forced)
+            self._empty_state(error)
 
-    def _empty_state(self, error, forced=False):
+    def _empty_state(self, error):
         if error:
             self.listbox.pack_start(_warn_row(
                 _("Could not detect disks: {error}").format(error=error)),
-                False, False, 4)
-        elif forced:
-            # The list above names a disk and why it cannot be picked.
-            self.listbox.pack_start(_warn_row(
-                _("No disk listed here can be used. Connect another one to install to.")),
                 False, False, 4)
         else:
             self.listbox.pack_start(_warn_row(
@@ -1553,8 +1537,7 @@ class ConfirmPage(Page):
             if selected and selected.get("removable")
             else "confirm_warning"
         )
-        wipe = self.win.pages.get("wipe")
-        if wipe is not None and wipe.install_mode() == "free_space":
+        if self._install_mode() == "free_space":
             # COSMIC's line: nothing that is on the disk goes.
             self.warn_text.set_text(
                 _("The installer writes to the free space on {disk}. It keeps "
@@ -1565,6 +1548,11 @@ class ConfirmPage(Page):
         self._check_source(r)
         self._check_network()
         self._check_refused(r)
+
+    def _install_mode(self):
+        """The mode that the install will send (WipePage.install_mode)."""
+        wipe = (self.win.pages or {}).get("wipe")
+        return wipe.install_mode() if wipe is not None else "erase"
 
     def _disk_text(self, path):
         select = getattr(self.win.pages["destination"], "selected_disk", None)
@@ -1596,7 +1584,8 @@ class ConfirmPage(Page):
         return "\n".join(lines)
 
     # How the daemon is asked; tests replace both.
-    refused_request = staticmethod(lambda recipe: core.recipe_problems(recipe))
+    refused_request = staticmethod(
+        lambda recipe, mode: core.recipe_problems(recipe, install_mode=mode))
     refused_start = staticmethod(lambda fn: threading.Thread(target=fn, daemon=True).start())
 
     def _check_refused(self, recipe):
@@ -1609,9 +1598,10 @@ class ConfirmPage(Page):
         if core.backend() != "daemon" or core.dry_run():
             return
         request = self.refused_request
+        mode = self._install_mode()
 
         def work():
-            GLib.idle_add(self._on_refused, generation, request(recipe))
+            GLib.idle_add(self._on_refused, generation, request(recipe, mode))
 
         self.refused_start(work)
 

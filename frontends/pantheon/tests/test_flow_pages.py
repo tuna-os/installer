@@ -112,24 +112,27 @@ class TestDestinationDaemon:
         page.on_enter()
         assert not page.can_continue()
 
-    @pytest.mark.parametrize("over, reason", [
-        ({"eligible": False, "fit": "disk_too_small"}, "needs at least 20 GiB"),
-        ({"fit": "insufficient_free_space"}, "8 GiB free, needs 20 GiB"),
-        ({"fit": "conflicting_disk_label_present"},
-         "its partition table does not allow another system"),
-    ])
-    def test_an_unusable_disk_says_why(self, monkeypatch, daemon_backend, win,
-                                       over, reason):
-        disk = _disk(path="/dev/sdb", free_bytes=8 << 30,
-                     minimal_size_bytes=20 << 30, **over)
+    def test_a_disk_that_is_too_small_says_so(self, monkeypatch,
+                                              daemon_backend, win):
+        disk = _disk(path="/dev/sdb", minimal_size_bytes=20 << 30,
+                     eligible=False, fit="disk_too_small")
         monkeypatch.setattr(core, "get_daemon", lambda: _Daemon([disk]))
         page = pages.DestinationPage(win)
         page.on_enter()
-        (row,) = [t for t in gtkutil.texts(page) if "/dev/sdb" in t and "—" in t]
-        assert row.endswith("— " + reason)
-        # With only such disks, the page does not deny a disk that it lists.
-        denied = any("at least 50 GiB was found" in t for t in gtkutil.texts(page))
-        assert denied is (over["fit"] == "disk_too_small")
+        assert page.selected_disk() is None
+        assert any(t.endswith("— needs at least 20 GiB")
+                   for t in gtkutil.texts(page))
+
+    @pytest.mark.parametrize("fit", list(core.FORCED_FITS))
+    def test_a_forced_fit_can_be_picked_and_warns_of_the_erase(
+            self, monkeypatch, daemon_backend, win, fit):
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon(
+            [_disk(fit=fit, free_bytes=0)]))
+        page = pages.DestinationPage(win)
+        page.on_enter()
+        assert page.can_continue()
+        assert page.selected_disk()["fit"] == fit
+        assert "will be erased" in page.warn_label.get_text()
 
     @pytest.mark.parametrize("over, erases", [
         ({}, False), ({"existing_data": {}}, True)])
@@ -279,12 +282,41 @@ class TestForcedErase:
         page = self._confirm("enough_free_space", existing_data={})
         assert page.forced_erase() is False
 
-    def test_forced_fit_is_not_selectable(self, monkeypatch, daemon_backend):
-        """The first guard: such a disk is not offered at all."""
-        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon(
-            [_disk(fit=fit) for fit in core.FORCED_FITS]))
-        rows, _error = core.daemon_disk_view()
-        assert [row["eligible"] for row in rows] == [False, False]
+    @pytest.mark.parametrize("disk, mode", [
+        (_disk(fit="insufficient_free_space", free_bytes=0), "erase"),
+        (_disk(fit="conflicting_disk_label_present"), "erase"),
+        (_disk(), "free_space")])
+    def test_the_check_on_confirm_names_the_install_mode(
+            self, monkeypatch, daemon_backend, disk, mode):
+        """fishermand refuses a partitioned disk when the config has no
+        installMode, and that refusal holds Next."""
+        seen = []
+        daemon = types.SimpleNamespace(
+            validate=lambda config, partial: seen.append(config) or {},
+            configure_target=lambda **_k: {})
+        monkeypatch.setattr(core, "get_daemon", lambda: daemon)
+        monkeypatch.setattr(core, "dry_run", lambda: False)
+        win = types.SimpleNamespace(
+            region=pages.RegionState(), refresh_nav=lambda: None,
+            install_mode="erase",
+            pages={"destination": types.SimpleNamespace(
+                selected_disk=lambda: disk)})
+        win.pages["wipe"] = wipe = pages.WipePage(win)
+        if wipe.should_show():
+            wipe.on_enter()
+        page = pages.ConfirmPage(win)
+        page.refused_start = lambda work: work()
+        page._check_refused({"disk": disk["path"]})
+        assert [config["installMode"] for config in seen] == [mode]
+
+    def test_autoinstall_names_no_mode(self, monkeypatch, daemon_backend):
+        """An unattended recipe chose nothing: the daemon must refuse a
+        partitioned disk, not erase it."""
+        seen = []
+        monkeypatch.setattr(core, "get_daemon", lambda: types.SimpleNamespace(
+            validate=lambda config, partial: seen.append(config) or {}))
+        core.recipe_problems({"disk": "/dev/vda"})
+        assert "installMode" not in seen[0]
 
     def test_recipe_never_forces(self, monkeypatch):
         monkeypatch.setattr(core, "backend", lambda: "recipe")
