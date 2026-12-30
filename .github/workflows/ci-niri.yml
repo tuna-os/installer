@@ -30,6 +30,7 @@ on:
       - "frontends/niri/tests/region-target.mjs"
       - "frontends/niri/tests/plan-rows.mjs"
       - "frontends/niri/tests/e2e/**"
+      - "frontends/niri/tests/gui/requirements.txt"
       - "frontends/niri/tests/qml-stubs/**"
       - "frontends/niri/i18n/**"
       - "frontends/niri/translations/**"
@@ -45,6 +46,7 @@ on:
       - "frontends/niri/tests/region-target.mjs"
       - "frontends/niri/tests/plan-rows.mjs"
       - "frontends/niri/tests/e2e/**"
+      - "frontends/niri/tests/gui/requirements.txt"
       - "frontends/niri/tests/qml-stubs/**"
       - "frontends/niri/i18n/**"
       - "frontends/niri/translations/**"
@@ -149,14 +151,15 @@ jobs:
           python-version: "3.12"
 
       # As screenshots-niri.yml: Qt's offscreen platform plugin still links
-      # these even though it never opens a display.
+      # these even though it never opens a display. The Python packages come
+      # from the file with hashes that capture-screens.py uses.
       - name: install PyQt6 and the Qt runtime deps
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
             libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
             libglib2.0-0
-          pip install --quiet PyQt6
+          pip install --quiet --require-hashes -r ../tests/gui/requirements.txt
 
       # The script fails, and does not skip, without the backend or the mock,
       # and when the wizard does not take the daemon path.
