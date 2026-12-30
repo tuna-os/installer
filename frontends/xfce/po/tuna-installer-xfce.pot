@@ -251,6 +251,14 @@ msgid "Search images"
 msgstr ""
 
 #, python-brace-format
+msgid "{title} ({path}) — needs at least {minimum}"
+msgstr ""
+
+#, python-brace-format
+msgid "{title} ({path}) has {free} free, and the installation needs {minimum}. Everything on the disk will be erased."
+msgstr ""
+
+#, python-brace-format
 msgid "Where should {product} be installed?"
 msgstr ""
 
@@ -345,6 +353,10 @@ msgid "I have read and accept the Terms of Use"
 msgstr ""
 
 msgid "Choose an image to continue."
+msgstr ""
+
+#, python-brace-format
+msgid "The partition table of {title} ({path}) does not allow another system. Everything on the disk will be erased."
 msgstr ""
 
 msgid "_Rescan"
@@ -455,7 +467,11 @@ msgid "The terms could not be loaded."
 msgstr ""
 
 #, python-brace-format
-msgid "Everything on {title} ({path}) will be erased."
+msgid "{title} ({path}) has data. The next step asks whether to keep it."
+msgstr ""
+
+#, python-brace-format
+msgid "The installer writes to the free space on {disk}. It keeps the data that is there."
 msgstr ""
 
 msgid "The recovery key could not be saved to the disk. It does not unlock the disk yet. Press Done to try again."
@@ -485,7 +501,7 @@ msgid "Cannot restart right now. Try again."
 msgstr ""
 
 #, python-brace-format
-msgid "{title} ({path}) — needs at least {minimum}"
+msgid "Everything on {title} ({path}) will be erased."
 msgstr ""
 
 #, python-brace-format
