@@ -16,7 +16,7 @@ The switches are `--autoinstall RECIPE` and `--backend daemon|legacy`. `BOOTC_CU
 
 | What | How |
 |---|---|
-| Welcome to Done through the deprecated command | `tests/e2e/run_gnome_rune.py`, on a build with `--features e2e` |
+| Welcome to Done through the deprecated command | `tests/e2e/run_rune.py`, on a build with `--features e2e` |
 | The recipe of that, installed and booted in a VM | `.github/workflows/e2e-gnome-rune.yml` |
 | The Flatpak | `.github/workflows/flatpak-gnome-rune.yml` |
 

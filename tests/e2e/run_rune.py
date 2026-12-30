@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""End to end: the Rune port of the GNOME installer, from Welcome to Done,
-through the real backend launch path.
+"""End to end: one of the installers on Rune (<name>-rune/), from Welcome to
+Done, through the real backend launch path. The frontends share the wizard,
+so this one driver serves all of them.
 
 The app runs as a person starts it. A build with the cargo feature `e2e`
 fills in the pages by itself when BOOTC_TEST is set
@@ -9,7 +10,7 @@ code. It has the deprecated backend, the `fisherman` command: a runner has no
 daemon, and shared/wizard walks against the one of fishermand itself. The only substitutions are the ones shared/e2e/setup.sh makes on the
 host, as for tests/e2e/run_gnome.py.
 
-    xvfb-run -a python3 tests/e2e/run_gnome_rune.py path/to/bootc-installer-gnome
+    xvfb-run -a python3 tests/e2e/run_rune.py gnome-rune path/to/bootc-installer-gnome
 
 Exit 0 only when the last page reported success and the shim recorded the
 recipe; shared/e2e/check-recipe.py judges the recipe afterwards.
@@ -35,7 +36,8 @@ def fail(why):
 
 
 def main():
-    binary = Path(sys.argv[1]).resolve()
+    frontend = sys.argv[1]
+    binary = Path(sys.argv[2]).resolve()
     catalog = json.loads((REPO / "shared/e2e/catalog.json").read_text(encoding="utf-8"))
     image = catalog["default_image"]
     # The shipped recipe with the shared catalog, as tests/e2e/run_gnome.py
@@ -46,7 +48,7 @@ def main():
     recipe["steps"].pop("image", None)
     E2E_DIR.mkdir(parents=True, exist_ok=True)
     (E2E_DIR / "catalog.json").write_text(json.dumps(catalog, indent=2))
-    system = E2E_DIR / "gnome-rune-sys-recipe.json"
+    system = E2E_DIR / f"{frontend}-sys-recipe.json"
     system.write_text(json.dumps(recipe, indent=2))
     received = E2E_DIR / "recipe.json"
     received.unlink(missing_ok=True)
@@ -84,7 +86,7 @@ def main():
         return fail(f"fisherman received {region}, not {REGION}")
     if recipe.get("targetImgref") != image:
         return fail(f"fisherman received targetImgref {recipe.get('targetImgref')!r}, not {image!r}")
-    print("OK: the Rune port reached Done through the real backend launch path")
+    print(f"OK: {frontend} reached Done through the real backend launch path")
     return 0
 
 
