@@ -264,8 +264,12 @@ fn zoneinfo() -> Vec<String> {
     found.into_iter().collect()
 }
 
-/// Runs a command of the host and says whether it worked.
+/// Runs a command of the host and says whether it worked. A dry run turns nothing off and
+/// changes nothing.
 pub fn succeeds(argv: &[&str]) -> bool {
+    if dry_run() {
+        return true;
+    }
     let argv = offline::host_command(argv);
     let output = Command::new(&argv[0]).args(&argv[1..]).output();
     output.is_ok_and(|o| o.status.success())

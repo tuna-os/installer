@@ -254,7 +254,7 @@ fn told(app: &Installer, ended: &Ended) -> Vec<String> {
 }
 
 fn restart(app: &mut Installer, ev: &mut Event<'_>) {
-    let daemon = app.system.daemon;
+    let daemon = app.system.daemon && !app.system.demo;
     let job = move || match daemon {
         true => fishermand::connect("io.systemd.Shutdown")
             .and_then(|mut conn| fishermand::reboot(&mut conn, false))

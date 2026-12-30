@@ -97,7 +97,7 @@ fn rescan(app: &mut Installer, ev: &mut Event<'_>) {
 }
 
 pub fn power_off(app: &mut Installer, ev: &mut Event<'_>) {
-    if !app.system.daemon {
+    if !app.system.daemon || app.system.demo {
         return gate::power_off();
     }
     let off = || fishermand::power_off(&mut fishermand::connect("io.systemd.Shutdown")?, false);
