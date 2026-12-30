@@ -837,6 +837,10 @@ fn start_with_window(w: &mut Wizard, jobs: &Receiver<Job>) {
     w.go_to(Page::Confirm);
     wait(w, jobs, "the choices are checked", Wizard::can_continue);
     w.go("install");
+    wait(w, jobs, "it counts down", |w| {
+        w.dialog().is_some_and(|d| d.buttons[1].enabled)
+    });
+    w.go("erase");
     assert_eq!(w.page, Page::Progress);
 }
 
@@ -1008,6 +1012,237 @@ fn the_parts_of_the_install_are_the_ones_of_its_pages() {
     assert_eq!(at("failed"), [Less, Less, Less, Less, Less, Equal]);
     assert_eq!(phases("disk")[2].name, "Disk");
     assert!(phases("requirements-ram").is_empty());
+}
+
+// A daemon that says what a test wants. The mock's scenarios don't have these cases.
+
+type Asked = Arc<Mutex<Vec<(String, Value)>>>;
+
+fn disk(path: &str, table: bool) -> Value {
+    json!({
+        "path": path, "model": format!("Model {path}"), "vendor": "", "transport": "sata",
+        "sizeBytes": 1u64 << 40, "sizeLabel": "1 TiB", "eligible": true,
+        "freeBytes": 1u64 << 40, "minimalSizeBytes": 1u64 << 34,
+        "existingData": {
+            "hasPartitionTable": table, "partitionTableType": if table { "dos" } else { "" },
+            "hasLuks": false, "partitions": [], "operatingSystems": [],
+        },
+    })
+}
+
+fn probe_of(disks: &[Value]) -> Value {
+    json!({
+        "protocolVersion": 1, "disks": disks, "tpm": { "usable": true },
+        "live": { "isLive": true }, "handoff": { "mode": "reboot" },
+    })
+}
+
+/// Answers as `answer` says, which gets the name of the method and a way to reply. What it
+/// leaves is fine. Returns what was asked.
+fn daemon_that(
+    daemon: &Daemon,
+    probe: Value,
+    answer: impl Fn(&str, &mut dyn FnMut(Value)) -> bool + Send + Sync + 'static,
+) -> Asked {
+    let listener = UnixListener::bind(daemon.folder.path().join("io.tunaos.Fisherman")).unwrap();
+    let asked = Asked::default();
+    let (all, answer) = (asked.clone(), Arc::new(answer));
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let (all, answer, probe) = (all.clone(), answer.clone(), probe.clone());
+            std::thread::spawn(move || {
+                let mut calls = BufReader::new(stream.try_clone().unwrap());
+                let mut call = Vec::new();
+                while calls.read_until(0, &mut call).is_ok_and(|n| n > 0) {
+                    call.pop();
+                    let asked: Value = serde_json::from_slice(&call).unwrap();
+                    call.clear();
+                    let method = asked["method"].as_str().unwrap();
+                    let method = method.rsplit('.').next().unwrap();
+                    let mut say = |reply: Value| {
+                        let _ = stream.write_all(format!("{reply}\0").as_bytes());
+                    };
+                    let known = (method.to_owned(), asked["parameters"].clone());
+                    all.lock().unwrap().push(known);
+                    if answer(method, &mut say) {
+                        continue;
+                    }
+                    say(json!({ "parameters": match method {
+                        "Probe" => probe.clone(),
+                        "Validate" => json!({ "valid": true, "errors": [] }),
+                        _ => json!({ "configured": true, "errors": [] }),
+                    } }));
+                }
+            });
+        }
+    });
+    asked
+}
+
+fn times(asked: &Asked, method: &str) -> usize {
+    let asked = asked.lock().unwrap();
+    asked.iter().filter(|(name, _)| name == method).count()
+}
+
+#[test]
+fn a_disk_that_looks_empty_is_only_erased_on_purpose() {
+    // What fishermand says about a filesystem on the whole disk, too.
+    let daemon = Daemon::new();
+    let asked = daemon_that(&daemon, probe_of(&[disk("/dev/sda", false)]), |_, _| false);
+    let mut w = daemon.wizard();
+    w.go_to(Page::Confirm);
+    let screen = w.screen();
+    assert!(notices(&screen).contains("deleted"), "{}", notices(&screen));
+    assert_eq!(screen.buttons.last().unwrap().kind, Kind::Destructive);
+    w.go("install");
+    assert_eq!(w.page, Page::Confirm);
+    assert!(w.dialog().unwrap().title.contains("Erase"));
+    assert_eq!(times(&asked, "Install"), 0);
+}
+
+/// Stops an install that the daemon still checks. `early` is when it answers the first Cancel:
+/// before it says that it began, or after.
+fn stop_before_it_begins(early: bool) {
+    let daemon = Daemon::new();
+    let (answered, first) = channel::<()>();
+    let (begin, began) = channel::<()>();
+    let (stop, stopped) = channel::<()>();
+    let cancels = Mutex::new(0);
+    let [answered, begin, stop] = [answered, begin, stop].map(Mutex::new);
+    let [first, began, stopped] = [first, began, stopped].map(Mutex::new);
+    let next = |of: &Mutex<Receiver<()>>| {
+        let left = Duration::from_secs(20);
+        of.lock().unwrap().recv_timeout(left).is_ok()
+    };
+    let asked = daemon_that(
+        &daemon,
+        probe_of(&[disk("/dev/sda", true)]),
+        move |method, say| {
+            match method {
+                "Install" => {
+                    next(&first);
+                    say(json!({ "continues": true, "parameters": {
+                        "event": "step_started", "stepId": "validate_device",
+                        "stepIndex": 1, "totalSteps": 10,
+                    } }));
+                    let _ = begin.lock().unwrap().send(());
+                    let end = if next(&stopped) {
+                        "cancelled"
+                    } else {
+                        "complete"
+                    };
+                    say(json!({ "parameters": { "event": end } }));
+                }
+                "Cancel" => {
+                    let mut cancels = cancels.lock().unwrap();
+                    *cancels += 1;
+                    let idle = *cancels == 1;
+                    if idle && !early {
+                        let _ = answered.lock().unwrap().send(());
+                        next(&began);
+                        // The window hears it first.
+                        std::thread::sleep(Duration::from_millis(300));
+                    }
+                    say(json!({ "parameters": { "wasInstalling": !idle } }));
+                    if idle && early {
+                        std::thread::sleep(Duration::from_millis(300));
+                        let _ = answered.lock().unwrap().send(());
+                    }
+                    if !idle {
+                        let _ = stop.lock().unwrap().send(());
+                    }
+                }
+                _ => return false,
+            }
+            true
+        },
+    );
+    let (mut w, jobs) = with_window(&daemon);
+    start_with_window(&mut w, &jobs);
+    w.go("cancel");
+    w.go("cancel-install");
+    wait(&mut w, &jobs, "it ends", |w| w.page > Page::Progress);
+    assert_eq!(w.outcome(), Some(Outcome::Cancelled), "early: {early}");
+    assert_eq!(times(&asked, "Cancel"), 2);
+}
+
+#[test]
+fn an_install_is_stopped_before_it_begins() {
+    stop_before_it_begins(true);
+    stop_before_it_begins(false);
+}
+
+#[test]
+fn a_disk_is_only_chosen_from_the_new_list() {
+    let daemon = Daemon::new();
+    // The one that failed is gone when it looks again.
+    let (gone, there) = (disk("/dev/sda", true), disk("/dev/sdb", true));
+    let probes = Mutex::new(vec![
+        probe_of(std::slice::from_ref(&there)),
+        probe_of(&[gone, there]),
+    ]);
+    daemon_that(&daemon, Value::Null, move |method, say| {
+        let probe = (method == "Probe").then(|| probes.lock().unwrap().pop());
+        let Some(probe) = probe else { return false };
+        say(json!({ "parameters": probe.expect("it looks once more, not twice") }));
+        true
+    });
+    let (mut w, jobs) = with_window(&daemon);
+    w.go_to(Page::Disk);
+    w.pick("disk", "/dev/sda");
+    assert!(w.can_continue());
+    w.rescan();
+    let answer = jobs.recv_timeout(Duration::from_secs(20)).unwrap();
+    for _ in 0..2 {
+        let screen = w.screen();
+        judge(&screen);
+        assert!(notices(&screen).contains("Looking for disks"));
+        assert!(choices(&screen, "disk").is_none());
+        w.pick("disk", "/dev/sda");
+        w.press("next");
+        w.enter();
+        assert_eq!((w.page, w.disk.as_deref()), (Page::Disk, None));
+        // Nor on another visit.
+        w.rescan();
+        w.go("back");
+        w.go("next");
+    }
+    answer(&mut w);
+    assert_eq!(w.disk.as_deref(), Some("/dev/sdb"));
+    assert!(w.can_continue() && choices(&w.screen(), "disk").is_some());
+}
+
+#[test]
+fn automatic_login_can_be_turned_off_again() {
+    let daemon = Daemon::new();
+    let asked = daemon_that(
+        &daemon,
+        probe_of(&[disk("/dev/sda", true)]),
+        |method, say| {
+            if method == "Install" {
+                say(json!({ "parameters": {
+                    "event": "failed", "stepId": "partition", "reason": "x", "message": "x",
+                } }));
+            }
+            method == "Install"
+        },
+    );
+    let mut w = daemon.wizard();
+    for on in [true, false] {
+        w.go_to(Page::Account);
+        w.toggle("autologin", on);
+        install(&mut w);
+        assert_eq!(w.outcome(), Some(Outcome::Failed));
+        w.go("try-again");
+    }
+    let asked = asked.lock().unwrap();
+    let sent: Vec<_> = asked
+        .iter()
+        .filter(|(method, target)| method == "ConfigureTarget" && target["user"].is_object())
+        .map(|(_, target)| target["autologin"].clone())
+        .collect();
+    assert_eq!(sent, [json!(true), json!(false)]);
 }
 
 #[test]

@@ -18,6 +18,22 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the wizard on Rune asks before each erase
+
+- Fixed: `wizard/` warns and asks before each install that takes the whole
+  disk. Before, it did not ask when fishermand reported no data, and
+  fishermand does not report a filesystem without a partition table.
+- Fixed: a cancel that comes before fishermand begins is sent again when it
+  begins. Before, it was lost, and the install went on.
+- Fixed: no disk can be chosen while the wizard looks for disks again.
+  Before, a late answer could change the target disk.
+- Fixed: the wizard always sends `autologin`. Before, automatic login stayed
+  on when it was turned off for a second attempt. The six shipped frontends
+  have to do nothing.
+
+Contracts version: `2.10.1`
+Contracts sha256: `0610f2b1c9f12b733010305da924766a62b3fd08d564406a8c4c87a3e5c14ac1`
+
 ## 2026-12-30: look-again buttons on Rune have a refresh icon (#777)
 
 - Added: `Icon::Refresh` in `wizard/`. "Recheck", "Look again" and "Try

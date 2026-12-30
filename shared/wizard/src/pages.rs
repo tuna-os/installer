@@ -363,6 +363,10 @@ impl Wizard {
     }
 
     fn disk_page(&self) -> Screen {
+        if self.scanning {
+            let busy = notice(Tone::Busy, words::LOOKING_FOR_DISKS);
+            return self.head(Icon::Disk, &words::DISK, vec![busy]);
+        }
         let mut blocks = Vec::new();
         if let Some(error) = &self.system.probe_error {
             let words = say_with(words::PROBE_FAILED, &[("error", error)]);

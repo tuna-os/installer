@@ -178,6 +178,9 @@ pub struct Wizard {
     pub(crate) filesystem: Option<String>,
     pub(crate) disks: Vec<Disk>,
     pub(crate) disk: Option<String>,
+    /// The disks are looked for again. Until the answer is there, none can be chosen: it would
+    /// change the choice behind the user's back.
+    pub(crate) scanning: bool,
     pub(crate) mode: InstallMode,
     pub(crate) encryption: String,
     suggested_username: String,
@@ -234,6 +237,7 @@ impl Wizard {
             filesystem: None,
             disks: disks::list(&system.facts),
             disk: None,
+            scanning: false,
             mode: InstallMode::Erase,
             encryption: String::new(),
             suggested_username: String::new(),
@@ -357,9 +361,10 @@ impl Wizard {
         !system.daemon && !here
     }
 
-    /// Whether anything on the disk is lost.
+    /// Whether the whole disk is written over. A disk that looks empty counts too: the backend
+    /// doesn't report a filesystem that has no partition table around it.
     pub(crate) fn erases(&self) -> bool {
-        self.mode == InstallMode::Erase && self.disk().is_none_or(Disk::has_data)
+        self.mode == InstallMode::Erase
     }
 
     pub(crate) fn encryption_kinds(&self) -> Vec<&'static str> {
@@ -488,7 +493,7 @@ impl Wizard {
                 Image::Listed(_) => true,
             },
             Page::Network => self.network == Network::Online,
-            Page::Disk => self.disk().is_some_and(|disk| disk.needs.is_none()),
+            Page::Disk => !self.scanning && self.disk().is_some_and(|disk| disk.needs.is_none()),
             Page::Encryption => {
                 let same = self.field("passphrase") == self.field("passphrase-again");
                 let needs = validate::needs_passphrase(&self.encryption);
@@ -537,6 +542,8 @@ impl Wizard {
         }
         match self.page {
             Page::Network => self.check_network(),
+            // What is known is about to be replaced.
+            Page::Disk if self.scanning => {}
             Page::Disk => self.find_disks(),
             Page::Encryption if validate::needs_passphrase(&self.encryption) => {
                 self.effect(Effect::Focus("passphrase".into()));
@@ -917,6 +924,11 @@ impl Wizard {
         if self.system.demo {
             return self.find_disks();
         }
+        if self.scanning {
+            return;
+        }
+        self.scanning = true;
+        self.disk = None;
         let job = move || {
             if daemon {
                 system::probe_daemon()
@@ -932,7 +944,7 @@ impl Wizard {
                 }
                 Err(error) => wizard.system.probe_error = Some(error),
             }
-            wizard.disk = None;
+            wizard.scanning = false;
             wizard.find_disks();
         });
     }
