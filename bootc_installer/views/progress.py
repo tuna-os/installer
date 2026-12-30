@@ -401,9 +401,17 @@ class BootcProgress(Gtk.Box):
         return scrub_current_run(path, self.__recovery_key)
 
 
+    def __video_spec(self) -> str:
+        """The branding's install video, or "" when it has none. Without one
+        there is no video pane, only the status and the console log."""
+        recipe = getattr(self.__window, "recipe", None)
+        return recipe.get("install_video", "") if isinstance(recipe, dict) else ""
+
     def __configure_install_video(self):
-        """Set up video playback."""
+        """Set up video playback, when there is a video to play."""
         self._video_file = None
+        if not self.__video_spec():
+            return
         self.install_video.connect("notify::media-stream", self.__on_media_stream_changed)
         self.__hide_video_fallback()
 
@@ -422,14 +430,11 @@ class BootcProgress(Gtk.Box):
 
     def __extract_and_play_video(self):
         """Play the branding's install video (a host path, or a GResource path
-        extracted to a temp file). No video configured means the fallback
-        panel, not somebody else's film."""
+        extracted to a temp file). A video that cannot be played means the
+        fallback panel, not somebody else's film."""
         import tempfile
         try:
-            spec = self.__window.recipe.get("install_video", "") if isinstance(
-                getattr(self.__window, "recipe", None), dict) else ""
-            if not spec:
-                raise FileNotFoundError("no install_video in the branding")
+            spec = self.__video_spec()
             if spec.startswith("/org/"):
                 data = Gio.resources_lookup_data(spec, Gio.ResourceLookupFlags.NONE)
                 tmp = tempfile.NamedTemporaryFile(
@@ -540,7 +545,7 @@ class BootcProgress(Gtk.Box):
         self.console_box.set_visible(False)
         self.media_button.set_visible(False)
         self.console_button.set_visible(True)
-        self.media_box.set_visible(True)
+        self.media_box.set_visible(bool(self.__video_spec()))
         self.__sync_status_layout()
         self.__play_install_video()
 
@@ -550,13 +555,19 @@ class BootcProgress(Gtk.Box):
     def __show_console_view(self):
         self.media_box.set_visible(False)
         self.console_box.set_visible(True)
-        self.media_button.set_visible(True)
-        self.console_button.set_visible(False)
+        # With a video, the media button leads back to it. Without one,
+        # the console button stays and closes the log again.
+        has_video = bool(self.__video_spec())
+        self.media_button.set_visible(has_video)
+        self.console_button.set_visible(not has_video)
         self.__sync_status_layout()
         self.__pause_install_video()
 
     def __on_console_button(self, *args):
-        self.__show_console_view()
+        if self.console_box.get_visible():
+            self.__show_selected_media_view()
+        else:
+            self.__show_console_view()
 
     def __on_media_button(self, *args):
         self.__show_selected_media_view()
