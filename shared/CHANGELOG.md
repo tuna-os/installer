@@ -22,12 +22,12 @@ schema only.
 
 - Changed: `wizard/`, the crate `bootc-wizard`, has the pages as data, every
   word and icon, the choices and rules, and the install through fishermand.
-  It had only the parts of the GNOME port that drew nothing. `gnome-rune/`
-  and `xfce-rune/` use it, and only draw. They are not shipped. The six
+  It had only the parts of the GNOME port that drew nothing. The
+  six `<name>-rune/` folders use it, and only draw. They are not shipped. The six
   shipped frontends have to do nothing.
 
 Contracts version: `2.9.0`
-Contracts sha256: `dac00fcbe639501c9fe009811d6abd949ac3345a299695a4cf14791d1a7798ad`
+Contracts sha256: `80c1599f341fdfec06a9f342cdd730f2fea6aeae18b9f59cd7199cf601c3a659`
 
 ## 2026-12-30: the contract code of the Rust frontends is one crate
 

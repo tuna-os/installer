@@ -1,6 +1,6 @@
 name: Cargo Tests (rune)
 
-# The frontends on Rune (gnome-rune/, xfce-rune/) and the wizard they draw
+# The frontends on Rune (<name>-rune/) and the wizard they draw
 # (shared/wizard/). They are not shipped, so they must not hold up a promotion:
 # promote.yml stops at any failed run on dev, and this runs only for pull
 # requests and by hand.
@@ -16,8 +16,7 @@ name: Cargo Tests (rune)
 on:
   pull_request:
     paths:
-      - "gnome-rune/**"
-      - "xfce-rune/**"
+      - "*-rune/**"
       - "bootc_installer/utils/phone_companion.py"
       - "data/icons/**"
       - "po/**"
@@ -61,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        desktop: [gnome, xfce]
+        desktop: [gnome, kde, cosmic, niri, xfce, pantheon]
     env:
       BINARY: target/debug/bootc-installer-${{ matrix.desktop }}
     defaults:
@@ -78,6 +77,7 @@ jobs:
           sudo apt-get install -y -qq \
             mesa-vulkan-drivers libvulkan1 libxkbcommon0 libxkbcommon-x11-0 xvfb xauth \
             fonts-inter fonts-dejavu-core python3-pil \
+            adwaita-icon-theme breeze-icon-theme elementary-icon-theme elementary-xfce-icon-theme \
             at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
 
       - uses: dtolnay/rust-toolchain@stable

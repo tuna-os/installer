@@ -6,7 +6,7 @@ which one a frontend uses, and on which sockets. `cases.json` has the
 cases. KDE, COSMIC, Niri, XFCE and Pantheon follow it, and a test in each
 one runs the cases through its resolver.
 
-The frontends on Rune (`gnome-rune/`, `xfce-rune/`) follow it in
+The frontends on Rune (`<name>-rune/`) follow it in
 `shared/wizard/`: with auto they use the daemon where its socket is.
 
 GNOME has no daemon path. It reads the variables below, and it refuses to
@@ -69,8 +69,8 @@ export TUNA_INSTALLER_BACKEND=daemon FISHERMAND_SOCKET_DIR=/tmp/fd
 
 | Frontend | Resolver | Test |
 |---|---|---|
-| XFCE, Pantheon | `shared/python/bootc_shared/backend.py` | `test_shared_cases` in `tests/test_daemon.py` |
-| KDE | `src/daemonclient.cpp` | `backendSharedCases` in `tests/test_daemon.cpp` |
+| XFCE, Pantheon | `shared/python/bootc_shared/backend.py` | `test_shared_cases` in `frontends/xfce/tests/test_daemon.py` and `frontends/pantheon/tests/test_daemon.py` |
+| KDE | `frontends/kde/src/daemonclient.cpp` | `backendSharedCases` in `frontends/kde/tests/test_daemon.cpp` |
 | Niri | `installer/daemon.go` | `TestBackendSharedCases` in `installer/daemon_test.go` |
 | COSMIC | `src/fishermand.rs` | `the_backend_and_the_sockets_meet_the_shared_cases` in the same file |
 | GNOME (refusal only) | `bootc_installer/utils/backend_support.py` | `tests/unit/test_gnome_backend_support.py` |

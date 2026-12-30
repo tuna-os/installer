@@ -8,8 +8,8 @@
     {
         "type": "git",
         "url": "https://github.com/hanthor/rune-adwaita",
-        "commit": "03877363d43be6c0b9afe20affb186890d74e902",
-        "dest": "flatpak-cargo/git/rune-adwaita-0387736"
+        "commit": "2db58e7bd26da5ba434f441e73f901025d7604ff",
+        "dest": "flatpak-cargo/git/rune-adwaita-2db58e7"
     },
     {
         "type": "archive",
@@ -887,7 +887,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/rune-adwaita-0387736/crates/rune-adwaita\" \"cargo/vendor/rune-adwaita\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/rune-adwaita-2db58e7/crates/rune-adwaita\" \"cargo/vendor/rune-adwaita\""
         ]
     },
     {
@@ -1013,7 +1013,7 @@
     {
         "type": "shell",
         "commands": [
-            "cp -r --reflink=auto \"flatpak-cargo/git/rune-adwaita-0387736/crates/rune-desktop\" \"cargo/vendor/rune-desktop\""
+            "cp -r --reflink=auto \"flatpak-cargo/git/rune-adwaita-2db58e7/crates/rune-desktop\" \"cargo/vendor/rune-desktop\""
         ]
     },
     {
@@ -2575,7 +2575,7 @@
     },
     {
         "type": "inline",
-        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/anomalyco/rune\"]\ngit = \"https://github.com/anomalyco/rune\"\nreplace-with = \"vendored-sources\"\nrev = \"6e57ad774e94b3409cd24ba138678b43e7e9ff5a\"\n\n[source.\"https://github.com/hanthor/rune-adwaita\"]\ngit = \"https://github.com/hanthor/rune-adwaita\"\nreplace-with = \"vendored-sources\"\nrev = \"03877363d43be6c0b9afe20affb186890d74e902\"\n",
+        "contents": "[source.vendored-sources]\ndirectory = \"cargo/vendor\"\n\n[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.\"https://github.com/anomalyco/rune\"]\ngit = \"https://github.com/anomalyco/rune\"\nreplace-with = \"vendored-sources\"\nrev = \"6e57ad774e94b3409cd24ba138678b43e7e9ff5a\"\n\n[source.\"https://github.com/hanthor/rune-adwaita\"]\ngit = \"https://github.com/hanthor/rune-adwaita\"\nreplace-with = \"vendored-sources\"\nrev = \"2db58e7bd26da5ba434f441e73f901025d7604ff\"\n",
         "dest": "cargo",
         "dest-filename": "config.toml"
     }

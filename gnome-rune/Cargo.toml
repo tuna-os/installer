@@ -17,7 +17,7 @@ e2e = ["bootc-wizard/e2e"]
 bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
 # Without its default `gsettings`, which needs GLib's headers.
-adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "03877363d43be6c0b9afe20affb186890d74e902", default-features = false }
+adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "2db58e7bd26da5ba434f441e73f901025d7604ff", default-features = false }
 
 [profile.dev]
 debug = "line-tables-only"

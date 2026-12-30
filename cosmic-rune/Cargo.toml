@@ -16,7 +16,7 @@ e2e = ["bootc-wizard/e2e"]
 [dependencies]
 bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-rune-libcosmic = { git = "https://github.com/hanthor/rune-adwaita", rev = "03877363d43be6c0b9afe20affb186890d74e902" }
+rune-libcosmic = { git = "https://github.com/hanthor/rune-adwaita", rev = "2db58e7bd26da5ba434f441e73f901025d7604ff" }
 
 [profile.dev]
 debug = "line-tables-only"

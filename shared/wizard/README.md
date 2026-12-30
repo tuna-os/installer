@@ -20,7 +20,7 @@ wizard what the user did. It has no words and no logic of its own;
 
 ## A frontend
 
-`xfce-rune/` and `gnome-rune/` are the examples; `main.rs` hardly differs between them.
+There is a `<name>-rune/` for each of the six desktops; `main.rs` hardly differs between them.
 
 ```rust
 let start = Start::from_args(DESKTOP);       // the id, the folder and the settings of this desktop

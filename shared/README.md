@@ -328,7 +328,7 @@ names no real product. `tests/unit/test_capture_catalog.py` covers it.
 ## `wizard/`
 
 The crate `bootc-wizard`: everything but the drawing, for the frontends on
-Rune (`gnome-rune/`, `xfce-rune/`). The pages are data, and every word, icon
+Rune (`<name>-rune/`, one for each of the six desktops). The pages are data, and every word, icon
 and rule is here. `cargo test` in this directory walks them, also against
 `fishermand --mock`. `tests/unit/test_rune_frontends.py` makes sure that a
 frontend on Rune adds no words and starts no process. A new one draws

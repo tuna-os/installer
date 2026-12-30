@@ -4,7 +4,7 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use bootc_shared::branding::{self, Branding};
+use bootc_shared::branding::{self, Branding, LogoSource, logo_source};
 use bootc_shared::image_catalog::{self, Catalog, ImageLeaf};
 use bootc_shared::model::Machine;
 use bootc_shared::probe::Facts;
@@ -230,6 +230,10 @@ impl System {
             None if brand.logo.is_empty() => APP_ICON.into(),
             None => brand.logo,
         };
+        // A Flatpak sees the files of the host elsewhere.
+        if let LogoSource::File(path) = logo_source(&brand.logo, offline::in_flatpak()) {
+            brand.logo = path;
+        }
         let mut steps = steps(&recipe);
         if facts.is_live {
             steps.retain(|s| s.template != "image");

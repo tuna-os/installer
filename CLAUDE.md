@@ -7,7 +7,7 @@ bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer front
 | Path | What |
 |---|---|
 | `bootc_installer/`, `data/`, `flatpak/`, `tests/` | GNOME frontend (this file's original subject) |
-| `gnome-rune/`, `xfce-rune/` | the ports of the GNOME and XFCE frontends to Rune, not shipped yet. Each only draws the pages of `shared/wizard/` with the widgets of its desktop: no words, no logic |
+| `<name>-rune/` | the ports of the six frontends (gnome, kde, cosmic, niri, xfce, pantheon) to Rune, not shipped yet. Each only draws the pages of `shared/wizard/` with the widgets of its desktop: no words, no logic |
 | `frontends/kde|cosmic|niri|xfce|pantheon/` | the other frontends, imported with history from `tuna-os/tuna-installer-*`; read their `AGENTS.md` first |
 | `shared/recipe/` | the recipe schema, the one copy (a unit test fails if a frontend adds a second) |
 | `shared/catalog/` | image catalog contract: search path, fields that reach the recipe, default selection; `fixtures/` + reference `resolve.py` |
