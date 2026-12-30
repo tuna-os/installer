@@ -31,8 +31,18 @@ schema only.
   on when it was turned off for a second attempt. The six shipped frontends
   have to do nothing.
 
-Contracts version: `2.9.2`
-Contracts sha256: `03880bdee2dac9e2b2a2a8606e0331f6096974de1564ed9cc57479c207ea2128`
+Contracts version: `2.10.1`
+Contracts sha256: `0610f2b1c9f12b733010305da924766a62b3fd08d564406a8c4c87a3e5c14ac1`
+
+## 2026-12-30: look-again buttons on Rune have a refresh icon (#777)
+
+- Added: `Icon::Refresh` in `wizard/`. "Recheck", "Look again" and "Try
+  again" use it, where they had the icon of a restart. The six `<name>-rune/`
+  folders draw it with no change of their own. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.10.0`
+Contracts sha256: `5b803024d1cc512e2eb4a4de3348ebbd9899654da73d867dbc2607ecbe2ec9ac`
 
 ## 2026-12-30: the wizard's fishermand walks run in CI (#778)
 

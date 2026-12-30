@@ -1244,3 +1244,19 @@ fn automatic_login_can_be_turned_off_again() {
         .collect();
     assert_eq!(sent, [json!(true), json!(false)]);
 }
+
+#[test]
+fn what_only_looks_again_has_not_the_picture_of_a_restart() {
+    let buttons = [
+        ("network", "recheck"),
+        ("no-disk", "rescan"),
+        ("cancelled", "try-again"),
+        ("failed", "try-again"),
+    ];
+    for (page, id) in buttons {
+        let screen = preview::open(page, Desktop::default()).unwrap().screen();
+        let button = screen.all_buttons().into_iter().find(|b| b.id == id);
+        let icon = button.and_then(|b| b.icon).expect(id);
+        assert_ne!(icon.names()[0], "system-reboot", "{id} on {page}");
+    }
+}
