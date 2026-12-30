@@ -27,8 +27,34 @@ schema only.
   shows and what it writes to the recipe do not change. The five frontends
   in `frontends/` have nothing to do.
 
-Contracts version: `2.9.2`
-Contracts sha256: `367a33d624ff179becc7bb5cf31bf5bc36764c3389761884eea8e9dec774bb68`
+Contracts version: `2.10.2`
+Contracts sha256: `b57bd342f6e1dfe18a79306e42e8ea2eef1b4b055547569c025be95c56b921af`
+
+## 2026-12-30: the wizard on Rune asks before each erase
+
+- Fixed: `wizard/` warns and asks before each install that takes the whole
+  disk. Before, it did not ask when fishermand reported no data, and
+  fishermand does not report a filesystem without a partition table.
+- Fixed: a cancel that comes before fishermand begins is sent again when it
+  begins. Before, it was lost, and the install went on.
+- Fixed: no disk can be chosen while the wizard looks for disks again.
+  Before, a late answer could change the target disk.
+- Fixed: the wizard always sends `autologin`. Before, automatic login stayed
+  on when it was turned off for a second attempt. The six shipped frontends
+  have to do nothing.
+
+Contracts version: `2.10.1`
+Contracts sha256: `0610f2b1c9f12b733010305da924766a62b3fd08d564406a8c4c87a3e5c14ac1`
+
+## 2026-12-30: look-again buttons on Rune have a refresh icon (#777)
+
+- Added: `Icon::Refresh` in `wizard/`. "Recheck", "Look again" and "Try
+  again" use it, where they had the icon of a restart. The six `<name>-rune/`
+  folders draw it with no change of their own. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.10.0`
+Contracts sha256: `5b803024d1cc512e2eb4a4de3348ebbd9899654da73d867dbc2607ecbe2ec9ac`
 
 ## 2026-12-30: the wizard's fishermand walks run in CI (#778)
 
