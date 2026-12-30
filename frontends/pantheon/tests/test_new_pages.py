@@ -4,6 +4,8 @@
 # The screens the Pantheon frontend was missing (tuna-os/bootc-installer#446):
 # each has its page, its skip rule, and its spec id in the readiness stamp.
 
+import builtins
+import errno
 import types
 
 import gtkutil  # noqa: E402
@@ -117,6 +119,19 @@ class TestPrereleasePage:
         assert page.should_show() is True
 
 
+def deny_open(monkeypatch, path):
+    """Make open() of `path` fail for every user. chmod(0) does not stop
+    root, and the tests can run as root."""
+    real_open = builtins.open
+
+    def guarded(file, *args, **kwargs):
+        if file == str(path):
+            raise PermissionError(errno.EACCES, "Permission denied", file)
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", guarded)
+
+
 class TestEulaPage:
     def test_missing_eula_skips(self, monkeypatch, tmp_path):
         monkeypatch.setenv(core.EULA_ENV, str(tmp_path / "nope.xml"))
@@ -139,8 +154,8 @@ class TestEulaPage:
     def test_unreadable_eula_offers_power_off(self, monkeypatch, tmp_path):
         eula = tmp_path / "eula.xml"
         eula.write_text("Terms.")
-        eula.chmod(0)
         monkeypatch.setenv(core.EULA_ENV, str(eula))
+        deny_open(monkeypatch, eula)
         page = pages.EulaPage(types.SimpleNamespace(
             refresh_nav=lambda: None))
         assert page.should_show() is True
