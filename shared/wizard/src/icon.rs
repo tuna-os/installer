@@ -102,13 +102,21 @@ const ICONS: [Row; 36] = [
     (
         Icon::Network,
         "network",
-        &["network-wireless", "network-wired"],
+        &[
+            "network-wireless",
+            "network-wired",
+            "preferences-system-network",
+        ],
         drawn!("M1.8 6C5.4 2.6 10.6 2.6 14.2 6M4.2 8.8C6.4 6.8 9.6 6.8 11.8 8.8M8 12V12.1"),
     ),
     (
         Icon::Offline,
         "offline",
-        &["network-error", "network-offline"],
+        &[
+            "network-error",
+            "network-offline",
+            "preferences-system-network",
+        ],
         drawn!(
             "M1.8 6C5.4 2.6 10.6 2.6 14.2 6M4.2 8.8C6.4 6.8 9.6 6.8 11.8 8.8M8 12V12.1M3 14L13 2"
         ),
@@ -156,7 +164,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::FreeSpace,
         "free-space",
-        &["list-add", "folder-new"],
+        &["list-add", "folder-new", "drive-partition"],
         drawn!("M8 3V13M3 8H13"),
     ),
     (
@@ -168,7 +176,12 @@ const ICONS: [Row; 36] = [
     (
         Icon::Lock,
         "lock",
-        &["system-lock-screen", "changes-prevent", "channel-secure"],
+        &[
+            "drive-harddisk-encrypted",
+            "system-lock-screen",
+            "changes-prevent",
+            "channel-secure",
+        ],
         drawn!("M3.5 7H12.5V14H3.5ZM5.5 7V4.5A2.5 2.5 0 0 1 10.5 4.5V7"),
     ),
     (
@@ -202,7 +215,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::User,
         "user",
-        &["avatar-default", "system-users"],
+        &["avatar-default", "preferences-desktop-user", "system-users"],
         drawn!(
             "M10.8 5A2.8 2.8 0 1 1 5.2 5A2.8 2.8 0 1 1 10.8 5M2.5 14.2C2.5 11.4 4.8 9.8 8 9.8C11.2 9.8 13.5 11.4 13.5 14.2Z"
         ),
@@ -240,7 +253,12 @@ const ICONS: [Row; 36] = [
     (
         Icon::Success,
         "success",
-        &["process-completed", "emblem-ok", "emblem-default"],
+        &[
+            "process-completed",
+            "emblem-ok",
+            "emblem-default",
+            "dialog-positive",
+        ],
         drawn!("M14.2 8A6.2 6.2 0 1 1 1.8 8A6.2 6.2 0 1 1 14.2 8M5.2 8.2L7.2 10.2L11 6"),
     ),
     (
@@ -254,7 +272,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::Stopped,
         "stopped",
-        &["process-stop", "media-playback-stop"],
+        &["process-stop", "media-playback-stop", "dialog-error"],
         drawn!("M14.2 8A6.2 6.2 0 1 1 1.8 8A6.2 6.2 0 1 1 14.2 8M5.2 8H10.8"),
     ),
     (
@@ -272,7 +290,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::Memory,
         "memory",
-        &["media-memory", "computer-fail"],
+        &["media-memory", "memory", "computer-fail"],
         drawn!(
             "M1.8 4.5H14.2V10.5H1.8ZM4.2 6.7V8.3M7 6.7V8.3M9.8 6.7V8.3M4 10.5V12.5M8 10.5V12.5M12 10.5V12.5"
         ),
@@ -280,7 +298,7 @@ const ICONS: [Row; 36] = [
     (
         Icon::Firmware,
         "firmware",
-        &["computer-fail", "computer"],
+        &["computer-fail", "cpu", "computer"],
         drawn!(
             "M4 4H12V12H4ZM6 1.8V4M10 1.8V4M6 12V14.2M10 12V14.2M1.8 6H4M1.8 10H4M12 6H14.2M12 10H14.2"
         ),

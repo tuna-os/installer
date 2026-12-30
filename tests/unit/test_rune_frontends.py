@@ -6,7 +6,7 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FRONTENDS = ["gnome-rune", "xfce-rune"]
+FRONTENDS = ["gnome-rune", "kde-rune", "xfce-rune"]
 
 
 def code(frontend):
