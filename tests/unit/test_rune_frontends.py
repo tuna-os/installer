@@ -132,3 +132,22 @@ def test_its_flatpak_looks_in_the_themes_of_the_host(frontend):
     [dirs] = [a.split("=", 2)[2] for a in finish if a.startswith("--env=XDG_DATA_DIRS=")]
     dirs = dirs.split(":")
     assert dirs.index("/run/host/usr/share") < dirs.index("/usr/share")
+
+
+def e2e_jobs():
+    """The text of the VM install test, split into its trigger and its jobs."""
+    text = (ROOT / ".github/workflows/e2e-gnome-rune.yml").read_text(encoding="utf-8")
+    trigger, jobs = text.split("\njobs:\n")
+    drive, install = jobs.split("\n  install:\n")
+    return trigger, drive, install
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_the_vm_install_test_has_it(frontend):
+    trigger, drive, install = e2e_jobs()
+    assert f'- "{frontend}/**"' in trigger
+    for job in (drive, install):
+        matrix = re.search(r"desktop: \[(.*)\]", job)
+        assert matrix, "the job is not a matrix over the desktops"
+        assert frontend.removesuffix("-rune") in matrix.group(1).split(", ")
+        assert "fail-fast: false" in job
