@@ -1816,6 +1816,28 @@ ApplicationWindow {
     property Item overlayReturnFocus: null
     onActiveFocusItemChanged: {
         if (!root.overlayOpen && root.activeFocusItem) root.overlayReturnFocus = root.activeFocusItem
+        Qt.callLater(root.revealFocus)
+    }
+    // Tab may move the focus to a control that is scrolled out of view, so
+    // every list and scroll area around it scrolls to it, the inner one
+    // first. A click does not: it would move the row from under the pointer.
+    // Each of them calls this again when its size changes.
+    function revealFocus() {
+        const item = root.activeFocusItem
+        if (!item || item.focusReason === Qt.MouseFocusReason) return
+        const margin = Theme.focusRingOffset
+        for (let view = item.parent; view; view = view.parent) {
+            if (!(view instanceof Flickable) || view.contentHeight <= view.height) continue
+            const top = item.mapToItem(view.contentItem, 0, 0).y - margin
+            const bottom = top + item.height + margin * 2
+            let y = view.contentY
+            // A control larger than the view (the log) stays where it is
+            // while it fills the view.
+            if (top < y) y = Math.max(top, Math.min(y, bottom - view.height))
+            else if (bottom > y + view.height) y = Math.min(top, bottom - view.height)
+            view.contentY = Math.max(view.originY,
+                Math.min(y, view.originY + view.contentHeight - view.height))
+        }
     }
     onOverlayOpenChanged: if (!root.overlayOpen) Qt.callLater(root.restoreFocus)
     function restoreFocus() {
@@ -2218,6 +2240,7 @@ ApplicationWindow {
 
                         ListView {
                             id: sourceList
+                            onHeightChanged: Qt.callLater(root.revealFocus)
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             // Two rows stay in view; the page scrolls instead.
@@ -2347,6 +2370,8 @@ ApplicationWindow {
 
                 ListView {
                     id: diskList
+                    objectName: "diskList"
+                    onHeightChanged: Qt.callLater(root.revealFocus)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     model: root.disks
@@ -2437,6 +2462,8 @@ ApplicationWindow {
                 // Back and Continue (and the hint bar) off the screen.
                 Flickable {
                     id: encryptionScroll
+                    onHeightChanged: Qt.callLater(root.revealFocus)
+                    onContentHeightChanged: Qt.callLater(root.revealFocus)
                     objectName: "encryptionScroll"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -2750,6 +2777,8 @@ ApplicationWindow {
                 // on the screen.
                 Flickable {
                     id: confirmScroll
+                    onHeightChanged: Qt.callLater(root.revealFocus)
+                    onContentHeightChanged: Qt.callLater(root.revealFocus)
                     objectName: "confirmScroll"
                     Layout.fillWidth: true
                     Layout.fillHeight: true

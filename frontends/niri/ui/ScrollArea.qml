@@ -24,26 +24,10 @@ Flickable {
         policy: flick.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
     }
 
-    // Tab may move the focus to a control that is scrolled out of view.
-    function reveal(item) {
-        for (let p = item; p; p = p.parent) {
-            if (p !== flick.contentItem)
-                continue
-            const top = item.mapToItem(flick.contentItem, 0, 0).y
-            const margin = Theme.focusRingOffset
-            if (top - margin < flick.contentY)
-                flick.contentY = Math.max(0, top - margin)
-            else if (top + item.height + margin > flick.contentY + flick.height)
-                flick.contentY = Math.min(flick.contentHeight - flick.height,
-                                          top + item.height + margin - flick.height)
-            return
-        }
+    // What has the keyboard focus stays in view when the sizes change.
+    function refocus() {
+        if (flick.Window.window) Qt.callLater(flick.Window.window.revealFocus)
     }
-    Connections {
-        target: flick.Window.window
-        function onActiveFocusItemChanged() {
-            if (flick.interactive)
-                flick.reveal(flick.Window.window.activeFocusItem)
-        }
-    }
+    onHeightChanged: refocus()
+    onContentHeightChanged: refocus()
 }

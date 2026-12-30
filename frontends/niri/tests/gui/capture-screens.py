@@ -32,12 +32,13 @@ os.environ["QML2_IMPORT_PATH"] = os.path.join(REPO, "tests", "qml-stubs")
 os.environ["QML_IMPORT_PATH"] = os.environ["QML2_IMPORT_PATH"]
 
 from PyQt6.QtCore import (QUrl, QTimer, QEventLoop, QMetaObject, Q_ARG,  # noqa: E402
-                          QObject, QVariant, QPointF, QRect, QRectF, QSizeF,
+                          QObject, QVariant, QPoint, QPointF, QRect, QRectF, QSizeF,
                           Qt)
 from PyQt6.QtGui import QGuiApplication  # noqa: E402
 from PyQt6.QtQml import (QQmlApplicationEngine, QQmlEngine,  # noqa: E402
                          QQmlExpression)
 from PyQt6.QtQuick import QQuickWindow  # noqa: E402
+from PyQt6.QtTest import QTest  # noqa: E402
 from PyQt6 import sip  # noqa: E402
 
 # The screen contract, the pixel audit and the capture fixtures live once, in
@@ -814,6 +815,141 @@ def check_fresh_layout():
     return ""
 
 
+def focus_problem(window):
+    """Why the control with the keyboard focus cannot be seen, or ""."""
+    item = window.activeFocusItem()
+    label = item.objectName() or item.property("primaryText") or item.property("text")
+    label = repr(str(label or item.metaObject().className())[:60])
+    rect = item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
+    boxes = [QRectF(0, 0, window.width(), window.height())]
+    parent = item.parentItem()
+    while parent is not None:
+        if parent.clip():
+            boxes.append(parent.mapRectToScene(QRectF(0, 0, parent.width(), parent.height())))
+        parent = parent.parentItem()
+    for box in boxes:
+        seen = rect.intersected(box)
+        # A control larger than its view (the log) has to fill the view.
+        if (seen.height() < min(rect.height(), box.height()) - 1
+                or seen.width() < min(rect.width(), box.width()) - 1):
+            return (f"the focused {label} is out of view at {rect.x():.0f},"
+                    f"{rect.y():.0f} {rect.width():.0f}x{rect.height():.0f}")
+    return ""
+
+
+def load_keyboard_wizard():
+    """A new wizard with enough on each page for Tab to reach every kind of
+    control: the probe's disks, the capture catalog, a passphrase choice,
+    terms of use and a recovery key."""
+    with open(_PROBE_EXPECTED, encoding="utf-8") as fh:
+        probed = json.load(fh)
+    with open(os.path.join(REPO, "installer", "encryption-choices.json"), encoding="utf-8") as fh:
+        choices = json.load(fh)["choices"]
+    leaves = list(capture_leaves(probed["offline_images"]).values())
+    engine = load_wizard()
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    for name, value in (
+            ("disks", probed["disks"]), ("disksProbed", True),
+            ("selectedDisk", probed["disks"][0]), ("hasTpm", True),
+            ("encryptionChoices", choices), ("netConnected", True),
+            ("netChecked", True), ("isLive", True), ("sessionLoaded", True),
+            ("keyboardLayouts", ["us", "de"]), ("localeList", ["en_US.UTF-8"]),
+            ("timezoneList", ["UTC"]), *ACCOUNT.items(),
+            ("eulaInfo", {"present": True, "text": "Example terms. " * 100}),
+            ("recoveryKey", "abcd-" * 8)):
+        root.setProperty(name, value)
+    QMetaObject.invokeMethod(root, "loadCatalog", Q_ARG(QVariant, {
+        "path": "", "skipped": [], "default_image": leaves[0]["imgref"],
+        "selected": leaves[0]["imgref"], "leaves": leaves,
+        "machine": {"has_nvidia": False, "is_live": True,
+                    "offline_images": probed["offline_images"]},
+        "live_leaf": None, "live_needs_user_creation": True}))
+    root.setProperty("catalogLoaded", True)
+    root.setProperty("encType", next(c["type"] for c in choices if c["needs_passphrase"]))
+    settle(300)
+    return engine, root, window, probed
+
+
+def check_keyboard_focus():
+    """#754: the control that Tab or Shift+Tab gives the keyboard focus is
+    in view, and a mouse press does not scroll. Returns the failure, or "".
+    """
+    before = os.environ.get("TUNA_TEXT_SCALE")
+    problems = []
+
+    def check(window, where):
+        problem = focus_problem(window)
+        if problem:
+            # Let a move that is still under way finish.
+            settle(200)
+            problem = focus_problem(window)
+        if problem and f"{where}: {problem}" not in problems:
+            problems.append(f"{where}: {problem}")
+
+    try:
+        for scale in ("1", "1.5", "2"):
+            os.environ["TUNA_TEXT_SCALE"] = scale
+            engine, root, window, probed = load_keyboard_wizard()
+            window.requestActivate()
+            names = QQmlExpression(QQmlEngine.contextForObject(root), root,
+                                   "pageNames.length").evaluate()[0]
+            for page in range(names):
+                name = QQmlExpression(QQmlEngine.contextForObject(root), root,
+                                      f"pageNames[{page}]").evaluate()[0]
+                root.setProperty("currentPage", page)
+                settle(100)
+                for modifier, key in ((Qt.KeyboardModifier.NoModifier, Qt.Key.Key_Tab),
+                                      (Qt.KeyboardModifier.ShiftModifier, Qt.Key.Key_Backtab)):
+                    # More presses than any page has controls.
+                    for _ in range(24):
+                        QTest.keyClick(window, key, modifier)
+                        settle(20)
+                        item = window.activeFocusItem()
+                        if item is None or item == window.contentItem():
+                            continue
+                        check(window, f"TUNA_TEXT_SCALE={scale}, {name}")
+                        # Selecting a row can change the text around it, and
+                        # so move it.
+                        if item.property("primaryText") is not None:
+                            QTest.keyClick(window, Qt.Key.Key_Space)
+                            settle(100)
+                            check(window, f"TUNA_TEXT_SCALE={scale}, {name}, after Space")
+
+            # A press with the mouse does not scroll: the list would move
+            # under the pointer, and under a drag.
+            root.setProperty("currentPage", 3)
+            root.setProperty("gatesAccepted", True)
+            settle(200)
+            if scale == "1":
+                continue  # every disk row is in view
+            disks = find_item(window.contentItem(), "diskList")
+            disks.setProperty("contentY", disks.property("originY"))
+            settle(100)
+            bottom = disks.mapToScene(QPointF(0, disks.height())).y()
+            point = QPoint(int(window.width() / 2), int(bottom - 2))
+            start = disks.property("contentY")
+            QTest.mousePress(window, Qt.MouseButton.LeftButton,
+                             Qt.KeyboardModifier.NoModifier, point)
+            settle(100)
+            pressed = window.activeFocusItem()
+            moved = disks.property("contentY") - start
+            QTest.mouseRelease(window, Qt.MouseButton.LeftButton,
+                               Qt.KeyboardModifier.NoModifier, point)
+            settle(100)
+            if moved:
+                problems.append(f"TUNA_TEXT_SCALE={scale}: a mouse press moved the "
+                                f"disk list by {moved:.0f}")
+            elif (not pressed or pressed.mapToItem(disks, QPointF(0, 0)).y()
+                    + pressed.height() <= disks.height()):
+                problems.append(f"TUNA_TEXT_SCALE={scale}: no partly visible disk row to press")
+    finally:
+        os.environ.pop("TUNA_TEXT_SCALE", None)
+        if before is not None:
+            os.environ["TUNA_TEXT_SCALE"] = before
+    return "; ".join(problems)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
@@ -835,7 +971,7 @@ def main():
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
     problem = (check_high_contrast() or check_text_scale()
-               or check_fresh_layout())
+               or check_fresh_layout() or check_keyboard_focus())
     if problem:
         print(f"FAIL: {problem} (#754)", file=sys.stderr)
         return 1
