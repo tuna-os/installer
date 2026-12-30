@@ -113,6 +113,48 @@ class TestDestinationDaemon:
         page.on_enter()
         assert not page.can_continue()
 
+    @staticmethod
+    def _texts(page):
+        """The text of each label on the page."""
+        found, todo = [], [page]
+        while todo:
+            widget = todo.pop()
+            if hasattr(widget, "get_text"):
+                found.append(widget.get_text())
+            if hasattr(widget, "get_children"):
+                todo += widget.get_children()
+        return found
+
+    @pytest.mark.parametrize("over, reason", [
+        ({"eligible": False, "fit": "disk_too_small"}, "needs at least 20 GiB"),
+        ({"fit": "insufficient_free_space"}, "8 GiB free, needs 20 GiB"),
+        ({"fit": "conflicting_disk_label_present"},
+         "its partition table does not allow another system"),
+    ])
+    def test_an_unusable_disk_says_why(self, monkeypatch, daemon_backend, win,
+                                       over, reason):
+        disk = _disk(path="/dev/sdb", free_bytes=8 << 30,
+                     minimal_size_bytes=20 << 30, **over)
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon([disk]))
+        page = pages.DestinationPage(win)
+        page.on_enter()
+        (row,) = [t for t in self._texts(page) if "/dev/sdb" in t and "—" in t]
+        assert row.endswith("— " + reason)
+        # With only such disks, the page does not deny a disk that it lists.
+        denied = any("at least 50 GiB was found" in t for t in self._texts(page))
+        assert denied is (over["fit"] == "disk_too_small")
+
+    @pytest.mark.parametrize("over, erases", [
+        ({}, False), ({"existing_data": {}}, True)])
+    def test_the_warning_says_erased_only_without_a_choice(
+            self, monkeypatch, daemon_backend, win, over, erases):
+        monkeypatch.setattr(core, "get_daemon", lambda: _Daemon([_disk(**over)]))
+        page = pages.DestinationPage(win)
+        page.on_enter()
+        text = page.warn_label.get_text()
+        assert "/dev/nvme0n1" in text
+        assert ("will be erased" in text) is erases
+
 
 class TestWipePage:
     def _win(self, disk):

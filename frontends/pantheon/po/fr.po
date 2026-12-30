@@ -390,6 +390,10 @@ msgid "Search images"
 msgstr ""
 
 #, python-brace-format
+msgid "{title} ({path}) — needs at least {minimum}"
+msgstr ""
+
+#, python-brace-format
 msgid "Where should {product} be installed?"
 msgstr ""
 
@@ -424,6 +428,14 @@ msgstr ""
 msgid "Choose an image to continue."
 msgstr ""
 
+#, python-brace-format
+msgid "{title} ({path}) — its partition table does not allow another system"
+msgstr ""
+
+#, python-brace-format
+msgid "{title} ({path}) — {free} free, needs {minimum}"
+msgstr ""
+
 msgid "Rescan"
 msgstr ""
 
@@ -446,9 +458,6 @@ msgstr ""
 msgid "No image catalog found and this is not a live system. Check that images.json is installed."
 msgstr ""
 
-msgid "No disk of at least 50 GiB was found. Connect one to install to."
-msgstr ""
-
 #, python-brace-format
 msgid "{title} holds {found}. Keep it and install into the free space, or erase the whole disk."
 msgstr ""
@@ -461,8 +470,14 @@ msgstr ""
 msgid "The live session clock could not change; the installed system still uses {value}."
 msgstr ""
 
+msgid "No disk listed here can be used. Connect another one to install to."
+msgstr ""
+
+msgid "No disk of at least 50 GiB was found. Connect one to install to."
+msgstr ""
+
 #, python-brace-format
-msgid "Everything on {title} ({path}) will be erased."
+msgid "{title} ({path}) has data. The next step asks whether to keep it."
 msgstr ""
 
 msgid "[available offline]"
@@ -473,7 +488,7 @@ msgid "Could not detect disks: {error}"
 msgstr ""
 
 #, python-brace-format
-msgid "{title} ({path}) — needs at least {minimum}"
+msgid "Everything on {title} ({path}) will be erased."
 msgstr ""
 
 msgid "Previous"

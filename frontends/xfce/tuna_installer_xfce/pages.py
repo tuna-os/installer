@@ -794,6 +794,24 @@ def disk_label(disk):
     return "    ".join(b for b in bits if b)
 
 
+def unusable_disk_label(disk):
+    """One row for a listed disk that cannot be picked: why not, from the
+    SysInstall fit of its core.daemon_disk_view() row."""
+    from bootc_shared import probe as fisherman_probe
+
+    names = {"title": disk["title"], "path": disk["path"]}
+    minimum = fisherman_probe.format_size(disk["minimal_size_bytes"] or 0)
+    if disk["fit"] == "conflicting_disk_label_present":
+        return _("{title} ({path}) — its partition table does not allow "
+                 "another system").format(**names)
+    if disk["fit"] == "insufficient_free_space":
+        return _("{title} ({path}) — {free} free, needs {minimum}").format(
+            free=fisherman_probe.format_size(disk["free_bytes"] or 0),
+            minimum=minimum, **names)
+    return _("{title} ({path}) — needs at least {minimum}").format(
+        minimum=minimum, **names)
+
+
 class DestinationPage(Page):
     title = _("Where should {product} be installed?").format(product=core.PRODUCT_NAME)
 
@@ -843,9 +861,8 @@ class DestinationPage(Page):
             self._empty_state(error)
 
     def _enter_daemon(self):
-        from bootc_shared import probe as fisherman_probe
-
         group = None
+        forced = False
         rows, error = core.daemon_disk_view()
         if sum(1 for row in rows if row["eligible"]) > 1:
             # Two disks or more: the person names the one to erase. A radio
@@ -861,28 +878,30 @@ class DestinationPage(Page):
                 self.listbox.pack_start(radio, False, False, 4)
                 self.radios.append(radio)
             else:
-                # Unusable disks sit in the list with the minimum size
+                # Unusable disks sit in the list with the reason
                 # (spec disk rows): visible, never selectable.
                 if row["excluded_reason"] not in ("", "too_small"):
                     # The medium itself, a loop device, a DVD drive: not a
                     # disk that a person could make fit.
                     continue
-                minimum = fisherman_probe.format_size(
-                    row["minimal_size_bytes"] or 0)
+                forced = forced or row["fit"] in core.FORCED_FITS
                 dim = Gtk.Label(xalign=0)
                 dim.set_markup(GLib.markup_escape_text(
-                    _("{title} ({path}) — needs at least {minimum}").format(
-                        title=row["title"], path=row["path"],
-                        minimum=minimum)))
+                    unusable_disk_label(row)))
                 dim.set_sensitive(False)
                 self.listbox.pack_start(dim, False, False, 4)
         if not self.radios:
-            self._empty_state(error)
+            self._empty_state(error, forced)
 
-    def _empty_state(self, error):
+    def _empty_state(self, error, forced=False):
         if error:
             self.listbox.pack_start(_warn_row(
                 _("Could not detect disks: {error}").format(error=error)),
+                False, False, 4)
+        elif forced:
+            # The list above names a disk and why it cannot be picked.
+            self.listbox.pack_start(_warn_row(
+                _("No disk listed here can be used. Connect another one to install to.")),
                 False, False, 4)
         else:
             self.listbox.pack_start(_warn_row(
@@ -909,7 +928,12 @@ class DestinationPage(Page):
 
     def _update_warning(self, *_args):
         d = self.selected_disk()
-        if d:
+        if d and core.disk_can_share(d):
+            # The wipe-or-free page comes next and starts on free space.
+            self.warn_label.set_text(
+                _("{title} ({path}) has data. The next step asks whether to "
+                  "keep it.").format(title=d["title"], path=d["path"]))
+        elif d:
             self.warn_label.set_text(
                 _("Everything on {title} ({path}) will be erased.").format(
                     title=d["title"], path=d["path"]))
