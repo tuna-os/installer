@@ -60,7 +60,10 @@ FISHERMAND_BIN=/path/to/fishermand cargo test --all-features
 
 With `FISHERMAND_BIN` it also walks against `fishermand --mock`: an install, with and without a
 TPM, one that fails, one that is cancelled, a disk in use, and moving the running system.
-Without it these walks are skipped.
+Without it these walks are skipped. CI builds `fishermand` from the `fisherman` submodule and
+sets `FISHERMAND_REQUIRED=1`, which makes a walk that would be skipped fail. A failed move of the
+running system is not a scenario of the pinned daemon, so a fake in `tests.rs` answers that
+install.
 
 To picture the pages of a frontend, check that none is blank, and read what a screen reader gets:
 

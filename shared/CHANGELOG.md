@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-30: the wizard's fishermand walks run in CI (#778)
+
+- Changed: a test of `wizard/`. With `FISHERMAND_REQUIRED` set, a walk that
+  has no daemon or no scenario fails, where it was left out. CI builds
+  `fishermand` from the submodule and sets it. What a frontend shows and
+  what it writes to the recipe do not change. No frontend has to do
+  anything.
+
+Contracts version: `2.9.1`
+Contracts sha256: `2623a52575063f610747378f4035987a18550bdf023e4eebed99e7ce1813d377`
+
 ## 2026-12-30: the frontends on Rune share one wizard
 
 - Changed: `wizard/`, the crate `bootc-wizard`, has the pages as data, every

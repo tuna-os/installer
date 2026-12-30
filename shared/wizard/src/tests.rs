@@ -1,6 +1,6 @@
 //! The wizard from its first page to its last, as every frontend has it. The ones with the
 //! daemon need a fishermand with `--mock`: `FISHERMAND_BIN` names it, and without one they are
-//! left out.
+//! left out. With `FISHERMAND_REQUIRED` set, as in CI, a walk that would be left out fails.
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
@@ -447,15 +447,21 @@ struct Daemon {
 
 impl Drop for Daemon {
     fn drop(&mut self) {
-        if let Some(mock) = &mut self.mock {
-            let _ = mock.kill();
-            let _ = mock.wait();
-        }
+        self.stop_mock();
         *test_seam::SOCKET_DIR.lock().unwrap() = None;
     }
 }
 
 impl Daemon {
+    /// Ends the mock and frees its socket, for another daemon to take over.
+    fn stop_mock(&mut self) {
+        if let Some(mut mock) = self.mock.take() {
+            let _ = mock.kill();
+            let _ = mock.wait();
+            let _ = std::fs::remove_file(self.folder.path().join("io.tunaos.Fisherman"));
+        }
+    }
+
     fn new() -> Self {
         static ONE: Mutex<()> = Mutex::new(());
         let alone = ONE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -470,8 +476,13 @@ impl Daemon {
     }
 
     fn mock(scenario: &str) -> Option<Self> {
+        let left_out = |why: String| {
+            let required = std::env::var_os("FISHERMAND_REQUIRED").is_some();
+            assert!(!required, "FISHERMAND_REQUIRED is set, but {why}");
+            eprintln!("left out: {why}");
+        };
         let Some(binary) = std::env::var_os("FISHERMAND_BIN") else {
-            eprintln!("left out: FISHERMAND_BIN names no fishermand");
+            left_out("FISHERMAND_BIN names no fishermand".into());
             return None;
         };
         let known = Command::new(&binary).arg("--list-scenarios").output();
@@ -481,7 +492,7 @@ impl Daemon {
             .lines()
             .any(|l| l.split_whitespace().next() == Some(scenario))
         {
-            eprintln!("left out: this fishermand has no {scenario}");
+            left_out(format!("this fishermand has no {scenario}"));
             return None;
         }
         let mut daemon = Self::new();
@@ -659,10 +670,18 @@ fn a_failed_install_says_what_became_of_the_disk() {
 
 #[test]
 fn a_move_that_broke_off_needs_the_medium_again() {
-    let Some(daemon) = Daemon::mock("migrate-error") else {
+    // The pinned daemon moves the system, but has no scenario in which that fails.
+    let Some(mut daemon) = Daemon::mock("handoff-migrate") else {
         return;
     };
     let mut w = daemon.wizard();
+    daemon.stop_mock();
+    fake_daemon(daemon.folder.path(), || {
+        json!({
+            "event": "failed", "stepId": "install_os",
+            "reason": "migrate_failed", "nextAction": "restart_medium",
+        })
+    });
     install(&mut w);
     assert_eq!(w.outcome(), Some(Outcome::Failed));
     let screen = w.screen();
@@ -867,13 +886,14 @@ fn the_erase_button_works_after_a_while() {
     assert_eq!(w.page, Page::Progress);
 }
 
-/// A daemon that moves the running system: it can't be stopped, and ends well when `go` does.
-fn unstoppable(folder: &Path, go: Receiver<()>) {
+/// A daemon that moves the running system: it can't be stopped, and an install ends with what
+/// `end` says.
+fn fake_daemon(folder: &Path, end: impl Fn() -> Value + Send + Sync + 'static) {
     let listener = UnixListener::bind(folder.join("io.tunaos.Fisherman")).unwrap();
-    let go = Arc::new(Mutex::new(go));
+    let end = Arc::new(end);
     std::thread::spawn(move || {
         for stream in listener.incoming() {
-            let (mut stream, go) = (stream.unwrap(), go.clone());
+            let (mut stream, end) = (stream.unwrap(), end.clone());
             std::thread::spawn(move || {
                 let mut asked = BufReader::new(stream.try_clone().unwrap());
                 let mut call = Vec::new();
@@ -896,8 +916,7 @@ fn unstoppable(folder: &Path, go: Receiver<()>) {
                                 "event": "step_started", "stepId": "install_os",
                                 "stepIndex": 6, "totalSteps": 10, "overallPct": 40,
                             } }));
-                            let _ = go.lock().unwrap().recv();
-                            say(json!({ "parameters": { "event": "complete" } }));
+                            say(json!({ "parameters": end() }));
                         }
                         "Cancel" => say(json!({
                             "error": "io.tunaos.Fisherman.NotCancellable", "parameters": {},
@@ -915,7 +934,11 @@ fn unstoppable(folder: &Path, go: Receiver<()>) {
 fn an_install_that_can_not_be_stopped_goes_on() {
     let daemon = Daemon::new();
     let (go, wait_for_go) = channel();
-    unstoppable(daemon.folder.path(), wait_for_go);
+    let wait_for_go = Mutex::new(wait_for_go);
+    fake_daemon(daemon.folder.path(), move || {
+        let _ = wait_for_go.lock().unwrap().recv();
+        json!({ "event": "complete" })
+    });
     unsafe { std::env::set_var("XDG_STATE_HOME", daemon.folder.path()) };
     let mut w = preview::open("confirm", Desktop::default()).unwrap();
     w.system.demo = false;
