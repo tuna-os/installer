@@ -1009,3 +1009,19 @@ fn the_parts_of_the_install_are_the_ones_of_its_pages() {
     assert_eq!(phases("disk")[2].name, "Disk");
     assert!(phases("requirements-ram").is_empty());
 }
+
+#[test]
+fn what_only_looks_again_has_not_the_picture_of_a_restart() {
+    let buttons = [
+        ("network", "recheck"),
+        ("no-disk", "rescan"),
+        ("cancelled", "try-again"),
+        ("failed", "try-again"),
+    ];
+    for (page, id) in buttons {
+        let screen = preview::open(page, Desktop::default()).unwrap().screen();
+        let button = screen.all_buttons().into_iter().find(|b| b.id == id);
+        let icon = button.and_then(|b| b.icon).expect(id);
+        assert_ne!(icon.names()[0], "system-reboot", "{id} on {page}");
+    }
+}
