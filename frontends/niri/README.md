@@ -66,6 +66,16 @@ Without `TUNA_BACKEND` the QML runs `tuna-installer-backend` from `PATH`.
    there is a warning, and the wizard continues. A field that you do not
    change installs the value of the live session. Off live media the wizard
    does not change this computer.
+
+   **Layouts without Latin letters.** The wizard sets one layout, so on live
+   media a choice such as `ru` can leave no way to type Latin letters, and a
+   username must be lowercase Latin letters. To get them back, go **Back** to
+   this step, choose a Latin layout with the mouse, and type the username.
+   Then you can choose your layout again; the username stays. The installed
+   system also gets only the layout that you choose. Type the passphrase and
+   the password with that layout, or you possibly cannot type them after the
+   installation. Whether the live session follows the choice depends on the
+   niri configuration of the image; no test here runs under real niri.
 3. **Source**: the live system, or one row for each leaf of the catalog.
    Offline images are first. Each row shows the product and the channel,
    and a search box filters the list. The wizard selects the image that
