@@ -393,7 +393,7 @@ def test_ci_installs_symbol_fonts_for_ui_glyphs():
 def test_dlistitem_focus_ring_stays_inside_clipped_list_bounds():
     text = (UI / "DListItem.qml").read_text(encoding="utf-8")
     assert "-Theme.focusRingOffset" not in text
-    assert "border.color: Theme.primary" in text
+    assert "border.color: root.isSelected ? Theme.selectionMark : Theme.primary" in text
     assert "topLeftRadius: parent.topLeftRadius" in text
     assert "bottomLeftRadius: parent.bottomLeftRadius" in text
 

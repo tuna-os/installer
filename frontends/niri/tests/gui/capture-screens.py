@@ -12,6 +12,8 @@ safety property, not a convenience — the real backend runs fisherman, which
 partitions a disk.
 
     QT_QPA_PLATFORM=offscreen python3 tests/gui/capture-screens.py [outdir]
+
+TUNA_HIGH_CONTRAST=1 renders and checks every page with that palette.
 """
 
 import json
@@ -28,7 +30,8 @@ os.environ["QML2_IMPORT_PATH"] = os.path.join(REPO, "tests", "qml-stubs")
 os.environ["QML_IMPORT_PATH"] = os.environ["QML2_IMPORT_PATH"]
 
 from PyQt6.QtCore import (QUrl, QTimer, QEventLoop, QMetaObject, Q_ARG,  # noqa: E402
-                          QObject, QVariant, QPointF, QRect, QRectF, QSizeF)
+                          QObject, QVariant, QPointF, QRect, QRectF, QSizeF,
+                          Qt)
 from PyQt6.QtGui import QGuiApplication  # noqa: E402
 from PyQt6.QtQml import (QQmlApplicationEngine, QQmlEngine,  # noqa: E402
                          QQmlExpression)
@@ -302,8 +305,7 @@ def check_early_continue():
     A wizard of its own: it walks from the first screen, and the captures
     start from an untouched one.
     """
-    engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    engine = load_wizard()
     root = engine.rootObjects()[0]
     window = sip.cast(root, QQuickWindow)
     settle(300)
@@ -398,13 +400,173 @@ def check_early_continue():
     return ""
 
 
+def load_wizard():
+    """A new wizard. `captureEnv` is what the stubbed Quickshell.env()
+    reads; only the variables named here reach the QML."""
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("captureEnv", {
+        name: os.environ[name] for name in ("TUNA_HIGH_CONTRAST",)
+        if name in os.environ})
+    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    return engine
+
+
+def luminance(colour):
+    """WCAG relative luminance of an opaque QColor."""
+    def linear(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (0.2126 * linear(colour.redF()) + 0.7152 * linear(colour.greenF())
+            + 0.0722 * linear(colour.blueF()))
+
+
+# Text and the surface it is drawn on. WCAG AAA asks 7:1.
+CONTRAST_PAIRS = [(text, surface)
+                  for text in ("surfaceText", "surfaceVariantText", "primary",
+                               "warning", "error", "success")
+                  for surface in ("surface", "surfaceContainerLow",
+                                  "surfaceContainerHigh")
+                  ] + [("primaryText", "primary"), ("errorText", "error"),
+                       ("primaryContainerText", "primaryContainer"),
+                       ("selectionMark", "primaryContainer")]
+
+
+def check_high_contrast():
+    """#754: TUNA_HIGH_CONTRAST=1 gives a palette with 7:1 text, outlines
+    the rows, cards, combo boxes and tonal buttons, whose fills are close to
+    the page, and shows which control has the keyboard focus. Returns the
+    failure, or "".
+    """
+    before = os.environ.get("TUNA_HIGH_CONTRAST")
+    os.environ["TUNA_HIGH_CONTRAST"] = "1"
+    try:
+        engine = load_wizard()
+    finally:
+        if before is None:
+            del os.environ["TUNA_HIGH_CONTRAST"]
+        else:
+            os.environ["TUNA_HIGH_CONTRAST"] = before
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    settle(300)
+
+    def theme(token):
+        expr = QQmlExpression(QQmlEngine.contextForObject(root), root, f"Theme.{token}")
+        return expr.evaluate()[0]
+
+    low = []
+    for text, surface in CONTRAST_PAIRS:
+        a, b = sorted((luminance(theme(text)), luminance(theme(surface))))
+        ratio = (b + 0.05) / (a + 0.05)
+        if ratio < 7:
+            low.append(f"{text} on {surface} {ratio:.1f}:1")
+    if low:
+        return "under 7:1 in high contrast: " + ", ".join(low)
+
+    return check_outlines(root, window, theme)
+
+
+def of_type(item, name):
+    """The visible items of this QML type under `item`, in visual order."""
+    for child in item.childItems():
+        if not child.isVisible():
+            continue
+        if child.metaObject().className().startswith(name + "_QMLTYPE"):
+            yield child
+        yield from of_type(child, name)
+
+
+def check_outlines(root, window, theme):
+    """The pixel half of check_high_contrast(). `window` shows the high
+    contrast wizard. Returns the failure, or "".
+    """
+    window.requestActivate()
+    root.setProperty("sessionLoaded", True)
+    root.setProperty("detected", True)
+
+    def show(page):
+        root.setProperty("currentPage", page)
+        settle(300)
+
+    def pixel(item, y):
+        """The luminance `y` pixels below the top edge of `item`, mid-width."""
+        image = window.grabWindow()
+        at = item.mapToScene(QPointF(item.width() / 2, y)) * (image.width() / window.width())
+        return luminance(image.pixelColor(int(at.x()), int(at.y())))
+
+    def contrast(a, b):
+        low, high = sorted((a, b))
+        return (high + 0.05) / (low + 0.05)
+
+    def focus(item):
+        item.forceActiveFocus(Qt.FocusReason.TabFocusReason)
+        settle(400)
+
+    page_surface = luminance(theme("surfaceContainerHigh"))
+
+    def outlined(item, y=0.5):
+        return contrast(pixel(item, y), page_surface) >= 3
+
+    def ring_has_gap(button):
+        """A light ring outside the button, and 2 dark pixels between them."""
+        focus(button)
+        return (all(pixel(button, y) < 0.1 for y in (-0.5, -1.5))
+                and any(pixel(button, -y - 0.5) > 0.4 for y in range(2, 10)))
+
+    show(1)
+    content = window.contentItem()
+    network = find_item(content, "sessionNetworkSettings")
+    network.setProperty("visible", True)
+    settle(100)
+    if not outlined(network):
+        return "a tonal button has no visible edge"
+    cards = list(of_type(content, "DCard"))
+    if not cards or not all(outlined(card) for card in cards):
+        return "a card has no visible edge"
+    for name in ("sessionKeyboard", "sessionLocale", "sessionTimezone"):
+        combo = find_item(content, name)
+        combo.setProperty("focus", False)
+        settle(100)
+        # The third pixel is the fill at rest, and the outline with focus.
+        if not outlined(combo) or outlined(combo, 2.5):
+            return f"{name} has no 1px edge at rest"
+        focus(combo)
+        if not outlined(combo, 2.5):
+            return f"{name} looks the same with keyboard focus"
+
+    for page, name in ((1, "sessionNextButton"), (1, "sessionNetworkSettings"),
+                       (6, "confirmInstallButton")):
+        show(page)
+        button = find_item(content, name)
+        # Continue and Install are held until the wizard has its answers.
+        button.setProperty("enabled", True)
+        button.setProperty("visible", True)
+        settle(300)
+        if not ring_has_gap(button):
+            return f"the focus ring of {name} has no gap to the button"
+
+    show(4)
+    rows = list(of_type(content, "DListItem"))
+    if not rows:
+        return "the encryption page has no rows"
+    row = rows[-1]
+    row.setProperty("isSelected", False)
+    settle(400)
+    if not outlined(row):
+        return "a row has no visible edge"
+    row.setProperty("isSelected", True)
+    settle(400)
+    focus(row)
+    if contrast(pixel(row, 1.5), luminance(theme("primaryContainer"))) < 3:
+        return "the focus ring of a selected row does not show"
+    return ""
+
+
 def check_daemon_filesystem():
     """#747: the daemon copies the medium's root, so Confirm shows that
     filesystem, or no row, and the Advanced page offers no choice. The recipe
     path keeps both. Returns the failure, or "".
     """
-    engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    engine = load_wizard()
     root = engine.rootObjects()[0]
     window = sip.cast(root, QQuickWindow)
     settle(300)
@@ -520,9 +682,12 @@ def main():
     if problem:
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
+    problem = check_high_contrast()
+    if problem:
+        print(f"FAIL: {problem} (#754)", file=sys.stderr)
+        return 1
 
-    engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    engine = load_wizard()
     if not engine.rootObjects():
         print("FAIL: installer.qml did not load — see QML errors above", file=sys.stderr)
         return 1
