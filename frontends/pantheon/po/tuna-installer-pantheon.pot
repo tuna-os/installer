@@ -342,6 +342,10 @@ msgstr ""
 msgid "User"
 msgstr ""
 
+#, python-brace-format
+msgid "The installer writes to the free space on {disk}. It keeps the data that is there."
+msgstr ""
+
 msgid "Search languages"
 msgstr ""
 

@@ -473,6 +473,10 @@ msgstr ""
 msgid "{title} ({path}) has data. The next step asks whether to keep it."
 msgstr ""
 
+#, python-brace-format
+msgid "The installer writes to the free space on {disk}. It keeps the data that is there."
+msgstr ""
+
 msgid "The recovery key could not be saved to the disk. It does not unlock the disk yet. Press Done to try again."
 msgstr ""
 

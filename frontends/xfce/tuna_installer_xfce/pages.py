@@ -1553,7 +1553,14 @@ class ConfirmPage(Page):
             if selected and selected.get("removable")
             else "confirm_warning"
         )
-        self.warn_text.set_text(core.BRANDING.text(warn_key, disk=disk))
+        wipe = self.win.pages.get("wipe")
+        if wipe is not None and wipe.install_mode() == "free_space":
+            # COSMIC's line: nothing that is on the disk goes.
+            self.warn_text.set_text(
+                _("The installer writes to the free space on {disk}. It keeps "
+                  "the data that is there.").format(disk=disk))
+        else:
+            self.warn_text.set_text(core.BRANDING.text(warn_key, disk=disk))
         self._start_plan(r)
         self._check_source(r)
         self._check_network()
