@@ -398,6 +398,44 @@ def check_early_continue():
     return ""
 
 
+def check_daemon_filesystem():
+    """#747: the daemon copies the medium's root, so Confirm shows that
+    filesystem, or no row, and the Advanced page offers no choice. The recipe
+    path keeps both. Returns the failure, or "".
+    """
+    engine = QQmlApplicationEngine()
+    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    settle(300)
+
+    # `visible` of an item on a page that is not current is false for every
+    # item, so each one is read on its own page.
+    def shown(page, name):
+        root.setProperty("currentPage", page)
+        settle(100)
+        item = find_item(window.contentItem(), name)
+        if item is None:
+            raise LookupError(f"no item {name}")
+        return item
+
+    def seen():
+        row = shown(6, "confirmFilesystem")
+        row = row.property("text") if row.property("visible") else None
+        return row, shown(4, "filesystemCard").property("visible")
+
+    for daemon, medium, row, choice in (
+            (False, "", "xfs", True), (True, "btrfs", "btrfs", False),
+            (True, "", None, False)):
+        root.setProperty("daemonMode", daemon)
+        root.setProperty("mediumFilesystem", medium)
+        got = seen()
+        if got != (row, choice):
+            return (f"daemon={daemon} medium={medium!r}: Confirm row and "
+                    f"choice are {got!r}, not {(row, choice)!r}")
+    return ""
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "docs", "screenshots")
     os.makedirs(out, exist_ok=True)
@@ -406,6 +444,10 @@ def main():
     problem = check_early_continue()
     if problem:
         print(f"FAIL: {problem} (#651)", file=sys.stderr)
+        return 1
+    problem = check_daemon_filesystem()
+    if problem:
+        print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
 
     engine = QQmlApplicationEngine()

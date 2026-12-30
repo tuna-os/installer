@@ -177,6 +177,9 @@ signal is a cancel (`installOutcome()`).
   and the confirm page starts neither (`daemonMode`). `backends` in
   `frontend.json` declares what this frontend asks of each backend, and
   `backend_support_test.go` holds the code to it (#684).
+- The daemon copies the medium's root partition, so there the filesystem is
+  `detect`'s `mediumFilesystem` (`installer/medium.go`, #747): the Advanced
+  choice is hidden and confirm never shows the recipe path's `filesystem`.
 
 `../../shared/recipe/README.md` is the contract.
 
