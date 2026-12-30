@@ -36,6 +36,10 @@ Mirrors DMS `Style` for a dark Material 3 scheme.
 Dark only, like the live-session shell it fronts. A future light scheme is a
 second token set, not a rewrite.
 
+`TUNA_HIGH_CONTRAST=1` keeps the token names and swaps the values: black
+surface, white text, a light accent, text at 7:1 or more. Rows, cards, combo
+boxes and tonal buttons get a 1 px `outline` edge, and focus rings are 3 px.
+
 ## Type
 
 - Body/UI: **Google Sans Flex** (DMS's `Fonts.sans`), falling back to Inter

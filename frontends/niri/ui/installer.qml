@@ -2002,6 +2002,7 @@ ApplicationWindow {
                             // list would look, and be sent, as the session's own.
                             onModelChanged: currentIndex = Qt.binding(() => root.keyboardModel.indexOf(root.keyboardLayout))
                             implicitWidth: 300
+                            Rectangle { anchors.fill: parent; color: "transparent"; border.width: Theme.edgeWidth; border.color: Theme.outline }
                         }
 
                         StyledText { text: qsTr("Language"); color: Theme.surfaceVariantText }
@@ -2014,6 +2015,7 @@ ApplicationWindow {
                             currentIndex: root.localeModel.indexOf(root.localeName)
                             onModelChanged: currentIndex = Qt.binding(() => root.localeModel.indexOf(root.localeName))
                             implicitWidth: 300
+                            Rectangle { anchors.fill: parent; color: "transparent"; border.width: Theme.edgeWidth; border.color: Theme.outline }
                         }
 
                         StyledText { text: qsTr("Timezone"); color: Theme.surfaceVariantText }
@@ -2026,6 +2028,7 @@ ApplicationWindow {
                             currentIndex: root.timezoneModel.indexOf(root.timezoneName)
                             onModelChanged: currentIndex = Qt.binding(() => root.timezoneModel.indexOf(root.timezoneName))
                             implicitWidth: 300
+                            Rectangle { anchors.fill: parent; color: "transparent"; border.width: Theme.edgeWidth; border.color: Theme.outline }
                         }
 
                         StyledText {

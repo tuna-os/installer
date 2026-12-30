@@ -6,6 +6,8 @@ import QtQuick
 QtObject {
     function iconPath(icon, check) { return "" }
     function env(name) {
-        return ""   // fall through to the QML's own default
+        // The harness sets `captureEnv`; unset names fall through to the
+        // QML's own default.
+        return typeof captureEnv !== "undefined" ? (captureEnv[name] || "") : ""
     }
 }

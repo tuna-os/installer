@@ -12,6 +12,8 @@ safety property, not a convenience — the real backend runs fisherman, which
 partitions a disk.
 
     QT_QPA_PLATFORM=offscreen python3 tests/gui/capture-screens.py [outdir]
+
+TUNA_HIGH_CONTRAST=1 renders and checks every page with that palette.
 """
 
 import json
@@ -302,8 +304,7 @@ def check_early_continue():
     A wizard of its own: it walks from the first screen, and the captures
     start from an untouched one.
     """
-    engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    engine = load_wizard()
     root = engine.rootObjects()[0]
     window = sip.cast(root, QQuickWindow)
     settle(300)
@@ -398,13 +399,88 @@ def check_early_continue():
     return ""
 
 
+def load_wizard():
+    """A new wizard. `captureEnv` is what the stubbed Quickshell.env()
+    reads; only the variables named here reach the QML."""
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("captureEnv", {
+        name: os.environ[name] for name in ("TUNA_HIGH_CONTRAST",)
+        if name in os.environ})
+    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    return engine
+
+
+def luminance(colour):
+    """WCAG relative luminance of an opaque QColor."""
+    def linear(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (0.2126 * linear(colour.redF()) + 0.7152 * linear(colour.greenF())
+            + 0.0722 * linear(colour.blueF()))
+
+
+# Text and the surface it is drawn on. WCAG AAA asks 7:1.
+CONTRAST_PAIRS = [(text, surface)
+                  for text in ("surfaceText", "surfaceVariantText", "primary",
+                               "warning", "error", "success")
+                  for surface in ("surface", "surfaceContainerLow",
+                                  "surfaceContainerHigh")
+                  ] + [("primaryText", "primary"), ("errorText", "error"),
+                       ("primaryContainerText", "primaryContainer"),
+                       ("selectionMark", "primaryContainer")]
+
+
+def check_high_contrast():
+    """#754: TUNA_HIGH_CONTRAST=1 gives a palette with 7:1 text, and outlines
+    the rows, cards, fields and tonal buttons, whose fills are close to the
+    page. Returns the failure, or "".
+    """
+    before = os.environ.get("TUNA_HIGH_CONTRAST")
+    os.environ["TUNA_HIGH_CONTRAST"] = "1"
+    try:
+        engine = load_wizard()
+    finally:
+        if before is None:
+            del os.environ["TUNA_HIGH_CONTRAST"]
+        else:
+            os.environ["TUNA_HIGH_CONTRAST"] = before
+    root = engine.rootObjects()[0]
+    window = sip.cast(root, QQuickWindow)
+    settle(300)
+
+    def theme(token):
+        expr = QQmlExpression(QQmlEngine.contextForObject(root), root, f"Theme.{token}")
+        return expr.evaluate()[0]
+
+    low = []
+    for text, surface in CONTRAST_PAIRS:
+        a, b = sorted((luminance(theme(text)), luminance(theme(surface))))
+        ratio = (b + 0.05) / (a + 0.05)
+        if ratio < 7:
+            low.append(f"{text} on {surface} {ratio:.1f}:1")
+    if low:
+        return "under 7:1 in high contrast: " + ", ".join(low)
+
+    # A tonal button on the page it is on: its edge must be drawn.
+    root.setProperty("currentPage", 1)
+    settle(300)
+    image = window.grabWindow()
+    button = find_item(window.contentItem(), "sessionNetworkSettings")
+    button.setProperty("visible", True)
+    settle(100)
+    image = window.grabWindow()
+    edge = button.mapToScene(QPointF(button.width() / 2, 0.5)) * (image.width() / window.width())
+    drawn = image.pixelColor(int(edge.x()), int(edge.y()))
+    if (luminance(drawn) + 0.05) / (luminance(theme("surfaceContainerHigh")) + 0.05) < 3:
+        return f"a tonal button has no visible edge (pixel {drawn.name()})"
+    return ""
+
+
 def check_daemon_filesystem():
     """#747: the daemon copies the medium's root, so Confirm shows that
     filesystem, or no row, and the Advanced page offers no choice. The recipe
     path keeps both. Returns the failure, or "".
     """
-    engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    engine = load_wizard()
     root = engine.rootObjects()[0]
     window = sip.cast(root, QQuickWindow)
     settle(300)
@@ -449,9 +525,12 @@ def main():
     if problem:
         print(f"FAIL: {problem} (#747)", file=sys.stderr)
         return 1
+    problem = check_high_contrast()
+    if problem:
+        print(f"FAIL: {problem} (#754)", file=sys.stderr)
+        return 1
 
-    engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(os.path.join(REPO, "ui", "installer.qml")))
+    engine = load_wizard()
     if not engine.rootObjects():
         print("FAIL: installer.qml did not load — see QML errors above", file=sys.stderr)
         return 1
