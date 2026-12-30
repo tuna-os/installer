@@ -21,7 +21,6 @@ These parts of #445 are still open:
 
 - Page-by-page test: the mock daemon tests in `ci-niri.yml` call the Go backend
   and walk no page. The page capture in CI uses stubs, not the mock daemon.
-- High contrast: `frontends/niri/ui/Theme.qml` has one dark palette.
 - Scaling: the font sizes are fixed, with no text-size setting and no scaling
   test.
 - AT-SPI: `frontends/niri/docs/harness.md` still records exposure as unchecked,
