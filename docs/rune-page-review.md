@@ -14,6 +14,14 @@ No page is blank, and the titles, sentences and button words match across the
 six desktops. Differences in icons, layout and button order that follow the
 desktop's own style are not listed.
 
+## Not done by this review
+
+This record does not complete #777. Still left for it:
+
+- A person's look at the pictures.
+- A passing VM install (`E2E (install <name>-rune)`) for each of the six
+  desktops on the code that merges. These pictures say nothing about that.
+
 ## Fixed
 
 **F1. Buttons that only look or try again had the restart icon.** "Recheck"
@@ -23,6 +31,11 @@ as "Restart now". On GNOME and Niri that is a power symbol with an arrow, so on
 `10-no-disk.png` "Look again" and "Power off" looked almost the same. They now
 have a refresh icon of their own (`shared/wizard/src/icon.rs`). The pictures
 above are from before the fix.
+
+The fix is in the shared pages, so it applies to all six desktops. The table
+below lists F1 only where the old icon looked like the power symbol: KDE and
+COSMIC drew it as a circular arrow, and XFCE and Pantheon show no icon on
+these buttons.
 
 ## Open
 
