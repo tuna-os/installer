@@ -253,6 +253,10 @@ msgid "Search images"
 msgstr ""
 
 #, python-brace-format
+msgid "{title} ({path}) — needs at least {minimum}"
+msgstr ""
+
+#, python-brace-format
 msgid "Where should {product} be installed?"
 msgstr ""
 
@@ -349,6 +353,14 @@ msgstr ""
 msgid "Choose an image to continue."
 msgstr ""
 
+#, python-brace-format
+msgid "{title} ({path}) — its partition table does not allow another system"
+msgstr ""
+
+#, python-brace-format
+msgid "{title} ({path}) — {free} free, needs {minimum}"
+msgstr ""
+
 msgid "_Rescan"
 msgstr ""
 
@@ -423,9 +435,6 @@ msgstr ""
 msgid "No image catalog found and this is not a live system. Check that images.json is installed."
 msgstr ""
 
-msgid "No disk of at least 50 GiB was found. Connect one to install to."
-msgstr ""
-
 #, python-brace-format
 msgid "{title} holds {found}. Keep it and install into the free space, or erase the whole disk."
 msgstr ""
@@ -456,8 +465,18 @@ msgstr ""
 msgid "The terms could not be loaded."
 msgstr ""
 
+msgid "No disk listed here can be used. Connect another one to install to."
+msgstr ""
+
+msgid "No disk of at least 50 GiB was found. Connect one to install to."
+msgstr ""
+
 #, python-brace-format
-msgid "Everything on {title} ({path}) will be erased."
+msgid "{title} ({path}) has data. The next step asks whether to keep it."
+msgstr ""
+
+#, python-brace-format
+msgid "The installer writes to the free space on {disk}. It keeps the data that is there."
 msgstr ""
 
 msgid "The recovery key could not be saved to the disk. It does not unlock the disk yet. Press Done to try again."
@@ -477,6 +496,10 @@ msgstr ""
 msgid "Could not detect disks: {error}"
 msgstr ""
 
+#, python-brace-format
+msgid "Everything on {title} ({path}) will be erased."
+msgstr ""
+
 msgid "The installer could not make a recovery key. The disk is installed. Press Try again."
 msgstr ""
 
@@ -484,10 +507,6 @@ msgid "The installed system could not be started from here. Press Not now, then 
 msgstr ""
 
 msgid "Cannot restart right now. Try again."
-msgstr ""
-
-#, python-brace-format
-msgid "{title} ({path}) — needs at least {minimum}"
 msgstr ""
 
 #, python-brace-format

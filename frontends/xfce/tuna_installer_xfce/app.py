@@ -198,8 +198,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         self.nav = nav
 
         self.region = RegionState()
-        # erase or free_space, from the wipe-or-free page; an empty disk
-        # always erases.
+        # erase or free_space, the choice on the wipe-or-free page. Read it
+        # through WipePage.install_mode(): a disk that skips the page erases.
         self.install_mode = "erase"
         # The Handoff() reply of the handoff page; None on the recipe path.
         self.handoff_result = None
@@ -657,7 +657,8 @@ class InstallerWindow(Gtk.ApplicationWindow):
         from . import daemon as daemon_client
 
         recipe = recipe if recipe is not None else self.install_recipe()
-        mode = getattr(self, "install_mode", "erase")
+        wipe = (getattr(self, "pages", None) or {}).get("wipe")
+        mode = wipe.install_mode() if wipe is not None else "erase"
         return daemon_client.recipe_to_config(recipe, install_mode=mode)
 
     def _start_daemon_install(self, progress_page, recipe):

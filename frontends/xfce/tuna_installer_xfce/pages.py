@@ -794,6 +794,24 @@ def disk_label(disk):
     return "    ".join(b for b in bits if b)
 
 
+def unusable_disk_label(disk):
+    """One row for a listed disk that cannot be picked: why not, from the
+    SysInstall fit of its core.daemon_disk_view() row."""
+    from bootc_shared import probe as fisherman_probe
+
+    names = {"title": disk["title"], "path": disk["path"]}
+    minimum = fisherman_probe.format_size(disk["minimal_size_bytes"] or 0)
+    if disk["fit"] == "conflicting_disk_label_present":
+        return _("{title} ({path}) — its partition table does not allow "
+                 "another system").format(**names)
+    if disk["fit"] == "insufficient_free_space":
+        return _("{title} ({path}) — {free} free, needs {minimum}").format(
+            free=fisherman_probe.format_size(disk["free_bytes"] or 0),
+            minimum=minimum, **names)
+    return _("{title} ({path}) — needs at least {minimum}").format(
+        minimum=minimum, **names)
+
+
 class DestinationPage(Page):
     title = _("Where should {product} be installed?").format(product=core.PRODUCT_NAME)
 
@@ -843,9 +861,8 @@ class DestinationPage(Page):
             self._empty_state(error)
 
     def _enter_daemon(self):
-        from bootc_shared import probe as fisherman_probe
-
         group = None
+        forced = False
         rows, error = core.daemon_disk_view()
         if sum(1 for row in rows if row["eligible"]) > 1:
             # Two disks or more: the person names the one to erase. A radio
@@ -861,28 +878,30 @@ class DestinationPage(Page):
                 self.listbox.pack_start(radio, False, False, 4)
                 self.radios.append(radio)
             else:
-                # Unusable disks sit in the list with the minimum size
+                # Unusable disks sit in the list with the reason
                 # (spec disk rows): visible, never selectable.
                 if row["excluded_reason"] not in ("", "too_small"):
                     # The medium itself, a loop device, a DVD drive: not a
                     # disk that a person could make fit.
                     continue
-                minimum = fisherman_probe.format_size(
-                    row["minimal_size_bytes"] or 0)
+                forced = forced or row["fit"] in core.FORCED_FITS
                 dim = Gtk.Label(xalign=0)
                 dim.set_markup(GLib.markup_escape_text(
-                    _("{title} ({path}) — needs at least {minimum}").format(
-                        title=row["title"], path=row["path"],
-                        minimum=minimum)))
+                    unusable_disk_label(row)))
                 dim.set_sensitive(False)
                 self.listbox.pack_start(dim, False, False, 4)
         if not self.radios:
-            self._empty_state(error)
+            self._empty_state(error, forced)
 
-    def _empty_state(self, error):
+    def _empty_state(self, error, forced=False):
         if error:
             self.listbox.pack_start(_warn_row(
                 _("Could not detect disks: {error}").format(error=error)),
+                False, False, 4)
+        elif forced:
+            # The list above names a disk and why it cannot be picked.
+            self.listbox.pack_start(_warn_row(
+                _("No disk listed here can be used. Connect another one to install to.")),
                 False, False, 4)
         else:
             self.listbox.pack_start(_warn_row(
@@ -909,7 +928,12 @@ class DestinationPage(Page):
 
     def _update_warning(self, *_args):
         d = self.selected_disk()
-        if d:
+        if d and core.disk_can_share(d):
+            # The wipe-or-free page comes next and starts on free space.
+            self.warn_label.set_text(
+                _("{title} ({path}) has data. The next step asks whether to "
+                  "keep it.").format(title=d["title"], path=d["path"]))
+        elif d:
             self.warn_label.set_text(
                 _("Everything on {title} ({path}) will be erased.").format(
                     title=d["title"], path=d["path"]))
@@ -934,6 +958,8 @@ class WipePage(Page):
 
     def __init__(self, win):
         super().__init__(win)
+        # The disk the current choice is about; None before the first visit.
+        self._choice_disk = None
         a11y_name(self, _("Existing data found"))
         self.detail = Gtk.Label(xalign=0)
         self.detail.set_line_wrap(True)
@@ -956,18 +982,15 @@ class WipePage(Page):
         # legacy path keeps its erase warning on the disk page instead.
         if core.backend() != "daemon":
             return False
-        disk = self.disk()
-        if not disk:
-            return False
-        existing = disk.get("existing_data") or {}
-        has_data = bool(existing.get("operatingSystems")
-                        or existing.get("partitions")
-                        or existing.get("hasLuks")
-                        or existing.get("hasPartitionTable"))
-        if not has_data:
-            return False
-        minimal = disk.get("minimal_size_bytes") or 0
-        return (disk.get("free_bytes") or 0) >= minimal > 0
+        return core.disk_can_share(self.disk())
+
+    def install_mode(self):
+        """The mode the install sends: the choice while this page applies to
+        the selected disk, else erase. A skipped page never decides, not
+        even with a choice made earlier for another disk."""
+        if not self.should_show():
+            return "erase"
+        return self.win.install_mode
 
     def on_enter(self):
         disk = self.disk() or {}
@@ -978,8 +1001,11 @@ class WipePage(Page):
             _("{title} holds {found}. Keep it and install into the free "
               "space, or erase the whole disk.").format(
                 title=disk.get("title", ""), found=found))
-        (self.wipe_radio if getattr(self.win, "install_mode", "erase") == "erase"
-         else self.free_radio).set_active(True)
+        # Each disk starts on the choice that keeps its data; coming back to
+        # the same disk keeps what the person picked.
+        if disk != self._choice_disk:
+            self._choice_disk = disk
+            self.free_radio.set_active(True)
         self._on_choice()
 
     def _on_choice(self, *_args):
@@ -1527,7 +1553,14 @@ class ConfirmPage(Page):
             if selected and selected.get("removable")
             else "confirm_warning"
         )
-        self.warn_text.set_text(core.BRANDING.text(warn_key, disk=disk))
+        wipe = self.win.pages.get("wipe")
+        if wipe is not None and wipe.install_mode() == "free_space":
+            # COSMIC's line: nothing that is on the disk goes.
+            self.warn_text.set_text(
+                _("The installer writes to the free space on {disk}. It keeps "
+                  "the data that is there.").format(disk=disk))
+        else:
+            self.warn_text.set_text(core.BRANDING.text(warn_key, disk=disk))
         self._start_plan(r)
         self._check_source(r)
         self._check_network()
@@ -1826,16 +1859,18 @@ class ConfirmPage(Page):
                 and not (self.reuse_selected and self.reuse_problems))
 
     def forced_erase(self):
-        """Whether Next must pass the countdown dialog: a forced fit
-        (insufficient free space, a foreign disk label) on the daemon
-        backend. The recipe backend never knows the fit, so Next installs
-        as before."""
+        """Whether Next must pass the countdown dialog: on the daemon
+        backend, a forced fit (insufficient free space, a foreign disk
+        label), or a disk with data that offered no wipe-or-free choice. The
+        recipe backend never knows the fit, so Next installs as before."""
         if core.backend() != "daemon":
             return False
         destination = (self.win.pages or {}).get("destination")
         select = getattr(destination, "selected_disk", None)
         selected = select() if callable(select) else None
-        return (selected or {}).get("fit") in core.FORCED_FITS
+        return ((selected or {}).get("fit") in core.FORCED_FITS
+                or (core.disk_has_data(selected)
+                    and not core.disk_can_share(selected)))
 
     def confirm_advance(self):
         """Run the forced-erase countdown dialog; False stays on confirm."""

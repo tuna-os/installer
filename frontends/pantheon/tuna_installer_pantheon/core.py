@@ -760,6 +760,22 @@ def candidate_disks():
 FORCED_FITS = ("insufficient_free_space", "conflicting_disk_label_present")
 
 
+def disk_has_data(disk):
+    """Whether the daemon found something on this disk_view row."""
+    existing = (disk or {}).get("existing_data") or {}
+    return bool(existing.get("operatingSystems") or existing.get("partitions")
+                or existing.get("hasLuks") or existing.get("hasPartitionTable"))
+
+
+def disk_can_share(disk):
+    """Whether an install fits beside the data on this disk_view row, so
+    that the person has a choice between free space and the whole disk."""
+    disk = disk or {}
+    minimal = disk.get("minimal_size_bytes") or 0
+    return (disk_has_data(disk) and disk.get("fit") not in FORCED_FITS
+            and (disk.get("free_bytes") or 0) >= minimal > 0)
+
+
 def daemon_disk_view():
     """(rows, error) for the disk page on the daemon backend: Probe disks
     joined with the SysInstall fit, in the daemon's order.

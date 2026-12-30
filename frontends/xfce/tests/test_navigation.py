@@ -11,6 +11,7 @@ import sys
 import types
 
 import gi
+import pytest
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
@@ -113,6 +114,19 @@ def test_confirm_summary_rows_and_erase_warning_name_the_disk():
     assert "/dev/vdz" in text and "registry.example/os:1" in text
     assert confirm.warn_text.get_text() == core.BRANDING.text(
         "confirm_warning", disk="/dev/vdz")
+
+
+@pytest.mark.parametrize("mode", ["free_space", "erase"])
+def test_confirm_warns_of_an_erase_only_when_it_erases(mode):
+    """The line follows the mode that the install sends."""
+    win = _ConfirmWin()
+    win.pages["wipe"] = types.SimpleNamespace(install_mode=lambda: mode)
+    confirm = pages.ConfirmPage(win)
+    confirm.on_enter()
+    text = confirm.warn_text.get_text()
+    assert "/dev/vdz" in text
+    assert ("will be erased" in text) is (mode == "erase")
+    assert ("keeps the data" in text) is (mode == "free_space")
 
 
 def test_done_page_shows_the_receipt_cases():
