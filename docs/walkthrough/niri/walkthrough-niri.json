@@ -1,9 +1,9 @@
 {
   "flavor": "niri",
-  "frames": 21,
-  "rendered_frames": 21,
-  "advanced_transitions": 20,
-  "visual_states": 21,
+  "frames": 22,
+  "rendered_frames": 22,
+  "advanced_transitions": 21,
+  "visual_states": 22,
   "activation_key": null,
   "ocr": false,
   "screens": {
@@ -166,8 +166,8 @@
       "colours": 525,
       "flat": 0.47196666666666665,
       "ink": 0.11783333333333333,
-      "stddev": 0.11636080537177235,
-      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47",
+      "stddev": 0.11635324507495268,
+      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5",
       "text_excerpt": "Step 3 of 9 \u00b7 Source What do you want to install? Search images Install TunaOS Installs to your internal disk. Capture Desktop \u203a Stable ghcr.io/example/os:stable  \u00b7  available offline Capture Desktop \u203a Beta ghcr.io/example/os:beta  \u00b7  avail"
     },
     {
@@ -295,11 +295,11 @@
       "name": "15-rst",
       "png": "docs/screenshots/15-rst.png",
       "rendered": true,
-      "colours": 354,
+      "colours": 353,
       "flat": 0.8395,
       "ink": 0.027933333333333334,
-      "stddev": 0.09959454102925508,
-      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99",
+      "stddev": 0.09960835583694584,
+      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab",
       "text_excerpt": "Step 4 of 10 \u00b7 Intel RST Intel RST is on Some disks may be missing This computer uses Intel RST (RAID or VMD mode), which hides NVMe disks from the installer. Switch the storage mode to AHCI in the firmware settings to see every disk. You c"
     },
     {
@@ -367,6 +367,17 @@
       "stddev": 0.3358585089060773,
       "sha256": "1e2d9026d8cbf46671fa8298d6f96e7d376ecad269a4c6ce4ea372b1a4adbca1",
       "text_excerpt": "Step 13 of 15 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
+    },
+    {
+      "name": "22-failed",
+      "png": "docs/screenshots/22-failed.png",
+      "rendered": true,
+      "colours": 168,
+      "flat": 0.9701,
+      "ink": 0.008833333333333334,
+      "stddev": 0.06174915957130082,
+      "sha256": "dacf2cd6b70eeb83193d23999c8a8c81edbd345046cc4d8023962abbbcab7cba",
+      "text_excerpt": "Step 13 of 13 \u00b7 Done \u2717 Installation failed Check the installation log for details. Close Close"
     }
   ],
   "transition_pixels": [
@@ -389,7 +400,8 @@
     37472,
     63408,
     42529,
-    182054
+    182054,
+    178026
   ],
   "spec_drift": [],
   "notes": "GPU-less capture: pages are driven programmatically and text is read from the widget tree, so this reports SCREEN PARITY only. It does not measure keyboard navigation, compositor rendering, or that the frontend launches under its real desktop \u2014 those stay the VM walkthrough's job."

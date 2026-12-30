@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52634601302",
+    "run_id": "52649300964",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "7b0edef228656b4c90eeaf8ff87615f864f9d6c6",
-    "harness_revision": "7b0edef228656b4c90eeaf8ff87615f864f9d6c6",
+    "source_revision": "3f0fcb57795f73389aada68ab3059f6199934958",
+    "harness_revision": "3f0fcb57795f73389aada68ab3059f6199934958",
     "image": {}
   },
   "observation": {
@@ -87,7 +87,7 @@
     {
       "name": "03-source.png",
       "mandatory": true,
-      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47"
+      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5"
     },
     {
       "name": "04-disk.png",
@@ -147,7 +147,7 @@
     {
       "name": "15-rst.png",
       "mandatory": true,
-      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99"
+      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab"
     },
     {
       "name": "16-wipe.png",
@@ -178,6 +178,11 @@
       "name": "21-qr.png",
       "mandatory": true,
       "sha256": "1e2d9026d8cbf46671fa8298d6f96e7d376ecad269a4c6ce4ea372b1a4adbca1"
+    },
+    {
+      "name": "22-failed.png",
+      "mandatory": true,
+      "sha256": "dacf2cd6b70eeb83193d23999c8a8c81edbd345046cc4d8023962abbbcab7cba"
     }
   ],
   "attempts": [],

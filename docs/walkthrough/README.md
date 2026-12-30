@@ -35,7 +35,7 @@ against the frames. An advisory report is not a pass.
 | GNOME | 13 | 13 | 12 | strict, passed | tests/gui/capture-screens.py (GTK4/libadwaita under Xvfb) |
 | KDE Plasma | 22 | 22 | 21 | strict, passed | tests/capture.cpp (Kirigami/QML, offscreen) |
 | COSMIC | 39 | 39 | 38 | strict, passed | src/capture.rs (libcosmic on lavapipe under Xvfb) |
-| Niri | 21 | 21 | 20 | strict, passed | tests/gui/capture-screens.py (QML via PyQt6, offscreen) |
+| Niri | 22 | 22 | 21 | strict, passed | tests/gui/capture-screens.py (QML via PyQt6, offscreen) |
 | XFCE | 20 | 20 | 19 | strict, passed | tests/gui/capture-screens.py (GTK3 under Xvfb) |
 | Pantheon | 20 | 20 | 19 | strict, passed | tests/gui/capture-screens.py (GTK4 + Granite under Xvfb) |
 
@@ -169,6 +169,7 @@ Quickshell QML + Go backend. Source: `frontends/niri/`.
 | <img src="niri/19-recovery.png" width="360"> | **recovery**  <br><sub>Step 13 of 14 · Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this reco</sub> |
 | <img src="niri/20-handoff.png" width="360"> | **handoff**  <br><sub>Step 14 of 15 · Handoff Welcome to your new system The live session has become the installed system. Data from this session carries over. Co</sub> |
 | <img src="niri/21-qr.png" width="360"> | **qr**  <br><sub>Step 13 of 15 · Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this reco</sub> |
+| <img src="niri/22-failed.png" width="360"> | **failed**  <br><sub>Step 13 of 13 · Done ✗ Installation failed Check the installation log for details. Close Close</sub> |
 
 ## XFCE
 
