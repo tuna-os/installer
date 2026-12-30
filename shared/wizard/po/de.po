@@ -1,9 +1,33 @@
-# German words of shared/wizard/src. Machine-written, not reviewed by a native speaker.
+# German words that the wizard shows. Machine-written, not reviewed by a native speaker.
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "A few questions, then {name} is installed on this computer."
 msgstr "Ein paar Fragen, dann wird {name} auf diesem Computer installiert."
+
+msgid "A filesystem could not be made on the disk."
+msgstr "Auf der Festplatte konnte kein Dateisystem erstellt werden."
+
+msgid "A filesystem on the new disk could not be mounted."
+msgstr "Ein Dateisystem auf der neuen Festplatte konnte nicht eingehängt werden."
+
+msgid "A part of the computer name cannot start or end with a hyphen."
+msgstr "Kein Teil des Computernamens darf mit einem Bindestrich beginnen oder enden."
+
+msgid "A partition of your layout could not be formatted or mounted."
+msgstr "Eine Partition Ihrer Aufteilung konnte nicht formatiert oder eingehängt werden."
+
+msgid "A partition that the installer keeps has no usable filesystem. Format it, or choose another partition."
+msgstr "Eine Partition, die erhalten bleibt, hat kein nutzbares Dateisystem. Formatieren Sie sie oder wählen Sie eine andere."
+
+msgid "A selected partition format is not supported."
+msgstr "Das Format einer gewählten Partition wird nicht unterstützt."
+
+msgid "A selected partition is no longer present."
+msgstr "Eine gewählte Partition ist nicht mehr vorhanden."
+
+msgid "A separate /var disk cannot be encrypted. Remove the /var disk, or choose no encryption."
+msgstr "Eine eigene Festplatte für /var kann nicht verschlüsselt werden. Entfernen Sie sie oder wählen Sie keine Verschlüsselung."
 
 msgid "Account"
 msgstr "Konto"
@@ -13,6 +37,21 @@ msgstr "Erweitert"
 
 msgid "All files on it are deleted."
 msgstr "Alle Dateien darauf werden gelöscht."
+
+msgid "Almost ready…"
+msgstr "Fast fertig …"
+
+msgid "An earlier copy is still on this computer. Remove the localhost/fisherman-reuse image, or choose to download the image."
+msgstr "Eine frühere Kopie ist noch auf diesem Computer. Entfernen Sie das Abbild localhost/fisherman-reuse oder wählen Sie, das Abbild herunterzuladen."
+
+msgid "An install from this computer's system cannot also name an image. Choose to download the image."
+msgstr "Eine Installation aus dem System dieses Computers kann nicht zugleich ein Abbild nennen. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "An install from this computer's system needs an image for updates. Choose to download the image."
+msgstr "Eine Installation aus dem System dieses Computers braucht ein Abbild für Aktualisierungen. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "An update changed the system of this computer. Restart the computer, or choose to download the image."
+msgstr "Eine Aktualisierung hat das System dieses Computers geändert. Starten Sie den Computer neu oder wählen Sie, das Abbild herunterzuladen."
 
 msgid "Another image"
 msgstr "Anderes Abbild"
@@ -39,7 +78,7 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 msgid "Cancel installation"
-msgstr "Installation abbrechen"
+msgstr "Abbrechen"
 
 msgid "Cancel the installation?"
 msgstr "Installation abbrechen?"
@@ -56,11 +95,35 @@ msgstr "Verbindung wird geprüft …"
 msgid "Checking your choices…"
 msgstr "Ihre Auswahl wird geprüft …"
 
+msgid "Checking your drive…"
+msgstr "Laufwerk wird geprüft …"
+
+msgid "Choose a data disk that is not the system disk."
+msgstr "Wählen Sie eine Datenfestplatte, die nicht die Systemfestplatte ist."
+
+msgid "Choose a data disk."
+msgstr "Wählen Sie eine Datenfestplatte."
+
 msgid "Choose a disk"
 msgstr "Festplatte wählen"
 
+msgid "Choose a disk to install to."
+msgstr "Wählen Sie eine Festplatte für die Installation."
+
+msgid "Choose a keyboard layout."
+msgstr "Wählen Sie eine Tastaturbelegung."
+
+msgid "Choose a partition for each mount point."
+msgstr "Wählen Sie für jeden Einhängepunkt eine Partition."
+
+msgid "Choose a partition for the root folder (/)."
+msgstr "Wählen Sie eine Partition für das Wurzelverzeichnis (/)."
+
 msgid "Choose a system"
 msgstr "System wählen"
+
+msgid "Choose a system image to install."
+msgstr "Wählen Sie ein Systemabbild zum Installieren."
 
 msgid "Choose the closest city to set the clock."
 msgstr "Wählen Sie die nächstgelegene Stadt, um die Uhr zu stellen."
@@ -79,6 +142,9 @@ msgstr "Vervollständigen Sie Ihre Installationseinstellungen auf Ihrem Telefon"
 
 msgid "Computer name"
 msgstr "Computername"
+
+msgid "Configuring your system…"
+msgstr "System wird eingerichtet …"
 
 msgid "Confirm Password"
 msgstr "Passwort bestätigen"
@@ -137,11 +203,23 @@ msgstr "Festplattenverschlüsselung"
 msgid "Done"
 msgstr "Fertig"
 
+msgid "Each part of the computer name between dots must be 63 characters or fewer."
+msgstr "Jeder Teil des Computernamens zwischen Punkten darf höchstens 63 Zeichen haben."
+
 msgid "Encryption"
 msgstr "Verschlüsselung"
 
+msgid "Encryption is not available with manual partitioning."
+msgstr "Bei manueller Partitionierung gibt es keine Verschlüsselung."
+
 msgid "Encryption keeps your files private if the disk is lost or stolen."
 msgstr "Verschlüsselung schützt Ihre Dateien, wenn die Festplatte verloren geht oder gestohlen wird."
+
+msgid "Enter a name for this computer."
+msgstr "Geben Sie einen Namen für diesen Computer ein."
+
+msgid "Enter a passphrase."
+msgstr "Geben Sie eine Passphrase ein."
 
 msgid "Erase everything"
 msgstr "Alles löschen"
@@ -158,11 +236,20 @@ msgstr "Ganze Festplatte löschen?"
 msgid "Everything on {disk} is deleted. This cannot be undone."
 msgstr "Alles auf {disk} wird gelöscht. Dies kann nicht rückgängig gemacht werden."
 
+msgid "Everything on {disk} is erased."
+msgstr "Alles auf {disk} wird gelöscht."
+
 msgid "Existing data"
 msgstr "Vorhandene Daten"
 
 msgid "Filesystem"
 msgstr "Dateisystem"
+
+msgid "Finishing up…"
+msgstr "Wird abgeschlossen …"
+
+msgid "Formatting your drive…"
+msgstr "Laufwerk wird formatiert …"
 
 msgid "Full Name"
 msgstr "Vollständiger Name"
@@ -185,6 +272,9 @@ msgstr "Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie"
 msgid "I have saved my recovery key"
 msgstr "Ich habe meinen Wiederherstellungsschlüssel gesichert"
 
+msgid "If another disk is put in place of this one, the install stops before it writes."
+msgstr "Wird diese Festplatte gegen eine andere getauscht, stoppt die Installation vor dem Schreiben."
+
 msgid "Image reference"
 msgstr "Abbildreferenz"
 
@@ -206,11 +296,20 @@ msgstr "Installation fehlgeschlagen"
 msgid "Installation progress"
 msgstr "Installationsfortschritt"
 
+msgid "Installing your apps…"
+msgstr "Ihre Anwendungen werden installiert …"
+
 msgid "Installing {name}"
 msgstr "{name} wird installiert"
 
+msgid "Installing {name}…"
+msgstr "{name} wird installiert …"
+
 msgid "Installs"
 msgstr "Installiert"
+
+msgid "Installs to {model}"
+msgstr "Installation auf {model}"
 
 msgid "Intel RST can hide disks. If one is missing, switch storage to AHCI in the firmware settings."
 msgstr "Intel RST kann Festplatten verbergen. Fehlt eine, stellen Sie in der Firmware auf AHCI um."
@@ -323,6 +422,12 @@ msgstr "Ausschalten"
 msgid "Pre-release software"
 msgstr "Vorabversion"
 
+msgid "Preparing data storage…"
+msgstr "Datenspeicher wird vorbereitet …"
+
+msgid "Preparing the boot system…"
+msgstr "Startsystem wird vorbereitet …"
+
 msgid "QR code for the phone setup page"
 msgstr "QR-Code für die Einrichtungsseite auf dem Telefon"
 
@@ -380,8 +485,17 @@ msgstr "Sprachen durchsuchen"
 msgid "Search time zones"
 msgstr "Zeitzonen durchsuchen"
 
+msgid "Securing your drive…"
+msgstr "Laufwerk wird gesichert …"
+
 msgid "Serial number"
 msgstr "Seriennummer"
+
+msgid "Setting up auto-unlock…"
+msgstr "Automatisches Entsperren wird eingerichtet …"
+
+msgid "Setting up your drive…"
+msgstr "Laufwerk wird eingerichtet …"
 
 msgid "Setup Completed!"
 msgstr "Einrichtung abgeschlossen!"
@@ -394,6 +508,9 @@ msgstr "Automatisch anmelden"
 
 msgid "Start"
 msgstr "Start"
+
+msgid "Start the username with a lowercase letter or an underscore."
+msgstr "Der Benutzername muss mit einem Kleinbuchstaben oder Unterstrich beginnen."
 
 msgid "Starting…"
 msgstr "Wird gestartet …"
@@ -410,6 +527,9 @@ msgstr "Das Absenden ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 msgid "Submit Setup"
 msgstr "Einrichtung absenden"
 
+msgid "Subvolumes need the Btrfs filesystem."
+msgstr "Subvolumes benötigen das Dateisystem Btrfs."
+
 msgid "Switching to the new system…"
 msgstr "Wechsel zum neuen System …"
 
@@ -425,6 +545,30 @@ msgstr "Das hat nicht geklappt. Starten Sie stattdessen den Computer neu."
 msgid "The USB stick or disc is unchanged. Restart the computer and start from it again."
 msgstr "USB-Stick oder DVD sind unverändert. Starten Sie den Computer neu und wieder davon."
 
+msgid "The ZFS pool could not be created or mounted."
+msgstr "Der ZFS-Pool konnte nicht erstellt oder eingehängt werden."
+
+msgid "The architecture of this computer's system is not valid. Choose to download the image."
+msgstr "Die Architektur des Systems dieses Computers ist ungültig. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The bootc of this computer cannot copy its system. Update bootc, or choose to download the image."
+msgstr "Das bootc dieses Computers kann sein System nicht kopieren. Aktualisieren Sie bootc oder wählen Sie, das Abbild herunterzuladen."
+
+msgid "The computer name cannot start or end with a dot, or have two dots together."
+msgstr "Der Computername darf nicht mit einem Punkt beginnen oder enden und keine zwei Punkte nacheinander enthalten."
+
+msgid "The computer name could not be written to the new system."
+msgstr "Der Computername konnte nicht in das neue System geschrieben werden."
+
+msgid "The copy of this computer's system failed. Choose to download the image."
+msgstr "Das Kopieren des Systems dieses Computers ist fehlgeschlagen. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The disk could not be partitioned."
+msgstr "Die Festplatte konnte nicht partitioniert werden."
+
+msgid "The disk encryption could not be set up."
+msgstr "Die Festplattenverschlüsselung konnte nicht eingerichtet werden."
+
 msgid "The disk holds an unfinished system. Install again to use it."
 msgstr "Auf der Festplatte ist ein unfertiges System. Installieren Sie erneut, um sie zu nutzen."
 
@@ -437,14 +581,95 @@ msgstr "Die Festplatte wird noch benutzt. Starten Sie neu und versuchen Sie es n
 msgid "The disk may have been changed. Install again to use it."
 msgstr "Die Festplatte wurde eventuell geändert. Installieren Sie erneut, um sie zu nutzen."
 
+msgid "The disk of this computer became full during the copy. Free space in /var, or choose to download the image."
+msgstr "Die Festplatte dieses Computers wurde beim Kopieren voll. Geben Sie Platz in /var frei oder wählen Sie, das Abbild herunterzuladen."
+
+msgid "The identity of this computer's system is not valid. Choose to download the image."
+msgstr "Die Kennung des Systems dieses Computers ist ungültig. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The image for updates must be in a registry. Choose to download the image."
+msgstr "Das Abbild für Aktualisierungen muss in einer Registry liegen. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The image name has a space, a line break or another hidden character, or starts with a dash. Choose the image again."
+msgstr "Der Abbildname enthält ein Leerzeichen, einen Zeilenumbruch oder ein anderes verstecktes Zeichen oder beginnt mit einem Bindestrich. Wählen Sie das Abbild erneut."
+
 msgid "The image reference '{imgref}' matches no entry in the image catalog."
 msgstr "Zur Abbildreferenz „{imgref}“ gibt es keinen Eintrag im Abbildkatalog."
+
+msgid "The image that updates come from has a space, a line break or another hidden character, or starts with a dash. Choose the image again."
+msgstr "Der Name des Abbilds für Aktualisierungen enthält ein Leerzeichen, einen Zeilenumbruch oder ein anderes verstecktes Zeichen oder beginnt mit einem Bindestrich. Wählen Sie das Abbild erneut."
+
+msgid "The installation stopped. The install log has the reason."
+msgstr "Die Installation wurde angehalten. Das Installationsprotokoll nennt den Grund."
 
 msgid "The installation storage configuration is invalid. Check the system recipe."
 msgstr "Die Speicherkonfiguration der Installation ist ungültig. Prüfen Sie das Systemrezept."
 
+msgid "The installation was cancelled."
+msgstr "Die Installation wurde abgebrochen."
+
+msgid "The installed system cannot mount this partition there. Use a folder below /var, or /home."
+msgstr "Das installierte System kann diese Partition dort nicht einhängen. Nutzen Sie einen Ordner unter /var oder /home."
+
+msgid "The installed system is not the copy that the installer checked. Report this problem."
+msgstr "Das installierte System ist nicht die geprüfte Kopie. Bitte melden Sie dieses Problem."
+
+msgid "The installer asked for an experimental feature that this version does not know."
+msgstr "Das Installationsprogramm verlangte eine experimentelle Funktion, die diese Version nicht kennt."
+
+msgid "The installer cannot confirm which image this computer runs. Choose to download the image."
+msgstr "Es lässt sich nicht bestätigen, welches Abbild auf diesem Computer läuft. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The installer cannot install from this storage. Choose to download the image."
+msgstr "Aus diesem Speicher kann nicht installiert werden. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The installer cannot read the system of this computer. Choose to download the image."
+msgstr "Das System dieses Computers kann nicht gelesen werden. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The installer could not calculate the space for the copy. Choose to download the image."
+msgstr "Der Platzbedarf der Kopie konnte nicht berechnet werden. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The installer could not check the copy. Choose to download the image."
+msgstr "Die Kopie konnte nicht geprüft werden. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The installer could not finish writing the disk."
+msgstr "Das Schreiben der Festplatte konnte nicht abgeschlossen werden."
+
+msgid "The installer could not identify the selected disk. Choose the disk again."
+msgstr "Die gewählte Festplatte konnte nicht erkannt werden. Wählen Sie sie erneut."
+
+msgid "The installer could not make sure that it is the only install running. Restart the computer and try again."
+msgstr "Es ließ sich nicht sicherstellen, dass keine weitere Installation läuft. Starten Sie den Computer neu und versuchen Sie es erneut."
+
+msgid "The installer could not match the install to the checked plan. Go back and confirm the install again."
+msgstr "Die Installation passt nicht zum geprüften Plan. Gehen Sie zurück und bestätigen Sie erneut."
+
+msgid "The installer could not prepare its working space on the disk."
+msgstr "Der Arbeitsbereich auf der Festplatte konnte nicht vorbereitet werden."
+
+msgid "The installer could not read its settings."
+msgstr "Die Einstellungen des Installationsprogramms konnten nicht gelesen werden."
+
+msgid "The installer could not read the image's details. The install log has the reason."
+msgstr "Die Angaben zum Abbild konnten nicht gelesen werden. Das Installationsprotokoll nennt den Grund."
+
+msgid "The installer could not read the system image on this computer."
+msgstr "Das Systemabbild auf diesem Computer konnte nicht gelesen werden."
+
+msgid "The installer could not write the root mount options into the boot entries."
+msgstr "Die Einhängeoptionen der Wurzel konnten nicht in die Starteinträge geschrieben werden."
+
+msgid "The installer did not accept the experimental install from this computer's system. Choose to download the image."
+msgstr "Die experimentelle Installation aus dem System dieses Computers wurde nicht angenommen. Wählen Sie, das Abbild herunterzuladen."
+
 msgid "The installer did not accept these settings."
 msgstr "Das Installationsprogramm hat diese Einstellungen nicht angenommen."
+
+msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
+msgstr "Zum Kopieren des Systems muss das Installationsprogramm direkt auf diesem Computer laufen, nicht in einer Sandbox. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The installer settings are not valid."
+msgstr "Die Einstellungen des Installationsprogramms sind ungültig."
 
 msgid "The installer stopped answering."
 msgstr "Das Installationsprogramm antwortet nicht mehr."
@@ -457,6 +682,12 @@ msgstr "Der Schlüssel wurde nicht gespeichert. Drücken Sie „Fertig“, um es
 
 msgid "The new system uses it. This session stays as it is."
 msgstr "Das neue System verwendet sie. Diese Sitzung bleibt unverändert."
+
+msgid "The new system's mount settings could not be written."
+msgstr "Die Einhängeeinstellungen des neuen Systems konnten nicht geschrieben werden."
+
+msgid "The new system's partition could not be marked for start-up."
+msgstr "Die Partition des neuen Systems konnte nicht als startfähig markiert werden."
 
 msgid "The passphrases do not match."
 msgstr "Die Passphrasen stimmen nicht überein."
@@ -476,8 +707,53 @@ msgstr "Die Rezeptdatei {path} ist kein gültiges JSON: {error}"
 msgid "The recipe names no installation disk."
 msgstr "Das Rezept nennt keine Zielfestplatte für die Installation."
 
+msgid "The registry did not answer. Connect to the network, or choose an image that is on this computer."
+msgstr "Die Registry antwortet nicht. Verbinden Sie sich mit dem Netzwerk oder wählen Sie ein Abbild auf diesem Computer."
+
+msgid "The registry does not have this image or this tag. Check the name and the tag, or choose another image."
+msgstr "Die Registry hat dieses Abbild oder dieses Tag nicht. Prüfen Sie beides oder wählen Sie ein anderes Abbild."
+
+msgid "The registry gave an answer the installer cannot use. The install log has the details."
+msgstr "Die Antwort der Registry ist nicht verwendbar. Das Installationsprotokoll enthält Einzelheiten."
+
+msgid "The registry refused access to the image. Log in on this computer, or check the name."
+msgstr "Die Registry verweigert den Zugriff auf das Abbild. Melden Sie sich auf diesem Computer an oder prüfen Sie den Namen."
+
+msgid "The same partition is used twice. Give each mount point its own partition."
+msgstr "Eine Partition wird doppelt verwendet. Geben Sie jedem Einhängepunkt eine eigene."
+
+msgid "The selected data disk is no longer connected."
+msgstr "Die gewählte Datenfestplatte ist nicht mehr angeschlossen."
+
+msgid "The selected disk is no longer connected."
+msgstr "Die gewählte Festplatte ist nicht mehr angeschlossen."
+
+msgid "The selected disk is not the disk that was checked. Choose the disk again."
+msgstr "Die gewählte Festplatte ist nicht die geprüfte. Wählen Sie sie erneut."
+
+msgid "The start-up settings for the encrypted disk could not be written."
+msgstr "Die Starteinstellungen für die verschlüsselte Festplatte konnten nicht geschrieben werden."
+
+msgid "The system could not be written to the disk."
+msgstr "Das System konnte nicht auf die Festplatte geschrieben werden."
+
+msgid "The system image could not be downloaded. Check the network connection and try again."
+msgstr "Das Systemabbild konnte nicht heruntergeladen werden. Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut."
+
+msgid "The system of this computer changed during the copy. Try again when no update runs."
+msgstr "Das System dieses Computers hat sich beim Kopieren geändert. Versuchen Sie es erneut, wenn keine Aktualisierung läuft."
+
+msgid "The system of this computer is for a different architecture. Choose to download the image."
+msgstr "Das System dieses Computers ist für eine andere Architektur. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "The system that this computer runs cannot be copied. Choose to download the image."
+msgstr "Das laufende System dieses Computers kann nicht kopiert werden. Wählen Sie, das Abbild herunterzuladen."
+
 msgid "The terms could not be loaded."
 msgstr "Die Bedingungen konnten nicht geladen werden."
+
+msgid "The user account could not be created."
+msgstr "Das Benutzerkonto konnte nicht erstellt werden."
 
 msgid "There is no internet connection."
 msgstr "Es besteht keine Internetverbindung."
@@ -485,8 +761,20 @@ msgstr "Es besteht keine Internetverbindung."
 msgid "There is no list of images. Check that images.json is installed."
 msgstr "Es gibt keine Abbildliste. Prüfen Sie, ob images.json installiert ist."
 
+msgid "This boot loader is not supported."
+msgstr "Dieser Bootloader wird nicht unterstützt."
+
+msgid "This computer changed after the install was checked. Go back and confirm the install again."
+msgstr "Der Computer hat sich seit der Prüfung geändert. Gehen Sie zurück und bestätigen Sie erneut."
+
 msgid "This computer did not start in UEFI mode. Turn it on in the firmware settings."
 msgstr "Der Computer startete nicht im UEFI-Modus. Aktivieren Sie ihn in der Firmware."
+
+msgid "This computer does not have enough free space for the copy. Free space in /var, or choose to download the image."
+msgstr "Für die Kopie ist nicht genug Platz frei. Geben Sie Platz in /var frei oder wählen Sie, das Abbild herunterzuladen."
+
+msgid "This computer does not run a bootc image. Choose to download the image."
+msgstr "Auf diesem Computer läuft kein bootc-Abbild. Wählen Sie, das Abbild herunterzuladen."
 
 msgid "This computer has a single processor core, so {name} may run slowly."
 msgstr "Dieser Computer hat nur einen Prozessorkern, daher läuft {name} eventuell langsam."
@@ -494,14 +782,71 @@ msgstr "Dieser Computer hat nur einen Prozessorkern, daher läuft {name} eventue
 msgid "This computer has less than 4 GB of memory, so {name} may run slowly."
 msgstr "Dieser Computer hat weniger als 4 GB Speicher, daher läuft {name} eventuell langsam."
 
+msgid "This computer has no usable TPM. Choose a different encryption type."
+msgstr "Dieser Computer hat kein nutzbares TPM. Wählen Sie eine andere Verschlüsselung."
+
+msgid "This computer no longer has that system. Choose to download the image."
+msgstr "Dieses System ist nicht mehr auf dem Computer. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "This computer runs from installation media. Choose to download the image."
+msgstr "Der Computer läuft von einem Installationsmedium. Wählen Sie, das Abbild herunterzuladen."
+
 msgid "This computer unlocks the disk by itself."
 msgstr "Dieser Computer entsperrt die Festplatte selbst."
 
 msgid "This disk is in use"
 msgstr "Festplatte ist belegt"
 
+msgid "This disk reports no serial number. The install checks only its size before it writes."
+msgstr "Diese Festplatte meldet keine Seriennummer. Vor dem Schreiben wird nur ihre Größe geprüft."
+
+msgid "This encryption type is not supported."
+msgstr "Diese Verschlüsselungsart wird nicht unterstützt."
+
+msgid "This filesystem is not supported."
+msgstr "Dieses Dateisystem wird nicht unterstützt."
+
+msgid "This image is not a bootable system image. Choose another image."
+msgstr "Dies ist kein startfähiges Systemabbild. Wählen Sie ein anderes."
+
+msgid "This image is not built for this computer's processor. Choose the image built for it."
+msgstr "Dieses Abbild ist nicht für den Prozessor dieses Computers gebaut. Wählen Sie das passende Abbild."
+
+msgid "This install needs a C compiler on this computer, and there is none. Install one, or install from a computer without SELinux."
+msgstr "Diese Installation braucht einen C-Compiler, aber es gibt keinen. Installieren Sie einen oder nutzen Sie einen Computer ohne SELinux."
+
+msgid "This keyboard layout is not valid. Choose another layout."
+msgstr "Diese Tastaturbelegung ist ungültig. Wählen Sie eine andere."
+
+msgid "This keyboard model is not valid. Choose another model."
+msgstr "Dieses Tastaturmodell ist ungültig. Wählen Sie ein anderes."
+
+msgid "This keyboard variant is not valid. Choose another variant."
+msgstr "Diese Tastaturvariante ist ungültig. Wählen Sie eine andere."
+
+msgid "This language is not a valid locale name. Choose another language."
+msgstr "Diese Sprache hat keinen gültigen Gebietsschemanamen. Wählen Sie eine andere."
+
+msgid "This system image cannot install from this computer's system. Choose to download the image."
+msgstr "Dieses Systemabbild kann nicht aus dem System dieses Computers installiert werden. Wählen Sie, das Abbild herunterzuladen."
+
+msgid "This system image cannot use a separate /var disk. Remove the /var disk."
+msgstr "Dieses Systemabbild kann keine eigene Festplatte für /var nutzen. Entfernen Sie sie."
+
+msgid "This system image needs ext4 or Btrfs, not XFS."
+msgstr "Dieses Systemabbild braucht ext4 oder Btrfs, nicht XFS."
+
 msgid "This takes a few minutes. Keep the computer turned on."
 msgstr "Dies dauert einige Minuten. Lassen Sie den Computer eingeschaltet."
+
+msgid "This time zone is not valid. Choose another time zone."
+msgstr "Diese Zeitzone ist ungültig. Wählen Sie eine andere."
+
+msgid "This type of system image is not supported."
+msgstr "Diese Art von Systemabbild wird nicht unterstützt."
+
+msgid "This username is used by the system. Choose a different one."
+msgstr "Diesen Benutzernamen verwendet das System. Wählen Sie einen anderen."
 
 msgid "Time zone"
 msgstr "Zeitzone"
@@ -514,6 +859,9 @@ msgstr "Erneut versuchen"
 
 msgid "Try {product}"
 msgstr "{product} ausprobieren"
+
+msgid "Two partitions have the same mount point. Give each partition its own mount point."
+msgstr "Zwei Partitionen haben denselben Einhängepunkt. Geben Sie jeder einen eigenen."
 
 msgid "Type here to test the layout"
 msgstr "Hier tippen, um die Belegung zu testen"
@@ -530,8 +878,23 @@ msgstr "Nicht unterstützte Firmware"
 msgid "Updates from"
 msgstr "Updates von"
 
+msgid "Use 32 characters or fewer for the username."
+msgstr "Der Benutzername darf höchstens 32 Zeichen haben."
+
+msgid "Use 64 characters or fewer for the computer name."
+msgstr "Der Computername darf höchstens 64 Zeichen haben."
+
 msgid "Use at least 8 characters."
 msgstr "Verwenden Sie mindestens 8 Zeichen."
+
+msgid "Use only letters, digits, hyphens and dots in the computer name."
+msgstr "Verwenden Sie im Computernamen nur Buchstaben, Ziffern, Bindestriche und Punkte."
+
+msgid "Use only lowercase letters, digits and hyphens in the distro ID."
+msgstr "Verwenden Sie in der Distributions-ID nur Kleinbuchstaben, Ziffern und Bindestriche."
+
+msgid "Use only lowercase letters, digits, underscores and hyphens in the username."
+msgstr "Verwenden Sie im Benutzernamen nur Kleinbuchstaben, Ziffern, Unterstriche und Bindestriche."
 
 msgid "Use your phone"
 msgstr "Telefon verwenden"
@@ -554,8 +917,14 @@ msgstr "Warten auf Ihr Telefon …"
 msgid "Welcome to {name}"
 msgstr "Willkommen bei {name}"
 
+msgid "What the install changes"
+msgstr "Was die Installation ändert"
+
 msgid "Whoever starts this computer can use it."
 msgstr "Wer diesen Computer startet, kann ihn benutzen."
+
+msgid "Write the Homebrew tap as owner/name, with no spaces or symbols."
+msgstr "Schreiben Sie den Homebrew-Tap als Besitzer/Name, ohne Leer- oder Sonderzeichen."
 
 msgid "You are using it now. Take the USB stick or disc out before the next restart."
 msgstr "Sie nutzen es bereits. Entfernen Sie USB-Stick oder DVD vor dem nächsten Neustart."
@@ -581,6 +950,15 @@ msgstr "Ihre Festplatte wurde nicht verändert. Sie können es erneut versuchen.
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr "Ihr Telefon erreicht diesen Computer nicht. Geben Sie Ihre Daten hier ein."
 
+msgid "ZFS (experimental)"
+msgstr "ZFS (experimentell)"
+
+msgid "ZFS cannot be encrypted. Choose a different filesystem or no encryption."
+msgstr "ZFS kann nicht verschlüsselt werden. Wählen Sie ein anderes Dateisystem oder keine Verschlüsselung."
+
+msgid "ZFS is experimental. Accept that, or choose a different filesystem."
+msgstr "ZFS ist experimentell. Bestätigen Sie das oder wählen Sie ein anderes Dateisystem."
+
 msgid "e.g. John Doe"
 msgstr "z. B. Max Mustermann"
 
@@ -590,11 +968,26 @@ msgstr "z. B. maxmustermann"
 msgid "e.g. {hostname}-desktop"
 msgstr "z. B. {hostname}-desktop"
 
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "{bus} disk"
+msgstr "{bus}-Datenträger"
+
+msgid "{disk} becomes swap space. Its data is erased."
+msgstr "{disk} wird Auslagerungsspeicher. Die Daten darauf werden gelöscht."
+
 msgid "{disk} is a removable drive. Make sure it is the right one."
 msgstr "{disk} ist ein Wechseldatenträger. Prüfen Sie, ob es der richtige ist."
 
+msgid "{disk} is formatted. Its data is erased."
+msgstr "{disk} wird formatiert. Die Daten darauf werden gelöscht."
+
 msgid "{disk}, {size}"
 msgstr "{disk}, {size}"
+
+msgid "{disk}, {size}, serial number {serial}"
+msgstr "{disk}, {size}, Seriennummer {serial}"
 
 msgid "{found} and all files are deleted."
 msgstr "{found} und alle Dateien werden gelöscht."

@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 use crate::legacy;
 use crate::region::Region;
 use crate::wizard::Wizard;
+use crate::words;
 
 /// How long the user stops typing before it is asked.
 const PAUSE: Duration = Duration::from_millis(300);
@@ -71,7 +72,7 @@ impl Wizard {
                 let field = field_of(&problem);
                 if fields.contains(&field) {
                     let shown = wizard.problems.entry(field);
-                    shown.or_insert_with(|| problem.render());
+                    shown.or_insert_with(|| words::problem(&wizard.system.brand, &problem));
                 }
             }
         });

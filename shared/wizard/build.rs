@@ -23,9 +23,13 @@ fn main() {
     let form = form(&std::fs::read_to_string(companion).unwrap());
     std::fs::write(out.join("companion.html"), form).unwrap();
 
-    // Only what the wizard says, in any file: some modules have messages of their own.
-    let mut sources = String::new();
-    for file in files(&root.join("src"), "rs") {
+    // Only what the wizard shows, in any file: some modules have messages of their own, and
+    // some come from `bootc-shared` and from the lines of the branding contract.
+    let contract = repo.join("shared/branding/copy-defaults.json");
+    println!("cargo::rerun-if-changed={}", contract.display());
+    let mut sources = std::fs::read_to_string(contract).unwrap();
+    let shared = files(&repo.join("shared/rust/src"), "rs");
+    for file in files(&root.join("src"), "rs").into_iter().chain(shared) {
         let source = std::fs::read_to_string(file).unwrap();
         // A literal that goes on in the next line is one message.
         let mut parts = source.split("\\\n");

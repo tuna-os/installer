@@ -20,16 +20,24 @@ schema only.
 
 ## 2026-12-30: the wizard has a German catalog
 
-- Added: `wizard/po/de.po`, a German translation of every message of the
+- Added: `wizard/po/de.po`, a German translation of the messages of the
   wizard. It was machine-written and has had no native speaker's review.
   `wizard/po/bootc-wizard.pot` now holds the messages of every source file of
-  the crate, and `wizard/build.rs` keeps messages that differ only in case and
-  sentences that continue over two source lines. The six `<name>-rune/`
-  folders use it. They are not shipped. The six shipped frontends have to do
-  nothing.
+  the crate and of `rust/`, and the lines of `branding/copy-defaults.json`
+  that the wizard shows without words of its own (`step_*`, `validate_*`,
+  `confirm_plan_*`, `filesystem_*`). A new one needs a German entry. The
+  install log, a backend message with no `validate_*` line, and names that
+  come from the system or the image catalog stay as they are.
+- Changed: the wizard translates those lines. A product's own line in `copy`
+  is shown as it is. The `filesystem_zfs_label` line now shows, where the
+  wizard showed `zfs`. `wizard/build.rs` keeps messages that differ only in
+  case and sentences that continue over two source lines.
+- Added: `step_copy_id` in `rust/`, the `step_<id>` copy line of a daemon
+  step. The six `<name>-rune/` folders use the wizard. They are not shipped.
+  The six shipped frontends have to do nothing.
 
 Contracts version: `2.10.0`
-Contracts sha256: `91d59de24a01fc045a2a74b50c2fb9c7396d42df71d468162c8faee226c701e5`
+Contracts sha256: `8ed20f3e3d6ae78b617d9f74889d9606fff166d1a71d48d29072bb69f633c338`
 
 ## 2026-12-30: the wizard's fishermand walks run in CI (#778)
 

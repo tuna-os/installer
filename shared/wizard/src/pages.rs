@@ -399,7 +399,7 @@ impl Wizard {
         let leaf = self.leaf().filter(|leaf| leaf.filesystems.len() > 1)?;
         let current = self.system.filesystem(&self.choices()).ok();
         let name = |id: &String| {
-            let own = copy(&self.system.brand, &format!("filesystem_{id}_label"), "");
+            let own = words::line(&self.system.brand, &format!("filesystem_{id}_label"));
             if own.is_empty() { id.clone() } else { own }
         };
         let rows = leaf
@@ -679,7 +679,7 @@ impl Wizard {
 
     fn progress(&self) -> Screen {
         let state = &self.run.progress;
-        let step = match state.step_label(&self.system.brand) {
+        let step = match words::step(&self.system.brand, state) {
             step if step.is_empty() => say(words::STARTING),
             step => step,
         };
@@ -819,7 +819,7 @@ impl Wizard {
                 code: error.code.clone(),
                 message: error.message.clone(),
             };
-            let why = sentence(&problem.render());
+            let why = sentence(&words::problem(brand, &problem));
             if !why.is_empty() {
                 blocks.push(Block::Notice(Tone::Error, why));
             }

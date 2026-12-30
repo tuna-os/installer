@@ -590,17 +590,26 @@ pub fn apply_install_event(
     }
 }
 
+/// The `<id>` of the `step_<id>` copy line of a step: the daemon's own steps
+/// have the line of the recipe step that does the same work.
+pub fn step_copy_id(id: &str) -> &str {
+    match id {
+        "validate_device" => "prepare_disk",
+        "post_fixups" => "configure",
+        "bootloader" => "format_efi",
+        "cleanup" => "finalize",
+        other => other,
+    }
+}
+
 /// The words for a daemon step that the branding copy has no `step_<id>` line
-/// for: the line of the recipe step that does the same work.
+/// for.
 fn step_words(id: &str) -> String {
-    let like = match id {
-        "validate_device" => "step_prepare_disk",
-        "post_fixups" => "step_configure",
-        "bootloader" => "step_format_efi",
-        "cleanup" => "step_finalize",
-        _ => return id.to_string(),
-    };
-    let words = crate::branding::get().text(like);
+    let like = step_copy_id(id);
+    if like == id {
+        return id.to_string();
+    }
+    let words = crate::branding::get().text(&format!("step_{like}"));
     if words.is_empty() { id.to_string() } else { words }
 }
 
