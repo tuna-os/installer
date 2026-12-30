@@ -6,7 +6,14 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FRONTENDS = ["cosmic-rune", "gnome-rune", "kde-rune", "xfce-rune"]
+FRONTENDS = [
+    "cosmic-rune",
+    "gnome-rune",
+    "kde-rune",
+    "niri-rune",
+    "pantheon-rune",
+    "xfce-rune",
+]
 
 
 def code(frontend):
