@@ -250,7 +250,7 @@
       "flat": 0.9641760299625468,
       "ink": 0.012715355805243446,
       "stddev": 0.06684744572034841,
-      "sha256": "d88305865e1408a2b741640a52282e11fa595ca45eb95926150c819396b4bbf3",
+      "sha256": "b82317517dbe8c7e75a1391166e52137fb0826672000c297196abf94ac6676c1",
       "text_excerpt": "Existing data found Samsung SSD 870 EVO 500GB holds a partitioned disk. Keep it and install into the free space, or erase the whole disk. Install to Free Space Install to Free Space Use Entire Disk Use Entire Disk"
     },
     {
@@ -363,8 +363,8 @@
     16511,
     16304,
     16654,
-    16241,
-    15765,
+    16243,
+    15763,
     23295,
     26276,
     22698,

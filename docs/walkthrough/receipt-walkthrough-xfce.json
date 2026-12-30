@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52787766205",
+    "run_id": "52809171643",
     "attempt": 1,
     "session": "screenshots-xfce",
-    "source_revision": "815b6ed83ae74d034ece4199a2e1ecf75f2bba1e",
-    "harness_revision": "815b6ed83ae74d034ece4199a2e1ecf75f2bba1e",
+    "source_revision": "fed582814fb6f01fa2ca45a2fd29599f3e6bb8be",
+    "harness_revision": "fed582814fb6f01fa2ca45a2fd29599f3e6bb8be",
     "image": {}
   },
   "observation": {
@@ -127,7 +127,7 @@
     {
       "name": "11-wipe.png",
       "mandatory": true,
-      "sha256": "d88305865e1408a2b741640a52282e11fa595ca45eb95926150c819396b4bbf3"
+      "sha256": "b82317517dbe8c7e75a1391166e52137fb0826672000c297196abf94ac6676c1"
     },
     {
       "name": "12-setup.png",
