@@ -154,14 +154,6 @@ fn from_the_first_page_to_the_last() {
     assert_eq!(t.app().page, Page::Confirm, "Enter erases nothing");
     t.click("next");
     // The demo is over at once here.
-    assert_eq!(t.app().page, Page::RecoveryKey);
-    t.click("next");
-    assert_eq!(t.app().page, Page::RecoveryKey, "the key isn't noted");
-    t.click("show-code");
-    assert!(matches!(t.app().dialog, Some(Dialog::Code)));
-    t.click("dialog-close");
-    t.click("key-noted");
-    t.click("next");
     assert_eq!(t.app().page, Page::Handoff);
     t.click("not-now");
     assert_eq!(t.app().page, Page::Done);
@@ -226,6 +218,34 @@ fn a_live_image_no_catalog_has_is_refused() {
     assert!(t.reads("example.org/unknown:1"));
     t.click("next");
     assert_eq!(t.app().page, Page::Confirm);
+}
+
+/// Fisherman's command gives a key only when nobody chose a passphrase, and the page waits for one.
+#[test]
+fn the_recovery_key_is_shown_where_there_is_one() {
+    let mut t = open(system());
+    go_to(&mut t, Page::Encryption);
+    t.act(|app, _| app.encryption.kind = "tpm2-luks-passphrase".into());
+    assert!(!Page::RecoveryKey.is_shown(t.app()));
+    t.act(|app, _| app.system.daemon = true);
+    assert!(Page::RecoveryKey.is_shown(t.app()));
+    t.act(|app, _| {
+        app.system.daemon = false;
+        app.encryption.kind = "tpm2-luks".into();
+    });
+    go_to(&mut t, Page::Account);
+    fill_account(&mut t);
+    t.click("next");
+    t.click("next");
+    assert_eq!(t.app().page, Page::RecoveryKey);
+    t.click("next");
+    assert_eq!(t.app().page, Page::RecoveryKey, "the key isn't noted");
+    t.click("show-code");
+    assert!(matches!(t.app().dialog, Some(Dialog::Code)));
+    t.click("dialog-close");
+    t.click("key-noted");
+    t.click("next");
+    assert_eq!(t.app().page, Page::Handoff);
 }
 
 #[test]

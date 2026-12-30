@@ -97,7 +97,13 @@ impl Page {
             Self::Wipe => disk::offers_free_space(app),
             // Sealed to the TPM there is nothing to type, and the confirm page says so.
             Self::Encryption => !(system.daemon && system.facts.tpm_usable),
-            Self::RecoveryKey => app.encryption.kind != "none",
+            // The daemon makes one for every encrypted disk, and fisherman's command only when
+            // nobody chose a passphrase. The page can't be left without a key.
+            Self::RecoveryKey => match app.encryption.kind.as_str() {
+                "none" => false,
+                "tpm2-luks" => true,
+                _ => system.daemon,
+            },
             _ => true,
         }
     }
