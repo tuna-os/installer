@@ -24,8 +24,6 @@ These parts of #445 are still open:
 - High contrast: `frontends/niri/ui/Theme.qml` has one dark palette.
 - Scaling: the font sizes are fixed, with no text-size setting and no scaling
   test.
-- Screen reader names: `frontends/niri/ui/DTextField.qml` and its uses set none,
-  and N-11 in `frontends/niri/docs/HIG-AUDIT.md` lists more gaps.
 - AT-SPI: `frontends/niri/docs/harness.md` still records exposure as unchecked,
   so it names nothing that the shared harness can rely on.
 
