@@ -13,8 +13,8 @@ use crate::icon::Icon;
 use crate::recipe::Image;
 use crate::region::Region;
 use crate::screen::{
-    Block, Button, Choice, Choices, Code, Fact, Field, Kind, Picture, Progress, Screen, Step,
-    Switch, Tone,
+    Block, Button, Choice, Choices, Code, Fact, Field, Kind, Phase, Picture, Progress, Screen,
+    Step, Switch, Tone,
 };
 use crate::wizard::{Dialog, MIN_PASSWORD, Network, OTHER, Page, Wizard};
 use crate::words::{self, Head, copy, copy_with, say, say_with};
@@ -104,6 +104,31 @@ impl Wizard {
             }
         }
         screen
+    }
+
+    /// The parts of this install, and which one the page is in. A computer that can't be
+    /// installed on has none.
+    pub fn phases(&self) -> Vec<Phase> {
+        fn part(page: Page) -> usize {
+            match page {
+                Page::Welcome => 0,
+                Page::Disk | Page::Existing | Page::Encryption => 2,
+                Page::Account => 3,
+                Page::Confirm => 4,
+                Page::Progress | Page::Recovery | Page::Done => 5,
+                _ => 1,
+            }
+        }
+        if self.gate.is_some() {
+            return Vec::new();
+        }
+        let mut parts: Vec<_> = self.way().into_iter().map(part).collect();
+        parts.dedup();
+        let phases = parts.into_iter().map(|at| Phase {
+            name: say(words::PHASES[at]),
+            at: at.cmp(&part(self.page)),
+        });
+        phases.collect()
     }
 
     fn head(&self, icon: Icon, head: &Head, blocks: Vec<Block>) -> Screen {

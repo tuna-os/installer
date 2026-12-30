@@ -968,3 +968,21 @@ fn a_finished_recipe_is_installed_without_a_question() {
     assert_eq!(w.outcome(), Some(Outcome::Failed));
     assert!(w.screen().line.contains("not changed"));
 }
+
+#[test]
+fn the_parts_of_the_install_are_the_ones_of_its_pages() {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let phases = |page| preview::open(page, Desktop::default()).unwrap().phases();
+    let at = |page| phases(page).iter().map(|p| p.at).collect::<Vec<_>>();
+    assert_eq!(
+        at("welcome"),
+        [Equal, Greater, Greater, Greater, Greater, Greater]
+    );
+    assert_eq!(
+        at("encryption"),
+        [Less, Less, Equal, Greater, Greater, Greater]
+    );
+    assert_eq!(at("failed"), [Less, Less, Less, Less, Less, Equal]);
+    assert_eq!(phases("disk")[2].name, "Disk");
+    assert!(phases("requirements-ram").is_empty());
+}
