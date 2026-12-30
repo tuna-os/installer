@@ -295,11 +295,11 @@
       "name": "15-rst",
       "png": "docs/screenshots/15-rst.png",
       "rendered": true,
-      "colours": 353,
+      "colours": 354,
       "flat": 0.8395,
       "ink": 0.027933333333333334,
-      "stddev": 0.09960835583694584,
-      "sha256": "9df3deb76044347d7c39a1ead3cff857866e413afcb7fa388e61d128314a42ab",
+      "stddev": 0.09959454102925508,
+      "sha256": "3535942ddeb6b791b3705b206db93ad861bd8f7056694bd51502197794f12b99",
       "text_excerpt": "Step 4 of 10 \u00b7 Intel RST Intel RST is on Some disks may be missing This computer uses Intel RST (RAID or VMD mode), which hides NVMe disks from the installer. Switch the storage mode to AHCI in the firmware settings to see every disk. You c"
     },
     {
