@@ -26,7 +26,13 @@ fn main() {
     // Only what the wizard says, in any file: some modules have messages of their own.
     let mut sources = String::new();
     for file in files(&root.join("src"), "rs") {
-        sources += &std::fs::read_to_string(file).unwrap();
+        let source = std::fs::read_to_string(file).unwrap();
+        // A literal that goes on in the next line is one message.
+        let mut parts = source.split("\\\n");
+        sources += parts.next().unwrap_or_default();
+        for part in parts {
+            sources += part.trim_start();
+        }
     }
     // `Full Name` of one frontend is our `Full name`.
     let words = std::fs::read_to_string(root.join("src/words.rs")).unwrap();
@@ -39,16 +45,24 @@ fn main() {
         for file in files(&repo.join(folder), "po") {
             let language = file.file_stem().unwrap().to_str().unwrap().to_owned();
             let catalog = found.entry(language).or_default();
-            for (id, text) in messages(&std::fs::read_to_string(&file).unwrap()) {
-                // The GTK frontends mark the letter to press with Alt.
-                let (id, text) = match id.contains('_') {
+            let po = std::fs::read_to_string(&file).unwrap();
+            // The GTK frontends mark the letter to press with Alt.
+            let all: Vec<_> = messages(&po)
+                .into_iter()
+                .map(|(id, text)| match id.contains('_') {
                     true => (unmarked(&id), unmarked(&text)),
                     false => (id, text),
-                };
-                let own = words.get(&id.to_lowercase());
-                let id = own.cloned().unwrap_or(id);
-                if own.is_some() || sources.contains(&format!("\"{}\"", id.replace('"', "\\\""))) {
-                    catalog.entry(id).or_insert(text);
+                })
+                .collect();
+            // A message that is said as it is written here goes before one that differs in case.
+            for (id, text) in &all {
+                if sources.contains(&format!("\"{}\"", id.replace('"', "\\\""))) {
+                    catalog.entry(id.clone()).or_insert_with(|| text.clone());
+                }
+            }
+            for (id, text) in all {
+                if let Some(own) = words.get(&id.to_lowercase()) {
+                    catalog.entry(own.clone()).or_insert(text);
                 }
             }
         }

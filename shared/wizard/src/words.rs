@@ -471,6 +471,72 @@ mod tests {
         assert!(!catalog("de").contains_key(""));
     }
 
+    /// The literals that the other files translate, as they are in the source but with a
+    /// line that goes on joined.
+    fn literals_of_the_other_files() -> Vec<String> {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+        let mut found = Vec::new();
+        for file in std::fs::read_dir(folder).unwrap() {
+            let file = file.unwrap().path();
+            if file.ends_with("words.rs") || file.ends_with("tests.rs") {
+                continue;
+            }
+            // `named` of the phone's form translates what it is given.
+            let calls: &[&str] = match file.ends_with("companion.rs") {
+                true => &["tr(", "tr_with(", "named("],
+                false => &["tr(", "tr_with("],
+            };
+            let source = std::fs::read_to_string(file).unwrap();
+            let source = source.split("#[cfg(test)]\nmod ").next().unwrap();
+            for call in calls {
+                for (at, _) in source.match_indices(call) {
+                    let before = source[..at].chars().next_back();
+                    if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                        continue;
+                    }
+                    let rest = source[at + call.len()..].trim_start();
+                    if let Some(rest) = rest.strip_prefix('"') {
+                        found.push(literal(rest));
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// What is before the quote that ends the literal.
+    fn literal(rest: &str) -> String {
+        let mut out = String::new();
+        let mut chars = rest.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => break,
+                '\\' if chars.peek() == Some(&'\n') => {
+                    while chars.next_if(|c| c.is_whitespace()).is_some() {}
+                }
+                '\\' => {
+                    out.push(c);
+                    out.extend(chars.next());
+                }
+                c => out.push(c),
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn every_message_is_in_german() {
+        let (_, json) = CATALOGS.iter().find(|(own, _)| *own == "de").unwrap();
+        let german: std::collections::HashMap<String, String> = serde_json::from_str(json).unwrap();
+        let template = include_str!("../po/bootc-wizard.pot");
+        let missing: Vec<_> = template
+            .lines()
+            .filter_map(|line| line.strip_prefix("msgid \"")?.strip_suffix('"'))
+            .filter(|id| !id.is_empty() && !german.contains_key(&id.replace("\\\"", "\"")))
+            .collect();
+        assert!(missing.is_empty(), "not in German: {missing:#?}");
+    }
+
     /// `po/bootc-wizard.pot` has every message, for translators. `UPDATE=1` writes it.
     #[test]
     fn the_template_is_up_to_date() {
@@ -495,8 +561,10 @@ mod tests {
                 }
             }
         }
+        let others = literals_of_the_other_files();
+        messages.extend(others.iter().map(String::as_str));
         let mut pot = String::from(
-            "# The words of shared/wizard/src/words.rs. Written by its tests with UPDATE=1.\n\
+            "# The words of shared/wizard/src. Written by its tests with UPDATE=1.\n\
              msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n",
         );
         for message in messages {

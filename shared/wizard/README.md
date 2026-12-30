@@ -50,6 +50,12 @@ A new string goes in `words.rs`. Then write the template anew:
 UPDATE=1 cargo test
 ```
 
+The template also has every literal that another file of `src` gives to `tr` or `tr_with`. A new
+string also needs its German entry in `po/de.po`; a test fails without it.
+
+The limits of 30, 90 and 60 characters hold for English only. A translation may be longer, but
+its text must wrap and never be cut.
+
 `branding.json` replaces the lines that have a `copy` key (`shared/branding/README.md`).
 
 ## Tests

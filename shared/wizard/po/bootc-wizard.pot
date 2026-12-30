@@ -1,4 +1,4 @@
-# The words of shared/wizard/src/words.rs. Written by its tests with UPDATE=1.
+# The words of shared/wizard/src. Written by its tests with UPDATE=1.
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
@@ -74,7 +74,13 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+msgid "Complete your installation settings from your phone"
+msgstr ""
+
 msgid "Computer name"
+msgstr ""
+
+msgid "Confirm Password"
 msgstr ""
 
 msgid "Confirm passphrase"
@@ -87,6 +93,9 @@ msgid "Connect a disk of at least 50 GiB, then look again."
 msgstr ""
 
 msgid "Connect to the internet"
+msgstr ""
+
+msgid "Connection error."
 msgstr ""
 
 msgid "Continue"
@@ -108,6 +117,9 @@ msgid "Copy to clipboard"
 msgstr ""
 
 msgid "Could not detect disks: {error}"
+msgstr ""
+
+msgid "Create user password"
 msgstr ""
 
 msgid "Create your account"
@@ -152,6 +164,9 @@ msgstr ""
 msgid "Filesystem"
 msgstr ""
 
+msgid "Full Name"
+msgstr ""
+
 msgid "Full name"
 msgstr ""
 
@@ -159,6 +174,9 @@ msgid "Get started"
 msgstr ""
 
 msgid "Hide passwords"
+msgstr ""
+
+msgid "Hostname"
 msgstr ""
 
 msgid "I have read and accept the Terms of Use"
@@ -257,6 +275,9 @@ msgstr ""
 msgid "No encryption"
 msgstr ""
 
+msgid "No image was selected and the live recipe names no image."
+msgstr ""
+
 msgid "No network settings were found. Connect from the desktop's panel instead."
 msgstr ""
 
@@ -281,10 +302,16 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
+msgid "Password must be at least %d characters."
+msgstr ""
+
 msgid "Path"
 msgstr ""
 
 msgid "Pick what to install on this computer."
+msgstr ""
+
+msgid "Please fill out all required fields."
 msgstr ""
 
 msgid "Plug in the computer. The installation must not lose power."
@@ -356,6 +383,9 @@ msgstr ""
 msgid "Serial number"
 msgstr ""
 
+msgid "Setup Completed!"
+msgstr ""
+
 msgid "Show passwords"
 msgstr ""
 
@@ -372,6 +402,12 @@ msgid "Stays on the disk"
 msgstr ""
 
 msgid "Step {step} of {total}"
+msgstr ""
+
+msgid "Submission failed, please try again."
+msgstr ""
+
+msgid "Submit Setup"
 msgstr ""
 
 msgid "Switching to the new system…"
@@ -401,6 +437,12 @@ msgstr ""
 msgid "The disk may have been changed. Install again to use it."
 msgstr ""
 
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
+msgstr ""
+
+msgid "The installation storage configuration is invalid. Check the system recipe."
+msgstr ""
+
 msgid "The installer did not accept these settings."
 msgstr ""
 
@@ -420,6 +462,18 @@ msgid "The passphrases do not match."
 msgstr ""
 
 msgid "The passwords do not match."
+msgstr ""
+
+msgid "The recipe file {path} cannot be read: {error}"
+msgstr ""
+
+msgid "The recipe file {path} does not hold a JSON object."
+msgstr ""
+
+msgid "The recipe file {path} is not valid JSON: {error}"
+msgstr ""
+
+msgid "The recipe names no installation disk."
 msgstr ""
 
 msgid "The terms could not be loaded."
@@ -464,6 +518,9 @@ msgstr ""
 msgid "Type here to test the layout"
 msgstr ""
 
+msgid "Type the password again"
+msgstr ""
+
 msgid "Unlocks by itself, or with your passphrase."
 msgstr ""
 
@@ -506,6 +563,9 @@ msgstr ""
 msgid "You can change this later in the settings."
 msgstr ""
 
+msgid "You can now look back at the installer screen to confirm and finish the installation."
+msgstr ""
+
 msgid "You type it each time the computer starts."
 msgstr ""
 
@@ -521,6 +581,15 @@ msgstr ""
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr ""
 
+msgid "e.g. John Doe"
+msgstr ""
+
+msgid "e.g. johndoe"
+msgstr ""
+
+msgid "e.g. {hostname}-desktop"
+msgstr ""
+
 msgid "{disk} is a removable drive. Make sure it is the right one."
 msgstr ""
 
@@ -528,6 +597,12 @@ msgid "{disk}, {size}"
 msgstr ""
 
 msgid "{found} and all files are deleted."
+msgstr ""
+
+msgid "{name} Installer Companion"
+msgstr ""
+
+msgid "{name} Setup"
 msgstr ""
 
 msgid "{name} goes here. Nothing changes until you confirm."
