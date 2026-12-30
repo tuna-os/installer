@@ -25,6 +25,7 @@ E2E_DIR = Path(os.environ.get("TUNA_E2E_DIR", "/tmp/tuna-e2e"))
 TIMEOUT = float(os.environ.get("TUNA_E2E_TIMEOUT", "120"))
 # What gnome-rune/src/drive.rs types.
 ACCOUNT = {"username": "e2euser", "password": "e2e-password"}
+REGION = {"locale": "de_DE.UTF-8", "keyboard": {"layout": "de"}, "timezone": "Europe/Berlin"}
 
 
 def fail(why):
@@ -77,6 +78,9 @@ def main():
     user = recipe.get("user") or {}
     if user.get("username") != ACCOUNT["username"] or user.get("password") != ACCOUNT["password"]:
         return fail("fisherman did not receive the account that was typed")
+    region = {key: recipe.get(key) for key in REGION}
+    if region != REGION:
+        return fail(f"fisherman received {region}, not {REGION}")
     if recipe.get("targetImgref") != image:
         return fail(f"fisherman received targetImgref {recipe.get('targetImgref')!r}, not {image!r}")
     print("OK: the Rune port reached Done through the real backend launch path")
