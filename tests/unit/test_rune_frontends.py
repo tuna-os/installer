@@ -92,10 +92,43 @@ def test_its_lock_has_the_toolkit_pin(frontend):
     assert sources == {f"git+{TOOLKIT}?rev={pin}#{pin}"}, f"{name} disagrees with {pin}"
 
 
-def test_the_flatpak_sources_have_the_toolkit_pin():
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_the_flatpak_sources_have_the_toolkit_pin(frontend):
     pin = toolkit_pin()
-    name = "gnome-rune/flatpak/cargo-sources.json"
+    name = f"{frontend}/flatpak/cargo-sources.json"
     sources = json.loads((ROOT / name).read_text(encoding="utf-8"))
     commits = {s["commit"] for s in sources
                if s["type"] == "git" and s["url"] == TOOLKIT}
     assert commits == {pin}, f"{name} disagrees with {pin}: {commits}"
+
+
+def flatpak_manifest(frontend):
+    [path] = (ROOT / frontend / "flatpak").glob("*Rune.json")
+    return path, json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_is_its_own(frontend):
+    path, manifest = flatpak_manifest(frontend)
+    app_id = manifest["app-id"]
+    package = tomllib.loads((ROOT / frontend / "Cargo.toml").read_text(encoding="utf-8"))
+    assert path.name == f"{app_id}.json"
+    assert manifest["command"] == package["package"]["name"]
+    assert f"--env=BOOTC_APP_ID={app_id}" in manifest["finish-args"]
+    assert (path.parent / f"{app_id}.desktop").is_file()
+
+
+def test_no_two_flatpaks_share_an_id():
+    ids = [flatpak_manifest(f)[1]["app-id"] for f in FRONTENDS]
+    shipped = {json.loads(p.read_text(encoding="utf-8")).get("app-id")
+               for p in ROOT.glob("frontends/*/flatpak/org.*.json")}
+    assert len(set(ids)) == len(ids) and not shipped & set(ids)
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_looks_in_the_themes_of_the_host(frontend):
+    # The toolkit finds icons through XDG_DATA_DIRS, which in a sandbox lacks the host's.
+    finish = flatpak_manifest(frontend)[1]["finish-args"]
+    [dirs] = [a.split("=", 2)[2] for a in finish if a.startswith("--env=XDG_DATA_DIRS=")]
+    dirs = dirs.split(":")
+    assert dirs.index("/run/host/usr/share") < dirs.index("/usr/share")

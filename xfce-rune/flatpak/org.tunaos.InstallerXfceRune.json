@@ -1,0 +1,62 @@
+{
+  "app-id": "org.tunaos.InstallerXfceRune",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "bootc-installer-xfce",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--filesystem=host",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
+    "--system-talk-name=org.freedesktop.login1",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerXfceRune",
+    "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
+  ],
+  "cleanup": [
+    "/go"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/bootc-installer-xfce/cargo",
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "modules": [
+    "../../shared/flatpak/go.json",
+    "../../shared/flatpak/fisherman.json",
+    {
+      "name": "bootc-installer-xfce",
+      "buildsystem": "simple",
+      "subdir": "xfce-rune",
+      "build-commands": [
+        "cargo --offline build --locked --release",
+        "install -Dm755 target/release/bootc-installer-xfce /app/bin/bootc-installer-xfce",
+        "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
+        "install -Dm644 flatpak/org.tunaos.InstallerXfceRune.desktop /app/share/applications/org.tunaos.InstallerXfceRune.desktop",
+        "install -Dm644 ../frontends/xfce/data/icons/hicolor/scalable/apps/org.tunaos.InstallerXfce.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerXfceRune.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "xfce-rune/target"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}

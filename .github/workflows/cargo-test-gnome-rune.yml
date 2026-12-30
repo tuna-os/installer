@@ -123,7 +123,7 @@ jobs:
 
   cargo-sources:
     timeout-minutes: 10 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
-    name: cargo-sources matches Cargo.lock (gnome-rune)
+    name: cargo-sources matches Cargo.lock (rune)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -131,7 +131,10 @@ jobs:
           persist-credentials: false
       - name: compare
         run: |
-          check="python3 frontends/cosmic/.github/scripts/check-cargo-sources.py
-            --lock gnome-rune/Cargo.lock --sources gnome-rune/flatpak/cargo-sources.json"
-          $check
-          $check --selftest
+          script=frontends/cosmic/.github/scripts/check-cargo-sources.py
+          for desktop in gnome kde cosmic niri xfce pantheon; do
+            python3 "$script" --lock "$desktop-rune/Cargo.lock" \
+              --sources "$desktop-rune/flatpak/cargo-sources.json"
+          done
+          python3 "$script" --selftest --lock gnome-rune/Cargo.lock \
+            --sources gnome-rune/flatpak/cargo-sources.json
