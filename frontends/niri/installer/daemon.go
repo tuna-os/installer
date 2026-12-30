@@ -895,8 +895,10 @@ func recoveryQR(key string) map[string]any {
 // daemonHandoff hands the installed system over. Prints the daemon's answer
 // ({mode, started, sessionKeepsRunning}); the QML picks the next action.
 func daemonHandoff(mode string, stdout io.Writer) int {
-	if mode == "" {
-		mode = "reboot"
+	// No mode leaves the choice to the daemon; naming one overrides it.
+	params := map[string]any{}
+	if mode != "" {
+		params["mode"] = mode
 	}
 	conn, err := daemonDial()
 	if err != nil {
@@ -910,7 +912,7 @@ func daemonHandoff(mode string, stdout io.Writer) int {
 		SessionKeepsGoing bool   `json:"sessionKeepsRunning"`
 	}
 	if err := conn.Call("io.tunaos.Fisherman.Handoff",
-		map[string]any{"mode": mode}, &answer); err != nil {
+		params, &answer); err != nil {
 		fmt.Fprintf(os.Stderr, "fishermand Handoff: %v\n", err)
 		return 1
 	}
