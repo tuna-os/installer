@@ -1,7 +1,9 @@
 """The frontends on Rune only draw: words and logic are in shared/wizard, once."""
 
+import json
 import pathlib
 import re
+import tomllib
 
 import pytest
 
@@ -14,6 +16,7 @@ FRONTENDS = [
     "pantheon-rune",
     "xfce-rune",
 ]
+TOOLKIT = "https://github.com/hanthor/rune-adwaita"
 
 
 def code(frontend):
@@ -41,3 +44,58 @@ def test_it_stays_thin(frontend):
 def test_it_starts_nothing(frontend):
     for word in ("Command", "UnixStream", "varlink", "fisherman"):
         assert word not in code(frontend)
+
+
+def toolkit_dependencies(table):
+    """Every dependency on the toolkit, in whichever table of a manifest."""
+    for value in table.values():
+        if isinstance(value, dict):
+            if value.get("git") == TOOLKIT:
+                yield value
+            else:
+                yield from toolkit_dependencies(value)
+
+
+def toolkit_pins():
+    """The rev each manifest asks for. They must all be full commit ids."""
+    pins = {}
+    for frontend in FRONTENDS:
+        name = f"{frontend}/Cargo.toml"
+        manifest = tomllib.loads((ROOT / name).read_text(encoding="utf-8"))
+        revs = [d.get("rev", "") for d in toolkit_dependencies(manifest)]
+        assert revs, f"{name} has no git dependency on {TOOLKIT}"
+        for rev in revs:
+            assert re.fullmatch(r"[0-9a-f]{40}", rev), f"{name}: not a full rev: {rev!r}"
+        pins[name] = set(revs)
+    return pins
+
+
+def toolkit_pin():
+    pins = toolkit_pins()
+    revs = set().union(*pins.values())
+    assert len(revs) == 1, f"the manifests pin different toolkit commits: {pins}"
+    return revs.pop()
+
+
+def test_all_pin_one_toolkit_commit():
+    toolkit_pin()
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_lock_has_the_toolkit_pin(frontend):
+    pin = toolkit_pin()
+    name = f"{frontend}/Cargo.lock"
+    lock = tomllib.loads((ROOT / name).read_text(encoding="utf-8"))
+    sources = {p["source"] for p in lock["package"]
+               if p.get("source", "").startswith(f"git+{TOOLKIT}?")}
+    assert sources, f"{name} has no source from {TOOLKIT}"
+    assert sources == {f"git+{TOOLKIT}?rev={pin}#{pin}"}, f"{name} disagrees with {pin}"
+
+
+def test_the_flatpak_sources_have_the_toolkit_pin():
+    pin = toolkit_pin()
+    name = "gnome-rune/flatpak/cargo-sources.json"
+    sources = json.loads((ROOT / name).read_text(encoding="utf-8"))
+    commits = {s["commit"] for s in sources
+               if s["type"] == "git" and s["url"] == TOOLKIT}
+    assert commits == {pin}, f"{name} disagrees with {pin}: {commits}"
