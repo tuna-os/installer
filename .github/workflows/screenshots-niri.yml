@@ -70,6 +70,19 @@ jobs:
       - name: capture every screen
         run: python3 tests/gui/capture-screens.py docs/screenshots
 
+      # The same pages and checks with the high-contrast palette (#754).
+      - name: capture every screen in high contrast
+        env:
+          TUNA_HIGH_CONTRAST: "1"
+        run: python3 tests/gui/capture-screens.py "$RUNNER_TEMP/high-contrast"
+
+      # The same pages at a large text size, checked for text or controls
+      # that are cut off or out of reach (#754).
+      - name: capture every screen with large text
+        env:
+          TUNA_TEXT_SCALE: "1.5"
+        run: python3 tests/gui/capture-screens.py "$RUNNER_TEMP/text-scale"
+
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

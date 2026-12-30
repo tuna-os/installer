@@ -1,6 +1,6 @@
 # Niri frontend roadmap
 
-**Last updated**: 2026-11-10
+**Last updated**: 2026-12-30
 
 This frontend (Quickshell QML and a Go backend) is one of five in the `tuna-os/bootc-installer`
 monorepo. It has no plan of its own. The plan for all five is the root
@@ -10,8 +10,22 @@ The repository `tuna-os/tuna-installer-niri` does not exist any more. An issue
 number in this file is an issue in `tuna-os/bootc-installer`.
 
 The backend job in `ci-niri.yml` builds the mock `fishermand` and runs
-`TestDaemonIntegration` against it, failing on a skip. The GPU-rendered
-seven-stage run is still open (#445).
+`TestDaemonIntegration` against it, failing on a skip. The bonito:niri cell
+passed all seven image-installer stages (tuna-os/tunaos#5879, run 52116840296).
+`screenshots-niri.yml` requires a frame of every page of
+`frontends/niri/ui/installer.qml`, including the failed install. It renders them
+with stubs, not under real niri. `screenshots-niri-gpu.yml` (dispatch only)
+captures the successful install path under real niri and Quickshell on a GPU.
+
+The page-by-page test of #445 is done: `frontends/niri/tests/e2e/pages_mock.py`
+runs in `ci-niri.yml`. It drives the real QML and backend against the mock
+`fishermand`, and it walks every page of
+`frontends/niri/ui/installer.qml`. The mock always reports live media, so the
+welcome page is walked only in its live form.
+
+The walk also has a non-Latin case (#764): `ru` and `ru_RU.UTF-8`, and the way
+back to a Latin layout to type a username.
+[README.md](README.md#workflow) records the limit of one layout.
 
 ## Where to look
 

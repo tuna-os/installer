@@ -52,18 +52,25 @@ func TestDefaultRegionReachesTheMockDaemon(t *testing.T) {
 		// One missing value must not cost the others.
 		{"no keyboard", "System Locale: LANG=en_US.UTF-8\n    VC Keymap: (unset)\n   X11 Layout: (unset)", "UTC", nil,
 			map[string]any{"locale": "en_US.UTF-8", "timeZone": "UTC"}},
+		// A layout and a language without Latin letters (#764).
+		{"non-Latin picks", "System Locale: LANG=en_US.UTF-8\n   X11 Layout: us", "Europe/Moscow",
+			map[string]string{"locale": "ru_RU.UTF-8", "keyboard": "ru"},
+			map[string]any{"locale": "ru_RU.UTF-8", "keymap": "ru", "timeZone": "Europe/Moscow"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
 			writeStub(t, dir, "localectl", "#!/bin/sh\n"+
 				"case \"$1\" in\nstatus) cat <<'EOF'\n"+c.status+"\nEOF\n;;\n"+
-				"list-locales) echo C.UTF-8; echo en_US.UTF-8; echo de_DE.UTF-8 ;;\n"+
-				"list-x11-keymap-layouts) echo de; echo us ;;\nesac\n")
+				"list-locales) echo C.UTF-8; echo en_US.UTF-8; echo de_DE.UTF-8; echo ru_RU.UTF-8 ;;\n"+
+				"list-x11-keymap-layouts) echo de; echo ru; echo us ;;\nesac\n")
 			writeStub(t, dir, "timedatectl", "#!/bin/sh\n[ \"$1\" = show ] && echo "+c.zone+"\nexit 0\n")
 			got := runCLI(t, []string{pathWith(dir), "XDG_RUNTIME_DIR=" + t.TempDir()}, "session-get")
 			var state SessionState
 			if err := json.Unmarshal([]byte(got.stdout), &state); err != nil {
 				t.Fatalf("session-get: %v\n%s%s", err, got.stdout, got.stderr)
+			}
+			if name := state.Locale.Names["ru_RU.UTF-8"]; name != "Русский (RU)" {
+				t.Errorf("ru_RU.UTF-8 is shown as %q", name)
 			}
 			target, recipe := regionJS(t, c.picks, map[string]string{
 				"locale": state.Locale.Current, "keyboard": state.Keyboard.Current, "timezone": state.Timezone.Current})

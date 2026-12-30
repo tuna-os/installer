@@ -423,6 +423,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Install log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Log: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -631,7 +635,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Previous slide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 / %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next slide</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -29,6 +29,7 @@ workflows:
     '.github/workflows/ci-niri.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.0.0'
+        - 'actions/setup-python@v7.1.0'
     '.github/workflows/ci-setup-tax.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
