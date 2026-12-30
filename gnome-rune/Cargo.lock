@@ -120,14 +120,12 @@ name = "bootc-installer-gnome"
 version = "0.1.0"
 dependencies = [
  "bootc-shared",
+ "bootc-wizard",
  "jiff",
  "qrcodegen",
- "rcgen",
  "roxmltree",
  "rune-adwaita",
- "rustls",
  "serde_json",
- "sha2 0.10.9",
  "unicode-normalization",
  "ureq",
 ]
@@ -140,6 +138,17 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "tracing",
+]
+
+[[package]]
+name = "bootc-wizard"
+version = "0.1.0"
+dependencies = [
+ "bootc-shared",
+ "rcgen",
+ "rustls",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]

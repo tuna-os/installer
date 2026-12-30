@@ -3,46 +3,14 @@
 use std::sync::OnceLock;
 
 use adw::Event;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::search::{Rank, has_words, normalize, ranked};
+pub use bootc_wizard::keyboard::Layout;
+
 use crate::app::Installer;
 use crate::checks::Field;
 use crate::system;
-
-/// An XKB layout, with a variant or without one.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Layout {
-    pub layout: String,
-    pub variant: String,
-}
-
-impl Layout {
-    /// The name in GNOME's settings: `de` or `de+neo`.
-    pub fn id(&self) -> String {
-        match self.variant.as_str() {
-            "" => self.layout.clone(),
-            variant => format!("{}+{variant}", self.layout),
-        }
-    }
-
-    pub fn of_id(id: &str) -> Self {
-        let (layout, variant) = id.split_once('+').unwrap_or((id, ""));
-        Self {
-            layout: layout.into(),
-            variant: variant.into(),
-        }
-    }
-
-    /// The recipe's `keyboard`.
-    pub fn to_json(&self) -> Value {
-        let mut keyboard = json!({ "layout": self.layout });
-        if !self.variant.is_empty() {
-            keyboard["variant"] = json!(self.variant);
-        }
-        keyboard
-    }
-}
 
 struct Entry {
     title: String,

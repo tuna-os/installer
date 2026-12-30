@@ -1,0 +1,18 @@
+[package]
+name = "bootc-wizard"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.99"
+description = "What the frontends on Rune do besides drawing"
+publish = false
+
+[workspace]
+
+[dependencies]
+bootc-shared = { path = "../rust" }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+# `preserve_order`: the wizard's pages are in the order of the recipe's `steps`.
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"

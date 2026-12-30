@@ -3,6 +3,7 @@
 
 use bootc_shared::i18n;
 pub use bootc_shared::i18n::{tr, tr_with};
+pub use bootc_wizard::text::fill;
 
 include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));
 
@@ -27,28 +28,6 @@ pub fn use_language(locale: &str) {
         .find_map(|name| CATALOGS.iter().find(|(lang, _)| *lang == name));
     let catalog = found.map(|(_, json)| serde_json::from_str(json).expect("built from po/"));
     i18n::install(catalog.unwrap_or_default());
-}
-
-/// Fills the `%s` and `%d` of a message, in order.
-pub fn fill(message: &str, values: &[&str]) -> String {
-    let mut out = String::new();
-    let mut values = values.iter();
-    let mut rest = message;
-    while let Some(at) = rest.find('%') {
-        out.push_str(&rest[..at]);
-        let kind = rest[at + 1..].chars().next();
-        match kind {
-            Some('s' | 'd') => out.push_str(values.next().unwrap_or(&"")),
-            Some('%') => out.push('%'),
-            _ => {
-                out.push('%');
-                rest = &rest[at + 1..];
-                continue;
-            }
-        }
-        rest = &rest[at + 2..];
-    }
-    out + rest
 }
 
 #[cfg(test)]
@@ -81,14 +60,5 @@ mod tests {
         assert_eq!(candidates("zh_TW.UTF-8"), ["zh_TW", "zh_Hant", "zh"]);
         assert_eq!(candidates("de_DE.UTF-8"), ["de_DE", "de"]);
         assert!(candidates("C.UTF-8").is_empty());
-    }
-
-    #[test]
-    fn placeholders_are_filled_in_order() {
-        assert_eq!(
-            fill("(at %s, %s)", &["Berlin", "Germany"]),
-            "(at Berlin, Germany)"
-        );
-        assert_eq!(fill("%d%% of %x", &["5"]), "5% of %x");
     }
 }

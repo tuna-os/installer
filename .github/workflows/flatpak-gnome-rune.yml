@@ -12,6 +12,7 @@ on:
       - "gnome-rune/**"
       - "shared/flatpak/**"
       - "shared/rust/**"
+      - "shared/wizard/**"
       - ".github/workflows/flatpak-gnome-rune.yml"
   workflow_dispatch:
 

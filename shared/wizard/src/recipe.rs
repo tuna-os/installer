@@ -5,9 +5,9 @@ use bootc_shared::image_catalog::{self, ImageLeaf};
 use bootc_shared::model;
 use serde_json::{Map, Value, json};
 
-use crate::i18n::{tr, tr_with};
-use crate::pages::keyboard::Layout;
+use crate::keyboard::Layout;
 use crate::system::System;
+use bootc_shared::i18n::{tr, tr_with};
 
 /// The filesystem of an image that says nothing about one.
 pub const FILESYSTEM: &str = "btrfs";
@@ -383,7 +383,7 @@ mod tests {
 
     use super::*;
 
-    const FIXTURE: &str = include_str!("../../shared/recipe/fixtures/compliance.json");
+    const FIXTURE: &str = include_str!("../../recipe/fixtures/compliance.json");
 
     fn text(value: &Value, key: &str) -> String {
         value[key].as_str().unwrap_or("").into()
@@ -426,7 +426,7 @@ mod tests {
     #[test]
     fn the_recipe_is_the_one_every_frontend_writes() {
         let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
-        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../");
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
         let catalog = std::fs::read_to_string(format!("{root}{}", text(&fixture, "catalog")));
         let catalog = image_catalog::parse_manifest(&catalog.unwrap()).unwrap();
         for case in fixture["cases"].as_array().unwrap() {

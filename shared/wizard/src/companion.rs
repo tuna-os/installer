@@ -16,7 +16,9 @@ use rustls::pki_types::PrivateKeyDer;
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
 use serde_json::{Value, json};
 
-use crate::i18n::{fill, tr, tr_with};
+use bootc_shared::i18n::{tr, tr_with};
+
+use crate::text::fill;
 
 pub const PORT: u16 = 8443;
 

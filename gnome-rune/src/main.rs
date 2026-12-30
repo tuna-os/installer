@@ -7,7 +7,6 @@
 mod app;
 mod autoinstall;
 mod checks;
-mod companion;
 mod credits;
 #[cfg(feature = "e2e")]
 mod drive;
@@ -16,14 +15,13 @@ mod gate;
 mod i18n;
 mod pages;
 mod preview;
-mod recipe;
 mod run;
-mod system;
 
 use adw::Application;
 
 use app::Installer;
 use bootc_shared::fishermand::{self, Backend};
+use bootc_wizard::{companion, recipe, system};
 use system::System;
 
 include!(concat!(env!("OUT_DIR"), "/icons.rs"));
