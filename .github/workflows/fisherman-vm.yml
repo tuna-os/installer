@@ -306,6 +306,8 @@ jobs:
     timeout-minutes: 1
     steps:
       - name: Verify required jobs succeeded
+        # this job checks nothing out, so fisherman/ is not there
+        working-directory: .
         env:
           SETUP: ${{ needs.setup.result }}
           HEAVY: ${{ needs.setup.outputs.heavy }}
