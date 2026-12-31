@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.tunaos.InstallerCosmic</id>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name translatable="no">System Installer</name>
+  <summary>Set up the operating system on this computer</summary>
+
+  <description>
+    <p>
+      The COSMIC front-end for the bootc installer. It walks through
+      picking a disk, choosing whether to encrypt it, and writing the system
+      image, then hands over to a first boot of the installed system.
+    </p>
+    <p>
+      Installation itself is carried out by the fisherman bootc backend, so
+      every desktop front-end installs exactly the same system.
+    </p>
+    <p>
+      This front-end comes preinstalled on the COSMIC live image. You
+      do not normally need to install it by hand.
+    </p>
+  </description>
+
+  <developer id="org.tunaos">
+    <name>bootc-installer contributors</name>
+  </developer>
+
+  <launchable type="desktop-id">org.tunaos.InstallerCosmic.desktop</launchable>
+
+  <provides>
+    <id>com.system76.CosmicApplication</id>
+    <binary>tuna-installer-cosmic</binary>
+  </provides>
+
+  <!--
+    These PNGs are regenerated and committed by
+    .github/workflows/screenshots-cosmic.yml at the repository root on every push to dev, straight from the
+    real UI, so the URLs below always show the current app. Do not hand-edit
+    the images; change the capture harness instead.
+  -->
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/02-welcome.png</image>
+      <caption>Starting the install wizard</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/11-disk.png</image>
+      <caption>Choosing which disk to install to</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/14-options.png</image>
+      <caption>Setting the computer name, filesystem and encryption</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/tuna-os/installer/dev/frontends/cosmic/docs/screenshots/18-installing.png</image>
+      <caption>Writing the system image</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1" />
+
+  <requires>
+    <!-- main.rs size_limits: the window is never smaller than 880x560, which
+         fits a 1024x600 screen below the panel. -->
+    <display_length compare="ge">600</display_length>
+  </requires>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+  <supports>
+    <control>touch</control>
+  </supports>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#A8E6E0</color>
+    <color type="primary" scheme_preference="dark">#14504B</color>
+  </branding>
+
+  <url type="homepage">https://github.com/tuna-os/installer</url>
+  <url type="bugtracker">https://github.com/tuna-os/installer/issues</url>
+  <url type="vcs-browser">https://github.com/tuna-os/installer/tree/dev/frontends/cosmic</url>
+
+  <categories>
+    <category>System</category>
+  </categories>
+
+  <keywords>
+    <keyword>install</keyword>
+    <keyword>installer</keyword>
+    <keyword>bootc</keyword>
+  </keywords>
+</component>
