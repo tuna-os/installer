@@ -7,8 +7,9 @@ What automatic checks can't show, tried by a person on each of the six
 > [!WARNING]
 > **A full run of an installer can erase a disk.** A run without `--page` uses
 > this computer's fishermand, or else the `fisherman` command. On a computer
-> that matters, stop before **Install**, or use a throwaway VM. Better, use one
-> of the two safe runs below.
+> that matters, stop before **Install**, or use a throwaway VM. On live media, a
+> row picked on the language, keyboard or time zone page also changes the
+> session at once. Better, use one of the two runs against a mock below.
 
 ## Results
 
@@ -41,31 +42,43 @@ A page opened this way is enough to look at it and to hear it. It isn't a full
 run: the focus isn't placed as on arrival, nothing asks the backend, the erase
 countdown is skipped, and the phone dialog has an example code with no server.
 
-**A safe full run.** `fishermand --mock` is a made-up backend. Build it once, from
-the root of a clone with submodules, and leave it running in its own terminal:
+**A full run against a mock.** `fishermand --mock` is a made-up backend that
+writes to no disk. Build it once, from the root of a clone with submodules:
 
 ```bash
 git submodule update --init --recursive
 (cd fisherman/fisherman && go build -o /tmp/fishermand ./cmd/fishermand)
-mkdir -p /tmp/rune-mock
-/tmp/fishermand --mock --scenario happy --socket-dir /tmp/rune-mock
 ```
 
-`/tmp/fishermand --list-scenarios` names the others. `no-tpm` shows the
-encryption page, and `existing-data` is about a disk with something on it. Then
-point the frontend at the mock. `--backend daemon` keeps it from falling back to
-the `fisherman` command. Pick one:
+Pick one of the two runs below. Leave its mock running in a terminal of its own,
+and stop it before you start another. In a second terminal, the frontend is
+pointed at the mock. `--backend daemon` keeps it from falling back to the
+`fisherman` command.
 
 - **Rehearsal**, for lines 1 to 4. `BOOTC_DEMO=1` plays the install and changes
   nothing. It also skips the backend's checks of what you type and serves no
   phone form.
 
   ```bash
+  mkdir -p /tmp/rune-mock
+  /tmp/fishermand --mock --scenario happy --socket-dir /tmp/rune-mock
+  ```
+
+  ```bash
   env -u TUNA_FISHERMAN_SOCKET -u TUNA_FISHERMAND_SOCKET \
       FISHERMAND_SOCKET_DIR=/tmp/rune-mock BOOTC_DEMO=1 cargo run -- --backend daemon
   ```
 
-- **With checks and the phone**, for lines 4 and 5:
+  `/tmp/fishermand --list-scenarios` names other scenarios than `happy`.
+  `no-tpm` shows the encryption page, and `existing-data` is about a disk with
+  something on it.
+
+- **With checks and the phone**, for lines 4 and 5. Use the `not-live` mock:
+
+  ```bash
+  mkdir -p /tmp/rune-mock
+  /tmp/fishermand --mock --scenario not-live --socket-dir /tmp/rune-mock
+  ```
 
   ```bash
   env -u TUNA_FISHERMAN_SOCKET -u TUNA_FISHERMAND_SOCKET \
@@ -73,10 +86,15 @@ the `fisherman` command. Pick one:
       FISHERMAND_SOCKET_DIR=/tmp/rune-mock cargo run -- --backend daemon
   ```
 
-  The mock writes to no disk, but the frontend is otherwise live. **Don't press
-  Restart or Power off**: if the mock refuses, the frontend restarts or powers
-  off the computer itself. On live media, picking a language, keyboard or time
-  zone can also change the session.
+  **Don't use `happy` or another scenario for this run.** They tell the frontend
+  that it runs on live media. Without `BOOTC_DEMO`, a row picked on the
+  language, keyboard or time zone page then changes this computer, whether it is
+  live or not: the system's language or time zone, or the keyboard layouts. On
+  GNOME and Pantheon the new list of layouts also drops the input method that
+  line 4 needs. With `not-live`, these pages change nothing on the computer.
+
+  **Don't press Restart or Power off** in this run: if the mock refuses, the
+  frontend restarts or powers off the computer itself.
 
 A full run against the mock does not reach every page (the image, network,
 pre-release, terms and requirement pages, for example). Look at and listen to
@@ -123,9 +141,12 @@ Needs a rehearsal. Put the mouse away from the first page to the last.
    focus is always visible.
 3. The language, keyboard and time zone pages start in the search field, and the
    account page in the first field.
-4. Enter goes to the next page where the suggested button is Next. It never
-   starts an install, restarts or answers a dialog.
-5. Escape closes a dialog and changes nothing.
+4. With the focus on no button, as on arrival or in a text field, Enter goes to
+   the next page where the suggested button is Next. It never starts an install,
+   restarts or answers a dialog. On a button that you moved the focus to, Enter
+   presses that button.
+5. A dialog opens with the focus on its safe button (such as Back), so Enter at
+   once changes nothing. Escape closes a dialog and changes nothing.
 6. Try it with `no-tpm` (passphrase) and `existing-data` (wipe or free space),
    through the recovery key page to the last page.
 
@@ -182,8 +203,11 @@ Known gaps that the repository records:
 - Nobody has tried IBus or Orca on a desktop
   ([`gnome-rune/README.md`](../../gnome-rune/README.md)).
 - Nobody has tried the keyboard page's writing on a running Plasma
-  ([`kde-rune/README.md`](../../kde-rune/README.md)). It only writes in a live
-  session: try it on KDE live media, and check that the layout changes.
+  ([`kde-rune/README.md`](../../kde-rune/README.md)). To try it, use a
+  throwaway VM or KDE live media: do the run with checks but with the `happy`
+  mock, pick a layout, and check that the layout changes. This writes `kxkbrc`
+  on any Plasma session, not only a live one, so don't do it where you want to
+  keep your layouts.
 - The [review of the page pictures](../rune-page-review.md) was done by an agent,
   not a person.
 
