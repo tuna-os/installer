@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
+
+- Changed: the frontends on Rune offer the phone form only on GNOME. The shipped
+  KDE, COSMIC, Niri, XFCE and Pantheon frontends do not have it (#293), so the
+  ports do not either. A `wizard::Desktop` says whether it has it.
+- Changed: "Network settings" opens the desktop's own tool first. Where that
+  tool is not there, the order of `hardware::network_settings_command` holds.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.12.5`
+Contracts sha256: `c01a67a503cf2d6b10810853c16376692d1b51b7e3cf52898af7fbf2c6da60a9`
+
 ## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
 
 - Added: `wizard/scripts/flatpak-pictures.sh` and

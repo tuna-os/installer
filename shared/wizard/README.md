@@ -21,6 +21,8 @@ wizard what the user did. It has no words and no logic of its own;
 ## A frontend
 
 There is a `<name>-rune/` for each of the six desktops; `main.rs` hardly differs between them.
+Its `Desktop` says what the desktop has of its own: the app id, the command that sets the
+keyboard, the tool that opens its network settings, and whether the phone form is offered.
 
 ```rust
 let start = Start::from_args(DESKTOP);       // the id, the folder and the settings of this desktop

@@ -151,6 +151,17 @@ def test_its_flatpak_has_the_permissions_of_the_others(frontend):
     assert permissions(frontend) == permissions("gnome-rune")
 
 
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_it_offers_the_phone_form_only_where_the_shipped_one_does(frontend):
+    name = frontend.removesuffix("-rune")
+    features = ROOT / f"frontends/{name}/features.json"
+    if name == "gnome":
+        features = ROOT / "shared/walkthrough/features-gnome.json"
+    shipped = json.loads(features.read_text(encoding="utf-8"))["features"]
+    [phone] = re.findall(r"phone: (true|false),", code(frontend))
+    assert (phone == "true") == shipped["phone_companion"].startswith("yes")
+
+
 def e2e_jobs():
     """The text of the VM install test, split into its trigger and its jobs."""
     text = (ROOT / ".github/workflows/e2e-gnome-rune.yml").read_text(encoding="utf-8")
