@@ -6,6 +6,7 @@ use bootc_shared::rules::{InstallMode, Outcome};
 use bootc_shared::{branding, image_catalog};
 use serde_json::{Map, Value, json};
 
+use crate::access::ScreenReader;
 use crate::companion;
 use crate::gate;
 use crate::install;
@@ -17,7 +18,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 37] = [
+pub const NAMES: [&str; 38] = [
     "welcome",
     "language",
     "keyboard",
@@ -55,6 +56,7 @@ pub const NAMES: [&str; 37] = [
     "requirements-uefi",
     "rst",
     "credits",
+    "accessibility",
 ];
 
 /// A laptop with another system on its disk, a second disk and two that can't be used.
@@ -84,6 +86,10 @@ fn probe() -> Value {
     disks[0]["freeBytes"] = json!(412 * gib);
     disks[0]["existingData"] = json!({
         "hasPartitionTable": true, "partitionTableType": "gpt", "operatingSystems": ["Windows"],
+        "partitions": [
+            { "path": "/dev/nvme0n1p1", "fstype": "vfat", "sizeBytes": gib / 4 },
+            { "path": "/dev/nvme0n1p2", "fstype": "ntfs", "sizeBytes": 518 * gib },
+        ],
     });
     json!({
         "protocolVersion": 1, "disks": disks, "tpm": { "usable": false },
@@ -230,6 +236,10 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         _ => {}
     }
     let mut wizard = Wizard::new(system, desktop);
+    if name == "accessibility" && desktop.screen_reader == ScreenReader::Unknown {
+        // Drawn on every desktop, also where the first page does not offer it.
+        wizard.desktop.screen_reader = ScreenReader::Status;
+    }
     let page = PAGES.into_iter().find(|page| page.id() == name);
     let page = page.unwrap_or(match name {
         "no-disk" | "rst" | "var-disk" => Page::Disk,
@@ -238,7 +248,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         "install-log" | "cannot-stop" | "stop" => Page::Progress,
         "leave" => Page::Recovery,
         name if name.starts_with("requirements") => Page::Welcome,
-        "credits" => Page::Welcome,
+        "credits" | "accessibility" => Page::Welcome,
         _ => Page::Done,
     });
     wizard.gate = gate::find(name);
@@ -296,6 +306,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         "passphrase" => wizard.page = page,
         "phone" => wizard.dialog = Some(Dialog::Phone(None::<companion::Server>)),
         "credits" => wizard.dialog = Some(Dialog::Credits),
+        "accessibility" => wizard.dialog = Some(Dialog::Accessibility),
         "install-log" => wizard.toggle("details", true),
         "cannot-stop" => wizard.run.unstoppable = true,
         "stop" => wizard.dialog = Some(Dialog::Stop),

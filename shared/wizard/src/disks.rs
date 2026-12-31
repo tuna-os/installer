@@ -8,6 +8,8 @@ use bootc_shared::plan::format_size;
 use bootc_shared::probe::{DiskData, Facts};
 use serde_json::Value;
 
+use crate::words;
+
 /// What is needed when nothing says so, as the page of the deprecated command has it.
 const LEAST: &str = "50 GiB";
 
@@ -20,6 +22,8 @@ pub struct Disk {
     /// The systems that were found on it.
     pub systems: Vec<String>,
     pub serial: String,
+    /// The partitions by their name and size, and the room between them. Only the daemon says.
+    pub parts: Vec<(String, u64)>,
     /// Who made it, when the daemon lists it: its name is then made each time it is shown.
     vendor: Option<String>,
     /// It is too small, and this is how large it would have to be.
@@ -55,6 +59,35 @@ pub(crate) fn least(facts: &Facts) -> String {
     said.map_or_else(|| LEAST.into(), format_size)
 }
 
+/// What is on a disk; nothing for one without partitions.
+fn parts(disk: &Value) -> Vec<(String, u64)> {
+    let all = disk["existingData"]["partitions"].as_array();
+    let all = all.map_or(&[][..], Vec::as_slice);
+    if all.is_empty() {
+        return Vec::new();
+    }
+    let part = |part: &Value| {
+        let text = |key: &str| part[key].as_str().unwrap_or("").trim();
+        // The label that a person gave it, or else what it is.
+        let name = match (text("label"), text("fstype")) {
+            ("", "") => text("path").to_owned(),
+            ("", "vfat") => words::say(words::PART_BOOT),
+            ("", "ntfs" | "BitLocker") => "Windows".into(),
+            ("", "crypto_LUKS") => words::say(words::PART_ENCRYPTED),
+            ("", kind) => kind.to_owned(),
+            (label, _) => label.to_owned(),
+        };
+        (name, part["sizeBytes"].as_u64().unwrap_or(0))
+    };
+    let mut parts: Vec<_> = all.iter().map(part).collect();
+    let free = disk["freeBytes"].as_u64().unwrap_or(0);
+    // The gaps that every table of partitions leaves are no room.
+    if free > disk["sizeBytes"].as_u64().unwrap_or(0) / 1000 {
+        parts.push((words::say(words::PART_FREE), free));
+    }
+    parts
+}
+
 /// The disks a system can go on, and after them the ones that are too small for it.
 pub fn list(facts: &Facts) -> Vec<Disk> {
     let raw: Value = serde_json::from_str(&facts.raw).unwrap_or_default();
@@ -74,6 +107,7 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
             data: facts.disk_data.get(at).cloned(),
             systems: systems.map(Into::into).collect(),
             serial: text(own, "serial"),
+            parts: parts(own),
             vendor: daemon.then(|| text(own, "vendor")),
             needs: small.then(|| format_size(least)),
         });
@@ -106,6 +140,7 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
             data: None,
             systems: Vec::new(),
             serial: String::new(),
+            parts: Vec::new(),
             vendor: None,
             needs: Some(own.map_or_else(|| least(facts), format_size)),
         });
@@ -117,6 +152,39 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_disk_says_what_is_on_it() {
+        let gib = 1_u64 << 30;
+        let mut disk = serde_json::json!({
+            "sizeBytes": 500 * gib, "freeBytes": 100 * gib,
+            "existingData": { "partitions": [
+                { "path": "/dev/sda1", "fstype": "vfat", "label": "SYSTEM", "sizeBytes": gib },
+                { "path": "/dev/sda2", "fstype": "crypto_LUKS", "sizeBytes": 398 * gib },
+                { "path": "/dev/sda3", "sizeBytes": gib },
+            ] },
+        });
+        let named = |disk: &Value| {
+            let parts = parts(disk).into_iter();
+            parts
+                .map(|(name, size)| (name, size / gib))
+                .collect::<Vec<_>>()
+        };
+        let want = [
+            ("SYSTEM", 1),
+            ("Encrypted", 398),
+            ("/dev/sda3", 1),
+            ("Free space", 100),
+        ];
+        assert_eq!(
+            named(&disk),
+            want.map(|(name, size)| (name.to_owned(), size))
+        );
+        disk["freeBytes"] = serde_json::json!(1 << 20);
+        assert_eq!(named(&disk).len(), 3);
+        disk["existingData"]["partitions"] = serde_json::json!([]);
+        assert!(named(&disk).is_empty());
+    }
 
     #[test]
     fn small_disks_are_listed_last() {

@@ -18,6 +18,24 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the frontends on Rune get what the closed pull requests had
+
+- Added: on a live medium with fishermand the first page can offer
+  "Accessibility" (`wizard/src/access.rs`): the screen reader, and on COSMIC the
+  size of the display. Both change the session at once and go to the new system
+  in `ConfigureTarget` `accessibility`. A frontend says in its `Desktop` how
+  (`screen_reader`, `scales`); COSMIC and XFCE do, the others offer nothing.
+- Added: the details of the question before the install say what is on the disk.
+- Changed: a language names its country and not the code of it
+  (`names::language_and_country`, from iso-codes), and the time zones leave out
+  the old names that tzdata keeps.
+- Changed: `device_lost` and `repart_failed` of the daemon have a plain line. The
+  daemon's own message goes to the install log.
+- The six shipped frontends have nothing to do.
+
+Contracts version: `2.25.0`
+Contracts sha256: `020fc60b0041c3d178b5de067ca46ec0ff3f214879de972926f30451055ad2ea`
+
 ## 2026-12-31: the frontends on Rune hold Install for a blocked source (#774)
 
 - Changed: without the daemon, when the recipe asks for a feature that the

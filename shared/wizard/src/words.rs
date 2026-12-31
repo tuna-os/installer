@@ -47,6 +47,10 @@ pub const PRERELEASE: Head = head(
     "It can break and lose data. Don't use it on a computer that matters.",
 );
 pub const CREDITS: Head = head("Credits", "The people who made {name}.");
+pub const ACCESSIBILITY: Head = head(
+    "Accessibility",
+    "Changes work at once, and the new system starts with them.",
+);
 pub const TERMS: Head = head("Terms of use", "Read and accept the terms to continue.");
 pub const IMAGE: Head = head("Choose a system", "Pick what to install on this computer.");
 pub const DISK: Head = head(
@@ -302,6 +306,11 @@ pub const ENCRYPTION_KINDS: [(&str, &str, &str); 4] = [
     ),
 ];
 
+// Accessibility.
+pub const READER: &str = "Screen reader";
+pub const READER_DETAIL: &str = "Reads aloud what is on the display.";
+pub const SCALE: &str = "Size of the display";
+
 // Summary.
 pub const FACT_SYSTEM: &str = "System";
 pub const FACT_DISK: &str = "Disk";
@@ -312,6 +321,11 @@ pub const FACT_USER: &str = "User";
 pub const FACT_LANGUAGE: &str = "Language";
 pub const FACT_KEYBOARD: &str = "Keyboard";
 pub const FACT_ZONE: &str = "Time zone";
+/// What the disk holds before the install, and its parts that have no label.
+pub const FACT_NOW: &str = "On the disk now";
+pub const PART_BOOT: &str = "Boot";
+pub const PART_ENCRYPTED: &str = "Encrypted";
+pub const PART_FREE: &str = "Free space";
 pub const DATA_KEPT: &str = "Stays on the disk";
 pub const DISK_AND_SIZE: &str = "{disk}, {size}";
 
@@ -349,6 +363,10 @@ pub const PASSPHRASES_DIFFER: &str = "The passphrases do not match.";
 pub const STRENGTH_WEAK: &str = "Strength: weak";
 pub const STRENGTH_FAIR: &str = "Strength: fair";
 pub const STRENGTH_STRONG: &str = "Strength: strong";
+pub const SCALE_DETAIL: &str = "Choose how large everything on the display is.";
+pub const NO_READER: &str = "The screen reader could not be changed.";
+pub const NO_SCALE: &str = "The size of the display could not be changed.";
+pub const DISK_LOST: &str = "The disk went away. Connect it again, or choose another disk.";
 pub const TERMS_MISSING: &str = "The terms could not be loaded.";
 pub const NOT_ACCEPTED: &str = "The installer did not accept these settings.";
 pub const ALREADY_INSTALLING: &str = "Another installation is running. Let it finish first.";
@@ -519,9 +537,12 @@ pub fn problem(brand: &Branding, problem: &Problem) -> String {
         "" => String::new(),
         code => line(brand, &format!("{}{code}", validate::COPY_PREFIX)),
     };
-    match own.is_empty() {
-        true => problem.message.clone(),
-        false => own,
+    match (own.is_empty(), problem.code.as_str()) {
+        (false, _) => own,
+        // What only the daemon says. Its own message is for the log.
+        (true, "device_lost") => say(DISK_LOST),
+        (true, "repart_failed") => line(brand, "validate_partition_failed"),
+        (true, _) => problem.message.clone(),
     }
 }
 

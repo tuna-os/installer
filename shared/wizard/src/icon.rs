@@ -47,6 +47,7 @@ pub enum Icon {
     Warning,
     Copy,
     Battery,
+    Accessibility,
 }
 
 /// An icon of lines, from the path of them.
@@ -65,7 +66,7 @@ macro_rules! drawn {
 type Row = (Icon, &'static str, &'static [&'static str], &'static str);
 
 /// Each icon: its own name, the names to look for in a theme, and the one that is built in.
-const ICONS: [Row; 37] = [
+const ICONS: [Row; 38] = [
     (
         Icon::Welcome,
         "welcome",
@@ -334,6 +335,14 @@ const ICONS: [Row; 37] = [
         &["battery-caution", "battery"],
         drawn!("M1.8 5H12.2V11H1.8ZM14.2 7V9M4 7V9"),
     ),
+    (
+        Icon::Accessibility,
+        "accessibility",
+        &["preferences-desktop-accessibility", "accessibility"],
+        drawn!(
+            "M8 2.2V2.3M2.5 5.2L6.3 6.2V9.5L4.8 14M13.5 5.2L9.7 6.2V9.5L11.2 14M6.3 6.2H9.7M6.3 9.8H9.7"
+        ),
+    ),
 ];
 
 impl Icon {
@@ -427,7 +436,7 @@ mod tests {
             assert!(!icon.names().is_empty() && icon.svg().contains("<path"));
             assert!(own.insert(icon.own_name()), "{icon:?}");
         }
-        assert_eq!(Icon::Battery as usize + 1, Icon::all().count());
+        assert_eq!(Icon::Accessibility as usize + 1, Icon::all().count());
     }
 
     #[test]

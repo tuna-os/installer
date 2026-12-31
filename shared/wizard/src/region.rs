@@ -61,6 +61,8 @@ impl Regions {
         if zones.is_empty() {
             zones = zoneinfo();
         }
+        let zone = first([session.timezone, localtime(), "UTC".into()]);
+        let zones = one_name_each(zones, &zone, &TABLES.map(read));
         let sorted = |mut list: List| {
             list.sort_by_key(|(_, name)| name.to_lowercase());
             list
@@ -70,14 +72,14 @@ impl Regions {
         };
         Self {
             lists: [
-                named(languages, names::language),
+                named(languages, names::language_and_country),
                 sorted(layouts),
                 named(zones, names::timezone),
             ],
             current: [
                 first([session.locale, variable("LC_ALL"), variable("LANG")]),
                 first([session.keyboard, String::new(), "us".into()]),
-                first([session.timezone, localtime(), "UTC".into()]),
+                zone,
             ],
         }
     }
@@ -141,6 +143,34 @@ fn layouts_of(rules: &str) -> List {
     found
 }
 
+/// The tables of tzdata that name each zone once, here and on the host of a sandbox. The first
+/// has a row for each set of clocks and the second one for each country, so "Europe/Oslo" is
+/// only in the second.
+const TABLES: [&str; 4] = [
+    "/usr/share/zoneinfo/zone1970.tab",
+    "/usr/share/zoneinfo/zone.tab",
+    "/run/host/usr/share/zoneinfo/zone1970.tab",
+    "/run/host/usr/share/zoneinfo/zone.tab",
+];
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(path).unwrap_or_default()
+}
+
+/// The zones without the old names that tzdata keeps for them, such as "Asia/Ulan_Bator" and
+/// "Etc/Universal". The one of the session stays, because it is what is picked. Without a
+/// table all of them stay.
+fn one_name_each(zones: Vec<String>, current: &str, tables: &[String]) -> Vec<String> {
+    let rows = tables.iter().flat_map(|table| table.lines());
+    let rows = rows.filter(|row| !row.starts_with('#'));
+    let known: BTreeSet<&str> = rows.filter_map(|row| row.split('\t').nth(2)).collect();
+    if !zones.iter().any(|zone| known.contains(zone.as_str())) {
+        return zones;
+    }
+    let stays = |zone: &String| known.contains(zone.as_str()) || zone == "UTC" || zone == current;
+    zones.into_iter().filter(stays).collect()
+}
+
 fn zoneinfo() -> Vec<String> {
     fn walk(base: &Path, below: &str, found: &mut BTreeSet<String>) {
         let entries = std::fs::read_dir(base.join(below));
@@ -167,6 +197,29 @@ fn zoneinfo() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_zone_has_one_name() {
+        let list = |zones: &[&str]| zones.iter().map(|z| (*z).to_owned()).collect::<Vec<_>>();
+        let zones = list(&[
+            "Asia/Ulaanbaatar",
+            "Asia/Ulan_Bator",
+            "Etc/Universal",
+            "Europe/Berlin",
+            "Europe/Oslo",
+            "UTC",
+        ]);
+        let tables = list(&[
+            "# tzdata\nMN\t+4755+10653\tAsia/Ulaanbaatar\tmost of Mongolia\nDE,NO\t+5230+01322\tEurope/Berlin\n",
+            "NO\t+5955+01045\tEurope/Oslo\n",
+        ]);
+        let named = ["Asia/Ulaanbaatar", "Europe/Berlin", "Europe/Oslo", "UTC"];
+        assert_eq!(one_name_each(zones.clone(), "UTC", &tables), named);
+        // What the session has is what is picked, so it is in the list.
+        let kept = one_name_each(zones.clone(), "Asia/Ulan_Bator", &tables);
+        assert!(kept.contains(&"Asia/Ulan_Bator".to_owned()) && kept.len() == 5);
+        assert_eq!(one_name_each(zones.clone(), "UTC", &[]), zones);
+    }
 
     #[test]
     fn a_layout_comes_with_its_variants() {

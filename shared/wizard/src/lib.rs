@@ -5,6 +5,7 @@
 //!
 //! fishermand is the backend. [`legacy`] is for the command that it replaces.
 
+pub mod access;
 pub mod autoinstall;
 pub mod check;
 pub mod companion;

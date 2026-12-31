@@ -12,6 +12,7 @@ wizard what the user did. It has no words and no logic of its own;
 | `icon` | What an icon means, its names in the icon theme of a desktop, and a built-in one |
 | `wizard`, `pages` | Which pages show, the choices, what is missing, and each page |
 | `disks`, `vardisk`, `region`, `check`, `gate`, `eula`, `credits` | The choices and rules of single pages |
+| `access` | The screen reader and the size of the display, on the first page of a live session |
 | `install`, `recipe` | The run through fishermand: Install, Cancel, the recovery key, Handoff |
 | `legacy`, `run` | The deprecated `fisherman` command: `TUNA_INSTALLER_BACKEND=legacy`, or no socket |
 | `autoinstall`, `companion` | A recipe from the command line; the form on a phone |
@@ -29,7 +30,8 @@ and its probe does not report the storage of bootc, so with the daemon nothing i
 
 There is a `<name>-rune/` for each of the six desktops; `main.rs` hardly differs between them.
 Its `Desktop` says what the desktop has of its own: the app id, the command that sets the
-keyboard, the tool that opens its network settings, and whether the phone form is offered.
+keyboard, the tool that opens its network settings, whether the phone form is offered, and how the
+screen reader and the size of the display are changed (`access`), where that is known.
 
 ```rust
 let start = Start::from_args(DESKTOP);       // the id, the folder and the settings of this desktop

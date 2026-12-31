@@ -7,6 +7,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use bootc_wizard::access::ScreenReader;
 use bootc_wizard::start::Start;
 use bootc_wizard::wizard::Desktop;
 use rune_xfce::Application;
@@ -18,6 +19,8 @@ const DESKTOP: Desktop = Desktop {
     keyboard: &["setxkbmap", "-layout", "{layout}", "-variant", "{variant}"],
     network_settings: &["nm-connection-editor"],
     phone: false,
+    screen_reader: ScreenReader::Setting,
+    scales: false,
 };
 
 fn main() {
