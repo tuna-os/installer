@@ -118,3 +118,35 @@ fn the_window_asks_before_it_closes() {
     t.click("dialog-back");
     assert_eq!(page(&t), Page::Progress);
 }
+
+/// The strength line splits the fields into two blocks. The rows must not show it.
+#[test]
+fn the_computer_name_stands_as_the_other_fields_do() {
+    let mut t = open("account");
+    let place = |t: &mut Tester<Installer>, id: &str| {
+        let all = t.runtime().elements();
+        let one = all.iter().find(|e| e.key.as_deref() == Some(id));
+        let rect = one.unwrap_or_else(|| panic!("no {id}")).rect;
+        (rect[0], rect[2])
+    };
+    for typed in ["", "correct horse"] {
+        t.act(|app, _| app.0.write("password", typed));
+        let (name, computer) = (place(&mut t, "username"), place(&mut t, "hostname"));
+        assert_eq!(computer, name, "{typed:?}");
+    }
+}
+
+/// The strength line appears while one types. The head must not change its size then.
+#[test]
+fn the_head_keeps_its_size_as_a_secret_is_typed() {
+    for (name, field) in [("account", "password"), ("passphrase", "passphrase")] {
+        let mut t = open(name);
+        let mut large = |typed: &str| {
+            t.act(|app, _| app.0.write(field, typed));
+            let all = t.runtime().elements();
+            all.iter().any(|e| e.rect[2..] == [96.0, 96.0])
+        };
+        let short = large("abcdefg");
+        assert_eq!(large("abcdefgh"), short, "{name}");
+    }
+}

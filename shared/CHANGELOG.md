@@ -18,6 +18,35 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard has a full French catalog
+
+- Added: `wizard/po/fr.po`, French for every message in
+  `wizard/po/bootc-wizard.pot`. The frontends on Rune had French only for the
+  messages that the GTK frontends share word for word, so a switch to them
+  would have lost the French that XFCE and Pantheon ship. A test now holds the
+  French and German catalogs to the template. The new messages are
+  machine-written and have had no native speaker's review. The
+  six shipped frontends have to do nothing.
+
+Contracts version: `2.17.0`
+Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad80b`
+
+## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
+
+- Added: `wizard/` shows "Strength: weak", "fair" or "strong" under a password
+  or passphrase of at least 8 characters, also on the new
+  screen `passphrase`. It is advice and never blocks Next. The three sentences are in `wizard/po/bootc-wizard.pot`, with German in
+  `wizard/po/de.po`. The six frontends on Rune use it. The six shipped
+  frontends do not.
+- The account page of `wizard/` has the computer name in a block of fields of
+  its own. COSMIC and Xfce on Rune keep its name in line with the others.
+- Added: `Screen::blocks_without_advice` and `Block::is_secret`. Niri and
+  COSMIC on Rune choose the size of the head of a page by them, so that the
+  line does not change it while someone types.
+
+Contracts version: `2.16.0`
+Contracts sha256: `93dceb2e459f117cc4e3eb3dac2d8ae7022d11e0cb7309132f22ae171077a5c1`
+
 ## 2026-12-31: the Rune installers follow GNOME Setup's steps
 
 - `wizard/`: the page `confirm` is gone. The last page before the install asks

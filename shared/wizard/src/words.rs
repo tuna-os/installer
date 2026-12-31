@@ -330,6 +330,9 @@ pub const ON_BATTERY: &str = "Plug in the computer. The installation must not lo
 pub const SHORT_PASSWORD: &str = "Use at least 8 characters.";
 pub const PASSWORDS_DIFFER: &str = "The passwords do not match.";
 pub const PASSPHRASES_DIFFER: &str = "The passphrases do not match.";
+pub const STRENGTH_WEAK: &str = "Strength: weak";
+pub const STRENGTH_FAIR: &str = "Strength: fair";
+pub const STRENGTH_STRONG: &str = "Strength: strong";
 pub const TERMS_MISSING: &str = "The terms could not be loaded.";
 pub const NOT_ACCEPTED: &str = "The installer did not accept these settings.";
 pub const ALREADY_INSTALLING: &str = "Another installation is running. Let it finish first.";
@@ -609,17 +612,21 @@ mod tests {
             .collect()
     }
 
+    /// The languages that every page is in: a new message needs an entry in each.
     #[test]
-    fn every_message_is_in_german() {
-        let (_, json) = CATALOGS.iter().find(|(own, _)| *own == "de").unwrap();
-        let german: std::collections::HashMap<String, String> = serde_json::from_str(json).unwrap();
+    fn every_message_is_in_german_and_french() {
         let template = include_str!("../po/bootc-wizard.pot");
-        let missing: Vec<_> = template
-            .lines()
-            .filter_map(|line| line.strip_prefix("msgid \"")?.strip_suffix('"'))
-            .filter(|id| !id.is_empty() && !german.contains_key(&id.replace("\\\"", "\"")))
-            .collect();
-        assert!(missing.is_empty(), "not in German: {missing:#?}");
+        for language in ["de", "fr"] {
+            let (_, json) = CATALOGS.iter().find(|(own, _)| *own == language).unwrap();
+            let catalog: std::collections::HashMap<String, String> =
+                serde_json::from_str(json).unwrap();
+            let missing: Vec<_> = template
+                .lines()
+                .filter_map(|line| line.strip_prefix("msgid \"")?.strip_suffix('"'))
+                .filter(|id| !id.is_empty() && !catalog.contains_key(&id.replace("\\\"", "\"")))
+                .collect();
+            assert!(missing.is_empty(), "not in {language}: {missing:#?}");
+        }
     }
 
     /// `po/bootc-wizard.pot` has every message, for translators. `UPDATE=1` writes it.

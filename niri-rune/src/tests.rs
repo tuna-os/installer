@@ -118,3 +118,22 @@ fn the_window_asks_before_it_closes() {
     t.click("dialog-back");
     assert_eq!(page(&t), Page::Progress);
 }
+
+/// The strength line appears while one types. The head must not change its size then.
+#[test]
+fn the_head_keeps_its_size_as_a_secret_is_typed() {
+    add_icons();
+    for (name, field) in [("account", "password"), ("passphrase", "passphrase")] {
+        for height in (600..=1000).step_by(4) {
+            let wizard = preview::open(name, Desktop::default()).unwrap();
+            let mut t = Tester::new(Installer(wizard), (1280.0, height as f32));
+            let mut large = |typed: &str| {
+                t.act(|app, _| app.0.write(field, typed));
+                let all = t.runtime().elements();
+                all.iter().any(|e| e.rect[2..] == [112.0, 112.0])
+            };
+            let short = large("abcdefg");
+            assert_eq!(large("abcdefgh"), short, "{name} at {height}");
+        }
+    }
+}
