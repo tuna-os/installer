@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=bootc Installer (Pantheon, Rune)
+Exec=bootc-installer-pantheon
+Icon=org.tunaos.InstallerPantheonRune
+Terminal=false
+Type=Application
+Categories=System;Settings;
+StartupNotify=true
