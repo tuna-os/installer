@@ -11,7 +11,7 @@ name: Cargo Tests (cosmic)
 # tuna-os/fisherman at a pinned commit) and sets FISHERMAND_BIN, so the
 # mock_ and flow_ tests drive the daemon path. Without the variable those
 # tests print SKIPPED and pass, which is not a test of that path. The pin
-# is not the submodule's commit: the daemon is newer than the fisherman
+# is not the commit in fisherman/: the daemon is newer than the fisherman
 # that the recipe path ships.
 #
 # The render dependencies (Xvfb, lavapipe, an icon theme) are deliberately
