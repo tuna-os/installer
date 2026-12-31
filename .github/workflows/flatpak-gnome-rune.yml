@@ -46,7 +46,7 @@ jobs:
       matrix:
         include:
           - desktop: gnome
-            app: org.bootcinstaller.Installer.Rune
+            app: org.bootcinstaller.Installer
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: kde
             app: org.tunaos.InstallerKde
@@ -101,7 +101,7 @@ jobs:
       matrix:
         include:
           - desktop: gnome
-            app: org.bootcinstaller.Installer.Rune
+            app: org.bootcinstaller.Installer
             runtime: org.gnome.Platform//51
             theme: Adwaita
             packages: adwaita-icon-theme

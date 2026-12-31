@@ -16,7 +16,7 @@ ICON = "hicolor/scalable/apps/org.bootcinstaller.Installer.svg"
 ROOT_DATA = {
     "frontends/kde/CMakeLists.txt": r"\.\./data/",
     "frontends/cosmic/src/capture.rs": r"\.\./data/",
-    "gnome-rune/flatpak/org.bootcinstaller.Installer.Rune.json": r"\.\./data/",
+    "gnome-rune/flatpak/org.bootcinstaller.Installer.json": r"\.\./data/",
     ".github/workflows/cargo-test-gnome-rune.yml": r"""["' ]data/""",
     ".github/workflows/flatpak-gnome-rune.yml": r"""["' ]data/""",
 }
