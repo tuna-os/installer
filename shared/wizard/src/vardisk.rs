@@ -22,14 +22,26 @@ impl Wizard {
     /// Whether this install can have a disk of its own for /var. fisherman refuses one with
     /// composefs or ZFS, and the daemon has no field for it.
     pub(crate) fn var_offered(&self) -> bool {
-        if self.system.daemon || self.disk().is_none() {
+        let chosen = self.disk().is_some();
+        chosen && self.var_allowed() && self.var_disks().next().is_some()
+    }
+
+    /// Whether the disk page offers one once the system disk is chosen. A frontend that goes
+    /// on at a tap on a disk must not do so then.
+    pub fn var_possible(&self) -> bool {
+        let usable = self.disks.iter().filter(|disk| disk.needs.is_none());
+        usable.count() > 1 && self.var_allowed()
+    }
+
+    /// What the backend and the image say, whatever the disks are.
+    fn var_allowed(&self) -> bool {
+        if self.system.daemon {
             return false;
         }
         let choices = self.choices_without_var_disk();
         let filesystem = self.system.filesystem(&choices);
         self.system.composefs(&choices) == Ok(false)
             && filesystem.is_ok_and(|filesystem| filesystem != "zfs")
-            && self.var_disks().next().is_some()
     }
 
     /// The disks that are not the system's. One that is too small, or has no medium, is no

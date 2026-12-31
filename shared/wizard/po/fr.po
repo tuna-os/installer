@@ -3,6 +3,9 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "A disk for /var can't be used with encryption."
+msgstr "Un disque pour /var ne peut pas être utilisé avec le chiffrement."
+
 msgid "A few questions, then {name} is installed on this computer."
 msgstr "Quelques questions, puis {name} est installé sur cet ordinateur."
 
@@ -92,6 +95,9 @@ msgstr "Impossible de redémarrer pour le moment. Réessayez."
 
 msgid "Checking the connection…"
 msgstr "Vérification de la connexion…"
+
+msgid "Checking what is on the disk…"
+msgstr "Vérification du contenu du disque…"
 
 msgid "Checking your choices…"
 msgstr "Vérification de vos choix…"
@@ -200,6 +206,9 @@ msgstr "Disque"
 
 msgid "Disk encryption"
 msgstr "Chiffrement du disque"
+
+msgid "Disk for /var"
+msgstr "Disque pour /var"
 
 msgid "Done"
 msgstr "Terminé"
@@ -861,6 +870,9 @@ msgstr "Réessayer"
 msgid "Try {product}"
 msgstr "Essayer {product}"
 
+msgid "Turn this off to erase the disk."
+msgstr "Désactivez cette option pour effacer le disque."
+
 msgid "Two partitions have the same mount point. Give each partition its own mount point."
 msgstr "Deux partitions ont le même point de montage. Donnez à chaque partition le sien."
 
@@ -884,6 +896,9 @@ msgstr "Utilisez au plus 32 caractères pour le nom d’utilisateur."
 
 msgid "Use 64 characters or fewer for the computer name."
 msgstr "Utilisez au plus 64 caractères pour le nom de l’ordinateur."
+
+msgid "Use a second disk for /var"
+msgstr "Utiliser un second disque pour /var"
 
 msgid "Use at least 8 characters."
 msgstr "Utilisez au moins 8 caractères."
@@ -948,6 +963,9 @@ msgstr "Votre disque n’a pas encore été modifié."
 msgid "Your disk was not changed. You can try again."
 msgstr "Votre disque n’a pas été modifié. Vous pouvez réessayer."
 
+msgid "Your files and apps are stored on it."
+msgstr "Vos fichiers et applications y sont stockés."
+
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr "Votre téléphone ne peut pas joindre cet ordinateur. Saisissez vos informations ici."
 
@@ -981,8 +999,20 @@ msgstr "{disk} devient un espace d’échange. Ses données sont effacées."
 msgid "{disk} is a removable drive. Make sure it is the right one."
 msgstr "{disk} est un disque amovible. Vérifiez que c’est le bon."
 
+msgid "{disk} is erased and used for /var."
+msgstr "{disk} est effacé et utilisé pour /var."
+
 msgid "{disk} is formatted. Its data is erased."
 msgstr "{disk} est formaté. Ses données sont effacées."
+
+msgid "{disk} is used for /var. Its data is kept."
+msgstr "{disk} est utilisé pour /var. Ses données sont conservées."
+
+msgid "{disk}, data kept"
+msgstr "{disk}, données conservées"
+
+msgid "{disk}, erased"
+msgstr "{disk}, effacé"
 
 msgid "{disk}, {size}"
 msgstr "{disk}, {size}"

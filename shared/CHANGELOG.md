@@ -18,6 +18,23 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
+
+- Added: the disk page of `wizard/` offers a second disk for /var, with a
+  keep-existing-data choice, and writes `varDisk` into the recipe. The
+  frontends on Rune use it, with the deprecated `fisherman` command only:
+  the daemon request has no field for it. It is not offered for composefs or
+  ZFS, never the system disk, and not a disk that is too small. It takes no
+  encryption. Its words have German entries in `wizard/po/de.po` and French ones in
+  `wizard/po/fr.po`.
+- Added: `Wizard::var_possible`. GNOME on Rune, where a tap on a disk goes on,
+  keeps Next on the disk page when a second disk can follow.
+- GNOME has its own /var disk choice. The five frontends in `frontends/` do
+  not use this one and have nothing to do.
+
+Contracts version: `2.18.0`
+Contracts sha256: `75c6a6d8ea8aef5259bec86ad2eea49dc2d81e596d50c50948370d358a0a14ba`
+
 ## 2026-12-31: the wizard has a full French catalog
 
 - Added: `wizard/po/fr.po`, French for every message in
@@ -46,20 +63,6 @@ Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad
 
 Contracts version: `2.16.0`
 Contracts sha256: `93dceb2e459f117cc4e3eb3dac2d8ae7022d11e0cb7309132f22ae171077a5c1`
-
-## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
-
-- Added: the disk page of `wizard/` offers a second disk for /var, with a
-  keep-existing-data choice, and writes `varDisk` into the recipe. The
-  frontends on Rune use it, with the deprecated `fisherman` command only:
-  the daemon request has no field for it. It is not offered for composefs or
-  ZFS, never the system disk, and not a disk that is too small. It takes no
-  encryption. Its words have German entries in `wizard/po/de.po`.
-- GNOME has its own /var disk choice. The five frontends in `frontends/` do
-  not use this one and have nothing to do.
-
-Contracts version: `2.16.0`
-Contracts sha256: `2ea45521a3b9ed8f9f514e8c239664f7cb77d6086c3c731c19f7e3129208daa6`
 
 ## 2026-12-31: the Rune installers follow GNOME Setup's steps
 
