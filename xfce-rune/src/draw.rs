@@ -12,7 +12,9 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
-use rune_xfce::rune::{Color, El, GridTrack, KeyEvent, LineCap, Shape, canvas, col, el, row};
+use rune_xfce::rune::{
+    Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
+};
 use rune_xfce::{
     App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style,
     SystemLook, bold, dim, error, grid, icon, label, mono, scrolled, small, title, window,
@@ -291,6 +293,10 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
         .py(6.0)
         .child(logo(b, &screen.picture, 48.0))
         .child(words);
+    // Open details can be taller than the window. The title and the buttons stay.
+    let room = (b.height - 200.0).max(80.0);
+    let body = col().key("dialog-body").w_full().max_h(room);
+    let top = body.scroll(ScrollSpec::default()).child(top);
     let mut bar = row().w_full().justify_end().gap(8.0);
     for (at, one) in screen.buttons.iter().enumerate() {
         let one = button(one);
