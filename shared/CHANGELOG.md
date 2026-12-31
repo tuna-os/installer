@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the end-to-end driver of the frontends on Rune can encrypt the disk (#804)
+
+- Added: `wizard/src/drive.rs`, the driver of the end-to-end test, encrypts the
+  disk with a passphrase when `BOOTC_TEST_ENCRYPT` is set. Only `kde-rune`
+  uses it. No frontend in `frontends/` uses it, and no reader has anything to
+  do.
+
+Contracts version: `2.23.3`
+Contracts sha256: `647372a11351dbbba0cddec0fc64c1d1dfad31af0e69259e13a97c0287563e1b`
+
 ## 2026-12-31: a Japanese input method check for the frontends on Rune (#825)
 
 - Added: `wizard/scripts/input-method.py`, which types Japanese into the name
