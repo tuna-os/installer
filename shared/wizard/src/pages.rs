@@ -197,6 +197,10 @@ impl Wizard {
             let words = say_with(words::TRY, &[("product", &system.brand.name)]);
             screen.buttons.push(Button::new("close", words));
         }
+        if !system.credits.is_empty() {
+            let credits = Button::new("credits", say(words::CREDITS.title));
+            screen.blocks.push(Block::Buttons(vec![credits]));
+        }
         screen
     }
 
@@ -991,6 +995,12 @@ impl Wizard {
                 let mut screen = self.head(Icon::Warning, head, Vec::new());
                 let leave = Button::new("leave", say(words::LEAVE_NOW));
                 screen.buttons = vec![back(words::BACK), leave.kind(Kind::Destructive)];
+                screen
+            }
+            Dialog::Credits => {
+                let text = Block::Text(self.system.credits.clone());
+                let mut screen = self.head(Icon::Info, &words::CREDITS, vec![text]);
+                screen.buttons = vec![back(words::BACK)];
                 screen
             }
             Dialog::Phone(server) => {

@@ -233,7 +233,15 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     let line = words(&screen.line, t.body(), t.text_variant);
     let line = line.w_full().align(Align::Center);
     let content = col().w_full().gap(SPACE_L).child(line);
-    let content = blocks(b, &screen.blocks, content);
+    // A long text scrolls in its own room, and the buttons stay under it.
+    let high = (b.height - 280.0).clamp(120.0, 360.0);
+    let content = screen.blocks.iter().fold(content, |to, one| {
+        let drawn = block(b, one);
+        to.child(match one {
+            Block::Text(_) => col().w_full().h(high).child(drawn),
+            _ => drawn,
+        })
+    });
     // The first keeps things as they are.
     let buttons = screen.buttons.iter().enumerate().map(|(at, one)| match at {
         0 => button(b, one).autofocus(),

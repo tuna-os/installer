@@ -63,7 +63,7 @@ impl App for Installer {
             None => window,
             // With only words in it, it is a question.
             Some(over) if over.blocks.is_empty() => window.alert(Some(question(&over))),
-            Some(over) => window.dialog(Some(panel(s, &over))),
+            Some(over) => window.dialog(Some(panel(s, &over, cx.height))),
         }
     }
 }
@@ -318,13 +318,28 @@ fn question(screen: &Screen) -> AlertDialog<Installer> {
     })
 }
 
-fn panel(s: &Style, screen: &Screen) -> Dialog<Installer> {
+/// What it holds, in a room of this height.
+struct High(f32, Faded);
+
+impl Widget<Installer> for High {
+    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
+        let place = col().w_full().h(self.0);
+        place.child(Box::new(self.1).build(b))
+    }
+}
+
+fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
+    let high = (window - 260.0).clamp(120.0, 360.0);
     let line = Label::new(&screen.line).centered();
     let content = vbox(18.0).margin(24.0, 12.0).child(line);
-    let content = screen
-        .blocks
-        .iter()
-        .fold(content, |all, one| all.child(draw(s, one)));
+    let content = screen.blocks.iter().fold(content, |all, one| match one {
+        // A long text scrolls in its own room, and the buttons stay under it.
+        Block::Text(_) => {
+            let text = Faded("text".into(), Box::new(draw(s, one)));
+            all.child(High(high, text))
+        }
+        _ => all.child(draw(s, one)),
+    });
     let dialog = |content| {
         Dialog::new(&screen.title, content)
             .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))

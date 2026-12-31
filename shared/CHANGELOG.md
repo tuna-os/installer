@@ -26,8 +26,22 @@ schema only.
   that is installed. The six frontends on Rune use it. GNOME, KDE, COSMIC,
   Niri, XFCE and Pantheon as they ship do not show the slides yet.
 
+Contracts version: `2.19.0`
+Contracts sha256: `1246990606ea262736e8590de0b085d38bf944d63a3a45780d0120789d429041`
+
+## 2026-12-31: credits in the wizard on Rune (#786)
+
+- Added: `wizard/` has a credits dialog, opened from a button on the Welcome
+  page. The button shows only when the credits file is set and names at least
+  one person.
+- Added: the wizard on Rune, on every desktop, now reads
+  `extensions.gnome.credits` from the branding file, the key that GNOME reads.
+  There is no new key. The six shipped frontends have to do nothing.
+- Added: `wizard/po/de.po` has the German line of the credits dialog, and
+  `wizard/po/fr.po` the French one.
+
 Contracts version: `2.18.0`
-Contracts sha256: `ed606b7891775c63f08a0ffedec181c187a5060e67ba5d619ce79f04180a3488`
+Contracts sha256: `1b1dd3c2d207868f306e69504039995050020215ad8fc14e566d2a4db7f22862`
 
 ## 2026-12-31: the wizard has a full French catalog
 
@@ -88,6 +102,7 @@ Contracts sha256: `07dea31492173c54d2d5992b5fbbefa60d75bd320d049e7a3a50209eaee55
 
 Contracts version: `2.14.2`
 Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
+
 
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 

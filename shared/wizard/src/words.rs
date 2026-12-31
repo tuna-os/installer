@@ -46,6 +46,7 @@ pub const PRERELEASE: Head = head(
     "Pre-release software",
     "It can break and lose data. Don't use it on a computer that matters.",
 );
+pub const CREDITS: Head = head("Credits", "The people who made {name}.");
 pub const TERMS: Head = head("Terms of use", "Read and accept the terms to continue.");
 pub const IMAGE: Head = head("Choose a system", "Pick what to install on this computer.");
 pub const DISK: Head = head(

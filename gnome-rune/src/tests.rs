@@ -258,3 +258,24 @@ fn a_slide_draws_nothing_for_the_words_it_has_not() {
         assert_eq!(empty(&mut t), before, "{title}{description}");
     }
 }
+
+#[test]
+fn long_credits_scroll_and_go_back() {
+    let mut t = open("credits");
+    let max = t.runtime().scroll_max_f64("text").expect("it scrolls").1;
+    assert!(max > 0.0, "there are more people than fit");
+    let [_, y, _, h] = rect(&mut t, "dialog-back");
+    assert!(h > 0.0 && y + h <= 660.0, "Back is in the window: {y} {h}");
+    let [x, y, w, h] = rect(&mut t, "text");
+    t.runtime().wheel(x + w / 2.0, y + h / 2.0, -10_000.0);
+    t.settle();
+    let mut offset = t.runtime().scroll_offset_f64("text").unwrap().1;
+    if offset == 0.0 {
+        t.runtime().wheel(x + w / 2.0, y + h / 2.0, 10_000.0);
+        t.settle();
+        offset = t.runtime().scroll_offset_f64("text").unwrap().1;
+    }
+    assert!(offset > 0.0, "the wheel moves it");
+    t.click("dialog-back");
+    assert!(t.app().0.dialog().is_none());
+}
