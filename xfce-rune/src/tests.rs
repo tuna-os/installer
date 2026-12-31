@@ -7,7 +7,7 @@ use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::testing::Tester;
 
-use crate::draw::{Installer, add_icons};
+use crate::draw::{Installer, add_icons, names_dark_theme};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -128,4 +128,14 @@ fn the_progress_bar_has_no_number_over_it() {
     let bar = t.runtime().elements();
     let bar = bar.iter().find(|e| e.key.as_deref() == Some("progress"));
     assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
+}
+
+#[test]
+fn a_dark_theme_of_xfce_is_read_from_its_settings() {
+    let of = |theme| format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>");
+    assert_eq!(names_dark_theme(&of("Greybird-dark")), Some(true));
+    assert_eq!(names_dark_theme(&of("Adwaita-Dark")), Some(true));
+    assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
+    let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
+    assert_eq!(names_dark_theme(unset), None);
 }
