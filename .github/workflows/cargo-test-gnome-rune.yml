@@ -18,7 +18,6 @@ on:
   pull_request:
     paths:
       - "*-rune/**"
-      - "bootc_installer/utils/phone_companion.py"
       - "po/**"
       - "shared/**"
       - "fisherman"

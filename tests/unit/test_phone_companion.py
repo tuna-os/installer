@@ -7,10 +7,10 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 
 from bootc_installer.utils import phone_companion
+from bootc_shared.companion import FORM_HTML
 from bootc_installer.utils.host import Scope
 from tests.unit.fake_host import FAIL, MISSING, OK, TIMEOUT, FakeExecutor
 from bootc_installer.utils.phone_companion import (
-    COMPANION_HTML,
     render_companion_html,
     CONFIG_RECEIVED_EVENT,
     CompanionRequestHandler,
@@ -277,7 +277,7 @@ def test_handler_get_root_serves_html():
     # hardcoded distro.
     assert not re.search(r"__[A-Z_]+__", body), "a placeholder reached the phone"
     assert "Bluefin" not in body
-    assert "__T_TITLE__" in COMPANION_HTML and "__T_HEADING__" in COMPANION_HTML
+    assert "__T_TITLE__" in FORM_HTML and "__T_HEADING__" in FORM_HTML
 
 
 def test_render_companion_html_fills_branding():
@@ -532,9 +532,9 @@ def test_rejected_submission_keeps_the_token():
 
 
 def test_page_sends_the_token_in_a_header_and_drops_it_from_the_url():
-    assert "'Authorization': 'Bearer ' + companionToken" in COMPANION_HTML
-    assert "window.history.replaceState(null, '', window.location.pathname)" in COMPANION_HTML
-    assert "/api/config?token=" not in COMPANION_HTML
+    assert "'Authorization': 'Bearer ' + companionToken" in FORM_HTML
+    assert "window.history.replaceState(null, '', window.location.pathname)" in FORM_HTML
+    assert "/api/config?token=" not in FORM_HTML
 
 
 def test_sanitize_enforces_shared_minimum_password_length():

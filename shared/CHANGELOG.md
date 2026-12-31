@@ -25,8 +25,20 @@ schema only.
   keyboard alone, against `fishermand --mock`. No frontend in `frontends/`
   uses it, and no reader has anything to do.
 
-Contracts version: `2.22.1`
-Contracts sha256: `cc28e0059e3a79e7416132fa0c3e82d926822e4a5affeb57a65086e0cfc0e4ad`
+Contracts version: `2.23.1`
+Contracts sha256: `e74fdfb6ef1ffa7a7105b818fa6171f29f45b532e677b820a8646224a6b3e113`
+
+## 2026-12-31: the phone's form moved to `shared/companion/` (#807)
+
+- Added: `companion/form.html`, moved from the text in
+  `bootc_installer/utils/phone_companion.py`, which the switch to
+  `gnome-rune/` will delete. The form itself did not change.
+- Added: `python/bootc_shared/companion.py`, which reads it. The GNOME, XFCE
+  and Pantheon builds install the file beside the package.
+- `shared/wizard/` embeds the same file. Recipes do not change.
+
+Contracts version: `2.23.0`
+Contracts sha256: `9054c4ee41abad251c9d0799e36e69e8401be8636a24f1aa2441b342ba1774d5`
 
 ## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
 

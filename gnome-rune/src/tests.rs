@@ -292,6 +292,19 @@ fn a_slide_draws_nothing_for_the_words_it_has_not() {
 }
 
 #[test]
+fn the_phone_dialog_shows_its_whole_close_button_in_a_small_window() {
+    add_icons();
+    let wizard = preview::open("phone", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (640.0, 480.0));
+    let [_, top, _, room] = rect(&mut t, "dialog-content");
+    let [_, y, _, h] = rect(&mut t, "dialog-back");
+    assert!(
+        h > 0.0 && y >= top && y + h <= top + room,
+        "Close is cut off: {y}+{h} in {top}+{room}"
+    );
+}
+
+#[test]
 fn long_credits_scroll_and_go_back() {
     let mut t = open("credits");
     let max = t.runtime().scroll_max_f64("text").expect("it scrolls").1;
@@ -310,6 +323,37 @@ fn long_credits_scroll_and_go_back() {
     assert!(offset > 0.0, "the wheel moves it");
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
+}
+
+#[test]
+fn a_small_window_shows_several_rows_of_a_long_list() {
+    add_icons();
+    for name in ["language", "keyboard", "timezone"] {
+        let wizard = preview::open(name, Desktop::default()).unwrap();
+        let mut t = Tester::new(Installer(wizard), (640.0, 480.0));
+        // What `--page` does with the wizard's request.
+        t.act(|app, ev| ask(app, ev, |_| {}));
+        let body = rect(&mut t, &format!("body-{name}"));
+        let screen = t.app().0.screen();
+        let choices = screen.blocks.iter().find_map(|block| match block {
+            Block::List { choices, .. } => Some(choices),
+            _ => None,
+        });
+        let choices = choices.unwrap();
+        let elements = t.runtime().elements();
+        let full = choices.rows.iter().filter(|row| {
+            let key = format!("{}-{}", choices.id, row.id);
+            let one = elements.iter().find(|e| e.key.as_deref() == Some(&key));
+            one.is_some_and(|e| {
+                let [_, y, _, h] = e.rect;
+                y >= body[1] && y + h <= body[1] + body[3]
+            })
+        });
+        let full = full.count();
+        assert!(full >= 3, "{name}: {full} full rows in {body:?}");
+        assert!(t.reads(&screen.title), "{name}: {}", screen.title);
+        assert!(t.reads(&screen.line), "{name}: {}", screen.line);
+    }
 }
 
 #[test]

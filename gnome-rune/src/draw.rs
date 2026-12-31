@@ -21,6 +21,9 @@ const FADE: f32 = 32.0;
 const FIELD: &str = "-entry";
 /// Below this width the buttons at the sides move under the page, as in GNOME Setup.
 const NARROW: f32 = 700.0;
+/// Below this height a long list has no picture over it and its title is in the header bar,
+/// which leaves the room to its rows.
+const LOW: f32 = 600.0;
 /// How far from the edge the buttons at the sides are.
 const SIDE: f32 = 18.0;
 
@@ -102,12 +105,16 @@ fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
     // The first page asks which of two ways to go, so both are under it, as in GNOME Setup.
     let wide = cx.width >= NARROW && screen.id != "welcome";
     let taps = goes_on && screen.blocks.iter().any(is_taps);
+    let low = long && cx.height < LOW;
     let size = match screen.id {
         _ if is_full(screen) => 48.0,
         "welcome" | "install" | "done" => 160.0,
         _ => 96.0,
     };
-    let mut top = vbox(GAP).child(head(s, screen, size));
+    let mut top = vbox(GAP).child(match low {
+        true => Raw(centered(&screen.line).font(s.label(LabelStyle::Paragraph))),
+        false => head(s, screen, size),
+    });
     let mut middle = vbox(18.0).margin(0.0, if long { 6.0 } else { 0.0 });
     let mut bottom = vbox(GAP).margin(0.0, 18.0);
     for block in &screen.blocks {
@@ -143,7 +150,7 @@ fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
             .filter(|_| wide && !taps)
             .map(|one| round(one, "go-next-symbolic").style(ButtonStyle::Suggested)),
     };
-    // The title is the place it is scrolled to, and is not shown.
+    // The title of the page is the place it is scrolled to, and is not shown.
     let title = format!("{} {}", screen.id, screen.title);
     let content = Clamp::new(middle).max_width(WIDTH);
     let body = format!("body-{}", screen.id);
@@ -157,7 +164,12 @@ fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
         Page::content(title, Faded(body, Box::new(sides.around(all))))
     };
     let page = page.bottom_bar(Clamp::new(bottom).max_width(WIDTH));
-    let page = page.title_widget(Raw(row()));
+    let page = page.title_widget(Raw(match low {
+        true => centered(&screen.title)
+            .role("heading")
+            .font(s.label(LabelStyle::Heading)),
+        false => row(),
+    }));
     match back.is_some() && !wide {
         true => page.back(|app: &mut Installer, ev| ask(app, ev, |w| w.press("back"))),
         false => page,
@@ -256,10 +268,13 @@ fn checked(s: &Style, choices: &Choices) -> PreferencesGroup<Installer> {
     PreferencesGroup::new().rows(rows)
 }
 
+fn centered(words: &str) -> El {
+    text(words.to_owned()).wrap().align(Align::Center).w_full()
+}
+
 fn head(s: &Style, screen: &Screen, size: f32) -> Raw {
-    let words = |words: &str| text(words.to_owned()).wrap().align(Align::Center).w_full();
-    let title = words(&screen.title).role("heading").font(s.title_1());
-    let line = words(&screen.line).font(s.label(LabelStyle::Paragraph));
+    let title = centered(&screen.title).role("heading").font(s.title_1());
+    let line = centered(&screen.line).font(s.label(LabelStyle::Paragraph));
     let words = col().w_full().gap(6.0).child(title).child(line);
     let gap = if size < 96.0 { GAP } else { 24.0 };
     let head = col().w_full().items_center().gap(gap);
@@ -341,6 +356,11 @@ fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
             let text = Faded("text".into(), Box::new(draw(s, one)));
             all.child(High(high, text))
         }
+        // A smaller code in a low window, so the button under it stays in view.
+        Block::Code(code, words) => {
+            let size = (window - 330.0).clamp(120.0, 200.0);
+            all.child(coded(code, words, size))
+        }
         _ => all.child(draw(s, one)),
     });
     let dialog = |content| {
@@ -359,6 +379,13 @@ fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
             dialog(content.child(hbox(GAP).centered().children(buttons)))
         }
     }
+}
+
+/// Something for a phone to scan, of this size, with what is said below it.
+fn coded(code: &Code, words: &str, size: f32) -> Container<Installer> {
+    let words = Label::new(words).style(LabelStyle::Monospace).centered();
+    let code = Raw(squares(code, size).self_center());
+    vbox(GAP).child(code).child(words)
 }
 
 /// A part of a page.
@@ -403,11 +430,7 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
                     .child(key.selectable()),
             )
         }
-        Block::Code(code, words) => {
-            let words = Label::new(words).style(LabelStyle::Monospace).centered();
-            all.child(Raw(squares(code, 200.0).self_center()))
-                .child(words)
-        }
+        Block::Code(code, words) => all.child(coded(code, words, 200.0)),
         Block::Buttons(buttons) => {
             let buttons = buttons.iter().map(|one| button(one).pill());
             all.child(hbox(GAP).centered().children(buttons))
