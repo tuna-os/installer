@@ -1,0 +1,214 @@
+# Manual checks of the Rune installers (#780)
+
+What automatic checks can't show, tried by a person on each of the six
+[Rune frontends](../../shared/wizard/README.md). The issue is
+[#780](https://github.com/tuna-os/installer/issues/780).
+
+> [!WARNING]
+> **A full run of an installer can erase a disk.** A run without `--page` uses
+> this computer's fishermand, or else the `fisherman` command. On a computer
+> that matters, stop before **Install**, or use a throwaway VM. Better, use one
+> of the two safe runs below.
+
+## Results
+
+Tick a box only when a person tried that line on that desktop and filed an issue
+for each problem. **A check by CI, an agent or a script never ticks a box.** A VM
+is fine when a person sits in its real desktop session and does the steps.
+
+| Desktop (folder) | 1. Real session | 2. Orca | 3. Keyboard only | 4. Input method | 5. Phone |
+|---|---|---|---|---|---|
+| GNOME (`gnome-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| KDE (`kde-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| COSMIC (`cosmic-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Niri (`niri-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| XFCE (`xfce-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Pantheon (`pantheon-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+
+## How to run
+
+Note the commit you test (`git rev-parse --short HEAD`). Run these in the
+`<name>-rune/` folder of the desktop you are logged in to.
+
+**One page.** It has made-up data and installs nothing:
+
+```bash
+cargo run -- --list-pages
+cargo run -- --page disk
+```
+
+A page opened this way is enough to look at it and to hear it. It isn't a full
+run: the focus isn't placed as on arrival, nothing asks the backend, the erase
+countdown is skipped, and the phone dialog has an example code with no server.
+
+**A safe full run.** `fishermand --mock` is a made-up backend. Build it once, from
+the root of a clone with submodules, and leave it running in its own terminal:
+
+```bash
+git submodule update --init --recursive
+(cd fisherman/fisherman && go build -o /tmp/fishermand ./cmd/fishermand)
+mkdir -p /tmp/rune-mock
+/tmp/fishermand --mock --scenario happy --socket-dir /tmp/rune-mock
+```
+
+`/tmp/fishermand --list-scenarios` names the others. `no-tpm` shows the
+encryption page, and `existing-data` is about a disk with something on it. Then
+point the frontend at the mock. `--backend daemon` keeps it from falling back to
+the `fisherman` command. Pick one:
+
+- **Rehearsal**, for lines 1 to 4. `BOOTC_DEMO=1` plays the install and changes
+  nothing. It also skips the backend's checks of what you type and serves no
+  phone form.
+
+  ```bash
+  env -u TUNA_FISHERMAN_SOCKET -u TUNA_FISHERMAND_SOCKET \
+      FISHERMAND_SOCKET_DIR=/tmp/rune-mock BOOTC_DEMO=1 cargo run -- --backend daemon
+  ```
+
+- **With checks and the phone**, for lines 4 and 5:
+
+  ```bash
+  env -u TUNA_FISHERMAN_SOCKET -u TUNA_FISHERMAND_SOCKET \
+      -u BOOTC_DEMO -u TUNA_INSTALLER_DRY_RUN \
+      FISHERMAND_SOCKET_DIR=/tmp/rune-mock cargo run -- --backend daemon
+  ```
+
+  The mock writes to no disk, but the frontend is otherwise live. **Don't press
+  Restart or Power off**: if the mock refuses, the frontend restarts or powers
+  off the computer itself. On live media, picking a language, keyboard or time
+  zone can also change the session.
+
+A full run against the mock does not reach every page (the image, network,
+pre-release, terms and requirement pages, for example). Look at and listen to
+those with `--page`.
+
+## 1. Real session
+
+Needs a logged-in session of that desktop. `--page` is enough, except for the
+window itself, which you can check on any run.
+
+1. Open the welcome page. The window opens whole on the screen, at about
+   860×660 (COSMIC 900×680, XFCE 800×600, Pantheon 860×640).
+2. Make the window smaller, larger and maximized, on the `disk`, `account`,
+   `confirm` and `failed-log` pages. Nothing is cut off or overlaps; what
+   doesn't fit scrolls.
+3. Set the desktop's scaling to 100 %, a fraction such as 125 %, and 200 %.
+   Text and icons are sharp, and every button can be reached.
+4. Switch between light and dark, both before the start and while the window is
+   open. Note whether the window follows. All text stays readable.
+5. Turn on the desktop's high contrast setting. Text, borders, the focus ring,
+   the chosen row and disabled buttons can all be told apart. A desktop with no
+   such setting: write that in the results instead of ticking.
+6. Go through every name of `--list-pages` once in one of these settings.
+
+## 2. Orca
+
+Start Orca **before** the installer. Sound must work.
+
+1. Open each name of `--list-pages` with `--page`.
+2. On each, Orca says the window and the page's heading. Read through the page:
+   every button, row, switch and field is spoken with a name that says what it
+   is, and its state (chosen, on, disabled). Warnings and errors are spoken.
+   Passwords and passphrases are not read out as you type.
+3. Do a rehearsal. On each new page and dialog, Orca says where you are without
+   a mouse click. The erase countdown and the install progress are understandable
+   and don't talk without end.
+
+## 3. Keyboard only
+
+Needs a rehearsal. Put the mouse away from the first page to the last.
+
+1. Use Tab, Shift+Tab, the arrow keys, Space, Enter and Escape.
+2. Every control can be reached, in an order that follows the page, and the
+   focus is always visible.
+3. The language, keyboard and time zone pages start in the search field, and the
+   account page in the first field.
+4. Enter goes to the next page where the suggested button is Next. It never
+   starts an install, restarts or answers a dialog.
+5. Escape closes a dialog and changes nothing.
+6. Try it with `no-tpm` (passphrase) and `existing-data` (wipe or free space),
+   through the recovery key page to the last page.
+
+## 4. Input method
+
+Needs a session with IBus or Fcitx 5 and a Japanese engine (Mozc or Anthy).
+
+1. Start the input method, then a full run with checks, and go to the account
+   page. `--page account` shows the fields but asks the backend nothing.
+2. In **Full name**, type a name in Japanese and convert it. The text being
+   composed shows in the field, the candidate window is next to it, and Enter
+   that accepts a candidate does **not** go to the next page. Escape cancels the
+   composition and keeps the rest.
+3. The text arrives once, without doubled or lost letters. Backspace and the
+   arrows work inside it.
+4. Type Japanese in **Username** and **Computer name**. A name that isn't allowed
+   is said to be wrong, and you can correct it.
+5. With the input method still on, move to the password fields and type. No
+   candidate window shows the password.
+6. Also type in the search field of the language page.
+
+## 5. Companion page on a phone
+
+Needs a full run with checks (not `--page`, not `BOOTC_DEMO`), and a phone on the
+same network. The computer must let port 8443 in. The button isn't there when
+the medium's recipe lists steps without `qr_companion`.
+
+1. On the account page, press the phone button. A QR code and an address show.
+2. Scan the code. The phone warns about the certificate, which is self-signed;
+   accept it. The form opens, in the installer's language, and fits the screen.
+3. Try a short password and two that differ. The form says what is wrong.
+4. Send a valid form. The phone says it is done, the dialog closes, and the
+   fields on the computer hold what you sent.
+5. Open the same link again: it is refused. Open the dialog, close it, and try
+   its link: it no longer answers.
+6. Then close the window. Don't go on to Install on a computer that matters.
+
+## What is covered already
+
+| Line | Automatic checks | Not covered |
+|---|---|---|
+| 1 | `capture.sh` pictures every `--page` (its `SCALE`, `THEME` and `SIZE` vary it) and `audit.py` fails a blank one. CI takes the default size, scale and theme | Real window managers, fractional scaling, switching themes live, high contrast, how it looks to a person |
+| 2 | `screen-reader.py` reads the AT-SPI tree of every `--page`: names of controls, a heading, the fields | The speech, the reading order, what is announced on a change |
+| 3 | The `tests.rs` of each frontend click from the first page into the install and press Enter and Escape | Reaching controls with Tab and arrows, a visible focus. The `E2E (rune)` workflow drives the wizard directly, not the widgets |
+| 4 | None with an input method | All of it |
+| 5 | Tests in `shared/wizard/src/companion.rs` talk to the server from the same computer | A real phone and browser, the QR code, the certificate warning, the firewall |
+
+The `Cargo Tests (rune)` workflow runs the cargo tests, `capture.sh`, `audit.py`
+and `screen-reader.py`. To run the three scripts yourself, see
+[the wizard's README](../../shared/wizard/README.md#tests).
+
+Known gaps that the repository records:
+
+- Nobody has tried IBus or Orca on a desktop
+  ([`gnome-rune/README.md`](../../gnome-rune/README.md)).
+- Nobody has tried the keyboard page's writing on a running Plasma
+  ([`kde-rune/README.md`](../../kde-rune/README.md)). It only writes in a live
+  session: try it on KDE live media, and check that the layout changes.
+- The [review of the page pictures](../rune-page-review.md) was done by an agent,
+  not a person.
+
+## Filing a problem
+
+One issue for each problem, in
+[tuna-os/installer](https://github.com/tuna-os/installer/issues/new). A problem
+seen on several desktops is one issue that names them all.
+
+Title: `<desktop>-rune, <page>: <what is wrong>`, for example
+`kde-rune, account: Enter on a candidate goes to the next page`.
+
+```markdown
+Found by hand for #780, line <1-5>.
+
+- Desktop and version:
+- Commit:
+- Page (name from `--list-pages`):
+- Run (`--page`, rehearsal, or with checks; mock scenario):
+- Settings (scale, theme, Orca or input method and version, phone and browser):
+
+## Steps
+1.
+
+## Expected
+
+## Actual
+```
