@@ -50,6 +50,7 @@
     "cpu_threads": 1,
     "cpu_cores": 1,
     "uefi": false,
+    "secure_boot": false,
     "meets_requirements": false,
     "unmet": [
       "ram",

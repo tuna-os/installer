@@ -87,8 +87,8 @@ pub enum Page {
     Existing,
     Encryption,
     Account,
-    Confirm,
     Progress,
+    Passphrase,
     Recovery,
     Done,
 }
@@ -106,8 +106,8 @@ pub const PAGES: [Page; 16] = [
     Page::Existing,
     Page::Encryption,
     Page::Account,
-    Page::Confirm,
     Page::Progress,
+    Page::Passphrase,
     Page::Recovery,
     Page::Done,
 ];
@@ -128,7 +128,7 @@ impl Page {
             Self::Existing => "wipe-or-free",
             Self::Encryption => "encryption",
             Self::Account => "account",
-            Self::Confirm => "confirm",
+            Self::Passphrase => "passphrase",
             Self::Progress => "install",
             Self::Recovery => "recovery-key",
             Self::Done => "done",
@@ -137,8 +137,9 @@ impl Page {
 }
 
 pub(crate) enum Dialog {
-    /// Confirms that the disk is erased. The button works when nothing is left.
-    Erase { left: u8 },
+    /// Asks whether to begin the install. Where the disk is erased, the button works when
+    /// nothing is left.
+    Begin { left: u8 },
     /// Stops the install.
     Stop,
     /// Goes on without the recovery key.
@@ -193,7 +194,7 @@ pub struct Wizard {
     suggested_hostname: String,
     pub(crate) autologin: bool,
 
-    /// Counts the visits to the last page before the install, so that a late answer is dropped.
+    /// Counts the questions about the install, so that a late answer is dropped.
     pub(crate) visit: u64,
     pub(crate) checking: bool,
     pub(crate) on_battery: bool,
@@ -378,10 +379,11 @@ impl Wizard {
         rules::encryption_choices_for(self.system.facts.tpm_usable, self.system.daemon)
     }
 
-    fn choose_encryption(&mut self) {
+    pub(crate) fn choose_encryption(&mut self) {
         let facts = &self.system.facts;
         self.encryption = match self.system.daemon {
-            true if facts.tpm_usable => "tpm2-luks",
+            // With Secure Boot off the TPM would open the disk for anything that starts.
+            true if facts.tpm_usable && !facts.secure_boot_off => "tpm2-luks",
             true => "luks-passphrase",
             false => "none",
         }
@@ -461,7 +463,9 @@ impl Wizard {
                 self.needs_network() && !known && !system.demo
             }
             Page::Existing => system.daemon && self.disk().is_some_and(Disk::has_room),
-            Page::Encryption if system.daemon => !system.facts.tpm_usable,
+            // The daemon takes the passphrase after the install.
+            Page::Encryption if system.daemon => false,
+            Page::Passphrase => self.passphrase_later(),
             Page::Encryption => system.asks("encryption"),
             Page::Recovery => self.makes_key(),
             _ => true,
@@ -474,6 +478,21 @@ impl Wizard {
             true => self.encryption != "none",
             false => legacy::makes_key(&self.encryption),
         }
+    }
+
+    /// Whether the passphrase of the disk is asked for after the install, as GNOME Setup
+    /// does. The daemon can; the command needs it in the recipe.
+    pub(crate) fn passphrase_later(&self) -> bool {
+        self.system.daemon
+            && self.finished.is_none()
+            && validate::needs_passphrase(&self.encryption)
+    }
+
+    /// Whether the two passphrases can be used.
+    fn passphrase_fits(&self) -> bool {
+        let same = self.field("passphrase") == self.field("passphrase-again");
+        let long = self.field("passphrase").chars().count() >= MIN_PASSWORD;
+        same && long && self.problem("passphrase").is_empty()
     }
 
     /// The pages this install stops at. The one it is on is one of them.
@@ -512,8 +531,8 @@ impl Wizard {
                 let account = fine("username") && long("password") && same;
                 fine("hostname") && (account || !self.needs_account())
             }
-            Page::Confirm => self.refused.is_empty() && !self.checking && self.disk.is_some(),
             Page::Progress => false,
+            Page::Passphrase => self.passphrase_fits() && self.key.busy.is_empty(),
             // The deprecated command may have made none. Nobody can save that one.
             Page::Recovery if !self.system.daemon && self.key.key.is_empty() => true,
             Page::Recovery => self.key.is_noted(),
@@ -571,7 +590,10 @@ impl Wizard {
                 self.effect(Effect::Focus(first.into()));
                 self.check_account();
             }
-            Page::Confirm => self.check_all(),
+            Page::Passphrase => {
+                self.key = RecoveryKey::default();
+                self.effect(Effect::Focus("passphrase".into()));
+            }
             Page::Progress => self.start_install(),
             Page::Recovery => self.make_key(),
             Page::Done => self.enter_done(),
@@ -586,8 +608,16 @@ impl Wizard {
         }
         match self.page {
             Page::Recovery => self.save_key(),
+            Page::Passphrase => self.save_passphrase(),
+            _ if self.begins_next() => self.ask_to_begin(),
             _ => self.advance(),
         }
+    }
+
+    /// Whether the install is what comes after this page.
+    pub(crate) fn begins_next(&self) -> bool {
+        let next = self.way().into_iter().find(|page| *page > self.page);
+        next == Some(Page::Progress)
     }
 
     pub(crate) fn advance(&mut self) {
@@ -639,7 +669,6 @@ impl Wizard {
                     self.effect(Effect::CopySecret(link, SECRET_STAYS));
                 }
             }
-            "install" if self.erases() => self.ask_to_erase(),
             "install" | "erase" => self.show(Page::Progress),
             "cancel" => self.dialog = Some(Dialog::Stop),
             "cancel-install" => self.cancel_install(),
@@ -649,6 +678,8 @@ impl Wizard {
                 self.effect(Effect::CopySecret(key, SECRET_STAYS));
             }
             "make-key" => self.make_key(),
+            // There is nothing to go on to without a passphrase.
+            "leave" if self.page == Page::Passphrase => self.effect(Effect::Close),
             "leave" => self.show(Page::Done),
             "try-again" => self.try_again(),
             "restart" => self.restart(),
@@ -818,6 +849,8 @@ impl Wizard {
             Page::Progress if self.run.can_cancel() => Some(Dialog::Stop),
             // It goes on, and the page says why.
             Page::Progress if self.run.is_on() => None,
+            // Without its passphrase nothing opens the new disk.
+            Page::Passphrase => Some(Dialog::Leave),
             // A key that isn't there can't be lost.
             Page::Recovery if !self.key.key.is_empty() || self.system.daemon => Some(Dialog::Leave),
             _ => return true,
@@ -1024,25 +1057,26 @@ impl Wizard {
         self.check_account();
     }
 
-    fn ask_to_erase(&mut self) {
+    pub(crate) fn ask_to_begin(&mut self) {
         let left = match self.remote {
-            Some(_) => rules::ERASE_COUNTDOWN_SECONDS,
-            None => 0,
+            Some(_) if self.erases() => rules::ERASE_COUNTDOWN_SECONDS,
+            _ => 0,
         };
-        self.dialog = Some(Dialog::Erase { left });
-        // A dialog that was closed and opened again has a count of its own.
-        self.visit += 1;
+        self.dialog = Some(Dialog::Begin { left });
+        self.effect(Effect::Blur);
+        // A dialog that was closed and opened again has checks and a count of its own.
+        self.check_all();
         self.count_down(self.visit);
     }
 
     fn count_down(&mut self, visit: u64) {
-        if !matches!(self.dialog, Some(Dialog::Erase { left }) if left > 0) {
+        if !matches!(self.dialog, Some(Dialog::Begin { left }) if left > 0) {
             return;
         }
         let second = || std::thread::sleep(Duration::from_secs(1));
         self.background(second, move |wizard, ()| {
             if wizard.visit == visit
-                && let Some(Dialog::Erase { left }) = &mut wizard.dialog
+                && let Some(Dialog::Begin { left }) = &mut wizard.dialog
             {
                 *left = left.saturating_sub(1);
                 wizard.count_down(visit);

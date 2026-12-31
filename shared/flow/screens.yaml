@@ -316,8 +316,9 @@ screens:
     varlink: [io.tunaos.Fisherman.Validate, io.tunaos.Fisherman.Install, io.systemd.CryptEnroll.Enroll]
     note: >-
       gnome-setup asks AFTER the install (`disk-passphrase`) and enrols with CryptEnroll.Enroll,
-      unlocking with the empty password that SysInstall set. A native frontend asks BEFORE
-      confirm and passes it to Install. Encrypted installs only for now: Validate refuses
+      unlocking with the empty password that SysInstall set. The frontends on Rune
+      do the same with fishermand. The shipped native frontends ask BEFORE
+      confirm and pass it to Install. Encrypted installs only for now: Validate refuses
       `encryption.type: none` with `unsupported_config` (#465, #502). When a frontend calls
       CryptEnroll.Enroll directly, it passes `luksNode` from the `complete` event (proposed,
       lands with #500; e.g. /dev/nvme0n1p2), not the whole-disk path.
