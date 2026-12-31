@@ -200,6 +200,65 @@ fn the_chosen_row_stops_clear_of_the_fade() {
     }
 }
 
+/// Puts this slide on the progress page.
+fn show_slide(t: &mut Tester<Installer>, title: &str, description: &str) {
+    let slide = bootc_wizard::bootc_shared::tour::Slide {
+        title: title.into(),
+        description: description.into(),
+        image: String::new(),
+    };
+    t.act(move |app, _| app.0.system.brand.slides = vec![slide]);
+}
+
+#[test]
+fn a_slide_is_drawn_during_the_install() {
+    let mut t = open("install");
+    show_slide(&mut t, "Slide title", "Slide text");
+    assert!(t.reads("Slide title"));
+    assert!(t.reads("Slide text"));
+}
+
+#[test]
+fn long_slide_text_is_not_cut_off() {
+    let title = "A very long title of a slide ".repeat(5).trim().to_owned();
+    let description = "A long sentence about the system that is being installed. "
+        .repeat(4)
+        .trim()
+        .to_owned();
+    let mut t = open("install");
+    show_slide(&mut t, &title, &description);
+    let elements = t.runtime().elements();
+    for words in [&title, &description] {
+        let mut drawn = elements
+            .iter()
+            .filter(|e| e.text.as_deref() == Some(words.as_str()))
+            .peekable();
+        assert!(drawn.peek().is_some(), "{words} is not drawn");
+        for e in drawn {
+            let [x, _, width, _] = e.rect;
+            assert!(x >= 0.0 && x + width <= 860.0, "{:?}: {words}", e.rect);
+        }
+    }
+}
+
+#[test]
+fn a_slide_draws_nothing_for_the_words_it_has_not() {
+    let empty = |t: &mut Tester<Installer>| {
+        let elements = t.runtime().elements();
+        let empty = elements.iter().filter(|e| {
+            e.text.as_deref() == Some("") || (e.role == "heading" && e.label.as_deref() == Some(""))
+        });
+        empty.count()
+    };
+    let mut t = open("install");
+    let before = empty(&mut t);
+    for (title, description) in [("", "Only a description"), ("Only a title", "")] {
+        show_slide(&mut t, title, description);
+        assert!(t.reads(title) || t.reads(description));
+        assert_eq!(empty(&mut t), before, "{title}{description}");
+    }
+}
+
 #[test]
 fn long_credits_scroll_and_go_back() {
     let mut t = open("credits");

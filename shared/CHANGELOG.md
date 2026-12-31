@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: still slides during the install (#785)
+
+- Added: `branding.json` may have a top-level `slides` list
+  (`branding/README.md`, "Progress slides"). `rust/` reads it, and `wizard/`
+  shows those slides on the progress page, or else the `carousel` of the image
+  that is installed. The six frontends on Rune use it. GNOME, KDE, COSMIC,
+  Niri, XFCE and Pantheon as they ship do not show the slides yet.
+
+Contracts version: `2.19.0`
+Contracts sha256: `1246990606ea262736e8590de0b085d38bf944d63a3a45780d0120789d429041`
+
 ## 2026-12-31: credits in the wizard on Rune (#786)
 
 - Added: `wizard/` has a credits dialog, opened from a button on the Welcome

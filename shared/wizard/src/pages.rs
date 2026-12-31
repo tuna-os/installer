@@ -1,5 +1,6 @@
 //! What each page shows.
 
+use bootc_shared::branding::{LogoSource, logo_source};
 use bootc_shared::fishermand::disk_changed_at;
 use bootc_shared::hardware::{self, GateKind};
 use bootc_shared::offline;
@@ -14,7 +15,7 @@ use crate::recipe::Image;
 use crate::region::Region;
 use crate::screen::{
     Block, Button, Choice, Choices, Code, Fact, Field, Kind, Phase, Picture, Progress, Screen,
-    Step, Switch, Tone,
+    Slide, Step, Switch, Tone,
 };
 use crate::wizard::{Dialog, MIN_PASSWORD, Network, OTHER, Page, Wizard};
 use crate::words::{self, Head, copy, copy_with, say, say_with};
@@ -734,6 +735,35 @@ impl Wizard {
         fact(Icon::Terms, words::LOG_FILE, path.display().to_string())
     }
 
+    /// The product's slides, or those of the image that was picked.
+    pub(crate) fn slides(&self) -> Vec<Slide> {
+        // A finished recipe installs its own image, whatever is picked here.
+        let leaf = match &self.finished {
+            Some(recipe) => self.system.leaf_in(recipe),
+            None => self.system.leaf_of(&self.image),
+        };
+        let carousel = leaf.as_ref().map_or(&[][..], |leaf| &leaf.carousel);
+        let readable = |path: &String| {
+            std::path::Path::new(path).is_file() && std::fs::File::open(path).is_ok()
+        };
+        let slides = self.system.brand.slides_or(carousel).into_iter();
+        let slides = slides.map(|slide| {
+            let image = match logo_source(&slide.image, offline::in_flatpak()) {
+                LogoSource::File(path) => Some(path).filter(readable),
+                _ => None,
+            };
+            Slide {
+                title: slide.title,
+                description: slide.description,
+                image,
+            }
+        });
+        // A picture that is not there can leave a slide with nothing to show.
+        let shows =
+            |s: &Slide| !s.title.is_empty() || !s.description.is_empty() || s.image.is_some();
+        slides.filter(shows).collect()
+    }
+
     fn passphrase_page(&self) -> Screen {
         let names = [words::PASSPHRASE, words::PASSPHRASE_AGAIN];
         let ids = ["passphrase", "passphrase-again"];
@@ -775,6 +805,10 @@ impl Wizard {
             step,
             count,
         })];
+        let slides = self.slides();
+        if let Some(at) = self.slide.checked_rem(slides.len()) {
+            blocks.push(Block::Slide(slides[at].clone()));
+        }
         if self.run.unstoppable {
             blocks.push(notice(Tone::Info, words::NO_STOP));
         }

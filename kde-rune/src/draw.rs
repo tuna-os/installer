@@ -270,6 +270,16 @@ fn block(b: &mut B<'_>, block: &Block) -> El {
             let bar = progress_bar(b, &progress.step, progress.fraction);
             col().w_full().child(words).child(bar)
         }
+        Block::Slide(slide) => {
+            let picture = slide.image.as_deref();
+            let picture = picture.and_then(|path| icon::file(path, 128.0));
+            let title = (!slide.title.is_empty()).then(|| heading(b, 2, &slide.title));
+            let line = (!slide.description.is_empty()).then(|| label(b, &slide.description));
+            let words = [title, line].into_iter().flatten();
+            let all = col().w_full().items_center().gap(GAP);
+            all.children(picture)
+                .children(words.map(|e| e.w_full().align(Align::Center)))
+        }
         Block::Code(code, words) => {
             let s = Style::of(&b.look);
             let words = label(b, words).font(s.mono());

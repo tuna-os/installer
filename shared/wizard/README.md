@@ -66,6 +66,8 @@ The limits of 30, 90 and 60 characters hold for English only. A translation may 
 its text must wrap and never be cut.
 
 `branding.json` replaces the lines that have a `copy` key (`shared/branding/README.md`).
+The progress page shows its `slides`, or else the `carousel` of the image
+that is installed ("Progress slides" there).
 
 ## Tests
 
