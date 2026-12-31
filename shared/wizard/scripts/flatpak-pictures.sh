@@ -38,7 +38,7 @@ binary="$out/run"
 printf '#!/bin/sh\nexec flatpak run --user %s "$@"\n' "$app" >"$binary"
 chmod +x "$binary"
 python3 "$here/window-pictures.py" "$binary" "$out"
-python3 "$here/audit.py" "$binary" "$out"
+python3 "$here/audit.py" --no-snap "$binary" "$out"
 python3 - "$out/01-welcome.png" <<'PY'
 import sys
 

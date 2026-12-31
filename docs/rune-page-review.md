@@ -52,12 +52,13 @@ taken once more, and `28` to `31` were looked at.
 `30-failed-log.png` and `31-cancelled.png` on GNOME, KDE, COSMIC and Niri show
 the refresh icon on "Recheck", "Look again" and "Try again".
 
-**O1. Japanese is drawn as empty boxes: not yet verified in pictures.** The
-capture job now installs `fonts-noto-cjk`. The container used here has another
-font with Japanese letters and draws the row correctly, which fits the cause
-given above, but it says nothing about the Noto font on the runner. Unchecked:
-whether the `org.gnome.Platform` runtime of the GNOME Flatpak, and the live
-media, have a font that Rune finds.
+**O1. Japanese was drawn as empty boxes: fixed, checked by the CI picture
+step.** The capture job installs `fonts-noto-cjk`, and `audit.py` pictures the
+language page with and without the fonts that have Japanese letters. It fails
+when the two are the same (boxes both times), or when more than one row differs.
+This is a check by the audit, not by a person's look. Unchecked: whether the
+`org.gnome.Platform` runtime of the GNOME Flatpak, and the live media, have a
+font that Rune finds.
 
 **O2. The chosen time zone was out of view: fixed, seen.** The wizard did ask
 for the scroll, but `--page` threw away everything it asked for. It now keeps

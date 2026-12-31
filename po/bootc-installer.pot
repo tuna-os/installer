@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bootc-installer\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 21:09+0000\n"
+"POT-Creation-Date: 2026-12-30 23:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,8 +19,8 @@ msgstr ""
 
 #: data/org.bootcinstaller.Installer.appdata.xml.in:6
 #: data/org.bootcinstaller.Installer.desktop.in:2
-#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:443
-#: bootc_installer/windows/main_window.py:638
+#: bootc_installer/gtk/window.blp:7 bootc_installer/windows/main_window.py:449
+#: bootc_installer/windows/main_window.py:644
 msgid "bootc Installer"
 msgstr ""
 
@@ -36,21 +36,21 @@ msgstr ""
 msgid "First release"
 msgstr ""
 
-#: bootc_installer/gtk/confirm.blp:23 bootc_installer/views/confirm.py:840
+#: bootc_installer/gtk/confirm.blp:23 bootc_installer/views/confirm.py:846
 msgid "Confirm installation"
 msgstr ""
 
-#: bootc_installer/gtk/confirm.blp:50 bootc_installer/views/confirm.py:841
+#: bootc_installer/gtk/confirm.blp:50 bootc_installer/views/confirm.py:847
 msgid "Summary"
 msgstr ""
 
-#: bootc_installer/gtk/confirm.blp:73 bootc_installer/views/confirm.py:842
+#: bootc_installer/gtk/confirm.blp:73 bootc_installer/views/confirm.py:848
 msgid "Selected image"
 msgstr ""
 
 #: bootc_installer/gtk/confirm.blp:98
 #: bootc_installer/gtk/default-welcome.blp:23
-#: bootc_installer/views/confirm.py:499 bootc_installer/views/confirm.py:843
+#: bootc_installer/views/confirm.py:505 bootc_installer/views/confirm.py:849
 msgid "Install"
 msgstr ""
 
@@ -88,10 +88,10 @@ msgstr ""
 #: bootc_installer/defaults/image.py:502
 #: bootc_installer/defaults/keyboard.py:139
 #: bootc_installer/defaults/language.py:167
-#: bootc_installer/defaults/timezone.py:222
-#: bootc_installer/defaults/user.py:222
-#: bootc_installer/windows/main_window.py:448
-#: bootc_installer/windows/main_window.py:449
+#: bootc_installer/defaults/timezone.py:231
+#: bootc_installer/defaults/user.py:255
+#: bootc_installer/windows/main_window.py:454
+#: bootc_installer/windows/main_window.py:455
 msgid "Next"
 msgstr ""
 
@@ -131,7 +131,7 @@ msgstr ""
 
 #: bootc_installer/gtk/default-disk.blp:95 bootc_installer/defaults/disk.py:708
 #: bootc_installer/utils/phone_companion.py:147
-#: bootc_installer/views/confirm.py:367
+#: bootc_installer/views/confirm.py:373
 msgid "Hostname"
 msgstr ""
 
@@ -180,7 +180,7 @@ msgstr ""
 #: bootc_installer/gtk/default-encryption.blp:52
 #: bootc_installer/gtk/default-users.blp:66
 #: bootc_installer/defaults/encryption.py:340
-#: bootc_installer/defaults/user.py:220
+#: bootc_installer/defaults/user.py:241 bootc_installer/defaults/user.py:253
 #: bootc_installer/utils/phone_companion.py:142
 msgid "Password"
 msgstr ""
@@ -188,7 +188,7 @@ msgstr ""
 #: bootc_installer/gtk/default-encryption.blp:56
 #: bootc_installer/gtk/default-users.blp:86
 #: bootc_installer/defaults/encryption.py:341
-#: bootc_installer/defaults/user.py:221
+#: bootc_installer/defaults/user.py:254
 #: bootc_installer/utils/phone_companion.py:144
 msgid "Confirm Password"
 msgstr ""
@@ -257,42 +257,42 @@ msgid "Search languages"
 msgstr ""
 
 #: bootc_installer/gtk/default-timezone.blp:40
-#: bootc_installer/defaults/timezone.py:217
+#: bootc_installer/defaults/timezone.py:226
 msgid "Date & Time"
 msgstr ""
 
 #: bootc_installer/gtk/default-timezone.blp:41
-#: bootc_installer/defaults/timezone.py:218
+#: bootc_installer/defaults/timezone.py:227
 msgid "Select your preferred timezone"
 msgstr ""
 
 #: bootc_installer/gtk/default-timezone.blp:48
-#: bootc_installer/defaults/timezone.py:220
+#: bootc_installer/defaults/timezone.py:229
 msgid "Search timezones"
 msgstr ""
 
 #: bootc_installer/gtk/default-timezone.blp:90
-#: bootc_installer/defaults/timezone.py:226
+#: bootc_installer/defaults/timezone.py:235
 msgid "Current timezone: "
 msgstr ""
 
 #: bootc_installer/gtk/default-users.blp:38
-#: bootc_installer/defaults/user.py:216
+#: bootc_installer/defaults/user.py:249
 msgid "Create User"
 msgstr ""
 
 #: bootc_installer/gtk/default-users.blp:39
-#: bootc_installer/defaults/user.py:217
+#: bootc_installer/defaults/user.py:250
 msgid "Provide details for your user account"
 msgstr ""
 
 #: bootc_installer/gtk/default-users.blp:54
-#: bootc_installer/defaults/user.py:218
+#: bootc_installer/defaults/user.py:239 bootc_installer/defaults/user.py:251
 msgid "Name"
 msgstr ""
 
 #: bootc_installer/gtk/default-users.blp:59
-#: bootc_installer/defaults/user.py:219
+#: bootc_installer/defaults/user.py:240 bootc_installer/defaults/user.py:252
 #: bootc_installer/utils/phone_companion.py:140
 msgid "Username"
 msgstr ""
@@ -331,7 +331,7 @@ msgstr ""
 #: bootc_installer/defaults/welcome.py:182
 #: bootc_installer/windows/dialog_credits.py:210
 #: bootc_installer/windows/dialog_credits.py:216
-#: bootc_installer/windows/main_window.py:447
+#: bootc_installer/windows/main_window.py:453
 msgid "Credits"
 msgstr ""
 
@@ -345,8 +345,8 @@ msgstr ""
 
 #: bootc_installer/gtk/dialog-disk-confirm.blp:16
 #: bootc_installer/gtk/progress.blp:319 bootc_installer/defaults/disk.py:103
-#: bootc_installer/views/progress.py:1031
-#: bootc_installer/windows/main_window.py:684
+#: bootc_installer/views/progress.py:1042
+#: bootc_installer/windows/main_window.py:690
 msgid "Cancel"
 msgstr ""
 
@@ -411,7 +411,7 @@ msgid "Close"
 msgstr ""
 
 #: bootc_installer/gtk/done.blp:106 bootc_installer/gtk/progress.blp:87
-#: bootc_installer/views/done.py:267 bootc_installer/views/progress.py:1027
+#: bootc_installer/views/done.py:267 bootc_installer/views/progress.py:1038
 msgid "Visit the store"
 msgstr ""
 
@@ -425,25 +425,26 @@ msgstr ""
 msgid "More Information"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:920
-#: bootc_installer/views/progress.py:999 bootc_installer/views/progress.py:1033
+#: bootc_installer/gtk/progress.blp:169 bootc_installer/views/progress.py:931
+#: bootc_installer/views/progress.py:1010
+#: bootc_installer/views/progress.py:1044
 msgid "Installing"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:232 bootc_installer/views/progress.py:929
-#: bootc_installer/views/progress.py:1034
+#: bootc_installer/gtk/progress.blp:232 bootc_installer/views/progress.py:940
+#: bootc_installer/views/progress.py:1045
 msgid "0:00 elapsed"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:287 bootc_installer/views/progress.py:1028
+#: bootc_installer/gtk/progress.blp:287 bootc_installer/views/progress.py:1039
 msgid "Copy Console Log"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:297 bootc_installer/views/progress.py:1029
+#: bootc_installer/gtk/progress.blp:297 bootc_installer/views/progress.py:1040
 msgid "Show Console Output"
 msgstr ""
 
-#: bootc_installer/gtk/progress.blp:307 bootc_installer/views/progress.py:1030
+#: bootc_installer/gtk/progress.blp:307 bootc_installer/views/progress.py:1041
 msgid "Show Installation Media"
 msgstr ""
 
@@ -471,15 +472,15 @@ msgstr ""
 msgid "Cannot Install"
 msgstr ""
 
-#: bootc_installer/gtk/window.blp:20 bootc_installer/windows/main_window.py:444
+#: bootc_installer/gtk/window.blp:20 bootc_installer/windows/main_window.py:450
 msgid "Back"
 msgstr ""
 
-#: bootc_installer/gtk/window.blp:36 bootc_installer/windows/main_window.py:445
+#: bootc_installer/gtk/window.blp:36 bootc_installer/windows/main_window.py:451
 msgid "Exit Installer"
 msgstr ""
 
-#: bootc_installer/gtk/window.blp:46 bootc_installer/windows/main_window.py:446
+#: bootc_installer/gtk/window.blp:46 bootc_installer/windows/main_window.py:452
 msgid "About"
 msgstr ""
 
@@ -582,7 +583,7 @@ msgid ""
 msgstr ""
 
 #: bootc_installer/defaults/encryption.py:275
-#: bootc_installer/defaults/user.py:157
+#: bootc_installer/defaults/user.py:176
 #: bootc_installer/utils/phone_companion.py:155
 msgid "The passwords do not match."
 msgstr ""
@@ -698,32 +699,37 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: bootc_installer/defaults/timezone.py:229
-#: bootc_installer/defaults/timezone.py:284
+#: bootc_installer/defaults/timezone.py:238
+#: bootc_installer/defaults/timezone.py:289
 #, python-format
 msgid "(at %s, %s)"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:146
+#: bootc_installer/defaults/user.py:165
 #: bootc_installer/utils/phone_companion.py:154
 #, python-format
 msgid "Password must be at least %d characters."
 msgstr ""
 
-#: bootc_installer/defaults/user.py:186
+#: bootc_installer/defaults/user.py:205
 msgid "Weak"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:188
+#: bootc_installer/defaults/user.py:207
 msgid "Fair"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:190
+#: bootc_installer/defaults/user.py:209
 msgid "Good"
 msgstr ""
 
-#: bootc_installer/defaults/user.py:192
+#: bootc_installer/defaults/user.py:211
 msgid "Strong"
+msgstr ""
+
+#: bootc_installer/defaults/user.py:244
+#, python-format
+msgid "Still needed: %s"
 msgstr ""
 
 #: bootc_installer/defaults/welcome.py:72
@@ -899,36 +905,40 @@ msgstr ""
 msgid "Time zone"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:286
+#: bootc_installer/views/confirm.py:285
 msgid "Users"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:297
+#: bootc_installer/views/confirm.py:292
+msgid "Edit"
+msgstr ""
+
+#: bootc_installer/views/confirm.py:303
 msgid "/var disk"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:310 bootc_installer/views/confirm.py:339
+#: bootc_installer/views/confirm.py:316 bootc_installer/views/confirm.py:345
 msgid "Target disk"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:320
+#: bootc_installer/views/confirm.py:326
 msgid "Filesystem"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:360
+#: bootc_installer/views/confirm.py:366
 msgid "Encryption"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:388 bootc_installer/views/confirm.py:396
-#: bootc_installer/views/confirm.py:414 bootc_installer/views/confirm.py:432
+#: bootc_installer/views/confirm.py:394 bootc_installer/views/confirm.py:402
+#: bootc_installer/views/confirm.py:420 bootc_installer/views/confirm.py:438
 msgid "Image"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:440
+#: bootc_installer/views/confirm.py:446
 msgid "Updates follow"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:457
+#: bootc_installer/views/confirm.py:463
 msgid "Graphics"
 msgstr ""
 
@@ -943,15 +953,15 @@ msgstr ""
 #. A second disk for /var that is formatted is named too (#313): in
 #. the same sentence, or in a sentence of its own after the
 #. removable-drive line, which is about one disk.
-#: bootc_installer/views/confirm.py:474
+#: bootc_installer/views/confirm.py:480
 msgid "All data on this disk will be erased. This cannot be undone."
 msgstr ""
 
-#: bootc_installer/views/confirm.py:589
+#: bootc_installer/views/confirm.py:595
 msgid "Image not in catalog"
 msgstr ""
 
-#: bootc_installer/views/confirm.py:589
+#: bootc_installer/views/confirm.py:595
 msgid "No image selected"
 msgstr ""
 
@@ -1075,17 +1085,17 @@ msgstr ""
 msgid "Stopping the installation…"
 msgstr ""
 
-#: bootc_installer/views/progress.py:668
+#: bootc_installer/views/progress.py:679
 #, python-format
 msgid "~%d sec remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:671
+#: bootc_installer/views/progress.py:682
 #, python-format
 msgid "~%d min remaining"
 msgstr ""
 
-#: bootc_installer/views/progress.py:678
+#: bootc_installer/views/progress.py:689
 #, python-format
 msgid "%s elapsed"
 msgstr ""
@@ -1126,70 +1136,70 @@ msgstr ""
 msgid "Write did not complete"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:578
+#: bootc_installer/windows/main_window.py:584
 #, python-brace-format
 msgid "The recipe file {path} cannot be read: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:583
+#: bootc_installer/windows/main_window.py:589
 #, python-brace-format
 msgid "The recipe file {path} is not valid JSON: {error}"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:586
+#: bootc_installer/windows/main_window.py:592
 #, python-brace-format
 msgid "The recipe file {path} does not hold a JSON object."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:604
+#: bootc_installer/windows/main_window.py:610
 msgid "The recipe names no installation disk."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:624
+#: bootc_installer/windows/main_window.py:630
 msgid "The installation settings are not valid."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:679
+#: bootc_installer/windows/main_window.py:685
 msgid "Exit Installer?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:680
+#: bootc_installer/windows/main_window.py:686
 msgid ""
 "An installation is in progress. If you exit now, the installer stops it, and "
 "the disk can be left without a system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:682
+#: bootc_installer/windows/main_window.py:688
 msgid "Any progress will be lost."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:685
+#: bootc_installer/windows/main_window.py:691
 msgid "Exit"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:718
+#: bootc_installer/windows/main_window.py:724
 msgid "Cancel the installation?"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:719
+#: bootc_installer/windows/main_window.py:725
 msgid ""
 "The installer stops the work on the disk. The disk can be left without a "
 "system that starts."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:722
+#: bootc_installer/windows/main_window.py:728
 msgid "Continue Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:723
+#: bootc_installer/windows/main_window.py:729
 msgid "Cancel Installation"
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:788
+#: bootc_installer/windows/main_window.py:794
 msgid ""
 "The installation storage configuration is invalid. Check the system recipe."
 msgstr ""
 
-#: bootc_installer/windows/main_window.py:797
+#: bootc_installer/windows/main_window.py:803
 msgid "No installation disk is selected. Go back and choose a disk."
 msgstr ""
