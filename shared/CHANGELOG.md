@@ -25,8 +25,21 @@ schema only.
   so and the install cannot be started. The shipped frontends already did this.
 - The six frontends in `frontends/` and the GTK frontend have nothing to do.
 
-Contracts version: `2.16.1`
-Contracts sha256: `e59d2b52ff0301e80fb41e75ba94685e74c635f19727f97fbe637b067e5b0ffb`
+Contracts version: `2.17.1`
+Contracts sha256: `f7766046e6cca9a7378cca29d14f2e4656ddf2a93ec4de90724fb6ddd71626e0`
+
+## 2026-12-31: the wizard has a full French catalog
+
+- Added: `wizard/po/fr.po`, French for every message in
+  `wizard/po/bootc-wizard.pot`. The frontends on Rune had French only for the
+  messages that the GTK frontends share word for word, so a switch to them
+  would have lost the French that XFCE and Pantheon ship. A test now holds the
+  French and German catalogs to the template. The new messages are
+  machine-written and have had no native speaker's review. The
+  six shipped frontends have to do nothing.
+
+Contracts version: `2.17.0`
+Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad80b`
 
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 

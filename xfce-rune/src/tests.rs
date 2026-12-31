@@ -49,6 +49,17 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
 }
 
 #[test]
+fn a_tall_confirm_dialog_keeps_its_buttons_on_screen() {
+    add_icons();
+    let wizard = preview::open("confirm-erase", Desktop::default()).unwrap();
+    // Low enough that the open details do not fit.
+    let mut t = Tester::new(Installer(wizard), (800.0, 440.0));
+    t.click("details");
+    t.click("erase");
+    assert_eq!(page(&t), Page::Passphrase);
+}
+
+#[test]
 fn no_picture_is_missing() {
     add_icons();
     for icon in bootc_wizard::icon::Icon::all() {
