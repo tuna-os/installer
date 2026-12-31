@@ -17,6 +17,8 @@ use draw::{Installer, ask};
 const DESKTOP: Desktop = Desktop {
     app_id: "org.tunaos.InstallerCosmic",
     keyboard: &["localectl", "set-x11-keymap", "{layout}", "", "{variant}"],
+    network_settings: &["cosmic-settings", "network"],
+    phone: false,
 };
 
 fn main() {
