@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the frontends on Rune hold Install for a blocked source (#774)
+
+- Changed: without the daemon, when the recipe asks for a feature that the
+  image's bootc lacks (`unifiedStorage`), the question before the install says
+  so and the install cannot be started. The shipped frontends already did this.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.16.1`
+Contracts sha256: `e59d2b52ff0301e80fb41e75ba94685e74c635f19727f97fbe637b067e5b0ffb`
+
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 
 - Added: `wizard/` shows "Strength: weak", "fair" or "strong" under a password

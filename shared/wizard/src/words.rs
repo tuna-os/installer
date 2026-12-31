@@ -316,6 +316,8 @@ pub const REASON: &str = "Reason";
 // Notices.
 pub const REMOVABLE_TARGET: &str = "{disk} is a removable drive. Make sure it is the right one.";
 pub const CHECKING_CHOICES: &str = "Checking your choices…";
+pub const SOURCE_BLOCKED: &str =
+    "These settings ask for a feature that the image cannot use. Change the settings to install.";
 pub const LOOKING_FOR_DISKS: &str = "Looking for disks…";
 pub const FINISHING: &str = "Switching to the new system…";
 pub const CHECKING_NETWORK: &str = "Checking the connection…";

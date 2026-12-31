@@ -5,8 +5,9 @@ use bootc_shared::model::Recipe;
 use bootc_shared::offline::{self, InstallLog};
 use bootc_shared::progress::{InstallError, Progress};
 use bootc_shared::rules::{self, InstallMode, Outcome};
+use bootc_shared::source_check::{self, Request};
 use bootc_shared::validate::{self, Problem};
-use bootc_shared::{plan, redact};
+use bootc_shared::{plan, probe, redact};
 use serde_json::{Value, json};
 
 use crate::legacy::{self, Process};
@@ -179,6 +180,20 @@ fn told<T>(answer: Result<T, Error>) -> Option<T> {
     answer.ok()
 }
 
+/// Whether the image's bootc lacks a feature that the recipe asks for. Only that holds the
+/// install: a source that can't be checked doesn't. Blocking.
+pub(crate) fn source_blocked(
+    request: &Request,
+    probe: impl FnOnce(&[String]) -> Result<String, String>,
+) -> bool {
+    let args = request.probe_args();
+    if request.features.is_empty() || args.is_empty() {
+        return false;
+    }
+    let output = probe(&args).ok();
+    source_check::blocks_install(&source_check::check(output.as_deref(), request))
+}
+
 impl Wizard {
     // Before.
 
@@ -213,10 +228,21 @@ impl Wizard {
         if !self.system.demo {
             self.checking = true;
             // Without a plan the page says less, and the install does its own checks.
-            self.checked(
-                move || legacy::plan(&recipe),
-                |wizard, plan| wizard.plan = plan,
-            );
+            let request = Request::from_recipe(&recipe, self.system.facts.is_live);
+            let job = move || {
+                (
+                    legacy::plan(&recipe),
+                    source_blocked(&request, probe::run_output),
+                )
+            };
+            self.checked(job, |wizard, (plan, blocked)| {
+                wizard.plan = plan;
+                if blocked {
+                    let brand = &wizard.system.brand;
+                    let why = words::copy(brand, "source_check_blocked", words::SOURCE_BLOCKED);
+                    wizard.refused.push(why);
+                }
+            });
         }
     }
 

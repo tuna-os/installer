@@ -785,6 +785,9 @@ msgstr ""
 msgid "There is no list of images. Check that images.json is installed."
 msgstr ""
 
+msgid "These settings ask for a feature that the image cannot use. Change the settings to install."
+msgstr ""
+
 msgid "This boot loader is not supported."
 msgstr ""
 
