@@ -61,7 +61,9 @@ impl App for Installer {
 
     fn view(&self, cx: &ViewCx) -> Window<Self> {
         let s = &cx.style;
-        let window = Window::new(page(cx, &self.0.screen()));
+        // Where a second disk can follow, a tap on a disk only picks it.
+        let goes_on = !self.0.var_possible();
+        let window = Window::new(page(cx, &self.0.screen(), goes_on));
         match self.0.dialog() {
             None => window,
             // With only words in it, it is a question.
@@ -96,13 +98,13 @@ fn is_full(screen: &Screen) -> bool {
     })
 }
 
-fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
+fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
     let s = &cx.style;
     let is_list = |block: &Block| matches!(block, Block::List { .. });
     let long = screen.blocks.iter().any(is_list);
     // The first page asks which of two ways to go, so both are under it, as in GNOME Setup.
     let wide = cx.width >= NARROW && screen.id != "welcome";
-    let taps = screen.blocks.iter().any(is_taps);
+    let taps = goes_on && screen.blocks.iter().any(is_taps);
     let low = long && cx.height < LOW;
     let size = match screen.id {
         _ if is_full(screen) => 48.0,
@@ -216,7 +218,8 @@ impl Widget<Installer> for Around {
     }
 }
 
-/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk.
+/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk. Not where a
+/// disk for /var can be picked after it.
 fn is_taps(block: &Block) -> bool {
     matches!(block, Block::Choices(choices) if choices.id == "disk")
 }
@@ -353,6 +356,11 @@ fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
             let text = Faded("text".into(), Box::new(draw(s, one)));
             all.child(High(high, text))
         }
+        // A smaller code in a low window, so the button under it stays in view.
+        Block::Code(code, words) => {
+            let size = (window - 330.0).clamp(120.0, 200.0);
+            all.child(coded(code, words, size))
+        }
         _ => all.child(draw(s, one)),
     });
     let dialog = |content| {
@@ -371,6 +379,13 @@ fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
             dialog(content.child(hbox(GAP).centered().children(buttons)))
         }
     }
+}
+
+/// Something for a phone to scan, of this size, with what is said below it.
+fn coded(code: &Code, words: &str, size: f32) -> Container<Installer> {
+    let words = Label::new(words).style(LabelStyle::Monospace).centered();
+    let code = Raw(squares(code, size).self_center());
+    vbox(GAP).child(code).child(words)
 }
 
 /// A part of a page.
@@ -415,11 +430,7 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
                     .child(key.selectable()),
             )
         }
-        Block::Code(code, words) => {
-            let words = Label::new(words).style(LabelStyle::Monospace).centered();
-            all.child(Raw(squares(code, 200.0).self_center()))
-                .child(words)
-        }
+        Block::Code(code, words) => all.child(coded(code, words, 200.0)),
         Block::Buttons(buttons) => {
             let buttons = buttons.iter().map(|one| button(one).pill());
             all.child(hbox(GAP).centered().children(buttons))

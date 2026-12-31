@@ -134,16 +134,19 @@ impl App for Installer {
 fn bar(b: &Build<'_, Installer>, label: &str, fraction: f32) -> El {
     let s = Style::of(b);
     let fraction = fraction.clamp(0.0, 1.0);
-    let (trough, edge) = match s.look.dark {
-        true => (0x282828, 0x030c17),
-        false => (0xe1dedb, 0x185fb4),
+    // The edge is half of the bar. In the dark, GTK's dark blue and darker edge are lost in the
+    // trough, so both take the lighter selection colour.
+    let (trough, color, edge) = match s.look.dark {
+        true => (0x282828, s.focus_border, s.focus_border),
+        false => (0xe1dedb, s.selected, Color::srgb(0x185fb4)),
     };
     let done = el()
+        .key("progress-done")
         .grid_place(0, 1, 0, 1)
         .h(4.0)
         .radius(1.5)
-        .fill(s.selected)
-        .border(1.0, Color::srgb(edge));
+        .fill(color)
+        .border(1.0, edge);
     let all = row()
         .key("progress")
         .w_full()

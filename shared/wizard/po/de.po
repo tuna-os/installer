@@ -2,6 +2,9 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "A disk for /var can't be used with encryption."
+msgstr "Ein Laufwerk für /var kann nicht mit Verschlüsselung verwendet werden."
+
 msgid "A few questions, then {name} is installed on this computer."
 msgstr "Ein paar Fragen, dann wird {name} auf diesem Computer installiert."
 
@@ -91,6 +94,9 @@ msgstr "Prüfen Sie Ihre Auswahl. Erst mit „Installieren“ wird etwas geände
 
 msgid "Checking the connection…"
 msgstr "Verbindung wird geprüft …"
+
+msgid "Checking what is on the disk…"
+msgstr "Inhalt des Laufwerks wird geprüft …"
 
 msgid "Checking your choices…"
 msgstr "Ihre Auswahl wird geprüft …"
@@ -199,6 +205,9 @@ msgstr "Festplatte"
 
 msgid "Disk encryption"
 msgstr "Festplattenverschlüsselung"
+
+msgid "Disk for /var"
+msgstr "Laufwerk für /var"
 
 msgid "Done"
 msgstr "Fertig"
@@ -878,6 +887,9 @@ msgstr "Erneut versuchen"
 msgid "Try {product}"
 msgstr "{product} ausprobieren"
 
+msgid "Turn this off to erase the disk."
+msgstr "Ausschalten, um das Laufwerk zu löschen."
+
 msgid "Two partitions have the same mount point. Give each partition its own mount point."
 msgstr "Zwei Partitionen haben denselben Einhängepunkt. Geben Sie jeder einen eigenen."
 
@@ -901,6 +913,9 @@ msgstr "Der Benutzername darf höchstens 32 Zeichen haben."
 
 msgid "Use 64 characters or fewer for the computer name."
 msgstr "Der Computername darf höchstens 64 Zeichen haben."
+
+msgid "Use a second disk for /var"
+msgstr "Zweites Laufwerk für /var verwenden"
 
 msgid "Use at least 8 characters."
 msgstr "Verwenden Sie mindestens 8 Zeichen."
@@ -965,6 +980,9 @@ msgstr "Ihre Festplatte wurde noch nicht verändert."
 msgid "Your disk was not changed. You can try again."
 msgstr "Ihre Festplatte wurde nicht verändert. Sie können es erneut versuchen."
 
+msgid "Your files and apps are stored on it."
+msgstr "Ihre Dateien und Apps werden darauf gespeichert."
+
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr "Ihr Telefon erreicht diesen Computer nicht. Geben Sie Ihre Daten hier ein."
 
@@ -998,8 +1016,20 @@ msgstr "{disk} wird Auslagerungsspeicher. Die Daten darauf werden gelöscht."
 msgid "{disk} is a removable drive. Make sure it is the right one."
 msgstr "{disk} ist ein Wechseldatenträger. Prüfen Sie, ob es der richtige ist."
 
+msgid "{disk} is erased and used for /var."
+msgstr "{disk} wird gelöscht und für /var verwendet."
+
 msgid "{disk} is formatted. Its data is erased."
 msgstr "{disk} wird formatiert. Die Daten darauf werden gelöscht."
+
+msgid "{disk} is used for /var. Its data is kept."
+msgstr "{disk} wird für /var verwendet. Die Daten darauf bleiben erhalten."
+
+msgid "{disk}, data kept"
+msgstr "{disk}, Daten bleiben erhalten"
+
+msgid "{disk}, erased"
+msgstr "{disk}, wird gelöscht"
 
 msgid "{disk}, {size}"
 msgstr "{disk}, {size}"

@@ -32,6 +32,7 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
         let asks = wizard
             .dialog()
             .is_some_and(|dialog| dialog.blocks.is_empty());
+        let taps = !wizard.var_possible();
         let screen = wizard.dialog().unwrap_or_else(|| wizard.screen());
         assert!(t.reads(&screen.title), "{name}: {}", screen.title);
         assert!(t.reads(&screen.line), "{name}: {}", screen.line);
@@ -40,7 +41,7 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
                 // It is the arrow of the header bar.
                 "back" => continue,
                 // A tap on a disk goes on.
-                "next" if screen.id == "disk" => continue,
+                "next" if screen.id == "disk" && taps => continue,
                 id if asks => format!("response-{id}"),
                 id => id.into(),
             };
@@ -200,6 +201,34 @@ fn the_chosen_row_stops_clear_of_the_fade() {
     }
 }
 
+#[test]
+fn a_tap_on_a_disk_stays_where_a_second_disk_can_be_picked() {
+    let mut t = open("welcome");
+    // The command, which takes a disk for /var, on a system that is not composefs.
+    t.act(|app, _| {
+        app.0.system.daemon = false;
+        let composefs = "composeFsBackend".into();
+        app.0.system.recipe.insert(composefs, false.into());
+    });
+    for _ in 0..8 {
+        if page(&t) == Page::Disk {
+            break;
+        }
+        if page(&t) == Page::Language {
+            t.click("language-de_DE.UTF-8");
+        }
+        t.click("next");
+    }
+    assert_eq!(page(&t), Page::Disk);
+    assert!(!t.has("var-disk"), "no system disk is chosen");
+    t.click("disk-/dev/nvme0n1");
+    assert_eq!(page(&t), Page::Disk, "the second disk is still to be seen");
+    assert!(t.has("var-disk"), "the switch");
+    assert!(t.has("next"), "the way on");
+    t.click("next");
+    assert_ne!(page(&t), Page::Disk);
+}
+
 /// Puts this slide on the progress page.
 fn show_slide(t: &mut Tester<Installer>, title: &str, description: &str) {
     let slide = bootc_wizard::bootc_shared::tour::Slide {
@@ -257,6 +286,19 @@ fn a_slide_draws_nothing_for_the_words_it_has_not() {
         assert!(t.reads(title) || t.reads(description));
         assert_eq!(empty(&mut t), before, "{title}{description}");
     }
+}
+
+#[test]
+fn the_phone_dialog_shows_its_whole_close_button_in_a_small_window() {
+    add_icons();
+    let wizard = preview::open("phone", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (640.0, 480.0));
+    let [_, top, _, room] = rect(&mut t, "dialog-content");
+    let [_, y, _, h] = rect(&mut t, "dialog-back");
+    assert!(
+        h > 0.0 && y >= top && y + h <= top + room,
+        "Close is cut off: {y}+{h} in {top}+{room}"
+    );
 }
 
 #[test]

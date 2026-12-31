@@ -17,7 +17,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 36] = [
+pub const NAMES: [&str; 37] = [
     "welcome",
     "language",
     "keyboard",
@@ -28,6 +28,7 @@ pub const NAMES: [&str; 36] = [
     "network",
     "disk",
     "no-disk",
+    "var-disk",
     "wipe-or-free",
     "encryption",
     "passphrase",
@@ -116,6 +117,8 @@ pub fn system(brand: branding::Branding) -> System {
     let mut system = System::new(Map::new(), brand, facts, catalog);
     system.daemon = true;
     system.demo = true;
+    // The made-up disks have no answer of their own.
+    system.has_filesystem = |_| Some(true);
     system.regions = Regions {
         lists: [
             list(&[
@@ -199,6 +202,12 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             system.facts.raw = probe.to_string();
         }
         "rst" => system.facts.intel_rst = true,
+        // Only the deprecated command takes a second disk.
+        "var-disk" => {
+            system.daemon = false;
+            let composefs = json!(false);
+            system.recipe.insert("composeFsBackend".into(), composefs);
+        }
         "credits" => system.credits = credits(),
         "prerelease" => system.disclaimer = Some(String::new()),
         "eula" => {
@@ -223,7 +232,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
     let mut wizard = Wizard::new(system, desktop);
     let page = PAGES.into_iter().find(|page| page.id() == name);
     let page = page.unwrap_or(match name {
-        "no-disk" | "rst" => Page::Disk,
+        "no-disk" | "rst" | "var-disk" => Page::Disk,
         "phone" => Page::Account,
         "confirm" | "confirm-erase" | "confirm-source" => Page::Account,
         "install-log" | "cannot-stop" | "stop" => Page::Progress,
@@ -267,6 +276,11 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         wizard.page = page;
     }
     match name {
+        "var-disk" => {
+            wizard.show(page);
+            wizard.toggle("var-disk", true);
+            wizard.pick("var-target", "/dev/sda");
+        }
         "network" => {
             wizard.page = page;
             wizard.network = Network::Offline;
