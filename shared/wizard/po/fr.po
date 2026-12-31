@@ -1177,3 +1177,42 @@ msgstr "Le système installé sur cet ordinateur (expérimental)"
 
 msgid "Works offline. The first update downloads the full image."
 msgstr "Fonctionne hors ligne. La première mise à jour télécharge l’image complète."
+
+msgid "Accessibility"
+msgstr "Accessibilité"
+
+msgid "Changes work at once, and the new system starts with them."
+msgstr "Les changements s’appliquent tout de suite et le nouveau système démarre avec."
+
+msgid "Screen reader"
+msgstr "Lecteur d’écran"
+
+msgid "Reads aloud what is on the display."
+msgstr "Lit à voix haute ce qui est à l’écran."
+
+msgid "Size of the display"
+msgstr "Taille de l’affichage"
+
+msgid "Choose how large everything on the display is."
+msgstr "Choisissez la taille de tout ce qui est à l’écran."
+
+msgid "The screen reader could not be changed."
+msgstr "Le lecteur d’écran n’a pas pu être modifié."
+
+msgid "The size of the display could not be changed."
+msgstr "La taille de l’affichage n’a pas pu être modifiée."
+
+msgid "The disk went away. Connect it again, or choose another disk."
+msgstr "Le disque a disparu. Rebranchez-le ou choisissez un autre disque."
+
+msgid "On the disk now"
+msgstr "Actuellement sur le disque"
+
+msgid "Boot"
+msgstr "Démarrage"
+
+msgid "Encrypted"
+msgstr "Chiffré"
+
+msgid "Free space"
+msgstr "Espace libre"

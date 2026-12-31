@@ -7,6 +7,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use bootc_wizard::access::ScreenReader;
 use bootc_wizard::start::Start;
 use bootc_wizard::wizard::Desktop;
 
@@ -23,6 +24,8 @@ const DESKTOP: Desktop = Desktop {
     ],
     network_settings: &["gio", "open", "settings://network"],
     phone: false,
+    screen_reader: ScreenReader::Unknown,
+    scales: false,
 };
 
 fn main() {

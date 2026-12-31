@@ -1185,3 +1185,42 @@ msgstr "Die Passphrase konnte nicht gespeichert werden. Versuchen Sie es erneut.
 
 msgid "{name} is installed beside what is on {disk}."
 msgstr "{name} wird neben den vorhandenen Daten auf {disk} installiert."
+
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
+msgid "Changes work at once, and the new system starts with them."
+msgstr "Änderungen gelten sofort, und das neue System startet damit."
+
+msgid "Screen reader"
+msgstr "Bildschirmleser"
+
+msgid "Reads aloud what is on the display."
+msgstr "Liest vor, was auf dem Bildschirm steht."
+
+msgid "Size of the display"
+msgstr "Größe der Anzeige"
+
+msgid "Choose how large everything on the display is."
+msgstr "Wählen Sie, wie groß alles auf dem Bildschirm ist."
+
+msgid "The screen reader could not be changed."
+msgstr "Der Bildschirmleser konnte nicht umgestellt werden."
+
+msgid "The size of the display could not be changed."
+msgstr "Die Größe der Anzeige konnte nicht geändert werden."
+
+msgid "The disk went away. Connect it again, or choose another disk."
+msgstr "Der Datenträger ist nicht mehr da. Schließen Sie ihn wieder an, oder wählen Sie einen anderen."
+
+msgid "On the disk now"
+msgstr "Jetzt auf dem Datenträger"
+
+msgid "Boot"
+msgstr "Start"
+
+msgid "Encrypted"
+msgstr "Verschlüsselt"
+
+msgid "Free space"
+msgstr "Freier Platz"

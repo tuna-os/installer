@@ -7,6 +7,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use bootc_wizard::access::ScreenReader;
 use bootc_wizard::icon::Icon;
 use bootc_wizard::start::Start;
 use bootc_wizard::wizard::Desktop;
@@ -26,6 +27,8 @@ const DESKTOP: Desktop = Desktop {
     keyboard: &["sh", "-c", SET_KEYBOARD, "sh", "{layout}", "{variant}"],
     network_settings: &["kcmshell6", "kcm_networkmanagement"],
     phone: false,
+    screen_reader: ScreenReader::Unknown,
+    scales: false,
 };
 
 fn main() {

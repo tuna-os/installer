@@ -47,7 +47,20 @@
         "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
         "install -Dm644 data/org.tunaos.InstallerXfce.desktop /app/share/applications/org.tunaos.InstallerXfce.desktop",
         "install -Dm644 data/org.tunaos.InstallerXfce.metainfo.xml /app/share/metainfo/org.tunaos.InstallerXfce.metainfo.xml",
-        "install -Dm644 data/org.tunaos.InstallerXfce.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerXfce.svg"
+        "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerXfce.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerXfce.svg",
+        "install -Dm644 data/icons/LICENSES/LICENSE-noto-emoji-images-Apache-2.0 /app/share/licenses/org.tunaos.InstallerXfce/LICENSE-noto-emoji-images-Apache-2.0",
+        "install -Dm644 data/icons/LICENSES/OFL-noto-emoji-font-1.1 /app/share/licenses/org.tunaos.InstallerXfce/OFL-noto-emoji-font-1.1",
+        "install -Dm644 data/icons/NOTICE /app/share/licenses/org.tunaos.InstallerXfce/NOTICE",
+        "install -Dm644 data/icons/hicolor/128x128/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/128x128/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/16x16/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/16x16/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/22x22/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/22x22/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/24x24/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/24x24/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/256x256/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/256x256/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/32x32/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/32x32/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/48x48/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/48x48/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/512x512/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/512x512/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/64x64/apps/org.tunaos.InstallerXfce.png /app/share/icons/hicolor/64x64/apps/org.tunaos.InstallerXfce.png",
+        "install -Dm644 data/icons/hicolor/symbolic/apps/org.tunaos.InstallerXfce-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.tunaos.InstallerXfce-symbolic.svg"
       ],
       "sources": [
         {

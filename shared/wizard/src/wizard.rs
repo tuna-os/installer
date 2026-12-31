@@ -12,6 +12,7 @@ use bootc_shared::rules::{self, InstallMode, Outcome};
 use bootc_shared::{fishermand, model, offline, preflight, readiness, source_check, validate};
 use serde_json::Value;
 
+use crate::access::{Access, ScreenReader};
 use crate::check::Asked;
 use crate::companion::{self, Submission};
 use crate::disks::{self, Disk};
@@ -49,6 +50,10 @@ pub struct Desktop {
     /// Whether the account can also be typed on a phone. Only the GNOME frontend ships this;
     /// the others took it out (#293).
     pub phone: bool,
+    /// How the screen reader is turned on, where the installer offers that.
+    pub screen_reader: ScreenReader,
+    /// Whether `cosmic-randr` sets the size of the display.
+    pub scales: bool,
 }
 
 impl Desktop {
@@ -149,6 +154,8 @@ pub(crate) enum Dialog {
     Leave,
     /// Who the product names.
     Credits,
+    /// The screen reader and the size of the display.
+    Accessibility,
     /// The form on a phone. There is no server when no phone could reach it.
     Phone(Option<companion::Server>),
 }
@@ -220,6 +227,7 @@ pub struct Wizard {
     pub(crate) key: RecoveryKey,
     pub(crate) copied: bool,
     pub(crate) handoff: Handoff,
+    pub(crate) access: Access,
     /// A recipe that was given, to install instead of what is chosen here.
     pub(crate) finished: Option<Value>,
 }
@@ -278,6 +286,7 @@ impl Wizard {
             key: RecoveryKey::default(),
             copied: false,
             handoff: Handoff::default(),
+            access: Access::default(),
             finished: None,
             system,
         };
@@ -292,6 +301,7 @@ impl Wizard {
         if self.is_real() && self.needs_network() {
             self.check_network();
         }
+        self.look_at_reader();
     }
 
     /// Says that the window is there, once it is known what it shows first.
@@ -739,6 +749,10 @@ impl Wizard {
             "recheck" => self.check_network(),
             "network-settings" => self.open_network_settings(),
             "use-phone" => self.open_phone(),
+            "accessibility" => {
+                self.dialog = Some(Dialog::Accessibility);
+                self.look_at_reader();
+            }
             "credits" => self.dialog = Some(Dialog::Credits),
             "copy-link" => {
                 if let Some(Dialog::Phone(Some(server))) = &self.dialog {
@@ -796,6 +810,7 @@ impl Wizard {
             "language" => self.pick_region(Region::Language, id),
             "keyboard" => self.pick_region(Region::Keyboard, id),
             "timezone" => self.pick_region(Region::Timezone, id),
+            "scale" => self.pick_scale(id),
             "image" if id == OTHER => {
                 self.image = Image::Custom(self.field("image-url").trim().into());
                 self.effect(Effect::Focus("image-url".into()));
@@ -924,6 +939,7 @@ impl Wizard {
                 self.location = Some(on);
                 self.check_region(Region::Timezone);
             }
+            Some(("screen-reader", _)) => self.turn_reader(on),
             Some(("accept", _)) => self.accepted = on,
             Some(("autologin", _)) => self.autologin = on,
             Some(("key-saved", _)) => self.key.noted = on,
@@ -1159,6 +1175,8 @@ impl Wizard {
         self.effect(Effect::Blur);
         // A dialog that was closed and opened again has checks and a count of its own.
         self.check_all();
+        // The desktop's shortcut may have turned it on since the first page.
+        self.look_at_reader();
         self.count_down(self.visit);
     }
 

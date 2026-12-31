@@ -7,6 +7,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use bootc_wizard::access::ScreenReader;
 use bootc_wizard::start::Start;
 use bootc_wizard::wizard::Desktop;
 use rune_dux::rune_desktop::Application;
@@ -19,6 +20,8 @@ const DESKTOP: Desktop = Desktop {
     keyboard: &["localectl", "set-x11-keymap", "{layout}", "", "{variant}"],
     network_settings: &["nm-connection-editor"],
     phone: false,
+    screen_reader: ScreenReader::Unknown,
+    scales: false,
 };
 
 fn main() {

@@ -385,6 +385,9 @@ impl Wizard {
         let mut target = fishermand::configure_params(&recipe, self.location);
         // Always: the daemon keeps what an earlier attempt said until it hears another answer.
         target["autologin"] = json!(self.autologin && recipe.user.is_some());
+        if let Some(access) = self.access.told() {
+            target["accessibility"] = access;
+        }
         let mut config = fishermand::daemon_config(&recipe, Some(self.mode));
         // There and empty, the daemon takes the passphrase after the install.
         if self.passphrase_later() {
@@ -432,6 +435,11 @@ impl Wizard {
         // which begin at the disk again.
         self.run.needs_medium =
             event["nextAction"] == "restart_medium" || event["reason"] == "migrate_failed";
+        // The page can say it in other words.
+        let why = event["message"].as_str().unwrap_or("").trim();
+        if state == Terminal::Failed && !why.is_empty() {
+            self.run.say(why);
+        }
         self.run
             .note(&format!("=== fishermand install: {state:?} ==="));
         self.end(outcome);

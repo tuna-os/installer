@@ -18,6 +18,7 @@ use bootc_shared::validate::Problem;
 use bootc_shared::{branding, image_catalog, probe};
 use serde_json::{Map, Value, json};
 
+use crate::access::ScreenReader;
 use crate::preview;
 use crate::recipe::Image;
 use crate::region::Regions;
@@ -797,6 +798,13 @@ fn a_failed_install_says_what_became_of_the_disk() {
         let screen = w.screen();
         assert!(screen.line.contains("unfinished"), "{}", screen.line);
         assert!(!notices(&screen).is_empty() && !has(&screen, "restart"));
+        // The page says it in our words, and the log keeps the daemon's.
+        let (said, log) = match scenario {
+            "device-lost" => ("The disk went away", "disappeared"),
+            _ => ("could not be partitioned", "repart"),
+        };
+        assert!(notices(&screen).contains(said), "{}", notices(&screen));
+        assert!(w.run.text.contains(log), "{}", w.run.text);
         w.go("try-again");
         assert_eq!(w.page, Page::Disk);
     }
@@ -1363,6 +1371,86 @@ fn automatic_login_can_be_turned_off_again() {
         .map(|(_, target)| target["autologin"].clone())
         .collect();
     assert_eq!(sent, [json!(true), json!(false)]);
+}
+
+#[test]
+fn the_new_system_gets_the_screen_reader_and_the_size() {
+    let daemon = Daemon::new();
+    let asked = daemon_that(
+        &daemon,
+        probe_of(&[disk("/dev/sda", true)]),
+        |method, say| {
+            if method == "Install" {
+                say(json!({ "parameters": {
+                    "event": "failed", "stepId": "partition", "reason": "x", "message": "x",
+                } }));
+            }
+            method == "Install"
+        },
+    );
+    let mut w = daemon.wizard();
+    // Nobody tried it on a desktop that doesn't say how.
+    assert!(!has(&w.screen(), "accessibility"));
+    w.desktop.screen_reader = ScreenReader::Setting;
+    w.go("accessibility");
+    assert!(choices(&w.dialog().unwrap(), "scale").is_none());
+    w.go("dialog-back");
+    install(&mut w);
+    w.go("try-again");
+    w.desktop.scales = true;
+    w.page = Page::Welcome;
+    w.go("accessibility");
+    w.toggle("screen-reader", true);
+    w.pick("scale", "150");
+    let shown = w.dialog().unwrap();
+    assert_eq!(switch(&shown, "screen-reader"), Some(true));
+    let scale = choices(&shown, "scale").unwrap().current.clone();
+    assert_eq!(scale.as_deref(), Some("150"));
+    w.go("dialog-back");
+    install(&mut w);
+    w.go("try-again");
+    // The daemon keeps what it heard, so it hears that the reader is off again.
+    w.page = Page::Welcome;
+    w.go("accessibility");
+    w.toggle("screen-reader", false);
+    w.go("dialog-back");
+    install(&mut w);
+    let asked = asked.lock().unwrap();
+    let sent: Vec<_> = asked
+        .iter()
+        // The checks of single fields ask it too, and say nothing about the login.
+        .filter(|(method, target)| method == "ConfigureTarget" && !target["autologin"].is_null())
+        .map(|(_, target)| target["accessibility"].clone())
+        .collect();
+    let told = |on| json!({ "screenReader": on, "scalePercent": 150 });
+    assert_eq!(sent, [Value::Null, told(true), told(false)]);
+}
+
+#[test]
+fn accessibility_is_for_a_live_session_with_the_daemon() {
+    let desktop = Desktop {
+        screen_reader: ScreenReader::Status,
+        ..Desktop::default()
+    };
+    let mut w = Wizard::new(preview::system(brand()), desktop);
+    assert!(has(&w.screen(), "accessibility"));
+    w.system.facts.is_live = false;
+    assert!(!has(&w.screen(), "accessibility"));
+    w.system.facts.is_live = true;
+    w.system.daemon = false;
+    assert!(!has(&w.screen(), "accessibility"));
+}
+
+#[test]
+fn the_details_of_the_question_say_what_is_on_the_disk() {
+    let w = preview::open("confirm", Desktop::default()).unwrap();
+    let facts = summary(&w.dialog().unwrap());
+    let now = facts.iter().find(|(name, _)| name == words::FACT_NOW);
+    let now = now.map(|(_, value)| value.as_str());
+    assert_eq!(
+        now,
+        Some("Boot 256 MiB · Windows 518 GiB · Free space 412 GiB")
+    );
 }
 
 #[test]

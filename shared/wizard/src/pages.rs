@@ -9,6 +9,7 @@ use bootc_shared::rules::{InstallMode, Outcome};
 use bootc_shared::source_check;
 use bootc_shared::validate::{self, Problem};
 
+use crate::access::{SCALES, ScreenReader};
 use crate::disks::{self, Disk};
 use crate::gate;
 use crate::icon::Icon;
@@ -198,11 +199,53 @@ impl Wizard {
             let words = say_with(words::TRY, &[("product", &system.brand.name)]);
             screen.buttons.push(Button::new("close", words));
         }
+        let mut more = Vec::new();
+        // The first one on the page, for who needs it to read the rest.
+        if self.offers_access() {
+            let access = Button::new("accessibility", say(words::ACCESSIBILITY.title));
+            more.push(access.icon(Icon::Accessibility));
+        }
         if !system.credits.is_empty() {
-            let credits = Button::new("credits", say(words::CREDITS.title));
-            screen.blocks.push(Block::Buttons(vec![credits]));
+            more.push(Button::new("credits", say(words::CREDITS.title)));
+        }
+        if !more.is_empty() {
+            screen.blocks.push(Block::Buttons(more));
         }
         screen
+    }
+
+    fn access(&self) -> Vec<Block> {
+        let mut blocks = Vec::new();
+        if !self.access.problem.is_empty() {
+            blocks.push(notice(Tone::Error, self.access.problem));
+        }
+        if self.desktop.screen_reader != ScreenReader::Unknown {
+            blocks.push(Block::Switch(Switch {
+                id: "screen-reader",
+                title: say(words::READER),
+                detail: say(words::READER_DETAIL),
+                on: self.access.reader,
+                check: false,
+            }));
+        }
+        if self.desktop.scales {
+            let row = |percent: &u32| {
+                Choice::new(
+                    percent.to_string(),
+                    Some(Icon::Computer),
+                    format!("{percent}%"),
+                )
+            };
+            // Two groups, so the second one says what it is.
+            blocks.push(notice(Tone::Info, words::SCALE_DETAIL));
+            blocks.push(Block::Choices(Choices {
+                id: "scale",
+                name: say(words::SCALE),
+                rows: SCALES.iter().map(row).collect(),
+                current: self.access.scale.map(|percent| percent.to_string()),
+            }));
+        }
+        blocks
     }
 
     fn region(&self, region: Region, icon: Icon, head: &Head, search: &str) -> Screen {
@@ -831,6 +874,10 @@ impl Wizard {
         );
         let serial = self.disk().map_or("", |disk| &disk.serial);
         add(Icon::Disk, words::SERIAL.into(), serial);
+        let parts = self.disk().map_or(&[][..], |disk| &disk.parts);
+        let part = |(name, size): &(String, u64)| format!("{name} {}", format_size(*size));
+        let parts: Vec<_> = parts.iter().map(part).collect();
+        add(Icon::Disk, words::FACT_NOW.into(), &parts.join(" · "));
         if !self.system.daemon {
             let source = self.system.source(&self.choices());
             match self.reused() {
@@ -1172,6 +1219,12 @@ impl Wizard {
                 let text = Block::Text(self.system.credits.clone());
                 let mut screen = self.head(Icon::Info, &words::CREDITS, vec![text]);
                 screen.buttons = vec![back(words::BACK)];
+                screen
+            }
+            Dialog::Accessibility => {
+                let mut screen =
+                    self.head(Icon::Accessibility, &words::ACCESSIBILITY, self.access());
+                screen.buttons = vec![suggested("dialog-back", words::DONE)];
                 screen
             }
             Dialog::Phone(server) => {

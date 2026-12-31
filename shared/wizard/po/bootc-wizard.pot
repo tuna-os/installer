@@ -32,6 +32,9 @@ msgstr ""
 msgid "A separate /var disk cannot be encrypted. Remove the /var disk, or choose no encryption."
 msgstr ""
 
+msgid "Accessibility"
+msgstr ""
+
 msgid "Account"
 msgstr ""
 
@@ -89,6 +92,9 @@ msgstr ""
 msgid "Begin installation?"
 msgstr ""
 
+msgid "Boot"
+msgstr ""
+
 msgid "Cancel"
 msgstr ""
 
@@ -99,6 +105,9 @@ msgid "Cancel the installation?"
 msgstr ""
 
 msgid "Cannot restart right now. Try again."
+msgstr ""
+
+msgid "Changes work at once, and the new system starts with them."
 msgstr ""
 
 msgid "Checking the connection…"
@@ -138,6 +147,9 @@ msgid "Choose a system"
 msgstr ""
 
 msgid "Choose a system image to install."
+msgstr ""
+
+msgid "Choose how large everything on the display is."
 msgstr ""
 
 msgid "Choose the closest city to set the clock."
@@ -233,6 +245,9 @@ msgstr ""
 msgid "Each part of the computer name between dots must be 63 characters or fewer."
 msgstr ""
 
+msgid "Encrypted"
+msgstr ""
+
 msgid "Encryption"
 msgstr ""
 
@@ -276,6 +291,9 @@ msgid "Finishing up…"
 msgstr ""
 
 msgid "Formatting your drive…"
+msgstr ""
+
+msgid "Free space"
 msgstr ""
 
 msgid "Full Name"
@@ -437,6 +455,9 @@ msgstr ""
 msgid "Nothing matches your search."
 msgstr ""
 
+msgid "On the disk now"
+msgstr ""
+
 msgid "Other devices on your network see this name."
 msgstr ""
 
@@ -479,6 +500,9 @@ msgstr ""
 msgid "Read and accept the terms to continue."
 msgstr ""
 
+msgid "Reads aloud what is on the display."
+msgstr ""
+
 msgid "Reason"
 msgstr ""
 
@@ -515,6 +539,9 @@ msgstr ""
 msgid "Scan the code, fill in the form and send it. It appears here."
 msgstr ""
 
+msgid "Screen reader"
+msgstr ""
+
 msgid "Search images"
 msgstr ""
 
@@ -549,6 +576,9 @@ msgid "Show passwords"
 msgstr ""
 
 msgid "Sign in automatically"
+msgstr ""
+
+msgid "Size of the display"
 msgstr ""
 
 msgid "Start"
@@ -660,6 +690,9 @@ msgid "The disk of this computer became full during the copy."
 msgstr ""
 
 msgid "The disk of this computer became full during the copy. Free space in /var, or choose to download the image."
+msgstr ""
+
+msgid "The disk went away. Connect it again, or choose another disk."
 msgstr ""
 
 msgid "The identity of this computer's system is not valid. Choose to download the image."
@@ -842,6 +875,9 @@ msgstr ""
 msgid "The same partition is used twice. Give each mount point its own partition."
 msgstr ""
 
+msgid "The screen reader could not be changed."
+msgstr ""
+
 msgid "The selected data disk is no longer connected."
 msgstr ""
 
@@ -849,6 +885,9 @@ msgid "The selected disk is no longer connected."
 msgstr ""
 
 msgid "The selected disk is not the disk that was checked. Choose the disk again."
+msgstr ""
+
+msgid "The size of the display could not be changed."
 msgstr ""
 
 msgid "The start-up settings for the encrypted disk could not be written."
