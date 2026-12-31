@@ -7,6 +7,9 @@ use rune_dux::rune::edit::Key;
 use rune_dux::rune_desktop::icon;
 use rune_dux::rune_desktop::testing::Tester;
 
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
+
 use crate::draw::{Installer, add_icons};
 
 fn open(page: &str) -> Tester<Installer> {
@@ -215,4 +218,15 @@ fn the_head_keeps_its_size_as_a_secret_is_typed() {
             assert_eq!(large("abcdefgh"), short, "{name} at {height}");
         }
     }
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "dialog-back",
+            arrows: true,
+        },
+    );
 }

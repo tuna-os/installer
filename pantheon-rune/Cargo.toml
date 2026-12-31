@@ -18,6 +18,10 @@ bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
 rune-pantheon = { git = "https://github.com/hanthor/rune-adwaita", rev = "2db58e7bd26da5ba434f441e73f901025d7604ff" }
 
+[dev-dependencies]
+# Only for `focused_key()`, which the keyboard walk asks. Same revision as the toolkit pins.
+rune-runtime = { git = "https://github.com/anomalyco/rune", rev = "6e57ad774e94b3409cd24ba138678b43e7e9ff5a", features = ["test-helpers"] }
+
 [profile.dev]
 debug = "line-tables-only"
 

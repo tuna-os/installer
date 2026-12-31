@@ -89,6 +89,12 @@ sets `FISHERMAND_REQUIRED=1`, which makes a walk that would be skipped fail. A f
 running system is not a scenario of the pinned daemon, so a fake in `tests.rs` answers that
 install.
 
+The `tests.rs` of each frontend also has one walk from the first page to the last with the
+keyboard alone (`testing/keyboard_walk.rs`): Tab, Shift+Tab, the arrows, Space, Enter and
+Escape, against the `no-tpm` mock, under the same rule. It asks Rune which control has the
+focus, so an unreachable one fails with its key. It does not cover whether the focus is visible
+or its order makes sense (a person does that), or the pages and controls off that way.
+
 To picture the pages of a frontend, check that none is blank and that Japanese has a font, and read
 what a screen reader gets:
 

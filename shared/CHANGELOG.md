@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a keyboard walk for the frontends on Rune (#825)
+
+- Added: `wizard/testing/keyboard_walk.rs`, a test that the `tests.rs` of each
+  `<name>-rune/` uses. It goes from the first page to the last with the
+  keyboard alone, against `fishermand --mock`. No frontend in `frontends/`
+  uses it, and no reader has anything to do.
+
+Contracts version: `2.22.1`
+Contracts sha256: `cc28e0059e3a79e7416132fa0c3e82d926822e4a5affeb57a65086e0cfc0e4ad`
+
 ## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
 
 - Added: the disk page of `wizard/` offers a second disk for /var, with a

@@ -7,6 +7,9 @@ use rune_pantheon::icon;
 use rune_pantheon::rune::edit::Key;
 use rune_pantheon::testing::Tester;
 
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
+
 use crate::draw::{Installer, add_icons};
 
 fn open(page: &str) -> Tester<Installer> {
@@ -202,4 +205,15 @@ fn long_credits_scroll_and_go_back() {
     assert!(h > 0.0 && y + h <= 640.0, "Back is in the window: {y} {h}");
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "dialog-back",
+            arrows: true,
+        },
+    );
 }

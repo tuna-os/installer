@@ -8,6 +8,9 @@ use bootc_wizard::preview;
 use bootc_wizard::screen::Block;
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
 
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
+
 use crate::draw::{Installer, ask};
 
 fn add_icons() {
@@ -307,4 +310,16 @@ fn long_credits_scroll_and_go_back() {
     assert!(offset > 0.0, "the wheel moves it");
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    // Gap: the arrow keys do not move between the rows of a list. Tab does.
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "dialog-back",
+            arrows: false,
+        },
+    );
 }
