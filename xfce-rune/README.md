@@ -13,12 +13,17 @@ cargo run -- --page disk              # one page, filled for a picture; --list-p
 ```
 
 It looks for icons in elementary-xfce, then elementary, then hicolor, whatever theme the user
-has set.
+has set. It draws dark when Xfce's GTK theme is a `-dark` one, which the toolkit can't see by
+itself: it reads `xsettings.xml`.
 
 ## Flatpak
 
-`flatpak/org.tunaos.InstallerXfceRune.json`, built and pictured by
-[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml); not published. It takes the
+`flatpak/org.tunaos.InstallerXfce.json`, built and pictured by
+[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml). It takes the place of
+the shipped one: the same app id, command, desktop entry, metainfo and icon (`data/`), with
+`fisherman` in `/app/bin`. It is not published. The switch
+([#802](https://github.com/tuna-os/installer/issues/802)) points `shared/ci/frontends.json`
+here, after the gates of [the decision](../docs/decisions/rune-frontends.md). It takes the
 icon theme from the host (`XDG_DATA_DIRS`). The build has no network: make
 `flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
 [`gnome-rune`](../gnome-rune/README.md) says.

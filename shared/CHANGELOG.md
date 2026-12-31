@@ -26,8 +26,20 @@ schema only.
   that is installed. The six frontends on Rune use it. GNOME, KDE, COSMIC,
   Niri, XFCE and Pantheon as they ship do not show the slides yet.
 
-Contracts version: `2.13.0`
-Contracts sha256: `25b566927052df5a239f83c79606bbcc34fa1543138c98b6b49f298a5d2c5598`
+Contracts version: `2.15.0`
+Contracts sha256: `455ce9c66154c7168eb26281908230453b9cf6e3ad4bf7622ab013eb7b14add5`
+
+## 2026-12-31: the probe reader says when Secure Boot is off
+
+- Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
+  only when `fisherman probe --json` reports `system.secure_boot` as false
+  (tuna-os/ohio#590). GNOME then preselects a passphrase without the TPM and
+  says on the TPM choices that anyone who has the computer can open the
+  disk. KDE, COSMIC, Niri, XFCE and Pantheon do not use it yet. The field
+  needs a newer fisherman pin; until then nothing changes.
+
+Contracts version: `2.14.0`
+Contracts sha256: `fec033d6c939b21ee67dc82aa6f060b2e7031312530ad5542c58dfd20de961ae`
 
 ## 2026-12-31: the wizard has a German catalog
 

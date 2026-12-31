@@ -2,6 +2,8 @@
 //! own dialogs have it, the trawl line of this frontend, and the buttons at the bottom right.
 
 use std::f32::consts::TAU;
+use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -12,8 +14,8 @@ use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{Color, El, GridTrack, KeyEvent, LineCap, Shape, canvas, col, el, row};
 use rune_xfce::{
-    App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style, bold,
-    dim, error, grid, icon, label, mono, scrolled, small, title, window,
+    App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style,
+    SystemLook, bold, dim, error, grid, icon, label, mono, scrolled, small, title, window,
 };
 
 /// The room at the sides of the window, and between two things.
@@ -53,6 +55,31 @@ fn picture(b: &Build<'_, Installer>, of: Icon, size: f32) -> El {
     icon::any(&of.name("", icon::is_colorful), size, color)
 }
 
+/// Whether `xsettings.xml` names a dark GTK theme, as Xfce's Appearance settings write it.
+/// `None` when the file names no theme.
+pub fn names_dark_theme(xml: &str) -> Option<bool> {
+    let line = xml.lines().find(|l| l.contains("name=\"ThemeName\""))?;
+    let theme = line.split("value=\"").nth(1)?.split('"').next()?;
+    Some(theme.to_ascii_lowercase().ends_with("-dark"))
+}
+
+/// Xfce's dark themes don't reach the toolkit: Xfce says nothing to the portal that it asks.
+/// So this reads the user's setting, then the system's (`/run/host` in a Flatpak).
+fn dark_theme() -> bool {
+    static DARK: OnceLock<bool> = OnceLock::new();
+    *DARK.get_or_init(|| {
+        const FILE: &str = "xfce4/xfconf/xfce-perchannel-xml/xsettings.xml";
+        let var = |name| std::env::var_os(name).map(PathBuf::from);
+        let home = var("HOME").map(|home| home.join(".config"));
+        let user = var("HOST_XDG_CONFIG_HOME").or(home);
+        let system = ["/run/host/etc/xdg", "/etc/xdg"].map(PathBuf::from);
+        let mut files = user.into_iter().chain(system);
+        files
+            .find_map(|dir| names_dark_theme(&std::fs::read_to_string(dir.join(FILE)).ok()?))
+            .unwrap_or(false)
+    })
+}
+
 /// Does something in the wizard and then what it asks for.
 pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard)) {
     job(&mut app.0);
@@ -73,6 +100,11 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
 pub struct Installer(pub Wizard);
 
 impl App for Installer {
+    fn look(&self, mut system: SystemLook) -> SystemLook {
+        system.dark |= dark_theme();
+        system
+    }
+
     fn key(&mut self, key: &KeyEvent, ev: &mut Event<'_>) -> bool {
         let enter = key.key == Key::Enter;
         if enter {
