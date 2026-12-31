@@ -321,3 +321,34 @@ fn long_credits_scroll_and_go_back() {
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
 }
+
+#[test]
+fn a_small_window_shows_several_rows_of_a_long_list() {
+    add_icons();
+    for name in ["language", "keyboard", "timezone"] {
+        let wizard = preview::open(name, Desktop::default()).unwrap();
+        let mut t = Tester::new(Installer(wizard), (640.0, 480.0));
+        // What `--page` does with the wizard's request.
+        t.act(|app, ev| ask(app, ev, |_| {}));
+        let body = rect(&mut t, &format!("body-{name}"));
+        let screen = t.app().0.screen();
+        let choices = screen.blocks.iter().find_map(|block| match block {
+            Block::List { choices, .. } => Some(choices),
+            _ => None,
+        });
+        let choices = choices.unwrap();
+        let elements = t.runtime().elements();
+        let full = choices.rows.iter().filter(|row| {
+            let key = format!("{}-{}", choices.id, row.id);
+            let one = elements.iter().find(|e| e.key.as_deref() == Some(&key));
+            one.is_some_and(|e| {
+                let [_, y, _, h] = e.rect;
+                y >= body[1] && y + h <= body[1] + body[3]
+            })
+        });
+        let full = full.count();
+        assert!(full >= 3, "{name}: {full} full rows in {body:?}");
+        assert!(t.reads(&screen.title), "{name}: {}", screen.title);
+        assert!(t.reads(&screen.line), "{name}: {}", screen.line);
+    }
+}
