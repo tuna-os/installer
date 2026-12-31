@@ -82,7 +82,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: fisherman/fisherman/go.mod
           cache-dependency-path: fisherman/fisherman/go.sum
@@ -125,7 +125,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: fisherman/fisherman/go.mod
           cache-dependency-path: fisherman/fisherman/go.sum
@@ -161,7 +161,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: fisherman/fisherman/go.mod
           cache-dependency-path: fisherman/fisherman/go.sum
@@ -197,7 +197,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: frontends/niri/installer/go.mod
           # The job builds the Niri backend (go 1.24) and fisherman (go
@@ -241,7 +241,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: fisherman/fisherman/go.mod
           cache-dependency-path: fisherman/fisherman/go.sum
@@ -344,7 +344,7 @@ jobs:
       # Multi-GB OCI image + a loop disk: same trick fisherman's own VM job uses.
       - name: free disk space
         run: bash shared/ci/free_disk.sh 30 --tool-cache
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: fisherman/fisherman/go.mod
           cache-dependency-path: fisherman/fisherman/go.sum
