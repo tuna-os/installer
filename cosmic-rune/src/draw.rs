@@ -293,9 +293,13 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
                 .filter(|path| theme::is_colorful(path));
             let words = |e: El| e.align(Align::Center).w_full();
             let all = col().w_full().items_center().gap(space::XXS);
+            let title = (!slide.title.is_empty())
+                .then(|| words(s.text(&slide.title, s.heading()).role("heading")));
+            let line = (!slide.description.is_empty())
+                .then(|| words(s.text(&slide.description, s.body())));
             all.children(picture.map(|path| theme::any(path, 128.0, s.fg)))
-                .child(words(s.text(&slide.title, s.heading()).role("heading")))
-                .child(words(s.text(&slide.description, s.body())))
+                .children(title)
+                .children(line)
         }
         Block::Key { key, code } => {
             let key = s.text(key, s.monotext()).selectable(true);

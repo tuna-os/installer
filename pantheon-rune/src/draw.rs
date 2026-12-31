@@ -251,10 +251,12 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
                 .as_deref()
                 .filter(|path| icon::is_colorful(path));
             let picture = picture.map(|path| icon::colorful(path, 128.0, &s));
-            let title = HeaderLabel::title(&slide.title).centered().build(b);
-            let line = Label::new(&slide.description).centered().build(b);
+            let title = (!slide.title.is_empty())
+                .then(|| HeaderLabel::title(&slide.title).centered().build(b));
+            let line = (!slide.description.is_empty())
+                .then(|| Label::new(&slide.description).centered().build(b));
             let all = col().w_full().items_center().gap(6.0);
-            all.children(picture).child(title).child(line)
+            all.children(picture).children(title).children(line)
         }
         Block::Key { key, code } => {
             let key = Label::new(key).mono().centered().build(b);

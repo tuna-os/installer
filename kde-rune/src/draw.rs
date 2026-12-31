@@ -260,11 +260,12 @@ fn block(b: &mut B<'_>, block: &Block) -> El {
         Block::Slide(slide) => {
             let picture = slide.image.as_deref();
             let picture = picture.and_then(|path| icon::file(path, 128.0));
-            let title = heading(b, 2, &slide.title).w_full().align(Align::Center);
+            let title = (!slide.title.is_empty()).then(|| heading(b, 2, &slide.title));
+            let line = (!slide.description.is_empty()).then(|| label(b, &slide.description));
+            let words = [title, line].into_iter().flatten();
             let all = col().w_full().items_center().gap(GAP);
             all.children(picture)
-                .child(title)
-                .child(label(b, &slide.description).w_full().align(Align::Center))
+                .children(words.map(|e| e.w_full().align(Align::Center)))
         }
         Block::Code(code, words) => {
             let s = Style::of(&b.look);

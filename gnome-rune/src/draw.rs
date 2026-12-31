@@ -264,15 +264,15 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
                 .as_deref()
                 .filter(|path| icon::is_colorful(path));
             let picture = picture.map(|path| Raw(icon::any(path, 128.0, s.fg).self_center()));
-            picture
-                .into_iter()
-                .fold(all, Container::child)
-                .child(
-                    Label::new(&slide.title)
-                        .style(LabelStyle::Heading)
-                        .centered(),
-                )
-                .child(Label::new(&slide.description).centered())
+            let mut all = picture.into_iter().fold(all, Container::child);
+            if !slide.title.is_empty() {
+                let title = Label::new(&slide.title).style(LabelStyle::Heading);
+                all = all.child(title.centered());
+            }
+            if !slide.description.is_empty() {
+                all = all.child(Label::new(&slide.description).centered());
+            }
+            all
         }
         Block::Key { key, code } => {
             let key = Label::new(key).style(LabelStyle::Monospace).centered();

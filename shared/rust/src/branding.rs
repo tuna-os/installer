@@ -95,8 +95,9 @@ impl Branding {
             false => self.slides.clone(),
         };
         for slide in &mut slides {
-            slide.title = slide.title.replace("{name}", &self.name);
-            slide.description = slide.description.replace("{name}", &self.name);
+            // Blanks alone are no text.
+            slide.title = slide.title.trim().replace("{name}", &self.name);
+            slide.description = slide.description.trim().replace("{name}", &self.name);
         }
         slides
     }
@@ -269,9 +270,16 @@ pub fn from_sources(
 /// The `slides` of the file. One without a title and a description is left
 /// out; one with no usable `image` has its text only.
 fn file_slides(file: Option<&serde_json::Map<String, serde_json::Value>>) -> Vec<Slide> {
-    let list = file.and_then(|f| f.get("slides")).and_then(|v| v.as_array());
+    let list = file
+        .and_then(|f| f.get("slides"))
+        .and_then(|v| v.as_array());
     let slide = |value: &serde_json::Value| {
-        let text = |key| value.get(key).and_then(|v| v.as_str()).map_or("", str::trim);
+        let text = |key| {
+            value
+                .get(key)
+                .and_then(|v| v.as_str())
+                .map_or("", str::trim)
+        };
         let (title, description) = (text("title"), text("description"));
         (!title.is_empty() && !description.is_empty()).then(|| Slide {
             title: title.into(),
@@ -539,6 +547,14 @@ mod tests {
         assert_eq!(slides[0].title, "Marlin");
         assert_eq!(slides[0].description, "In Marlin");
         assert!(brand.slides_or(&[]).is_empty());
+    }
+
+    #[test]
+    fn blanks_in_the_carousel_are_no_text() {
+        let carousel = [serde_json::json!({ "title": " ", "description": " Text\n" })];
+        let slides = from_sources(None, None, "").slides_or(&carousel);
+        assert_eq!(slides[0].title, "");
+        assert_eq!(slides[0].description, "Text");
     }
 
     #[test]

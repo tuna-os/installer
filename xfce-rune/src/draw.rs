@@ -12,7 +12,9 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
-use rune_xfce::rune::{Color, El, GridTrack, KeyEvent, LineCap, Shape, canvas, col, el, row};
+use rune_xfce::rune::{
+    Align, Color, El, GridTrack, KeyEvent, LineCap, Shape, canvas, col, el, row,
+};
 use rune_xfce::{
     App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style,
     SystemLook, bold, dim, error, grid, icon, label, mono, scrolled, small, title, window,
@@ -357,11 +359,13 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
                 .as_deref()
                 .filter(|path| icon::is_colorful(path));
             let picture = picture.map(|path| icon::any(path, 128.0, Style::of(b).fg));
-            let words = |e: El| row().w_full().justify_center().child(e.center());
+            let heading = (!slide.title.is_empty()).then(|| title(b, &slide.title));
+            let line = (!slide.description.is_empty()).then(|| label(b, &slide.description));
+            // Not `center`, which keeps the text on one line.
+            let words = [heading, line].into_iter().flatten();
             let all = col().w_full().items_center().gap(6.0);
             all.children(picture)
-                .child(words(title(b, &slide.title)))
-                .child(words(label(b, &slide.description)))
+                .children(words.map(|e| e.w_full().align(Align::Center)))
         }
         Block::Key { key, code } => {
             // A line has half of it.

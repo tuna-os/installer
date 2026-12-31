@@ -293,12 +293,14 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
                 .as_deref()
                 .filter(|path| icon::is_colorful(path));
             let picture = picture.map(|path| icon::any(path, 128.0, t.text));
-            let title = words(&slide.title, t.title(), t.text).role("heading");
-            let line = words(&slide.description, t.body(), t.text_variant);
+            let title = (!slide.title.is_empty())
+                .then(|| words(&slide.title, t.title(), t.text).role("heading"));
+            let line = (!slide.description.is_empty())
+                .then(|| words(&slide.description, t.body(), t.text_variant));
+            let both = [title, line].into_iter().flatten();
             let all = col().w_full().items_center().gap(SPACE_S);
             all.children(picture)
-                .child(title.w_full().align(Align::Center))
-                .child(line.w_full().align(Align::Center))
+                .children(both.map(|e| e.w_full().align(Align::Center)))
         }
         Block::Key { key, code } => {
             let key = words(key, t.mono(t.large()), t.text).wrap_anywhere();
