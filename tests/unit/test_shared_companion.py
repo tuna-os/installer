@@ -15,7 +15,7 @@ FORM = ROOT / "shared" / "companion" / "form.html"
 # Each file, and how a line of it starts when it is a comment.
 RUNE_READERS = {
     "shared/wizard/build.rs": "//",
-    "gnome-rune/flatpak/org.bootcinstaller.Installer.Rune.json": None,
+    "gnome-rune/flatpak/org.bootcinstaller.Installer.json": None,
     ".github/workflows/cargo-test-gnome-rune.yml": "#",
     ".github/workflows/flatpak-gnome-rune.yml": "#",
 }

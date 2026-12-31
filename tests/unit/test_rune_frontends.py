@@ -20,6 +20,7 @@ TOOLKIT = "https://github.com/hanthor/rune-adwaita"
 # The ports whose Flatpak already takes the place of the shipped one: the same app id and
 # command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
 DROP_IN = {
+    "gnome-rune": "flatpak/org.bootcinstaller.Installer.json",
     "cosmic-rune": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
     "kde-rune": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
     "niri-rune": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
@@ -111,7 +112,9 @@ def test_the_flatpak_sources_have_the_toolkit_pin(frontend):
 
 
 def flatpak_manifest(frontend):
-    [path] = (ROOT / frontend / "flatpak").glob("org.*.json")
+    # The Devel manifest is generated from this one (test_rune_gnome_flatpak.py).
+    [path] = [p for p in (ROOT / frontend / "flatpak").glob("org.*.json")
+              if not p.name.endswith(".Devel.json")]
     return path, json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -149,6 +152,13 @@ def test_its_flatpak_takes_the_place_of_the_shipped_one(frontend):
                  f"/app/share/metainfo/{old['app-id']}.metainfo.xml",
                  f"/app/share/icons/hicolor/scalable/apps/{old['app-id']}.svg"):
         assert path in built
+
+
+@pytest.mark.parametrize("frontend", sorted(DROP_IN))
+def test_its_window_has_the_app_id_of_its_flatpak(frontend):
+    # What it goes by where BOOTC_APP_ID is not set.
+    app_id = flatpak_manifest(frontend)[1]["app-id"]
+    assert f'app_id: "{app_id}"' in code(frontend)
 
 
 @pytest.mark.parametrize("frontend", FRONTENDS)
@@ -237,6 +247,8 @@ def test_a_change_to_what_its_flatpak_takes_builds_it(frontend):
     source = (ROOT / "shared/wizard/src/companion.rs").read_text(encoding="utf-8")
     embedded = re.findall(r'include_str!\("\.\./\.\./([\w./-]+)"\)', source)
     used |= {f"shared/{path}" for path in embedded}
+    # A manifest with a `subdir` names its own files from there.
+    used = {f"{frontend}/{u}" if (ROOT / frontend / u).exists() else u for u in used}
     used = {u for u in used if (ROOT / u).exists() or u.endswith("/x.po")}
     trigger = flatpak_workflow().split("\njobs:\n")[0]
     globs = re.findall(r'- "([^"]+)"', trigger)
