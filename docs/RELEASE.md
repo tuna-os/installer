@@ -39,6 +39,9 @@ succeed, tags the commit `vYYYY.MM.DD-<short sha>` and dispatches
 |---|---|---|
 | Python | `python-test.yml` | GTK frontend unit and UI tests, coverage ratchet |
 | Go | `go-test.yml` | fisherman vet, tests and race detector |
+| fisherman VMs | `fisherman-vm.yml` | fisherman lint, unit tests (x86_64 and arm64) and the required VM installs of `fisherman/tests/bootcrew-matrix.yaml` |
+| fisherman customMounts | `fisherman-custom-mounts.yml` | a manual disk layout on a loop device |
+| Terminal UI | `tui.yml` | `tui/` vet and tests |
 | End to end | `e2e.yml` | every frontend drives its real backend path, and the recipe each produced is installed and booted in a VM |
 | Recipes | `recipe-compliance.yml` | the six frontends write the same recipe |
 | Manifests | `validate-flatpak.yml` | each GNOME Flatpak manifest is valid |
@@ -195,17 +198,12 @@ pytest.
 
 ## Things the flow does not do
 
-- It does not run fisherman's full image matrix. `e2e.yml` installs and
-  boots one canary per frontend recipe; the matrix over every supported
-  image lives in `tuna-os/fisherman` (`bootcrew-vm.yml`), and the live-ISO
-  smoke test in `tuna-os/tunaOS` (`installer-smoke.yml`).
-- It does not version the fisherman submodule. Renovate moves the pointer:
-  the gitlink tracks fisherman's `dev` branch (`.gitmodules`,
-  `renovate.json` group `fisherman`). A commit reaches that branch only with
-  fisherman's required checks green. Every Flatpak builds fisherman from the submodule, so the
-  gitlink is the only pin. Renovate opens one PR to `dev`
-  and merges it when every check is green; from there it ships like any other
-  change. To pin by hand, run `shared/ci/fisherman_pins.py --commit <sha>`.
+- It does not run fisherman's full image matrix. The gate installs and boots
+  the required images and one canary per frontend recipe; every image runs
+  weekly (`fisherman-nightly.yml`), and the live-ISO smoke test is in
+  `tuna-os/tunaOS` (`installer-smoke.yml`).
+- It does not version fisherman on its own. `fisherman/` is part of this
+  repository and ships with the frontends.
 - It does not need a personal access token. A tag that `GITHUB_TOKEN` pushes
   does not trigger a workflow, which is why the gate dispatches `release.yml`
   on it.

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer frontend. The GNOME frontend (GTK4/Libadwaita, Python) lives at the root; the KDE, COSMIC, Niri, XFCE and Pantheon frontends live under `frontends/<name>/`, each with its own `AGENTS.md` that is authoritative for that tree. All six drive the Go backend fisherman (a git submodule).
+bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer frontend. The GNOME frontend (GTK4/Libadwaita, Python) lives at the root; the KDE, COSMIC, Niri, XFCE and Pantheon frontends live under `frontends/<name>/`, each with its own `AGENTS.md` that is authoritative for that tree. All six, and the terminal UI in `tui/`, drive the Go backend fisherman in `fisherman/`.
 
 ## Monorepo layout
 
@@ -17,8 +17,9 @@ bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer front
 | `shared/wizard/` | `bootc-wizard`: all that the frontends on Rune do besides drawing, once: pages as data (`screen.rs`), every word (`words.rs`), icons (`icon.rs`), install through fishermand. It knows no toolkit. Read its `README.md` |
 | `shared/branding/` | product identity contract: `branding.json` first, `os-release` second, neutral last; one resolver per language, all tested against `fixtures/` |
 | `shared/walkthrough/` | screen contract + parity report + `aggregate.py` that builds `docs/walkthrough/` |
-| `shared/flatpak/` | the `go` and `fisherman` Flatpak modules; every manifest lists `go.json` by path, the five frontends list `fisherman.json`, which builds the submodule, so the gitlink is the one fisherman pin |
-| `fisherman/` | backend submodule |
+| `shared/flatpak/` | the `go` and `fisherman` Flatpak modules; every manifest lists `go.json` by path, the five frontends list `fisherman.json`, which builds `fisherman/`, so there is no fisherman pin |
+| `fisherman/` | the backend (Go), with its own `AGENTS.md` |
+| `tui/` | terminal frontend (Go, Bubble Tea); not shipped as a Flatpak |
 
 Workflows live only in the root `.github/workflows/`; per-frontend ones are named `<thing>-<frontend>.yml` and use `working-directory: frontends/<name>`.
 
@@ -58,17 +59,9 @@ GTK4/Adwaita GUI that collects user choices, builds a recipe, and pipes it to fi
 - Reboot must use `flatpak-spawn --host systemctl reboot`.
 - In Flatpak, fisherman is staged to `$XDG_CACHE_HOME/bootc-installer/fisherman` (the persistent application cache) and its SHA256 is verified through the host portal before execution. Native execution still uses `/usr/local/bin/fisherman`. Do not derive a Flatpak staging path from `HOME/.cache`: `/var/home` may be private to one sandbox even with `--filesystem=host`.
 
-## fisherman submodule workflow
+## fisherman
 
-fisherman is a separate repo (`tuna-os/fisherman`). Changes must be committed and pushed **separately**, then the parent repo's submodule pointer updated:
-
-```bash
-cd fisherman/fisherman && git add -A && git commit -m "..." && git push
-cd ~/src/bootc-installer
-git add fisherman && git commit -m "chore: update fisherman submodule (...)" && git push
-```
-
-CI checks out submodules recursively — always verify CI passes after both pushes.
+`fisherman/` is part of this repository (its history came with it); `tuna-os/fisherman` is the old home. Change it in the same PR as the frontends. `fisherman/AGENTS.md` is authoritative for that tree. Its VM installs run in the `fisherman-*.yml` workflows. The terminal frontend is `tui/`.
 
 ## Screenshot walkthroughs
 
@@ -92,7 +85,6 @@ would take, with the failing build output for COSMIC.
 
 - **Don't remove the dedicated ext4 `/boot` partition from the GRUB2 layout.** It is required for GRUB2 images; systemd-boot images intentionally use the 2-partition layout described above.
 - **Don't use `/run/*` for scratch space.** Always use `/var/fisherman-tmp`.
-- **Don't skip the submodule push.** Changes in `fisherman/` must be pushed before updating the parent pointer, or CI breaks.
 - **Don't write the recipe to a file.** Every frontend pipes it to `fisherman -` on stdin through its wrapper (`bash -c 'pkexec /usr/local/bin/fisherman -; exit $?'`, with `flatpak-spawn --host` in front in a Flatpak) and closes stdin; the recipe holds the LUKS passphrase. Leave `additionalImageStores` out unless the ISO's recipe names stores (fisherman finds the host's), take live media from `fisherman probe --json`, and check fields with `fisherman validate --json --partial -`. See `shared/recipe/README.md`.
 - **Don't push `v*` tags or cut releases by hand** without a reason. `release-gate.yml` tags each `dev` push that passes and `release.yml` publishes it. There is no `prod` branch.
 - **Don't add a `.github/` under `frontends/<name>/`.** Workflows only run from the root.

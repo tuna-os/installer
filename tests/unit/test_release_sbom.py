@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
@@ -307,12 +306,6 @@ REPO_URL = "https://github.com/tuna-os/bootc-installer"
 COMMIT = "a" * 40
 
 
-def _gitlink():
-    out = subprocess.run(["git", "-C", REPO, "ls-tree", "HEAD", "fisherman"],
-                         capture_output=True, text=True, check=True).stdout.split()
-    return out[2]
-
-
 @pytest.mark.parametrize("frontend", FRONTENDS)
 def test_merge_describes_the_flatpak_and_its_manifest(frontend):
     doc = fs.merge(SYFT, frontend, TABLE[frontend], REPO_URL, COMMIT)
@@ -351,10 +344,10 @@ def test_merge_describes_the_flatpak_and_its_manifest(frontend):
             if isinstance(source, dict) and source.get("type") == "git":
                 assert any(loc.startswith("git+" + source["url"].removesuffix(".git"))
                            for loc in locations), source["url"]
-    # fisherman is at the submodule's gitlink, not at the release commit.
+    # fisherman is in this repository, so it is at the release commit.
     fisherman = next(p for p in doc["packages"] if p["name"] == "fisherman")
-    assert fisherman["versionInfo"] == _gitlink()
-    assert fisherman["downloadLocation"].startswith("git+https://github.com/tuna-os/fisherman@")
+    assert fisherman["versionInfo"] == COMMIT
+    assert fisherman["downloadLocation"] == f"git+{REPO_URL}@{COMMIT}"
 
 
 def test_merge_does_not_change_its_input():

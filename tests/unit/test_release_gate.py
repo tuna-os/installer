@@ -13,7 +13,8 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO / ".github" / "workflows"
 GATE = WORKFLOWS / "release-gate.yml"
 TESTS = ["python-test.yml", "go-test.yml", "e2e.yml",
-         "recipe-compliance.yml", "validate-flatpak.yml"]
+         "recipe-compliance.yml", "validate-flatpak.yml",
+         "fisherman-vm.yml", "fisherman-custom-mounts.yml", "tui.yml"]
 
 
 def load(path):

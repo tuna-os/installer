@@ -75,8 +75,7 @@ parser in a test and compares the result with `fixtures/expected.json`. See
 Scripts and data for the workflows. `frontends.json` is the table of the
 frontends: the app id, the Flatpak manifest, the builder image, and two
 switches. `publish-flatpak.yml` publishes each frontend from its row, and
-`frontend_table.py` reads the row. `fisherman_pins.py` moves the fisherman
-submodule pin, the one pin. `flatpak_manifest.py` reads a Flatpak manifest
+`frontend_table.py` reads the row. `flatpak_manifest.py` reads a Flatpak manifest
 with its module includes, as flatpak-builder does, and checks its local
 sources. `published_freshness.py` compares the served Flatpaks with the last release.
 `flatpak_sbom.py` makes the SPDX SBOM of each frontend's Flatpak for the
@@ -84,7 +83,7 @@ release. `contract_version.py` computes the digest of the contract files and
 checks the version (see "How a contract changes"). `job_installs.py` prints
 each PyPI or npm install of a workflow job that does not follow the rule in
 `docs/RELEASE.md` ("Packages that a job installs").
-`tests/unit/test_ci_frontend_table.py`, `tests/unit/test_ci_fisherman_pins.py`,
+`tests/unit/test_ci_frontend_table.py`,
 `tests/unit/test_ci_published_freshness.py`,
 `tests/unit/test_ci_job_installs.py` and
 `tests/unit/test_release_sbom.py` cover them. A new frontend adds one row to
@@ -151,8 +150,8 @@ new driver reads that file and picks a leaf from it.
 
 The Flatpak modules that more than one manifest builds. `go.json` is the Go
 toolchain, and all seven manifests list it by path. `fisherman.json` builds
-fisherman from the submodule and installs its catalog and polkit policy. The
-five frontend manifests list it by path, so the submodule gitlink is the only
+fisherman from `fisherman/` and installs its catalog and polkit policy. The
+five frontend manifests list it by path, so all build the same source and there is no
 fisherman pin. GNOME keeps its own fisherman module, because it installs the
 catalog and the policy in other modules. flatpak-builder reads a source path
 in these files from `shared/flatpak/`, not from the manifest directory.

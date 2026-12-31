@@ -47,6 +47,30 @@ jobs:
       contents: read
     uses: $/.github/workflows/go-test.yml
 
+  # fisherman's own VM installs and its manual-layout test on a loop disk.
+  # They gated tuna-os/fisherman's releases, so they gate these.
+  fisherman-vm:
+    name: fisherman VMs
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: $/.github/workflows/fisherman-vm.yml
+
+  fisherman-mounts:
+    name: fisherman customMounts
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/fisherman-custom-mounts.yml
+
+  tui:
+    name: Terminal UI
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/tui.yml
+
   # Every frontend drives its real backend path, and the recipe each one
   # produced is installed and booted in a VM.
   e2e:
@@ -74,14 +98,16 @@ jobs:
   tag:
     timeout-minutes: 15 # provisional
     name: Tag
-    needs: [python, go, e2e, recipe, manifests]
+    needs: [python, go, fisherman-vm, fisherman-mounts, tui, e2e, recipe, manifests]
     # `force` skips the tests, so their results are "skipped" then. Without
     # it, every one of them must have succeeded.
     if: >-
       !cancelled() && (inputs.force ||
       (needs.python.result == 'success' && needs.go.result == 'success' &&
       needs.e2e.result == 'success' && needs.recipe.result == 'success' &&
-      needs.manifests.result == 'success'))
+      needs.manifests.result == 'success' && needs.tui.result == 'success' &&
+      needs.fisherman-vm.result == 'success' &&
+      needs.fisherman-mounts.result == 'success'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write

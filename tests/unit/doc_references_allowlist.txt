@@ -27,3 +27,4 @@ data/pages.conf | file in hanthor/gnome-setup, referenced from shared/flow/READM
 bootc_installer/utils/sha512crypt.py | historical changelog entry: the file was removed
 shared/progress/progress_parser.py | historical changelog entry: the file moved
 fisherman/docs/VALIDATE.md | historical changelog entry: the submodule is empty in this checkout
+data/images.json | tui/README.md: a path beside the installed binary, not in this repository

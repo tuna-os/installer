@@ -264,11 +264,11 @@ spec:
                 # The `changes` job's filter (flatpak-frontends.yml), as globs.
                 - name: FILTERS
                   value: |
-                    kde frontends/kde/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
-                    cosmic frontends/cosmic/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
-                    niri frontends/niri/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
-                    xfce shared/python/** shared/progress/dry-run-transcript.ndjson frontends/xfce/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
-                    pantheon shared/python/** shared/progress/dry-run-transcript.ndjson frontends/pantheon/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
+                    kde frontends/kde/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman/* shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
+                    cosmic frontends/cosmic/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman/* shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
+                    niri frontends/niri/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman/* shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
+                    xfce shared/python/** shared/progress/dry-run-transcript.ndjson frontends/xfce/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman/* shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
+                    pantheon shared/python/** shared/progress/dry-run-transcript.ndjson frontends/pantheon/** shared/account/** shared/branding/** shared/recipe/** shared/flatpak/** fisherman/* shared/ci/frontends.json shared/ci/frontend_table.py .github/workflows/flatpak-frontends.yml .github/workflows/publish-flatpak.yml .github/workflows/publish-oci.yml .tekton/flatpak-frontends.yaml
               script: $(params.clone-script)
             - name: results
               image: mirror.gcr.io/library/buildpack-deps:trixie-scm
@@ -322,7 +322,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
@@ -376,7 +376,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
@@ -430,7 +430,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
@@ -484,7 +484,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
@@ -538,7 +538,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c

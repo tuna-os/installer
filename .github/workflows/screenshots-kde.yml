@@ -100,7 +100,7 @@ jobs:
       - name: build the mock fishermand
         working-directory: .fishermand-src/fisherman
         run: |
-          CGO_ENABLED=0 go build -o /usr/local/bin/fishermand ./cmd/fishermand
+          CGO_ENABLED=0 go build -buildvcs=false -o /usr/local/bin/fishermand ./cmd/fishermand
           /usr/local/bin/fishermand --list-scenarios
           cd "$GITHUB_WORKSPACE" && rm -rf .fishermand-src
           mkdir -p /tmp/runtime-tests && chmod 700 /tmp/runtime-tests

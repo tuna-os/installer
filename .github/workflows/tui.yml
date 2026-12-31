@@ -1,0 +1,52 @@
+name: TUI
+
+# The terminal frontend (tui) is its own Go module. Its
+# realbackend test builds fisherman from this tree, so a fisherman change
+# runs it too.
+
+on:
+  # release-gate.yml calls this for each dev commit.
+  workflow_call:
+  pull_request:
+    branches: [dev]
+    paths: ["tui/**", "fisherman/**", ".github/workflows/tui.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tui-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: TUI unit tests (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tui
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: tui/go.mod
+          cache-dependency-path: tui/go.sum
+      - name: Vet
+        run: go vet ./...
+      - name: Unit tests (race + coverage)
+        run: go test -race -coverprofile=coverage.out -covermode=atomic ./...
+      - name: Upload coverage
+        if: matrix.runner == 'ubuntu-24.04'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tui-unit-test-coverage
+          path: tui/coverage.out
+          if-no-files-found: ignore
+          retention-days: 14
