@@ -1608,6 +1608,10 @@ fn a_computer_that_can_copy_itself_goes_on_without_a_network() {
     w.page = Page::Network;
     w.network = Network::Offline;
     assert!(has(&w.screen(), "next") && w.can_continue());
+    // Another image than the one that runs can only be downloaded.
+    w.image = Image::Custom("example.org/other:1".into());
+    assert!(!w.can_continue());
+    w.image = Image::Custom(BOOTED.into());
     w.system.daemon = true;
     assert!(!w.can_continue());
     w.system.daemon = false;

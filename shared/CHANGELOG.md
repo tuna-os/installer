@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
+
+- Added: `wizard/` offers to install from the bootc storage of this computer
+  (#267), with the copy keys of `probe/` and `progress/` in
+  `wizard/po/bootc-wizard.pot`. The choice is experimental, never the default,
+  never on live media, and exists only with the fisherman command, not with the
+  daemon. The six Rune frontends draw it. The six shipped frontends already
+  offer it and have to do nothing.
+
+Contracts version: `2.13.0`
+Contracts sha256: `0aeb8762e69a097d0694b78b4d4b7ec0495804cce8f41c3eede49f12f03dd921`
+
 ## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
 
 - Fixed: `wizard/scripts/audit.py` fails when the language page draws Japanese

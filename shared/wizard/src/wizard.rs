@@ -530,8 +530,8 @@ impl Wizard {
                 Image::Listed(_) => true,
             },
             Page::Network => {
-                let copies = || source_check::offers_reuse(Some(&self.system.facts.raw));
-                self.network == Network::Online || !self.system.daemon && copies()
+                // The image is chosen by now: only its own copy needs no network.
+                self.network == Network::Online || self.reuse_offer().is_some()
             }
             Page::Disk => !self.scanning && self.disk().is_some_and(|disk| disk.needs.is_none()),
             Page::Encryption => {
