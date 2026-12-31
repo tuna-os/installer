@@ -1453,6 +1453,69 @@ fn the_image_has_slides_when_the_product_has_none() {
     assert_eq!(slide(&w).unwrap().title, "Example OS image");
 }
 
+/// Two images in the catalog, each with a slide of its own; the first one is picked.
+fn two_images() -> (Wizard, [String; 2]) {
+    let mut w = installing(json!([]), json!([]));
+    w.system.recipe.remove("imgref");
+    w.system.recipe.remove("images");
+    w.system.recipe_leaves.clear();
+    let names = ["example.org/first:1", "example.org/second:1"].map(str::to_owned);
+    let one = w.system.catalog.leaves[0].clone();
+    let leaves = names
+        .iter()
+        .zip(["First", "Second"])
+        .map(|(imgref, title)| {
+            let mut leaf = one.clone();
+            leaf.imgref = imgref.clone();
+            leaf.nvidia_imgref = format!("{imgref}-nvidia");
+            leaf.carousel = vec![texts(title)];
+            leaf
+        });
+    w.system.catalog.leaves = leaves.collect();
+    w.image = Image::Listed(Box::new(w.system.catalog.leaves[0].clone()));
+    (w, names)
+}
+
+#[test]
+fn the_image_of_the_medium_has_slides() {
+    let (mut w, [_, second]) = two_images();
+    w.system.recipe.insert("imgref".into(), json!(second));
+    w.image = Image::Medium;
+    assert_eq!(slide(&w).unwrap().title, "Second");
+}
+
+#[test]
+fn a_typed_image_that_is_listed_has_slides() {
+    let (mut w, [_, second]) = two_images();
+    w.image = Image::Custom(second);
+    assert_eq!(slide(&w).unwrap().title, "Second");
+    w.image = Image::Custom("example.org/unlisted:1".into());
+    assert_eq!(slide(&w), None);
+}
+
+#[test]
+fn a_finished_recipe_has_the_slides_of_its_own_image() {
+    let (mut w, [first, second]) = two_images();
+    w.system.recipe.insert("imgref".into(), json!(first));
+    for (recipe, title) in [
+        (json!({ "image": second }), Some("Second")),
+        (
+            json!({ "image": format!("containers-storage:{second}-nvidia") }),
+            Some("Second"),
+        ),
+        (
+            json!({ "image": "oci:/run/media/os", "targetImgref": second }),
+            Some("Second"),
+        ),
+        // It installs the system that runs.
+        (json!({ "image": "" }), Some("First")),
+        (json!({ "image": "example.org/unlisted:1" }), None),
+    ] {
+        w.finished = Some(recipe.clone());
+        assert_eq!(slide(&w).map(|s| s.title).as_deref(), title, "{recipe}");
+    }
+}
+
 #[test]
 fn without_slides_there_is_nothing() {
     assert_eq!(slide(&installing(json!([]), json!([]))), None);

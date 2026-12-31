@@ -690,7 +690,12 @@ impl Wizard {
 
     /// The product's slides, or those of the image that was picked.
     pub(crate) fn slides(&self) -> Vec<Slide> {
-        let carousel = self.leaf().map_or(&[][..], |leaf| &leaf.carousel);
+        // A finished recipe installs its own image, whatever is picked here.
+        let leaf = match &self.finished {
+            Some(recipe) => self.system.leaf_in(recipe),
+            None => self.system.leaf_of(&self.image),
+        };
+        let carousel = leaf.as_ref().map_or(&[][..], |leaf| &leaf.carousel);
         let readable = |path: &String| {
             std::path::Path::new(path).is_file() && std::fs::File::open(path).is_ok()
         };
