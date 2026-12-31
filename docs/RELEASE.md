@@ -1,47 +1,27 @@
-# Release flow: dev → validate → prod
+# Release flow: dev → validate → tag
 
-This repository ships six installer frontends from two branches:
+This repository ships six installer frontends from one branch, `dev`. Every
+PR targets it. People merge through PRs, and bots push `[skip ci]` screenshot
+refreshes. A release is a `v*` tag on a `dev` commit. There is no release
+branch.
 
-| Branch | Role | Who pushes to it |
-|---|---|---|
-| `dev` | Integration. Every PR targets it. | People, via PRs. Bots push `[skip ci]` screenshot refreshes. |
-| `prod` | What ships. | `promote.yml` after the gate, or a writer by hand. See "Release ref protection". |
-
-Everything between the two is automated. The only manual actions that exist
+Everything from a merge to a release is automated. The only manual actions
 are escape hatches, listed at the end.
 
 ### Release ref protection
 
-`release.yml` trusts two names: the `prod` branch and a `v*` tag. The baseline
-organization ruleset has the default branch only. Issue #529 records the
-accepted rules for the two names.
-
-Until the owner applies them, an account with write access can do these steps:
-
-- Push `prod` by hand, force-push it, or delete it.
-- Push a `v*` tag on any commit.
-
-A manual release run on `prod`, or the tag push, ships that commit.
-
-The accepted direction for #529 is option A. The owner adds these rules to the
-organization ruleset:
-
-- `prod`: `deletion` and `non_fast_forward`. `promote.yml` only moves `prod`
-  forward, so the rules do not stop it. A writer can still fast-forward `prod`
-  by hand. Option B (`restrict updates` with a deploy-key bypass) stops that.
-- `v*` tags: `deletion` and `update`. A tag cannot move after the push. The
-  hotfix path can still create tags.
-
-The rules block a rewind and a deletion, which are irreversible. They do not
-limit who can push.
+`release.yml` trusts one name: a `v*` tag. The ruleset `release tags: no
+delete or move` (#529) stops a tag from being moved or deleted. It does not
+limit who can create one: an account with write access can push a `v*` tag on
+any commit, and that ships the commit.
 
 ## The pipeline
 
 ```
-PR ──merge──▶ dev ──validate──▶ promote.yml ──fast-forward──▶ prod ──▶ release.yml
-                                    ▲                                     │
-                    Flatpak, Python Tests, Go Tests,                      ├─ GitHub release (GNOME bundles, --latest)
-                    Screenshots (×5), Flatpak (frontends),                └─ Publish Flatpak (×5) to the tuna-os remote
+PR ──merge──▶ dev ──validate──▶ release-gate.yml ──tag──▶ v* ──▶ release.yml
+                                    ▲                             │
+                    Flatpak, Python Tests, Go Tests,              ├─ GitHub release (GNOME bundles, --latest)
+                    Screenshots (×6), Flatpak (frontends),        └─ Publish Flatpak (×6) to the tuna-os remote
                     CI (niri backend), cargo-sources (cosmic),
                     and each other workflow that runs on dev
 ```
@@ -49,7 +29,7 @@ PR ──merge──▶ dev ──validate──▶ promote.yml ──fast-forwa
 ### 1. Validate on `dev`
 
 Every push to `dev` runs the validation workflows. A PR runs the same set
-before merge, so `dev` is rarely red, but the promotion gate reads the checks
+before merge, so `dev` is rarely red, but the release gate reads the checks
 on the actual `dev` commit, never the PR's.
 
 | Workflow | Gates | Runs on |
@@ -65,7 +45,7 @@ on the actual `dev` commit, never the PR's.
 | `recipe-compliance.yml` | the six frontends write the same recipe for each case in `shared/recipe/fixtures/compliance.json`. Its `Recipe compliance` job is in `REQUIRED_CHECKS` | every push |
 | `cargo-test-cosmic.yml` | COSMIC frontend `cargo test` | when the COSMIC sources changed |
 | `browser-walkthrough.yml`, `wasm-kde.yml` | GNOME, XFCE and Niri advance in a browser; the KDE frontend compiles for WebAssembly | when that frontend changed |
-| `wasm-cosmic.yml` | advisory: the COSMIC frontend compiles for WebAssembly against the pinned tuna-os forks. It never blocks promotion | when the COSMIC frontend changed |
+| `wasm-cosmic.yml` | advisory: the COSMIC frontend compiles for WebAssembly against the pinned tuna-os forks. It never blocks a release | when the COSMIC frontend changed |
 | `actionlint.yml` | the workflow files pass actionlint | when a workflow changed |
 | `actions-security.yml` | `.github/workflows/actions.lock` agrees with the workflows, and zizmor finds no problem (see "Action pinning") | every push |
 | `sbom.yml` | each frontend's SPDX SBOM builds and passes the release check (dry run: a run artifact only) | when an SBOM input changed |
@@ -75,62 +55,50 @@ A push to `dev` also refreshes the `latest-dev` **pre-release** with the GNOME
 devel bundle. That is the only release-like thing `dev` does. Nothing on
 `dev` reaches `/releases/latest/` or the Flatpak remote any more.
 
-### 2. Promote (`promote.yml`)
+### 2. Gate and tag (`release-gate.yml`)
 
-Fires when any validation workflow completes on `dev`, every hour as a
+Fires when any validation workflow completes on `dev`, every six hours as a
 catch-up, and on demand. Each firing:
 
-1. Picks the candidate: the newest `dev` commit that is not a bot
-   `[skip ci]` commit (those carry no checks and must not stall promotion).
-2. Refuses to move `prod` anywhere but forward: the candidate must descend
-   from the current `prod`. There is no rewind path in CI.
-3. Waits out the **soak window** (`SOAK_MINUTES`, 30 by default) so an
-   immediate fix-up push supersedes the commit before it ships. The job
-   sleeps for the remainder of the window, then looks at `dev` again: a
-   newer commit that landed meanwhile supersedes the candidate, and this
-   run stops. The hourly schedule is not what ends the soak. GitHub runs
-   this repository's cron ticks hours late, and on the first day none
-   fired at all.
-4. Reads every check run on the candidate through the Checks API and
-   requires: none still running, none failed/cancelled/timed out, and each
-   name in `REQUIRED_CHECKS` present and successful. Path-filtered jobs are
-   not required by name: when they did not run there is nothing to validate,
-   and when they did run, a red one blocks like any other.
-5. If all of that holds, fast-forwards `prod` to the candidate and
-   dispatches `release.yml` on `prod`.
+1. Picks the candidate: the commit that the workflow ran on. A catch-up or a
+   manual run takes the newest `dev` commit that is not a bot `[skip ci]`
+   commit. A later merge therefore cannot keep an earlier green commit from
+   being released.
+2. Stops if a `v*` tag already holds the commit.
+3. Reads every check run on the candidate through the Checks API and
+   requires: none still running, none failed or timed out, and each name in
+   `REQUIRED_CHECKS` present and successful. Path-filtered jobs are not
+   required by name: when they did not run there is nothing to validate, and
+   when they did run, a red one blocks like any other.
+4. If all of that holds, tags the commit `vYYYY.MM.DD-<short sha>` and
+   dispatches `release.yml` on the tag.
 
-A firing that finds checks still running after the soak exits green with the
-reason in the job summary. Only the last workflow to finish on a commit sees
-"everything complete", and that firing promotes.
+There is no soak window. A green commit is released at once.
+
+A firing that finds checks still running exits green with the reason in the
+job summary. Only the last workflow to finish on a commit sees "everything
+complete", and that firing releases.
 
 A `triage` job runs first. It ends a firing at once when that firing is not
 the last check to finish on its commit. Only the firings that can decide
 something enter the gate's concurrency group.
-
-GitHub keeps one pending run per group and cancels the run it displaces.
-The group once covered the whole workflow. Each push to `dev` then cancelled
-the firings that queued behind a gate asleep in its soak.
-`tests/unit/test_promote_gate.py` holds the new layout.
+`tests/unit/test_release_gate.py` holds that layout.
 
 Every `flatpak-builder` step in `flatpak.yml` and `publish-oci.yml` runs
 twice at most. The builder container sometimes fails with `Failed to update
 org.gnome.Sdk: Invalid cross-device link`. One such failure on a `dev` commit
-stops every later promotion, because the gate needs `Build (devel)` green.
+stops the release of that commit, because the gate needs `Build (devel)` green.
 If it fails twice, rerun the failed jobs with `gh run rerun <id> --failed`.
-
-`prod` is created by the first successful promotion. Nothing needs to exist
-beforehand.
 
 ### 3. Release (`release.yml`)
 
-Runs only on `prod` (dispatched by promote.yml) or on a hand-pushed `v*` tag.
-It refuses any other ref, and refuses a dispatch whose `expected_sha` no
-longer matches `prod` HEAD, which is how two promotions racing each other
-lose safely.
+Runs only on a `v*` tag: dispatched by the gate, or started by a hand-pushed
+tag. It refuses any other ref, and refuses a dispatch whose `expected_sha`
+does not match the tag.
 
 1. Builds the GNOME bundles by calling `flatpak.yml` (same job, same
    artifacts).
-2. Cuts the GitHub release, tagged `vYYYY.MM.DD-<short sha>`, marked
+2. Cuts the GitHub release on that tag, marked
    `--latest`, carrying `org.bootcinstaller.Installer.flatpak`,
    `org.bootcinstaller.Installer.Devel.flatpak` and, when the aarch64 build
    produced one, `org.bootcinstaller.Installer-aarch64.flatpak`. It then
@@ -163,7 +131,7 @@ same workflow as a dry run when an input of the SBOM changes. The dry run
 uploads a run artifact only, with no attestation and no release. A release
 with no SBOM for a frontend fails before `gh release create`.
 
-The date + sha tag is deliberate: it is monotonic, unique per promotion, and
+The date + sha tag is deliberate: it is monotonic, unique per release, and
 never a rolling name an immutable-release ruleset can permanently ban (see
 `runbooks/auto-release-rollback.md` for the history).
 
@@ -171,15 +139,15 @@ never a rolling name an immutable-release ruleset can permanently ban (see
 
 | Consumer wants | URL | Comes from |
 |---|---|---|
-| The GNOME installer a live ISO installs | `/releases/latest/download/org.bootcinstaller.Installer.flatpak` | the last promoted `prod` commit |
-| The GNOME devel app id, same commit | `/releases/latest/download/org.bootcinstaller.Installer.Devel.flatpak` | the last promoted `prod` commit |
+| The GNOME installer a live ISO installs | `/releases/latest/download/org.bootcinstaller.Installer.flatpak` | the last released `dev` commit |
+| The GNOME devel app id, same commit | `/releases/latest/download/org.bootcinstaller.Installer.Devel.flatpak` | the last released `dev` commit |
 | Bleeding edge, unvalidated | `/releases/download/latest-dev/org.bootcinstaller.Installer.Devel.flatpak` | every push to `dev` (pre-release) |
-| Any frontend from the tuna-os Flatpak remote | `https://tunaos.org/flatpak/index/static` | the last promoted `prod` commit |
+| Any frontend from the tuna-os Flatpak remote | `https://tunaos.org/flatpak/index/static` | the last released `dev` commit |
 
 **What changed for downstreams:** before this flow, `/releases/latest/` and
 the Flatpak remote were rewritten on every push to `dev`, gated on nothing but
 "the bundle built". Now they move only when a `dev` commit has passed every
-check and the soak window. A consumer that wants `dev` bits takes the
+check. A consumer that wants `dev` bits takes the
 `latest-dev` pre-release, which is the same asset it was before.
 
 ## Verify a release
@@ -216,28 +184,28 @@ have no attestation yet.
 
 | Situation | Do this |
 |---|---|
-| Gate is wrong and a commit must ship now | Actions → *Promote dev → prod* → Run workflow with `force: true`. The soak and check gate are skipped; the fast-forward rule is not. |
-| Promote a specific older commit on `dev` | Same dispatch with `sha:`. It must be on `dev` and ahead of `prod`. |
-| Hotfix that cannot wait for `dev` | Push a `v*` tag on a commit; `release.yml` runs for the tag. Prefer a normal PR to `dev` and a forced promotion. |
-| A bad release is `latest` | `runbooks/auto-release-rollback.md`: demote it with `gh release edit --latest=false` and promote the last good one. Never delete releases or tags. |
-| Republish a frontend's Flatpak by hand | Actions → *Publish Flatpak* → Run workflow on `prod`, and select the frontend. The workflow refuses to publish from any other branch; with `publish` off it builds only, on any branch. |
+| Gate is wrong and a commit must ship now | Actions → *Release gate* → Run workflow with `force: true`. The check gate is skipped. |
+| Release a specific commit on `dev` | Same dispatch with `sha:`. No `v*` tag may hold it already. |
+| The release run failed | Re-run its failed jobs. The tag stays, so the gate does not tag that commit again. |
+| Hotfix that cannot wait for the checks | Push a `v*` tag on a commit; `release.yml` runs for the tag. Prefer a normal PR to `dev` and a forced gate run. |
+| A bad release is `latest` | `runbooks/auto-release-rollback.md`: demote it with `gh release edit --latest=false` and mark the last good one latest. Never delete releases or tags. |
+| Republish a frontend's Flatpak by hand | Actions → *Publish Flatpak* → Run workflow on a release tag, and select the frontend. The workflow refuses to publish from a branch; with `publish` off it builds only, on any ref. |
 | A publish job fails with `permission_denied: write_package` | Every frontend now publishes to the one package `ghcr.io/tuna-os/bootc-installer` (tags `gnome`, `kde`, `cosmic`, `niri`, `xfce`, each also `-<arch>` and `-<tag>-<arch>`; GNOME keeps `latest`). That package belongs to this repository, so this should not recur. If it does, the token lacks `packages: write` on the calling workflow. |
-| Pause promotion | Disable the *Promote dev → prod* workflow in the Actions UI. Merges keep landing on `dev`; nothing ships until it is re-enabled. |
+| Pause releases | Disable the *Release gate* workflow in the Actions UI. Merges keep landing on `dev`; nothing ships until it is enabled again. |
 
 ## Knobs
 
-All in `.github/workflows/promote.yml`:
+All in `.github/workflows/release-gate.yml`:
 
-- `SOAK_MINUTES`: minimum age of a commit before it may ship.
 - `REQUIRED_CHECKS`: check-run names that must be present and green. Add a
-  workflow's job name here when it should block promotion even on commits
+  workflow's job name here when it should block a release even on commits
   that did not trigger it by path.
 - The `workflow_run` list: workflows whose completion re-evaluates the gate.
   Every workflow that a push to `dev` can start belongs in this list. The
   gate reads the check runs of all of them, and only the last one to finish
-  can promote.
+  can release.
 
-`tests/unit/test_promote_gate.py` reads the workflow files and keeps the two
+`tests/unit/test_release_gate.py` reads the workflow files and keeps the two
 lists true:
 
 - Each `workflow_run` entry is the `name:` of a workflow file.
@@ -254,7 +222,7 @@ sets are empty. An entry needs a reason in the test file.
 When you add a workflow that runs on `dev`, add its `name:` to the
 `workflow_run` list. If it has no path filter, also add one of its job names
 to `REQUIRED_CHECKS`. When you rename a workflow or a job, change the name
-in `promote.yml` in the same commit.
+in `release-gate.yml` in the same commit.
 
 ## Action pinning
 
@@ -304,6 +272,6 @@ pytest.
   gitlink is the only pin. Renovate opens one PR to `dev`
   and merges it when every check is green; from there it ships like any other
   change. To pin by hand, run `shared/ci/fisherman_pins.py --commit <sha>`.
-- It does not need a personal access token. `GITHUB_TOKEN` pushes do not
-  trigger push workflows, which is why `release.yml` is dispatched explicitly
-  rather than triggered by the push to `prod`.
+- It does not need a personal access token. A tag that `GITHUB_TOKEN` pushes
+  does not trigger a workflow, which is why the gate dispatches `release.yml`
+  on it.

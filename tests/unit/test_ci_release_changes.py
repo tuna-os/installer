@@ -17,7 +17,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(REPO, "shared", "ci"))
 import release_changes as rc  # noqa: E402
 
-A, B, C, D = "a" * 40, "b" * 40, "c" * 40, "d" * 40   # prod history, oldest first
+A, B, C, D = "a" * 40, "b" * 40, "c" * 40, "d" * 40   # release history, oldest first
 ORDER = [A, B, C, D]
 FOREIGN = "f" * 40
 ALL = rc.FRONTENDS

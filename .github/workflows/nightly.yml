@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        branch: [prod, dev]
+        branch: [dev]
     name: "Go Tests (${{ matrix.branch }})"
     runs-on: ubuntu-24.04
 
@@ -66,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        branch: [prod, dev]
+        branch: [dev]
     name: "Python Unit Tests (${{ matrix.branch }})"
     runs-on: ubuntu-24.04
 
@@ -81,7 +81,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      # PyYAML: tests/unit/test_promote_gate.py reads the workflow files.
+      # PyYAML: tests/unit/test_release_gate.py reads the workflow files.
       - run: pip install pytest pyyaml==6.0.2
 
       - run: pytest tests/unit/ -v --tb=short
@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        branch: [prod, dev]
+        branch: [dev]
     name: "Python UI Tests (${{ matrix.branch }})"
     runs-on: ubuntu-24.04
 
@@ -145,7 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        branch: [prod, dev]
+        branch: [dev]
     name: "Python Integration Tests (${{ matrix.branch }})"
     runs-on: ubuntu-24.04
 
@@ -193,8 +193,8 @@ jobs:
           NO_AT_BRIDGE: "1"
         run: xvfb-run -a python3 -m pytest tests/integration/ -v --tb=short -p no:cacheprovider
 
-  # The weekly sweep is the one run of these suites against `prod` outside
-  # the promote/release gate, and nobody is looking at a schedule run. On a
+  # The weekly sweep is the one run of these suites outside
+  # the release gate, and nobody is looking at a schedule run. On a
   # PR the red check is the signal; here a red run used to show only in the
   # Actions tab (#231). Same pattern as published-freshness.yml: it opens, or
   # updates, ONE issue labelled `nightly-failure` while the sweep is red and
@@ -234,7 +234,7 @@ jobs:
           if [ "$failed" = "false" ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
-                --comment "The weekly sweep of prod and dev is green again ($RUN_URL). Closing."
+                --comment "The weekly sweep of dev is green again ($RUN_URL). Closing."
               echo "closed #$number"
             fi
             exit 0
@@ -242,7 +242,7 @@ jobs:
           {
             echo "Opened by \`nightly.yml\`'s weekly schedule run. It rewrites this body"
             echo "on every failing run and closes the issue once the sweep is green"
-            echo "again. Each job runs against both \`prod\` and \`dev\`; the run shows"
+            echo "again. Each job runs against \`dev\`; the run shows"
             echo "which branch failed. Latest run: $RUN_URL"
             echo
             echo "| Job | Result |"
@@ -258,7 +258,7 @@ jobs:
             echo "updated #$number"
           else
             gh label create "$ISSUE_LABEL" --repo "$GITHUB_REPOSITORY" --color B60205 \
-              --description "nightly.yml's weekly sweep of prod and dev failed" 2>/dev/null || true
+              --description "nightly.yml's weekly sweep of dev failed" 2>/dev/null || true
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
               --label "$ISSUE_LABEL" --body-file "$RUNNER_TEMP/issue.md"
           fi

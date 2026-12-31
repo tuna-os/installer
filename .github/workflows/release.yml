@@ -1,9 +1,9 @@
 name: Release
 
-# Cuts the GitHub release for a promoted `prod` commit and publishes every
-# frontend's Flatpak to the tuna-os remote. Dispatched by promote.yml after the
-# gate passes; also runs for a hand-pushed `v*` tag (hotfix path) and by hand
-# on `prod`. It refuses to run from any other branch.
+# Cuts the GitHub release for a `v*` tag and publishes every frontend's
+# Flatpak to the tuna-os remote. Dispatched on the tag by release-gate.yml
+# after every check passed on the commit; also runs for a hand-pushed `v*`
+# tag (hotfix path) and by hand on a tag. It refuses to run from a branch.
 #
 # What a release carries (all built from the same commit):
 #   - org.bootcinstaller.Installer.flatpak           GNOME, x86_64
@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       expected_sha:
-        description: Refuse unless prod HEAD is this commit (set by promote.yml)
+        description: Refuse unless the tag is this commit (set by release-gate.yml)
         required: false
         type: string
   push:
@@ -56,7 +56,7 @@ jobs:
       xfce: ${{ steps.changes.outputs.xfce }}
       pantheon: ${{ steps.changes.outputs.pantheon }}
     steps:
-      - name: Only prod or a tag
+      - name: Only a release tag
         env:
           REF: ${{ github.ref }}
           EXPECTED: ${{ inputs.expected_sha }}
@@ -64,11 +64,11 @@ jobs:
         run: |
           set -euo pipefail
           case "$REF" in
-            refs/heads/prod|refs/tags/v*) ;;
-            *) echo "::error::release.yml only runs on prod or a v* tag (got $REF)"; exit 1 ;;
+            refs/tags/v*) ;;
+            *) echo "::error::release.yml only runs on a v* tag (got $REF)"; exit 1 ;;
           esac
           if [ -n "$EXPECTED" ] && [ "$EXPECTED" != "$SHA" ]; then
-            echo "::error::prod HEAD is $SHA but promote.yml expected $EXPECTED; another promotion raced this one"
+            echo "::error::the tag is $SHA but release-gate.yml expected $EXPECTED"
             exit 1
           fi
 
@@ -80,14 +80,8 @@ jobs:
       - name: Pick the tag
         id: tag
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          TAG: ${{ github.ref_name }}
         run: |
-          if [ "$REF_TYPE" = "tag" ]; then
-            TAG="$REF_NAME"
-          else
-            TAG="v$(date -u +%Y.%m.%d)-$(git rev-parse --short HEAD)"
-          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "release tag: $TAG"
 
@@ -209,7 +203,7 @@ jobs:
           prev=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --exclude-drafts \
                    --limit 1 --json tagName --jq '.[0].tagName // empty' || true)
           {
-            echo "Promoted from \`dev\` to \`prod\` at ${SHA} after every check passed."
+            echo "Released from \`dev\` at ${SHA}."
             echo
             if [ -n "$prev" ]; then
               echo "**Changes:** https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${TAG}"

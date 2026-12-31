@@ -67,8 +67,6 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.0.0'
         - 'actions/setup-python@v7.1.0'
-    '.github/workflows/promote.yml':
-        - 'actions/checkout@v7.0.1'
     '.github/workflows/publish-flatpak.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/publish-oci.yml':
@@ -90,6 +88,8 @@ workflows:
         - 'actions/setup-python@v7.1.0'
         - 'dtolnay/rust-toolchain@stable'
         - 'swatinem/rust-cache@v2.9.3'
+    '.github/workflows/release-gate.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'

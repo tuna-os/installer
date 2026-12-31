@@ -5,11 +5,11 @@ name: SBOM
 # release.yml calls this workflow (job `sbom`) and attaches the six
 # <frontend>.spdx.json files, which it downloads from the `sbom-<frontend>`
 # artifacts, to the GitHub release. The attestation and the release stay in
-# release.yml's `release` job, which only runs on prod or a v* tag.
+# release.yml's `release` job, which only runs on a v* tag.
 #
 # A pull request and a push to dev run the same jobs as a dry run when an
 # input of the SBOM changes, so the steps that a release depends on run
-# before prod. A dry run only uploads a run artifact: it has `contents: read`
+# before a release. A dry run only uploads a run artifact: it has `contents: read`
 # and no attestation, release or package step. tests/unit/test_release_sbom.py
 # holds this.
 #
@@ -59,7 +59,7 @@ jobs:
   sbom:
     # In a release run the check is "SBOM / SBOM (<frontend>)"; on a pull
     # request or dev it is the dry run "SBOM (<frontend>)". The name has no
-    # other expression: the promotion gate matches check names exactly.
+    # other expression: the release gate matches check names exactly.
     name: SBOM (${{ matrix.frontend }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
