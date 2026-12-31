@@ -7,7 +7,7 @@ use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::testing::Tester;
 
-use crate::draw::{Installer, add_icons};
+use crate::draw::{Installer, add_icons, names_dark_theme};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -145,4 +145,14 @@ fn the_computer_name_stands_as_the_other_fields_do() {
         let (name, computer) = (place(&mut t, "username"), place(&mut t, "hostname"));
         assert_eq!(computer, name, "{typed:?}");
     }
+}
+
+#[test]
+fn a_dark_theme_of_xfce_is_read_from_its_settings() {
+    let of = |theme| format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>");
+    assert_eq!(names_dark_theme(&of("Greybird-dark")), Some(true));
+    assert_eq!(names_dark_theme(&of("Adwaita-Dark")), Some(true));
+    assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
+    let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
+    assert_eq!(names_dark_theme(unset), None);
 }

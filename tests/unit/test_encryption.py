@@ -190,7 +190,7 @@ def _copy_of(window, enc_type, suffix):
     }.get((enc_type, suffix), enc_type + suffix)
 
 
-def _make_page(mod, *, has_tpm2, window=None):
+def _make_page(mod, *, has_tpm2, secure_boot_off=False, window=None):
     """A page built through its own __init__ with fake rows."""
     from unittest.mock import patch
 
@@ -210,6 +210,8 @@ def _make_page(mod, *, has_tpm2, window=None):
     obj.encryption_pass_entry_confirm.get_text.return_value = ""
     with patch("bootc_installer.core.system.Systeminfo.has_tpm2",
                return_value=has_tpm2), \
+            patch("bootc_installer.core.system.Systeminfo.secure_boot_off",
+                  return_value=secure_boot_off), \
             patch.object(mod, "Adw", MagicMock(ActionRow=_FakeRow)), \
             patch.object(mod, "Gtk", MagicMock(CheckButton=_FakeCheck)), \
             patch.object(mod.copy_text, "encryption_text", _copy_of):
@@ -305,6 +307,20 @@ class TestBootcDefaultEncryptionChoiceList(unittest.TestCase):
         offered = self.mod.offered_encryption_types(False)
         self.assertEqual(self.mod.default_encryption_type(offered),
                          "luks-passphrase")
+
+    def test_with_secure_boot_off_a_plain_passphrase_is_preselected(self):
+        obj = _make_page(self.mod, has_tpm2=True, secure_boot_off=True)
+
+        self.assertEqual(obj.selected_type, "luks-passphrase")
+
+    def test_with_secure_boot_off_the_tpm_rows_say_the_disk_is_open(self):
+        obj = _make_page(self.mod, has_tpm2=True, secure_boot_off=True)
+
+        subtitles = [c.args[0].props["subtitle"]
+                     for c in obj.choices_group.add.call_args_list]
+        self.assertEqual(
+            ["anyone who has this computer" in s for s in subtitles],
+            [False, False, True, True])
 
     def test_rows_follow_the_file_and_hide_tpm_choices_without_a_tpm(self):
         with_tpm = _make_page(self.mod, has_tpm2=True)

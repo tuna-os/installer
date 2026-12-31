@@ -34,6 +34,18 @@ schema only.
 Contracts version: `2.13.0`
 Contracts sha256: `f1a4b8beab14ebdff14551747002a126edd6b4db3fb1659f083429d5ba750ac6`
 
+## 2026-12-31: the probe reader says when Secure Boot is off
+
+- Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
+  only when `fisherman probe --json` reports `system.secure_boot` as false
+  (tuna-os/ohio#590). GNOME then preselects a passphrase without the TPM and
+  says on the TPM choices that anyone who has the computer can open the
+  disk. KDE, COSMIC, Niri, XFCE and Pantheon do not use it yet. The field
+  needs a newer fisherman pin; until then nothing changes.
+
+Contracts version: `2.14.0`
+Contracts sha256: `fec033d6c939b21ee67dc82aa6f060b2e7031312530ad5542c58dfd20de961ae`
+
 ## 2026-12-31: the wizard has a German catalog
 
 - Added: `wizard/po/de.po`, a German translation of the messages of the
