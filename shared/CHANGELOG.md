@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
+
+- Changed: typing in a search scrolls its list to the first row found, and
+  clearing it scrolls back to the pick. The list kept its old place before,
+  which hid the first matches above it.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.14.2`
+Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
+
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 
 - Changed: the frontends on Rune offer the phone form only on GNOME. The shipped

@@ -1,12 +1,12 @@
 {
-  "app-id": "org.tunaos.InstallerCosmicRune",
+  "app-id": "org.tunaos.InstallerCosmic",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "25.08",
   "sdk": "org.freedesktop.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "bootc-installer-cosmic",
+  "command": "tuna-installer-cosmic",
   "finish-args": [
     "--share=network",
     "--share=ipc",
@@ -19,7 +19,7 @@
     "--talk-name=org.a11y.Bus",
     "--system-talk-name=org.freedesktop.login1",
     "--system-talk-name=org.freedesktop.PolicyKit1",
-    "--env=BOOTC_APP_ID=org.tunaos.InstallerCosmicRune",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerCosmic",
     "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
   ],
   "cleanup": [
@@ -43,10 +43,11 @@
       "subdir": "cosmic-rune",
       "build-commands": [
         "cargo --offline build --locked --release",
-        "install -Dm755 target/release/bootc-installer-cosmic /app/bin/bootc-installer-cosmic",
+        "install -Dm755 target/release/bootc-installer-cosmic /app/bin/tuna-installer-cosmic",
         "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
-        "install -Dm644 flatpak/org.tunaos.InstallerCosmicRune.desktop /app/share/applications/org.tunaos.InstallerCosmicRune.desktop",
-        "install -Dm644 ../frontends/cosmic/data/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmicRune.svg"
+        "install -Dm644 data/org.tunaos.InstallerCosmic.desktop /app/share/applications/org.tunaos.InstallerCosmic.desktop",
+        "install -Dm644 data/org.tunaos.InstallerCosmic.metainfo.xml /app/share/metainfo/org.tunaos.InstallerCosmic.metainfo.xml",
+        "install -Dm644 data/org.tunaos.InstallerCosmic.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerCosmic.svg"
       ],
       "sources": [
         {

@@ -228,6 +228,19 @@ fn only_a_desktop_that_has_the_phone_form_offers_it() {
 }
 
 #[test]
+fn a_search_scrolls_to_what_it_found() {
+    let mut w = legacy();
+    w.go("next");
+    w.effects();
+    w.write("search-language", "fr");
+    assert_eq!(w.effects(), [Effect::Scroll("language-fr_FR.UTF-8".into())]);
+    w.write("search-language", "");
+    assert_eq!(w.effects(), [Effect::Scroll("language-en_US.UTF-8".into())]);
+    w.write("search-language", "no such language");
+    assert_eq!(w.effects(), []);
+}
+
+#[test]
 fn from_the_first_page_to_the_last() {
     let mut w = legacy();
     judge(&w.screen());
