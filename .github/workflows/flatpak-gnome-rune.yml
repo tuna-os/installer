@@ -18,6 +18,16 @@ on:
       - "shared/flatpak/**"
       - "shared/rust/**"
       - "shared/wizard/**"
+      # What the manifests install and shared/wizard/build.rs reads from elsewhere.
+      - "bootc_installer/utils/phone_companion.py"
+      - "data/icons/**"
+      - "fisherman"
+      - "flatpak/fisherman.json"
+      - "flatpak/go.json"
+      - "frontends/*/data/icons/**"
+      - "frontends/pantheon/po/**"
+      - "frontends/xfce/po/**"
+      - "po/**"
       - ".github/workflows/flatpak-gnome-rune.yml"
   workflow_dispatch:
 
@@ -72,7 +82,8 @@ jobs:
           arch: x86_64
           bundle: ${{ matrix.app }}.flatpak
           manifest-path: ${{ matrix.desktop }}-rune/flatpak/${{ matrix.app }}.json
-          cache-key: flatpak-builder-${{ matrix.desktop }}-rune-x86_64-${{ github.sha }}
+          # Six caches a commit would push the shipped Flatpaks' out of the store (#814).
+          cache: false
           upload-artifact: false
 
       - uses: actions/upload-artifact@v7.0.2

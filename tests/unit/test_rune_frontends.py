@@ -201,6 +201,25 @@ def test_the_flatpak_pictures_have_the_whole_cosmic_theme():
         assert f"cosmic-icons/{tree}" in flatpak_workflow()
 
 
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_a_change_to_what_its_flatpak_takes_builds_it(frontend):
+    text = json.dumps(flatpak_manifest(frontend)[1])
+    used = set(re.findall(r'(?:frontends/[\w-]+/)?(?:data|flatpak)/[\w./-]+', text))
+    build = (ROOT / "shared/wizard/build.rs").read_text(encoding="utf-8")
+    used |= {f"{folder}/x.po" for folder in re.findall(r'"([\w/-]*po)",', build)}
+    used |= set(re.findall(r'join\("([\w/]+\.py)"\)', build))
+    used = {u for u in used if (ROOT / u).exists() or u.endswith("/x.po")}
+    trigger = flatpak_workflow().split("\njobs:\n")[0]
+    globs = re.findall(r'- "([^"]+)"', trigger)
+
+    def covered(path):
+        return any(re.fullmatch(glob.replace("**", "\0").replace("*", "[^/]*")
+                                .replace("\0", ".*"), path) for glob in globs)
+
+    assert len(used) > 5
+    assert not {u for u in used if not covered(u)}
+
+
 def test_the_flatpak_build_images_are_pinned():
     images = re.findall(r"image: (\S*flatpak-github-actions\S*|[a-z]+-[\d.]+@\S*)",
                         flatpak_workflow())
