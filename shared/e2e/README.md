@@ -10,6 +10,7 @@ installed and booted.
 | Job | What runs |
 |---|---|
 | `E2E (gnome)` | `tests/e2e/run_gnome.py`: the wizard from Welcome to Done under Xvfb, `BootcProgress.start()` launches fisherman through `pkexec` |
+| `E2E (<name>-rune)`, in `e2e-gnome-rune.yml` | `tests/e2e/run_rune.py`: each of the six ports to Rune (gnome, kde, cosmic, niri, xfce, pantheon), which are not shipped, goes through the same wizard by itself (`shared/wizard/src/drive.rs`, only in a build with the feature `e2e`) |
 | `E2E (xfce)` | `frontends/xfce/tests/e2e/run.py`: the wizard from Welcome to Done under Xvfb, `start_install()` launches `pkexec /usr/local/bin/fisherman -` in a bash and pipes the recipe |
 | `E2E (pantheon)` | `frontends/pantheon/tests/e2e/run.py`: the wizard from Welcome to Done under Xvfb, `start_install()` launches `pkexec /usr/local/bin/fisherman -` in a bash and pipes the recipe |
 | `E2E (niri)` | `frontends/niri/tests/e2e/run.py`: the QML writes its recipe to the stub Process, the same bytes go to the real Go backend on stdin, which launches fisherman |
@@ -62,6 +63,7 @@ the two canary leaves. The
 | Driver | Leaf that it installs | Account in the VM |
 |---|---|---|
 | GNOME (`tests/e2e/run_gnome.py`) | `default_image` | yes: the driver types `e2euser` on the user step |
+| The six on Rune (`tests/e2e/run_rune.py`) | `default_image` | yes: `shared/wizard/src/drive.rs` types `e2euser`. Also German locale and keyboard, and `Europe/Berlin` |
 | XFCE (`frontends/xfce/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | Pantheon (`frontends/pantheon/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | KDE (`frontends/kde/tests/e2e.cpp`) | `default_image` | yes. Also German locale and keyboard, `Europe/Berlin` and LUKS (#325) |

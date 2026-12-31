@@ -100,6 +100,7 @@ def test_each_frontend_waits_for_changes_and_uses_its_output():
     (["docs/RELEASE.md", "bootc_installer/main.py"], ()),
     (["frontends/kde/src/main.cpp"], ("kde",)),
     (["frontends/cosmic/src/main.rs"], ("cosmic",)),
+    (["shared/rust/src/branding.rs"], ("cosmic",)),
     (["frontends/niri/src/main.rs"], ("niri",)),
     (["shared/python/bootc_shared/probe.py"], ("xfce", "pantheon")),
     (["shared/progress/dry-run-transcript.ndjson"], ("xfce", "pantheon")),

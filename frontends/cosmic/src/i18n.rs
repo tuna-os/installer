@@ -2,7 +2,8 @@
 //!
 //! Every user-facing line of this frontend is either a branding copy key
 //! (`branding::text`, `shared/branding/copy-defaults.json`) or a message id
-//! from `ui::copy`, and every message id reaches a widget through [`tr`].
+//! from `ui::copy`, and every message id reaches a widget through [`tr`]. The lookup is
+//! `bootc_shared::i18n`; this module has the catalogs of this frontend.
 //! `ui::tests::no_widget_takes_a_bare_string` fails on a literal or a
 //! `copy` constant that goes to a widget any other way.
 //!
@@ -26,8 +27,11 @@
 //! `/etc/bootc-installer/locale` to override it. A message with no
 //! translation is its own text.
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+pub use bootc_shared::i18n::{tr, tr_with};
+use bootc_shared::i18n::{install, message_locale};
+#[cfg(test)]
+pub use bootc_shared::i18n::{language_candidates, translate};
+pub use bootc_shared::i18n::load_catalog;
 
 /// Where a catalog can be, in order. The first file that parses is used.
 const CATALOG_DIRS: [&str; 4] = [
@@ -37,77 +41,15 @@ const CATALOG_DIRS: [&str; 4] = [
     "/usr/share/tuna-installer-cosmic/locale",
 ];
 
-/// The language names to try for a locale value: "de_DE.UTF-8" gives
-/// "de_DE" and then "de". "C", "POSIX" and an empty value give none.
-pub fn language_candidates(locale: &str) -> Vec<String> {
-    let base = locale
-        .split(['.', '@'])
-        .next()
-        .unwrap_or("")
-        .trim();
-    if base.is_empty() || base == "C" || base == "POSIX" {
-        return Vec::new();
-    }
-    let mut out = vec![base.to_string()];
-    if let Some((lang, _)) = base.split_once('_') {
-        out.push(lang.to_string());
-    }
-    out
-}
-
-/// The catalog for `locale` below the first of `dirs` that has one.
-pub fn load_catalog(dirs: &[&str], locale: &str) -> HashMap<String, String> {
-    for lang in language_candidates(locale) {
-        for dir in dirs {
-            let Ok(text) = std::fs::read_to_string(format!("{dir}/{lang}.json")) else {
-                continue;
-            };
-            if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(&text) {
-                return map;
-            }
-        }
-    }
-    HashMap::new()
-}
-
-fn catalog() -> &'static HashMap<String, String> {
-    static CATALOG: OnceLock<HashMap<String, String>> = OnceLock::new();
-    CATALOG.get_or_init(|| {
-        let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
-            .iter()
-            .filter_map(|name| std::env::var(name).ok())
-            .find(|value| !value.is_empty())
-            .unwrap_or_default();
-        load_catalog(&CATALOG_DIRS, &locale)
-    })
-}
-
-/// `msgid` in `catalog`, or `msgid` itself. An empty translation is no
-/// translation.
-pub fn translate(catalog: &HashMap<String, String>, msgid: &str) -> String {
-    match catalog.get(msgid) {
-        Some(text) if !text.is_empty() => text.clone(),
-        _ => msgid.to_string(),
-    }
-}
-
-/// The text to show for a message id of `ui::copy`.
-pub fn tr(msgid: &str) -> String {
-    translate(catalog(), msgid)
-}
-
-/// [`tr`], then each `{name}` replaced by its value.
-pub fn tr_with(msgid: &str, values: &[(&str, &str)]) -> String {
-    let mut text = tr(msgid);
-    for (name, value) in values {
-        text = text.replace(&format!("{{{name}}}"), value);
-    }
-    text
+/// Reads the catalog of the person's language. Call it before the first page.
+pub fn init() {
+    install(load_catalog(&CATALOG_DIRS, &message_locale()));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashMap;
 
     #[test]
     fn a_locale_names_its_language_candidates() {

@@ -21,6 +21,12 @@ workflows:
         - 'actions/setup-go@v7.0.0'
         - 'dtolnay/rust-toolchain@stable'
         - 'swatinem/rust-cache@v2.9.3'
+    '.github/workflows/cargo-test-gnome-rune.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-go@v7.0.0'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'dtolnay/rust-toolchain@stable'
+        - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/ci-niri.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.0.0'
@@ -29,6 +35,13 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
     '.github/workflows/drop-bot-review-requests.yml': []
+    '.github/workflows/e2e-gnome-rune.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/setup-go@v7.0.0'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'dtolnay/rust-toolchain@stable'
+        - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/e2e.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
@@ -39,6 +52,9 @@ workflows:
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/flatpak-frontends.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/flatpak-gnome-rune.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'flatpak/flatpak-github-actions@v6.8'
     '.github/workflows/flatpak.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'

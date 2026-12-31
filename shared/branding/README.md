@@ -124,7 +124,7 @@ are the `encryption.type` enum in `shared/recipe/fisherman-recipe.schema.json`:
 type means `none`.
 
 The list of ids, with `needs_passphrase` and `needs_tpm2` for each, is
-fisherman's `data/encryption-choices.json`, copied to
+fisherman's `fisherman/data/encryption-choices.json`, copied to
 `shared/recipe/encryption-choices.json`. Its `copy_key` is the stem of these
 keys. A frontend reads its copy of that file. It builds each key from the id
 and gets the words from its resolver. The confirm page shows the label of
@@ -254,10 +254,10 @@ XFCE showed the same fault in text: its heading read "Welcome to Ubuntu
 f-string that reads `core.PRODUCT_NAME` had been pinned and every copy key
 still came from the host.
 
-`tests/unit/test_shared_branding.py::CaptureBrandingPinTest` resolves the pin
+`CaptureBrandingPinTest` resolves the pin
 against a deliberately foreign os-release and fails if any host value
 survives. Niri needs no env pin — its capture stubs the whole branding object
-in `tests/qml-stubs`, which is why its walkthrough was always right.
+in `frontends/niri/tests/qml-stubs`, which is why its walkthrough was always right.
 
 ## Implementations
 
@@ -269,7 +269,7 @@ One per language, each reading the same fixtures under `fixtures/`:
 | XFCE | `bootc_shared.branding`, the same module | `frontends/xfce/tests/test_branding.py` |
 | Niri | `frontends/niri/installer/branding.go` | `frontends/niri/installer/branding_test.go` |
 | KDE | `frontends/kde/src/branding.{h,cpp}` | `frontends/kde/tests/test_backend.cpp` |
-| COSMIC | `frontends/cosmic/src/branding.rs` | its `#[cfg(test)]` module |
+| COSMIC | `shared/rust/src/branding.rs` | its `#[cfg(test)]` module |
 
 `fixtures/expected.json` lists the outcome for three cases: file plus
 os-release, os-release only, nothing readable. A resolver that disagrees

@@ -107,6 +107,11 @@ jobs:
         with:
           workspaces: frontends/cosmic
 
+      # The contract code of the Rust frontends. It links no toolkit.
+      - name: cargo test (shared/rust)
+        working-directory: shared/rust
+        run: cargo test --locked
+
       - name: cargo test
         run: cargo test --config native/cargo-patch.toml -- --nocapture
 
