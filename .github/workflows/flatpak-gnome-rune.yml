@@ -16,11 +16,11 @@ on:
     paths:
       - "*-rune/**"
       - "shared/flatpak/**"
+      - "shared/icons/**"
       - "shared/rust/**"
       - "shared/wizard/**"
       # What the manifests install and shared/wizard/build.rs reads from elsewhere.
       - "bootc_installer/utils/phone_companion.py"
-      - "data/icons/**"
       - "fisherman"
       - "frontends/*/data/icons/**"
       - "frontends/pantheon/po/**"

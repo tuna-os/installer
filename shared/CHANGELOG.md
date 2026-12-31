@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the app icon moved to `shared/icons/` (#807)
+
+- Added: `icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg`,
+  moved from the root `data/icons/`, which the switch to `gnome-rune/` will
+  delete. GNOME and `gnome-rune/` install it. The KDE and COSMIC screenshot
+  captures read it. The icon itself did not change.
+- The Niri, XFCE and Pantheon frontends do not use it. Recipes do not change.
+
+Contracts version: `2.15.0`
+Contracts sha256: `6dc49020895e14f7a661848abd9e4d385b9c69baac3f8b6cf4a8e7d15aacda3b`
+
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 
 - Changed: the frontends on Rune offer the phone form only on GNOME. The shipped
