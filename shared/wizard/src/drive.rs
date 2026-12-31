@@ -1,5 +1,6 @@
 //! Goes through the wizard by itself, for the end-to-end tests (`tests/e2e`). A build has it with
-//! the feature `e2e` alone, and it needs `BOOTC_TEST`. It presses what a person would.
+//! the feature `e2e` alone, and it needs `BOOTC_TEST`. It presses what a person would. With
+//! `BOOTC_TEST_ENCRYPT` it also encrypts the disk with a passphrase.
 
 use std::time::Duration;
 
@@ -9,6 +10,9 @@ use crate::region::Region;
 use crate::wizard::{Page, Remote, Wizard};
 
 const PASSWORD: &str = "e2e-password";
+/// Of `shared/e2e/test-credentials.json`. The VM test types it at the boot prompt as US key
+/// codes, so it has only keys that are the same on a US and a German layout.
+const PASSPHRASE: &str = "kdeluks2026passphrase";
 const FIELDS: [(&str, &str); 4] = [
     ("fullname", "E2E User"),
     ("username", "e2euser"),
@@ -26,13 +30,14 @@ pub fn start(remote: Remote) {
     if std::env::var_os("BOOTC_TEST").is_none() {
         return;
     }
+    let encrypt = std::env::var_os("BOOTC_TEST_ENCRYPT").is_some();
     std::thread::spawn(move || {
         let mut shown = None;
         loop {
             std::thread::sleep(Duration::from_millis(500));
             let (send, page) = std::sync::mpsc::channel();
             remote(Box::new(move |wizard| {
-                step(wizard);
+                step(wizard, encrypt);
                 let _ = send.send(wizard.page);
             }));
             // The window is gone.
@@ -44,7 +49,7 @@ pub fn start(remote: Remote) {
     });
 }
 
-fn step(wizard: &mut Wizard) {
+fn step(wizard: &mut Wizard, encrypt: bool) {
     if wizard.dialog().is_some() {
         // The one of the two that is there.
         wizard.press("erase");
@@ -69,7 +74,13 @@ fn step(wizard: &mut Wizard) {
             }
         }
         Page::Encryption => {
-            wizard.pick("encryption", "none");
+            if encrypt {
+                wizard.pick("encryption", "luks-passphrase");
+                wizard.write("passphrase", PASSPHRASE);
+                wizard.write("passphrase-again", PASSPHRASE);
+            } else {
+                wizard.pick("encryption", "none");
+            }
             wizard.press("next");
         }
         Page::Account => {
@@ -104,10 +115,29 @@ mod tests {
     use crate::wizard::Desktop;
 
     #[test]
+    fn it_encrypts_the_disk_when_the_test_asks() {
+        let mut wizard = preview::open("welcome", Desktop::default()).unwrap();
+        // The end-to-end test runs the deprecated command, which asks before the install.
+        wizard.system.daemon = false;
+        let mut asked_with = None;
+        for _ in 0..40 {
+            if wizard.dialog().is_some() {
+                // The passphrase is forgotten once the install is over.
+                let choices = wizard.choices();
+                asked_with = Some((choices.encryption, choices.passphrase));
+            }
+            step(&mut wizard, true);
+        }
+        assert_eq!(wizard.page, Page::Done);
+        let wanted = ("luks-passphrase".to_owned(), PASSPHRASE.to_owned());
+        assert_eq!(asked_with, Some(wanted));
+    }
+
+    #[test]
     fn it_gets_to_the_last_page() {
         let mut wizard = preview::open("welcome", Desktop::default()).unwrap();
         for _ in 0..40 {
-            step(&mut wizard);
+            step(&mut wizard, false);
             if wizard.page == Page::Passphrase {
                 // The one of this computer has no TPM.
                 wizard.write("passphrase", PASSWORD);
