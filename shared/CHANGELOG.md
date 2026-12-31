@@ -25,8 +25,18 @@ schema only.
   so and the install cannot be started. The shipped frontends already did this.
 - The six frontends in `frontends/` and the GTK frontend have nothing to do.
 
-Contracts version: `2.23.4`
-Contracts sha256: `4e149fcf087622edec0be567ed3f2319ae12e8ceb7adb47ccddb0832746821a4`
+Contracts version: `2.24.1`
+Contracts sha256: `cc75c6766c47e4543450a66b34d20d59894d422fedc43f20f37bb89562aecf9a`
+
+## 2026-12-31: a failure line for bootloader_failed
+
+- Added: `branding/copy-defaults.json` has `validate_bootloader_failed`, the
+  failure-page line for fisherman's new failure code `bootloader_failed`
+  (tuna-os/fisherman#618). The fisherman pin moves to that change. A frontend
+  that reads the defaults has nothing to do.
+
+Contracts version: `2.24.0`
+Contracts sha256: `290ad0bf8027130075e8d8c19c6ae1c9723181a6a4c523d67df50a614e8f3054`
 
 ## 2026-12-31: the end-to-end driver of the frontends on Rune can encrypt the disk (#804)
 

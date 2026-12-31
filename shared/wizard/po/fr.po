@@ -668,6 +668,9 @@ msgstr "L’installateur n’a pas pu lire les détails de l’image. La raison 
 msgid "The installer could not read the system image on this computer."
 msgstr "L’installateur n’a pas pu lire l’image système de cet ordinateur."
 
+msgid "The installer could not copy the Secure Boot start files to the disk."
+msgstr "L’installateur n’a pas pu copier les fichiers de démarrage de Secure Boot sur le disque."
+
 msgid "The installer could not write the root mount options into the boot entries."
 msgstr "L’installateur n’a pas pu écrire les options de montage de la racine dans les entrées de démarrage."
 
