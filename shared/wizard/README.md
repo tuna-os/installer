@@ -117,6 +117,13 @@ shared/wizard/scripts/variants.sh BINARY DIR OUT
 xvfb-run -a dbus-run-session -- shared/wizard/scripts/screen-reader.py BINARY
 ```
 
+To type Japanese into the name fields with Fcitx 5 and Anthy, over XIM, and keep pictures of the
+composition and the candidates in `OUT`:
+
+```bash
+xvfb-run -a dbus-run-session -- shared/wizard/scripts/input-method.py BINARY OUT
+```
+
 `--snap`, which `capture.sh` uses, is only in a debug build. A release build, as in a Flatpak,
 is pictured from its windows, on an X server with nothing else on it:
 

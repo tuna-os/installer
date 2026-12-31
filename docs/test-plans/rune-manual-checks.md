@@ -191,11 +191,11 @@ the medium's recipe lists steps without `qr_companion`.
 | 1 | `capture.sh` pictures every `--page` (its `SCALE`, `THEME` and `SIZE` vary it) and `audit.py` fails a blank one. CI takes the default size, scale and theme | Real window managers, fractional scaling, switching themes live, high contrast, how it looks to a person |
 | 2 | `screen-reader.py` reads the AT-SPI tree of every `--page`: names of controls, a heading, the fields | The speech, the reading order, what is announced on a change |
 | 3 | The `tests.rs` of each frontend walk from the first page to the last with keys alone, against `fishermand --mock` with `no-tpm` (`shared/wizard/testing/keyboard_walk.rs`). One gap is asserted: on GNOME the arrows do not move between list rows | A visible focus, the order of the focus, the pages and controls off that way (image, network, `existing-data`, the phone, the stop question and others), a real window and compositor |
-| 4 | None with an input method | All of it |
+| 4 | `input-method.py` types Japanese with Fcitx 5 and Anthy, over XIM under Xvfb, into Full name, Username and Computer name of all six: it shows in the field while composed, Enter accepts it once and stays on the page, Escape drops a composition and keeps the rest. A GTK 3 entry is its control. It pictures the composition and the candidates, and no gap was found | IBus, Mozc, Wayland (text-input-v3), a real desktop and window manager, Fcitx's default of composing in a box of its own (the script turns on-the-spot on), where the candidate window is (pictured, not checked), Backspace and arrows inside a composition, the message for a name that isn't allowed, the password fields, the language search |
 | 5 | Tests in `shared/wizard/src/companion.rs` talk to the server from the same computer | A real phone and browser, the QR code, the certificate warning, the firewall |
 
-The `Cargo Tests (rune)` workflow runs the cargo tests, `capture.sh`, `audit.py`
-and `screen-reader.py`. To run the three scripts yourself, see
+The `Cargo Tests (rune)` workflow runs the cargo tests, `capture.sh`, `audit.py`,
+`screen-reader.py` and `input-method.py`. To run the four scripts yourself, see
 [the wizard's README](../../shared/wizard/README.md#tests).
 
 Known gaps that the repository records:
