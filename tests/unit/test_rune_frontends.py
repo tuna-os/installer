@@ -233,7 +233,10 @@ def test_a_change_to_what_its_flatpak_takes_builds_it(frontend):
     used = set(re.findall(r'(?<![\w-]/)(?<![\w-])(?:frontends/[\w-]+/)?(?:data|flatpak)/[\w./-]+', text))
     build = (ROOT / "shared/wizard/build.rs").read_text(encoding="utf-8")
     used |= {f"{folder}/x.po" for folder in re.findall(r'"([\w/-]*po)",', build)}
-    used |= set(re.findall(r'join\("([\w/]+\.py)"\)', build))
+    # What the wizard embeds from another folder of shared/.
+    source = (ROOT / "shared/wizard/src/companion.rs").read_text(encoding="utf-8")
+    embedded = re.findall(r'include_str!\("\.\./\.\./([\w./-]+)"\)', source)
+    used |= {f"shared/{path}" for path in embedded}
     used = {u for u in used if (ROOT / u).exists() or u.endswith("/x.po")}
     trigger = flatpak_workflow().split("\njobs:\n")[0]
     globs = re.findall(r'- "([^"]+)"', trigger)

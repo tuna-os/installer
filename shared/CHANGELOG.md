@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the phone's form moved to `shared/companion/` (#807)
+
+- Added: `companion/form.html`, moved from the text in
+  `bootc_installer/utils/phone_companion.py`, which the switch to
+  `gnome-rune/` will delete. The form itself did not change.
+- Added: `python/bootc_shared/companion.py`, which reads it. The GNOME, XFCE
+  and Pantheon builds install the file beside the package.
+- `shared/wizard/` embeds the same file. Recipes do not change.
+
+Contracts version: `2.21.0`
+Contracts sha256: `67f34a81591a19afd94901ab230553487fbcb36664802ffa42e3a80e8f556f8f`
+
 ## 2026-12-31: the app icon moved to `shared/icons/` (#807)
 
 - Added: `icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg`,

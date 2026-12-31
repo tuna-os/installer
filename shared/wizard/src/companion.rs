@@ -1,6 +1,6 @@
 //! The form that a phone on the same network fills in with the first account, and the HTTPS
-//! server that hands it out. It follows the GTK frontend's `utils/phone_companion.py`, whose
-//! form this is.
+//! server that hands it out. It follows the GTK frontend's `utils/phone_companion.py`, with which
+//! it shares the form, `shared/companion/form.html`.
 //!
 //! The form carries a password. So it is never served in the clear, only on the address the
 //! code on the screen names, and only to who has the token in that code.
@@ -22,7 +22,7 @@ use crate::text::fill;
 
 pub const PORT: u16 = 8443;
 
-const FORM: &str = include_str!(concat!(env!("OUT_DIR"), "/companion.html"));
+const FORM: &str = include_str!("../../companion/form.html");
 const MIN_PASSWORD: usize = 8;
 
 const MAX_HEAD: usize = 16 * 1024;
