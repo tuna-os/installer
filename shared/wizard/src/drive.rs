@@ -46,7 +46,9 @@ pub fn start(remote: Remote) {
 
 fn step(wizard: &mut Wizard) {
     if wizard.dialog().is_some() {
-        return wizard.press("erase");
+        // The one of the two that is there.
+        wizard.press("erase");
+        return wizard.press("install");
     }
     match wizard.page {
         Page::Language | Page::Keyboard | Page::Timezone => {
@@ -76,7 +78,11 @@ fn step(wizard: &mut Wizard) {
             }
             wizard.press("next");
         }
-        Page::Confirm => wizard.press("install"),
+        Page::Passphrase => {
+            wizard.write("passphrase", PASSWORD);
+            wizard.write("passphrase-again", PASSWORD);
+            wizard.press("next");
+        }
         Page::Recovery => {
             wizard.toggle("key-saved", true);
             wizard.press("next");
@@ -102,8 +108,8 @@ mod tests {
         let mut wizard = preview::open("welcome", Desktop::default()).unwrap();
         for _ in 0..40 {
             step(&mut wizard);
-            if wizard.page == Page::Encryption {
-                // The one of this computer has no other way.
+            if wizard.page == Page::Passphrase {
+                // The one of this computer has no TPM.
                 wizard.write("passphrase", PASSWORD);
                 wizard.write("passphrase-again", PASSWORD);
             }

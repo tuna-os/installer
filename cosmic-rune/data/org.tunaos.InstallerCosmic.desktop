@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=System Installer
+Comment=Install the operating system on this computer
+Exec=tuna-installer-cosmic
+Icon=org.tunaos.InstallerCosmic
+Terminal=false
+Categories=System;
+Keywords=install;installer;bootc;
+StartupWMClass=org.tunaos.InstallerCosmic

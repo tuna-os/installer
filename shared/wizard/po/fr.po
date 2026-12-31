@@ -90,9 +90,6 @@ msgstr "Annuler l’installation ?"
 msgid "Cannot restart right now. Try again."
 msgstr "Impossible de redémarrer pour le moment. Réessayez."
 
-msgid "Check your choices. Nothing changes until you press Install."
-msgstr "Vérifiez vos choix. Rien ne change avant d’appuyer sur Installer."
-
 msgid "Checking the connection…"
 msgstr "Vérification de la connexion…"
 
@@ -441,9 +438,6 @@ msgstr "Code QR de la page de configuration sur téléphone"
 msgid "Read and accept the terms to continue."
 msgstr "Lisez et acceptez les conditions pour continuer."
 
-msgid "Ready to install"
-msgstr "Prêt à installer"
-
 msgid "Reason"
 msgstr "Raison"
 
@@ -464,9 +458,6 @@ msgstr "Retirez le support d’installation et redémarrez l’ordinateur."
 
 msgid "Restart now"
 msgstr "Redémarrer maintenant"
-
-msgid "Review"
-msgstr "Récapitulatif"
 
 msgid "Save your open work, then restart into the new system."
 msgstr "Enregistrez votre travail, puis redémarrez sur le nouveau système."
@@ -1028,3 +1019,24 @@ msgstr "{size}, il faut au moins {minimum}"
 
 msgid "{step} of {total}"
 msgstr "{step} sur {total}"
+
+msgid "Begin installation?"
+msgstr "Lancer l’installation ?"
+
+msgid "Leave without a passphrase?"
+msgstr "Quitter sans phrase secrète ?"
+
+msgid "Nothing can open the new disk then. You have to install again."
+msgstr "Plus rien ne pourra ouvrir le nouveau disque. Il faudra réinstaller."
+
+msgid "Saving the passphrase…"
+msgstr "Enregistrement de la phrase secrète…"
+
+msgid "Set a disk passphrase"
+msgstr "Définir une phrase secrète pour le disque"
+
+msgid "The passphrase could not be saved. Try again."
+msgstr "La phrase secrète n’a pas pu être enregistrée. Réessayez."
+
+msgid "{name} is installed beside what is on {disk}."
+msgstr "{name} est installé à côté du contenu de {disk}."

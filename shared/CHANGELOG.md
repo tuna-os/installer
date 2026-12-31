@@ -28,8 +28,29 @@ schema only.
   machine-written and have had no native speaker's review. The
   six shipped frontends have to do nothing.
 
+Contracts version: `2.16.0`
+Contracts sha256: `ff0ca40a25162b4dd646eb34fb04af09d396e869064d6b35b940e8d8bd5c8a34`
+
+## 2026-12-31: the Rune installers follow GNOME Setup's steps
+
+- `wizard/`: the page `confirm` is gone. The last page before the install asks
+  in a dialog, with the facts under Details. The dialog keeps the screen id
+  `confirm`.
+- `wizard/`, `rust/`: with fishermand, a disk passphrase is asked after the
+  install, on the new screen `passphrase`, and enrolled with
+  `io.systemd.CryptEnroll.Enroll`. It needs a fishermand that accepts an empty
+  passphrase in `Install`.
+- The deprecated `fisherman` command asks before the install, as before.
+- `wizard/`, `rust/`: with fishermand and Secure Boot off, the disk is not
+  sealed to the TPM. The person sets a passphrase, as with no TPM. The wizard
+  reads the firmware's variable, because the daemon's probe does not say.
+- `probe/`, `e2e/`: the fisherman pin moves, and its probe reports
+  `system.secure_boot`. The fixtures carry it, and the preselection of 2.14.0
+  takes effect.
+- Used by the six frontends on Rune. The shipped frontends do not change.
+
 Contracts version: `2.15.0`
-Contracts sha256: `76e796948a5abc31c426094092dfa8bb4abb8cc508c6fddbdc1102d23533180b`
+Contracts sha256: `07dea31492173c54d2d5992b5fbbefa60d75bd320d049e7a3a50209eaee5549a`
 
 ## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
 
