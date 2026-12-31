@@ -5,6 +5,7 @@ use bootc_wizard::screen::Block;
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
 use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
+use rune_xfce::rune::{Color, Env};
 use rune_xfce::testing::Tester;
 
 use crate::draw::{Installer, add_icons, names_dark_theme};
@@ -136,6 +137,43 @@ fn the_progress_bar_has_no_number_over_it() {
     let bar = t.runtime().elements();
     let bar = bar.iter().find(|e| e.key.as_deref() == Some("progress"));
     assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
+}
+
+/// The contrast of two opaque colours, as WCAG counts it.
+fn contrast(a: Color, b: Color) -> f32 {
+    let (a, b) = (a.luminance(), b.luminance());
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// The contrast with the trough of the progress bar of what is done: its fill and its edge.
+fn bar_contrast(dark: bool) -> (f32, f32) {
+    let mut t = open("install");
+    t.runtime().env = Env::new(dark, 1.0);
+    t.act(|_, _| {});
+    let all = t.runtime().elements();
+    let of = |key| {
+        let one = all.iter().find(|e| e.key.as_deref() == Some(key));
+        one.unwrap_or_else(|| panic!("no {key}"))
+    };
+    let (trough, done) = (of("progress"), of("progress-done"));
+    let edge = done.border_color.expect("an edge");
+    (
+        contrast(done.fill, trough.fill),
+        contrast(edge, trough.fill),
+    )
+}
+
+/// The bar is 4 points high and the edge is half of it, so both must stand out.
+#[test]
+fn what_is_done_stands_out_from_the_trough_in_the_dark_theme() {
+    let (fill, edge) = bar_contrast(true);
+    assert!(fill >= 3.0 && edge >= 3.0, "fill {fill}, edge {edge}");
+}
+
+#[test]
+fn what_is_done_stands_out_as_before_in_the_light_theme() {
+    let (fill, edge) = bar_contrast(false);
+    assert!(fill >= 2.79 && edge >= 4.68, "fill {fill}, edge {edge}");
 }
 
 /// Puts this slide on the progress page.
