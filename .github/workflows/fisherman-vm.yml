@@ -23,7 +23,7 @@ on:
 # a lot of compute when you push twice in a row on the same PR. We do NOT
 # cancel the release gate's runs: those finish.
 concurrency:
-  group: fisherman-vm-${{ github.ref }}
+  group: fisherman-vm-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # No packages: read and no registry login. Every image these jobs pull
