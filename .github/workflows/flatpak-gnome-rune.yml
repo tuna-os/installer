@@ -41,7 +41,7 @@ jobs:
             app: org.bootcinstaller.Installer.Rune
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: kde
-            app: org.tunaos.InstallerKdeRune
+            app: org.tunaos.InstallerKde
             image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: cosmic
             app: org.tunaos.InstallerCosmicRune
@@ -97,7 +97,7 @@ jobs:
             theme: Adwaita
             packages: adwaita-icon-theme
           - desktop: kde
-            app: org.tunaos.InstallerKdeRune
+            app: org.tunaos.InstallerKde
             runtime: org.kde.Platform//6.11
             theme: breeze
             packages: breeze-icon-theme

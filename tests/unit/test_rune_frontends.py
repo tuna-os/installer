@@ -19,7 +19,10 @@ FRONTENDS = [
 TOOLKIT = "https://github.com/hanthor/rune-adwaita"
 # The ports whose Flatpak already takes the place of the shipped one: the same app id and
 # command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
-DROP_IN = {"xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json"}
+DROP_IN = {
+    "kde-rune": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
+    "xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
+}
 
 
 def code(frontend):
