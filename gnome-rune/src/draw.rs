@@ -122,10 +122,10 @@ fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
             // Only the rows scroll. What is around them stays.
             Block::List { search, choices } => {
                 top = top.child(find(search));
-                middle = middle.child(match search.problem.is_empty() {
-                    true => checked(s, choices),
-                    false => PreferencesGroup::new().placeholder(&search.problem),
-                });
+                middle = match search.problem.is_empty() {
+                    true => middle.child(checked(s, choices)),
+                    false => middle.child(PreferencesGroup::new().placeholder(&search.problem)),
+                };
             }
             _ if long => bottom = bottom.child(draw(s, block)),
             Block::Choices(choices) if taps && is_taps(block) => {
@@ -247,11 +247,11 @@ fn tapped(s: &Style, choices: &Choices) -> Container<Installer> {
             false => row.value(&choice.badge),
         }
     });
-    vbox(0.0).child(PreferencesGroup::new().rows(rows))
+    vbox(0.0).child(arrows("list", choices, PreferencesGroup::new().rows(rows)))
 }
 
 /// A long list, where the row that is picked has a check mark at its end.
-fn checked(s: &Style, choices: &Choices) -> PreferencesGroup<Installer> {
+fn checked(s: &Style, choices: &Choices) -> Arrows {
     let list = choices.id;
     let rows = choices.rows.iter().map(|choice| {
         let id = choice.id.clone();
@@ -265,7 +265,7 @@ fn checked(s: &Style, choices: &Choices) -> PreferencesGroup<Installer> {
             false => row,
         }
     });
-    PreferencesGroup::new().rows(rows)
+    arrows("list", choices, PreferencesGroup::new().rows(rows))
 }
 
 fn centered(words: &str) -> El {
@@ -499,8 +499,47 @@ fn find(search: &Field) -> Entry<Installer> {
         .on_activate(|app, ev| ask(app, ev, Wizard::enter))
 }
 
-fn list(choices: &Choices) -> PreferencesGroup<Installer> {
-    PreferencesGroup::new().rows(rows(choices))
+/// Rows that are one stop of the Tab key, as in a `GtkListBox`: it comes in at the row that
+/// is picked, and the arrow keys move from there. rune-adwaita's group does not do that itself.
+struct Arrows {
+    role: &'static str,
+    name: String,
+    picked: Option<String>,
+    rows: PreferencesGroup<Installer>,
+}
+
+impl Widget<Installer> for Arrows {
+    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
+        let all = col()
+            .w_full()
+            .role(self.role)
+            .label(self.name)
+            .focus_group();
+        let all = match self.picked {
+            Some(key) => all.focus_group_active(key),
+            None => all,
+        };
+        all.child(Box::new(self.rows).build(b))
+    }
+}
+
+fn arrows(role: &'static str, of: &Choices, rows: PreferencesGroup<Installer>) -> Arrows {
+    let picked = of.current.as_ref().map(|id| format!("{}-{id}", of.id));
+    Arrows {
+        role,
+        name: of.name.clone(),
+        picked,
+        rows,
+    }
+}
+
+/// Radio buttons, where an arrow key also picks the row it goes to.
+fn list(choices: &Choices) -> Arrows {
+    arrows(
+        "radiogroup",
+        choices,
+        PreferencesGroup::new().rows(rows(choices)),
+    )
 }
 
 fn rows(choices: &Choices) -> impl Iterator<Item = RadioRow<Installer>> + '_ {

@@ -357,13 +357,70 @@ fn a_small_window_shows_several_rows_of_a_long_list() {
 }
 
 #[test]
+fn a_list_is_one_tab_stop_and_the_arrows_move_in_it() {
+    // A long list, and one of the disks.
+    for (name, list) in [("keyboard", "keyboard"), ("disk", "disk")] {
+        let mut t = open(name);
+        let screen = t.app().0.screen();
+        let choices = screen
+            .all_blocks()
+            .into_iter()
+            .find_map(|block| match block {
+                Block::Choices(choices) | Block::List { choices, .. } if choices.id == list => {
+                    Some(choices.clone())
+                }
+                _ => None,
+            });
+        let choices = choices.unwrap();
+        let rows = choices.rows.iter().filter(|row| row.enabled);
+        let keys: Vec<_> = rows.map(|row| format!("{list}-{}", row.id)).collect();
+        assert!(keys.len() > 1, "{name}: {keys:?}");
+        let mut stops = Vec::new();
+        for _ in 0..30 {
+            t.press(Key::Tab);
+            let at = t.runtime().focused_key().unwrap_or_default();
+            if keys.contains(&at) && !stops.contains(&at) {
+                stops.push(at);
+            }
+        }
+        assert_eq!(stops.len(), 1, "{name}: {stops:?}");
+        // Tab comes in at the row that is picked.
+        if let Some(current) = &choices.current {
+            assert_eq!(stops[0], format!("{list}-{current}"), "{name}");
+        }
+        for _ in 0..30 {
+            if t.runtime().focused_key().as_ref() == Some(&stops[0]) {
+                break;
+            }
+            t.press(Key::Tab);
+        }
+        let from = keys.iter().position(|key| *key == stops[0]).unwrap();
+        let (there, back, to) = match from + 1 < keys.len() {
+            true => (Key::Down, Key::Up, from + 1),
+            false => (Key::Up, Key::Down, from - 1),
+        };
+        t.press(there);
+        assert_eq!(
+            t.runtime().focused_key().as_ref(),
+            Some(&keys[to]),
+            "{name}"
+        );
+        t.press(back);
+        assert_eq!(
+            t.runtime().focused_key().as_ref(),
+            Some(&keys[from]),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn from_the_first_page_to_the_last_with_the_keyboard() {
-    // Gap: the arrow keys do not move between the rows of a list. Tab does.
     keyboard_walk::run(
         "tests::from_the_first_page_to_the_last_with_the_keyboard",
         keyboard_walk::Toolkit {
             question: "dialog-back",
-            arrows: false,
+            arrows: true,
         },
     );
 }
