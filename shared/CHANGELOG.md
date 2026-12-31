@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
+
+- Changed: the frontends on Rune offer the phone form only on GNOME. The shipped
+  KDE, COSMIC, Niri, XFCE and Pantheon frontends do not have it (#293), so the
+  ports do not either. A `wizard::Desktop` says whether it has it.
+- Changed: "Network settings" opens the desktop's own tool first. Where that
+  tool is not there, the order of `hardware::network_settings_command` holds.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.14.1`
+Contracts sha256: `1c26640256f6fb03d994a7c289125d700dd7be94fc19e10953c272c028a56737`
+
 ## 2026-12-31: the probe reader says when Secure Boot is off
 
 - Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
