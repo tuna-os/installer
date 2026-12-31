@@ -381,7 +381,7 @@ class HandoffPage(Page):
             return "reboot", ""
         try:
             info = daemon_client.probe_handoff(core.get_daemon().probe())
-        except daemon_client.DaemonError:
+        except Exception:  # noqa: BLE001 - a Varlink error reply too
             return "reboot", ""
         return info["mode"], info["reason"]
 
