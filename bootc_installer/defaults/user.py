@@ -39,6 +39,8 @@ class BootcDefaultUsers(Adw.Bin):
 
         # The phone account last put into the entries.
         self.__applied_companion = None
+        # Called once fisherman answers for the username (wait_for_phone_check).
+        self.__after_check = None
 
         # The username rule is fisherman's (`fisherman validate --json
         # --partial -`): it also refuses names the target already has, such
@@ -57,7 +59,7 @@ class BootcDefaultUsers(Adw.Bin):
         self.username_check = FieldCheck(
             window, self.username_entry, "user.username",
             lambda text: {"user": {"username": text.strip()}},
-            self.username_message, on_change=self.__update_btn_next)
+            self.username_message, on_change=self.__on_username_checked)
 
         self.fullname_entry.connect("changed", self.__on_fullname_changed)
         self.username_entry.connect("changed", self.__on_field_changed)
@@ -87,6 +89,21 @@ class BootcDefaultUsers(Adw.Bin):
                 and not self.username_check.pending
                 and bool(self.fullname_entry.get_text().strip())
                 and self.btn_next.get_sensitive())
+
+    def wait_for_phone_check(self, resume) -> bool:
+        """True when fisherman has not yet answered for a phone's username;
+        `resume` is then called once it has. A later call replaces it."""
+        self.apply_phone_account()
+        if self.__applied_companion is None or not self.username_check.pending:
+            return False
+        self.__after_check = resume
+        return True
+
+    def __on_username_checked(self):
+        self.__update_btn_next()
+        resume, self.__after_check = self.__after_check, None
+        if resume is not None:
+            resume()
 
     def apply_phone_account(self):
         """Put the account from the phone companion into the entries.

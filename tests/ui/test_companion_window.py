@@ -9,6 +9,7 @@ too (#321).
 """
 
 import json
+import threading
 from unittest.mock import patch
 
 import pytest
@@ -285,6 +286,90 @@ def test_without_a_phone_account_the_user_page_shows(tmp_path):
         while current_page(window) is not user:
             visited.append(go(window, +1))
         assert not user.phone_message.get_visible()
+
+
+def _companion_before_user():
+    """A recipe whose step order puts the companion right before the user
+    page, so no page change comes between the phone's answer and next()."""
+    recipe = shipped_recipe(needs_user_creation=True)
+    steps = recipe["steps"]
+    companion, user = steps.pop("qr_companion"), steps.pop("user")
+    recipe["steps"] = {**steps, "qr_companion": companion, "user": user}
+    return recipe
+
+
+def _send_from_the_phone(window, config):
+    go_to_before(window, "qr_companion")
+    go(window, +1)
+    assert current_page(window) is page_by_key(window, "qr_companion")
+    phone_companion.GLOBAL_CONFIG = dict(config)
+    phone_companion.CONFIG_RECEIVED_EVENT.set()
+
+
+@pytest.mark.parametrize("username", ["countess", "root"])
+def test_the_companion_right_before_the_user_page(tmp_path, username):
+    """The account is first applied by next() itself here: it must wait for
+    fisherman's answer, not show the page because there is none yet."""
+    with patch("bootc_shared.validate.run", _refuse_root), \
+            real_window(tmp_path, _companion_before_user()) as window:
+        user = page_by_key(window, "user")
+        _send_from_the_phone(window, {**PHONE, "username": username})
+        expected = "BootcDefaultUsers" if username == "root" else "BootcConfirm"
+        wait_for(lambda: type(current_page(window)).__name__ == expected
+                 and window.carousel.get_position().is_integer(), what=expected)
+        pump(0.5)
+        assert type(current_page(window)).__name__ == expected
+        if username == "root":
+            assert user.username_message.get_visible()
+        else:
+            assert _account(window)["username"] == username
+
+
+@pytest.mark.parametrize("leave", [False, True])
+def test_next_while_fisherman_has_not_answered(tmp_path, leave):
+    """Next twice during the wait moves once; Back during the wait wins."""
+    answer = threading.Event()
+
+    def slow(command, recipe, *args, **kwargs):
+        answer.wait(10)
+        return {"valid": True, "errors": []}
+
+    with patch("bootc_shared.validate.run", slow), \
+            real_window(tmp_path, _companion_before_user()) as window:
+        go_to_before(window, "qr_companion")
+        go(window, +1)
+        here = window.carousel.get_position()
+        window.companion_config = dict(PHONE)
+        window.next()
+        window.next()
+        pump(0.6)
+        assert window.carousel.get_position() == here
+        if leave:
+            go(window, -1)
+        answer.set()
+        pump(1.0)
+        if leave:
+            assert window.carousel.get_position() == here - 1
+        else:
+            assert type(current_page(window)).__name__ == "BootcConfirm"
+
+
+def test_no_edit_button_without_a_user_page(tmp_path):
+    """A newly picked image can remove the user page after the account was
+    given. The summary must not offer an Edit that goes nowhere."""
+    with real_window(tmp_path, shipped_recipe(needs_user_creation=True)) as window:
+        window.companion_config = dict(PHONE)
+        _forward_to_confirm(window)
+        assert _edit_button(_account_row(window))
+
+        window.recipe["images"][0]["needs_user_creation"] = False
+        window.rebuild_ui_after_image()
+        assert page_by_key(window, "user") is None
+        window.update_finals()
+        confirm = pages(window)[-4]
+        for row in confirm.active_widgets:
+            assert not list(_find(row, lambda w: isinstance(w, Gtk.Button)
+                                  and w.get_label() == "Edit"))
 
 
 def test_a_later_visit_keeps_what_the_user_typed(tmp_path):

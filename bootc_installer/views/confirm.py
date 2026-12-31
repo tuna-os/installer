@@ -286,12 +286,13 @@ class BootcConfirm(Adw.Bin):
                             account,
                             "system-users-symbolic",
                         )
-                        # The page may have been skipped (#816).
-                        edit_account = getattr(self.__window, "edit_account", None)
-                        if callable(edit_account):
+                        # The page may have been skipped (#816). A newly
+                        # picked image can also have removed it.
+                        can_edit = getattr(self.__window, "can_edit_account", None)
+                        if callable(can_edit) and can_edit():
                             edit = Gtk.Button(label=_("Edit"), valign=Gtk.Align.CENTER)
                             edit.add_css_class("flat")
-                            edit.connect("clicked", edit_account)
+                            edit.connect("clicked", self.__window.edit_account)
                             row.add_suffix(edit)
                         self.active_widgets.append(row)
                 elif key == "var_disk":

@@ -860,6 +860,15 @@ class BootcWindow(Adw.ApplicationWindow):
             logger.info(f"Already on last page ({int(cur_index)}), ignoring next()")
             return
         page = self.carousel.get_nth_page(cur_index)
+        # The user page comes next and fisherman has yet to answer for the
+        # phone's username: decide whether to skip it once it has (#816).
+        # The phone's answer can reach next() with no page change before it.
+        account = self.__account_page()
+        if account is not None \
+                and account is self.carousel.get_nth_page(int(cur_index) + 1) \
+                and account.wait_for_phone_check(
+                    lambda: self.__resume_next(page, widget, fn)):
+            return
         if getattr(page, "delta", False):
             logger.info(f"Removing deltas of page {int(cur_index)}")
             page.del_deltas()
@@ -874,8 +883,8 @@ class BootcWindow(Adw.ApplicationWindow):
         page = self.carousel.get_nth_page(target)
         # The phone already gave the account: do not ask again (#816). The
         # confirm page shows it, with a way back here.
-        skip = page is self.__account_page() and page is not None \
-            and page.accepts_phone_account()
+        skip = account is not None and page is account \
+            and account.accepts_phone_account()
         if skip:
             logger.info("The account came from the phone: skipping the user page")
             target += 1
@@ -887,6 +896,15 @@ class BootcWindow(Adw.ApplicationWindow):
         # The last step's button collects the finals; a skipped one cannot.
         if skip and page is self.__view_confirm:
             self.update_finals()
+
+    def __resume_next(self, page, widget, fn):
+        """The next() that waited, unless the user has left `page` since."""
+        if not self.__destroyed and self.__current_page() is page:
+            self.next(widget, fn)
+
+    def can_edit_account(self) -> bool:
+        """Whether there is a Create User page to go back to."""
+        return self.__account_page() is not None
 
     def __account_page(self):
         """The Create User step, when it is a page of the carousel."""
