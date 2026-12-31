@@ -52,7 +52,8 @@ fn sentence(message: &str) -> String {
 
 /// How strong a password or passphrase is. It is only advice: [`MIN_PASSWORD`] is the rule.
 pub(crate) fn strength(secret: &str) -> Option<&'static str> {
-    if secret.is_empty() {
+    // A shorter one is refused, and the field says so.
+    if secret.chars().count() < MIN_PASSWORD {
         return None;
     }
     let kinds: [fn(char) -> bool; 4] = [
@@ -534,7 +535,7 @@ impl Wizard {
         vec![first, again]
     }
 
-    /// How strong the secret of `field` is, once there is one.
+    /// How strong the secret of `field` is, once it is long enough.
     fn strength_line(&self, field: &str) -> Option<Block> {
         strength(self.field(field)).map(|words| notice(Tone::Info, words))
     }
@@ -555,14 +556,11 @@ impl Wizard {
         let names = [words::PASSWORD, words::PASSWORD_AGAIN];
         let ids = ["password", "password-again"];
         fields.extend(self.secret_twice(ids, names, words::PASSWORDS_DIFFER));
-        let mut blocks = match self.strength_line("password") {
-            // It stands right after the passwords.
-            Some(line) => vec![Block::Fields(fields), line, Block::Fields(vec![hostname])],
-            None => {
-                fields.push(hostname);
-                vec![Block::Fields(fields)]
-            }
-        };
+        // The strength stands right after the passwords. The computer's name is in a block of
+        // its own with or without it, so that nothing moves to another block while one types.
+        let mut blocks = vec![Block::Fields(fields)];
+        blocks.extend(self.strength_line("password"));
+        blocks.push(Block::Fields(vec![hostname]));
         // The deprecated command can't set it.
         if self.system.daemon {
             blocks.push(Block::Switch(Switch {

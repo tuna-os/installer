@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
+
+- Added: `wizard/` shows "Strength: weak", "fair" or "strong" under a password
+  or passphrase of at least 8 characters. It is advice and never blocks Next.
+  The three sentences are in `wizard/po/bootc-wizard.pot`, with German in
+  `wizard/po/de.po`. The six frontends on Rune use it. The six shipped
+  frontends do not.
+- The account page of `wizard/` has the computer name in a block of fields of
+  its own. COSMIC and Xfce on Rune keep its name in line with the others.
+
+Contracts version: `2.13.0`
+Contracts sha256: `59c4c236be1c759ffb720884edf76730404b7fb077d369e20afcd4fca5fc3d37`
+
 ## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
 
 - Fixed: `wizard/scripts/audit.py` fails when the language page draws Japanese

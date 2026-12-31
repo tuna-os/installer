@@ -219,6 +219,9 @@ fn a_secret_is_rated_by_its_length_and_its_kinds_of_character() {
     use crate::pages::strength;
     let levels = [
         ("", None),
+        // Too short to be taken at all: the field says so, and nothing rates it.
+        ("Ab1!", None),
+        ("Abcde1!", None),
         ("abcdefghijklmnop", Some(words::STRENGTH_WEAK)),
         ("123456789012", Some(words::STRENGTH_WEAK)),
         ("correct horse", Some(words::STRENGTH_FAIR)),
@@ -263,6 +266,25 @@ fn the_strength_is_shown_and_never_holds_up_next() {
         w.go("next");
     }
     assert_eq!(w.field("hostname"), "box");
+}
+
+#[test]
+fn typing_a_password_does_not_move_fields_to_another_block() {
+    fn ids(w: &Wizard) -> Vec<Vec<&'static str>> {
+        let blocks = w.screen().blocks;
+        let fields = blocks.iter().filter_map(|block| match block {
+            Block::Fields(fields) => Some(fields.iter().map(|f| f.id).collect()),
+            _ => None,
+        });
+        fields.collect()
+    }
+    let mut w = legacy();
+    w.go_to(Page::Account);
+    let empty = ids(&w);
+    for typed in ["a", "abcdefgh"] {
+        w.write("password", typed);
+        assert_eq!(ids(&w), empty, "{typed}");
+    }
 }
 
 #[test]
