@@ -60,7 +60,7 @@ class TableTest(unittest.TestCase):
                     manifest = json.load(stream)
                 self.assertEqual(manifest.get("app-id") or manifest.get("id"), row["app-id"])
                 # The builder image must carry the SDK of the manifest's
-                # runtime, or the build fails after the promotion.
+                # runtime, or the build fails at release time.
                 family = IMAGE_FAMILY[manifest["runtime"]]
                 tag, _, digest = row["flatpak-builder-image"].partition("@")
                 self.assertEqual(tag, f"{family}-{manifest['runtime-version']}")
@@ -234,7 +234,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertRegex(defaults, r"      publish:\n(?:.*\n){3}        default: true\n")
         self.assertIn("        default: '[\"x86_64\", \"aarch64\"]'\n", defaults)
 
-    def test_a_publish_runs_only_on_prod_or_a_tag(self):
+    def test_a_publish_runs_only_on_a_release_tag(self):
         # The manual dispatch offers every branch. This runs the guard with
         # the refs a run can have, so the rule holds and not only its text.
         jobs = yaml.safe_load(workflow("publish-flatpak.yml"))["jobs"]
@@ -244,12 +244,12 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(guard["if"], "inputs.publish")
         self.assertEqual(guard["env"], {"REF": "${{ github.ref }}"})
         refs = {
-            "refs/heads/prod": True,
+            "refs/heads/prod": False,
             "refs/tags/v3.0.9": True,
             "refs/heads/dev": False,
             "refs/heads/feature": False,
             "refs/heads/prod-next": False,
-            "refs/heads/release/prod": False,
+            "refs/heads/release/v1": False,
             "refs/tags/latest-stable": False,
             "refs/pull/7/merge": False,
         }

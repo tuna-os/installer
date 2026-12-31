@@ -2,7 +2,7 @@
 
 A release carries <frontend>.spdx.json for each of the five frontends and a
 GitHub build-provenance attestation for each .flatpak bundle and SBOM. Only a
-run on `prod` (or a v* tag) proves the workflow, so these tests hold the
+run on a v* tag proves the workflow, so these tests hold the
 parts that a wrong edit would break without a red check here: the jobs, their
 permissions, the pins, the assets, and shared/ci/flatpak_sbom.py against the
 manifests that it reads.
@@ -87,8 +87,8 @@ def test_release_runs_only_on_prod_or_a_tag(workflow, jobs):
     assert set(on) == {"workflow_dispatch", "push"}
     assert on["push"] == {"tags": ["v*"]}
     guard = jobs["guard"]["steps"][0]
-    assert guard["name"] == "Only prod or a tag"
-    assert "refs/heads/prod|refs/tags/v*) ;;" in guard["run"]
+    assert guard["name"] == "Only a release tag"
+    assert "refs/tags/v*) ;;" in guard["run"]
     assert "exit 1" in guard["run"]
 
 
@@ -161,9 +161,9 @@ def test_the_leg_name_has_only_the_matrix_in_it(leg):
     assert leg["name"] == "SBOM (${{ matrix.frontend }})"
 
 
-def test_the_promotion_gate_waits_for_the_dry_run():
-    promote = yaml.safe_load(_text(os.path.join(REPO, ".github", "workflows", "promote.yml")))
-    on = promote.get("on", promote.get(True))
+def test_the_release_gate_waits_for_the_dry_run():
+    gate = yaml.safe_load(_text(os.path.join(REPO, ".github", "workflows", "release-gate.yml")))
+    on = gate.get("on", gate.get(True))
     assert "SBOM" in on["workflow_run"]["workflows"]
 
 

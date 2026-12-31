@@ -11,7 +11,7 @@ This is `tuna-os/bootc-installer`: a GTK4/Libadwaita Flatpak GUI installer for b
 
 - **Repo:** `tuna-os/bootc-installer` — work directly here, no fork
 - **fisherman:** git submodule at `fisherman/` → `tuna-os/fisherman`. Push changes there separately, then update the pointer here
-- **Branch strategy:** `feature/xyz → dev → prod`. All PRs target `dev`
+- **Branch strategy:** `feature/xyz → dev`. All PRs target `dev`
 - **CI gate:** `--cov-fail-under=51` for Python unit tests; Go coverage gate: 20%
 - **Linting:** `python3 -m ruff check bootc_installer/ tests/` — run before every commit
 - **Tests:** `pytest tests/unit/ -q` (unit), `xvfb-run -a pytest tests/ui/ -q` (UI)
@@ -56,10 +56,10 @@ bootc_installer/
 |----------|---------|--------------|
 | `python-test.yml` | every push/PR | Unit tests (cov 51%) + UI tests (Xvfb) |
 | `go-test.yml` | every push/PR | fisherman `go vet` + tests + race detector |
-| `flatpak.yml` | dev/prod/tags | GNOME Flatpak build + publish |
-| `build-flatpaks.yml` | dev/prod/tags | GNOME Flatpak build + release |
+| `flatpak.yml` | dev/tags | GNOME Flatpak build + publish |
+| `build-flatpaks.yml` | dev/tags | GNOME Flatpak build + release |
 | `validate-flatpak.yml` | manifest changes | JSON lint + appstream check |
-| `nightly.yml` | 06:00 UTC daily | fisherman tests on both branches + race detector |
+| `nightly.yml` | 06:00 UTC daily | fisherman tests on `dev` + race detector |
 
 ## Critical constraints
 

@@ -1,6 +1,6 @@
 name: Published freshness
 
-# Checks, once a day, that each GHCR frontend tag contains the build `prod`
+# Checks, once a day, that each GHCR frontend tag contains the build that was
 # last released. release.yml publishes each frontend to
 # ghcr.io/tuna-os/bootc-installer:<frontend> (publish-oci.yml).
 #
@@ -8,8 +8,8 @@ name: Published freshness
 # (tests/unit/test_ci_published_freshness.py). It reads the image's
 # org.flatpak.subject label ("Built from <sha>") directly from GHCR. Per
 # frontend it fails when the tag is missing, or when the source commit differs
-# from the last successful release.yml run on prod and shipping inputs changed;
-#   - prod HEAD has changes to it and the newest release run on prod ended
+# from the last successful release.yml run and shipping inputs changed;
+#   - the newest tag has changes to it and the newest release run ended
 #     without success. A release still queued or running is only noted.
 # Files such as .ste-budget and .tekton metadata are not shipping inputs.
 # The script's header has the details.
@@ -43,20 +43,20 @@ jobs:
     name: Freshness
     runs-on: ubuntu-24.04
     steps:
-      # Full history: the check diffs the served commits against prod.
+      # Full history: the check diffs the served commits against the release tags.
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Compare GHCR tags with prod
+      - name: Compare GHCR tags with the newest release
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           rc=0
-          python3 shared/ci/published_freshness.py --git-dir . --prod-ref origin/prod \
+          python3 shared/ci/published_freshness.py --git-dir . \
             --report "$RUNNER_TEMP/report.md" || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ -f "$RUNNER_TEMP/report.md" ]; then cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
@@ -77,7 +77,7 @@ jobs:
           if [ "$RC" = "0" ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
-                --comment "Every frontend is served from the build prod last released again ($RUN_URL). Closing."
+                --comment "Every frontend is served from the last released build again ($RUN_URL). Closing."
               echo "closed #$number"
             fi
             exit 0
@@ -94,7 +94,7 @@ jobs:
             echo "updated #$number"
           else
             gh label create "$ISSUE_LABEL" --repo "$GITHUB_REPOSITORY" --color B60205 \
-              --description "Published Flatpak differs from what prod released" 2>/dev/null || true
+              --description "Published Flatpak differs from the last release" 2>/dev/null || true
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
               --label "$ISSUE_LABEL" --body-file "$RUNNER_TEMP/issue.md"
           fi

@@ -3,7 +3,7 @@ name: CI (niri backend)
 # Go compile + vet + test for frontends/niri/installer. The tests also read
 # the shared catalog, account and recipe contracts and lint ui/*.qml for
 # text that is not translatable, hence the paths below. Nothing else gates
-# that module: publish-flatpak (niri) only runs on promotion, and
+# that module: publish-flatpak (niri) only runs on a release, and
 # screenshots-niri drives the QML UI.
 #
 # The backend job also builds the mock fishermand (the pinned ref COSMIC

@@ -2,11 +2,11 @@ name: Python Tests
 
 on:
   push:
-    branches: [prod, dev]
+    branches: [dev]
   # A required check: no path filter. Back from the tuna-os cluster
   # (.tekton/, 2026-12-19 to 2026-12-21): hybrid CI keeps fast gates on GitHub.
   pull_request:
-    branches: [prod, dev]
+    branches: [dev]
   merge_group:
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          # Never skip on direct pushes to dev/prod or merge_group — only skip on PRs
+          # Never skip on direct pushes to dev or merge_group — only skip on PRs
           if [ "$EVENT_NAME" != "pull_request" ] ||
             [ -z "$BASE" ] || [ -z "$HEAD" ] ||
             ! changed=$(git diff --no-renames --name-only "$BASE...$HEAD") ||
@@ -61,7 +61,7 @@ jobs:
   # the unit suite (which runs in shallow, fork and packaged checkouts):
   # this job checks out everything and compares with the PR base, the merge
   # queue base, or the commit before the push. It runs on every event,
-  # docs-only changes included, and promote.yml reads it with the rest of
+  # docs-only changes included, and release-gate.yml reads it with the rest of
   # Python Tests.
   contracts:
     timeout-minutes: 10 # measured in ci-setup-tax run 51944757998 (#608)
@@ -122,7 +122,7 @@ jobs:
 
       # segno draws the phone companion's QR code; the Flatpak ships the
       # same pinned version (flatpak/org.bootcinstaller.Installer.json).
-      # PyYAML is for tests/unit/test_promote_gate.py, which reads the
+      # PyYAML is for tests/unit/test_release_gate.py, which reads the
       # workflow files. jsonschema is for the schema tests, which skip without it.
       # Pillow is for tests/unit/test_rune_page_audit.py, which skips without it.
       - name: Install pytest, coverage, segno, PyYAML, jsonschema and Pillow
