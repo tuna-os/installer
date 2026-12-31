@@ -39,6 +39,8 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
             let key = match button.id {
                 // It is the arrow of the header bar.
                 "back" => continue,
+                // A tap on a disk goes on.
+                "next" if screen.id == "disk" => continue,
                 id if asks => format!("response-{id}"),
                 id => id.into(),
             };
@@ -84,10 +86,9 @@ fn from_the_first_page_into_the_install() {
     t.click("next");
     t.click("next");
     t.click("disk-/dev/mmcblk0");
-    t.click("next");
     assert_eq!(page(&t), Page::Disk, "it is too small");
     t.click("disk-/dev/nvme0n1");
-    t.click("next");
+    assert_ne!(page(&t), Page::Disk, "a tap on a disk goes on");
     t.click("existing-erase");
     t.click("next");
     for field in ["passphrase", "passphrase-again"] {
