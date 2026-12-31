@@ -137,6 +137,8 @@ pub(crate) enum Dialog {
     Stop,
     /// Goes on without the recovery key.
     Leave,
+    /// Who the product names.
+    Credits,
     /// The form on a phone. There is no server when no phone could reach it.
     Phone(Option<companion::Server>),
 }
@@ -626,6 +628,7 @@ impl Wizard {
             "recheck" => self.check_network(),
             "network-settings" => self.open_network_settings(),
             "use-phone" => self.open_phone(),
+            "credits" => self.dialog = Some(Dialog::Credits),
             "copy-link" => {
                 if let Some(Dialog::Phone(Some(server))) = &self.dialog {
                     let link = server.link.clone();

@@ -189,7 +189,10 @@ listed and on a listed gap that has since been closed. Nothing one desktop
 alone can show is in the contract.
 What a single frontend renders on top goes under `extensions.<frontend>`
 in the branding file, read only by that frontend: today `extensions.gnome`
-carries the tour page text, the install video and the credits file. No
+carries the tour page text, the install video and the credits file.
+`extensions.gnome.credits` is the one key that other frontends read too:
+the Rune wizard of every desktop shows the names and roles of that file
+(a host path to JSON as in `examples/bluefin/assets/credits.json`). No
 frontend needs `copy-defaults.json` as a data file at runtime. KDE and COSMIC
 compile the shared file in (`TUNA_SHARED_DIR` in KDE's `CMakeLists.txt` and
 in COSMIC's `build.rs`), so they have no copy. Python reads the file. Niri

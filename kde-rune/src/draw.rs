@@ -230,7 +230,16 @@ fn dialog(b: &mut B<'_>, screen: &Screen) {
         let head = row().w_full().items_center().gap(GAP);
         let head = head.child(picture).child(words);
         let content = col().w(380.0).px(units::LARGE_SPACING).gap(GAP);
-        dialog.content(blocks(b, &screen.blocks, content.child(head)))
+        // A long text scrolls in its own room, and the buttons stay under it.
+        let high = (b.height - 260.0).clamp(120.0, 360.0);
+        let content = screen.blocks.iter().fold(content.child(head), |to, one| {
+            let drawn = block(b, one);
+            to.child(match one {
+                Block::Text(_) => col().w_full().h(high).child(drawn),
+                _ => drawn,
+            })
+        });
+        dialog.content(content)
     };
     let buttons = screen.buttons.iter().rev();
     let dialog = buttons.fold(dialog, |dialog, one| dialog.button(button(b, one)));

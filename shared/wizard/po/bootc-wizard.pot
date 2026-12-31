@@ -116,6 +116,9 @@ msgstr ""
 msgid "Create your account"
 msgstr ""
 
+msgid "Credits"
+msgstr ""
+
 msgid "Details"
 msgstr ""
 
@@ -426,6 +429,9 @@ msgid "The passphrases do not match."
 msgstr ""
 
 msgid "The passwords do not match."
+msgstr ""
+
+msgid "The people who made {name}."
 msgstr ""
 
 msgid "The terms could not be loaded."

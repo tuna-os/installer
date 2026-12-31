@@ -236,7 +236,15 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
         over = over.urgent();
     }
     for one in &screen.blocks {
-        over = over.control(block(b, one));
+        let drawn = block(b, one);
+        over = over.control(match one {
+            // A long text scrolls, and the answers stay under it.
+            Block::Text(_) => {
+                let place = col().w_full().h(text_height(b.height));
+                place.child(scrollable(b, "text", drawn))
+            }
+            _ => drawn,
+        });
     }
     let answers = screen.buttons.iter().enumerate().map(|(at, one)| {
         // The first keeps things as they are.
@@ -245,6 +253,11 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     });
     let answers: Vec<_> = answers.collect();
     over.answers(answers).build(b);
+}
+
+/// How high a text in a dialog is, in a window this high.
+fn text_height(window: f32) -> f32 {
+    (window - 260.0).clamp(120.0, 360.0)
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], to: El) -> El {

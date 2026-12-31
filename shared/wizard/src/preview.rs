@@ -16,7 +16,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 35] = [
+pub const NAMES: [&str; 36] = [
     "welcome",
     "language",
     "keyboard",
@@ -52,6 +52,7 @@ pub const NAMES: [&str; 35] = [
     "requirements-cpu",
     "requirements-uefi",
     "rst",
+    "credits",
 ];
 
 /// A laptop with another system on its disk, a second disk and two that can't be used.
@@ -87,6 +88,17 @@ fn probe() -> Value {
         "live": { "isLive": true, "liveImage": "ghcr.io/example/os:stable" },
         "handoff": { "mode": "reboot" },
     })
+}
+
+/// Made-up people, more than fit in a window.
+fn credits() -> Vec<Paragraph> {
+    let sections = ["Maintainers", "Contributors", "Thanks"];
+    let people = ["Alex", "Kim", "Noor", "Robin", "Sam", "Toni", "Yuki", "Zoe"];
+    let section = |title: &&str| {
+        let names = people.map(|name| Paragraph::Text(format!("{name} · {title}")));
+        std::iter::once(Paragraph::Heading((*title).into())).chain(names)
+    };
+    sections.iter().flat_map(section).collect()
 }
 
 /// The made-up computer, with fishermand on it.
@@ -174,6 +186,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             .to_string();
         }
         "rst" => system.facts.intel_rst = true,
+        "credits" => system.credits = credits(),
         "prerelease" => system.disclaimer = Some(String::new()),
         "eula" => {
             let heading = |text: &str| Paragraph::Heading(text.into());
@@ -204,6 +217,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         "install-log" | "cannot-stop" | "stop" => Page::Progress,
         "leave" => Page::Recovery,
         name if name.starts_with("requirements") => Page::Welcome,
+        "credits" => Page::Welcome,
         _ => Page::Done,
     });
     wizard.gate = gate::find(name);
@@ -250,6 +264,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             wizard.dialog = Some(Dialog::Erase { left: 0 });
         }
         "phone" => wizard.dialog = Some(Dialog::Phone(None::<companion::Server>)),
+        "credits" => wizard.dialog = Some(Dialog::Credits),
         "install-log" => wizard.toggle("details", true),
         "cannot-stop" => wizard.run.unstoppable = true,
         "stop" => wizard.dialog = Some(Dialog::Stop),
