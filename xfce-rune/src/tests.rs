@@ -7,7 +7,7 @@ use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::testing::Tester;
 
-use crate::draw::{Installer, add_icons};
+use crate::draw::{Installer, add_icons, names_dark_theme};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -148,4 +148,14 @@ fn long_credits_scroll_and_go_back() {
     assert!(h > 0.0 && y + h <= 600.0, "Back is in the window: {y} {h}");
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
+}
+
+#[test]
+fn a_dark_theme_of_xfce_is_read_from_its_settings() {
+    let of = |theme| format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>");
+    assert_eq!(names_dark_theme(&of("Greybird-dark")), Some(true));
+    assert_eq!(names_dark_theme(&of("Adwaita-Dark")), Some(true));
+    assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
+    let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
+    assert_eq!(names_dark_theme(unset), None);
 }
