@@ -8,6 +8,7 @@ pull_request.base.sha is stale relative to the synthetic merge commit (#713).
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "flatpak-frontends.yml"
 FRONTENDS = ("kde", "cosmic", "niri", "xfce", "pantheon")
+sys.path.insert(0, str(ROOT / "shared" / "python"))
+from bootc_shared import _data  # noqa: E402
 
 
 def jobs():
@@ -104,6 +107,7 @@ def test_each_frontend_waits_for_changes_and_uses_its_output():
     (["frontends/niri/src/main.rs"], ("niri",)),
     (["shared/python/bootc_shared/probe.py"], ("xfce", "pantheon")),
     (["shared/progress/dry-run-transcript.ndjson"], ("xfce", "pantheon")),
+    (["shared/companion/form.html"], ("xfce", "pantheon")),
     (["shared/recipe/fisherman-recipe.schema.json"], FRONTENDS),
     (["fisherman"], FRONTENDS),
     ([".github/workflows/flatpak-frontends.yml"], FRONTENDS),
@@ -113,6 +117,24 @@ def test_pull_request_triggers_only_matching_frontends(repo, paths, built):
     base = git(repo, "rev-parse", "HEAD")
     pr_head = commit(repo, *paths)
     assert filter_outputs(repo, base, pr_head, pr_head) == expected(built)
+
+
+@pytest.mark.parametrize("relative", _data.FILES)
+def test_every_data_file_of_the_shared_package_builds_its_bundlers(repo, relative):
+    """XFCE and Pantheon install each file of FILES."""
+    base = git(repo, "rev-parse", "HEAD")
+    pr_head = commit(repo, f"shared/{relative}")
+    built = filter_outputs(repo, base, pr_head, pr_head)
+    assert (built["xfce"], built["pantheon"]) == ("true", "true")
+
+
+def test_a_change_to_the_phone_form_walks_the_gtk_frontends_in_a_browser():
+    """The form was in bootc_installer/, which the walkthrough's filter covers."""
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "browser-walkthrough.yml").read_text(encoding="utf-8"))
+    triggers = workflow[True]  # YAML reads the key `on` as a boolean.
+    for event in ("push", "pull_request"):
+        assert "shared/companion/**" in triggers[event]["paths"], event
 
 
 def test_a_file_moved_out_of_a_frontend_still_builds_it(repo):

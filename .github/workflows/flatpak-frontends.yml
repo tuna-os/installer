@@ -63,14 +63,15 @@ jobs:
             changed=$(git ls-files)
           fi
           # Every frontend builds the data files in shared/account, branding
-          # and recipe. XFCE and Pantheon also ship the shared Python package and the
-          # dry-run transcript (shared/python/bootc_shared/_data.py, FILES).
+          # and recipe. XFCE and Pantheon also ship the shared Python package, the
+          # phone's form in shared/companion and the dry-run transcript
+          # (shared/python/bootc_shared/_data.py, FILES).
           # COSMIC also compiles the crate in shared/rust.
           # Every frontend builds the go and fisherman modules in
           # shared/flatpak/ and fisherman from the submodule, so a change to
           # either, or a move of the gitlink (the path `fisherman`), builds
           # all five.
-          py_shared='shared/python/|shared/progress/dry-run-transcript\.ndjson|'
+          py_shared='shared/python/|shared/companion/|shared/progress/dry-run-transcript\.ndjson|'
           for n in kde cosmic niri xfce pantheon; do
             extra=""
             case "$n" in
