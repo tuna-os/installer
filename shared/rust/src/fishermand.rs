@@ -590,24 +590,34 @@ pub fn apply_install_event(
     }
 }
 
+/// The `<id>` of the `step_<id>` copy line of a step: the daemon's own steps
+/// have the line of the recipe step that does the same work.
+pub fn step_copy_id(id: &str) -> &str {
+    match id {
+        "validate_device" => "prepare_disk",
+        "post_fixups" => "configure",
+        "bootloader" => "format_efi",
+        "cleanup" => "finalize",
+        other => other,
+    }
+}
+
 /// The words for a daemon step that the branding copy has no `step_<id>` line
-/// for: the line of the recipe step that does the same work.
+/// for.
 fn step_words(id: &str) -> String {
-    let like = match id {
-        "validate_device" => "step_prepare_disk",
-        "post_fixups" => "step_configure",
-        "bootloader" => "step_format_efi",
-        "cleanup" => "step_finalize",
-        _ => return id.to_string(),
-    };
-    let words = crate::branding::get().text(like);
+    let like = step_copy_id(id);
+    if like == id {
+        return id.to_string();
+    }
+    let words = crate::branding::get().text(&format!("step_{like}"));
     if words.is_empty() { id.to_string() } else { words }
 }
 
 /// What a disk is called: vendor and model, without the PCI vendor id that
 /// virtio puts where a vendor belongs ("0x1af4"). A disk that names neither
-/// is called after its bus; the row has its path and its size.
-fn disk_title(vendor: &str, model: &str, bus: &str, path: &str) -> String {
+/// is called after its bus; the row has its path and its size. That name is in
+/// the language in use, so a frontend that lets it change asks again.
+pub fn disk_title(vendor: &str, model: &str, bus: &str, path: &str) -> String {
     let pci = |s: &str| {
         s.strip_prefix("0x")
             .is_some_and(|hex| !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()))

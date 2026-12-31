@@ -129,7 +129,7 @@ To move it by hand, run `shared/ci/fisherman_pins.py`.
 | XFCE | `frontends/xfce/` | GTK3 / PyGObject | [frontends/xfce/docs/gui-walkthrough.md](frontends/xfce/docs/gui-walkthrough.md) |
 | Pantheon | `frontends/pantheon/` | GTK4 / Granite 7 / PyGObject | [frontends/pantheon/README.md](frontends/pantheon/README.md) |
 
-CI moves a release from `dev` to `prod` when all checks pass: [`docs/RELEASE.md`](docs/RELEASE.md).
+CI tags and releases a `dev` commit when all its checks pass: [`docs/RELEASE.md`](docs/RELEASE.md).
 For the merge of the old repositories, refer to [`docs/MIGRATION.md`](docs/MIGRATION.md).
 
 ## Contribute

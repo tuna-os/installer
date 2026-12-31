@@ -34,6 +34,30 @@ schema only.
 Contracts version: `2.13.0`
 Contracts sha256: `f1a4b8beab14ebdff14551747002a126edd6b4db3fb1659f083429d5ba750ac6`
 
+## 2026-12-31: the wizard has a German catalog
+
+- Added: `wizard/po/de.po`, a German translation of the messages of the
+  wizard. It was machine-written and has had no native speaker's review.
+  `wizard/po/bootc-wizard.pot` now holds the messages of every source file of
+  the crate and of `rust/`, and the lines of `branding/copy-defaults.json`
+  that the wizard shows without words of its own (`step_*`, `validate_*`,
+  `confirm_plan_*`, `filesystem_*`). A new one needs a German entry. The
+  install log, a backend message with no `validate_*` line, and names that
+  come from the system or the image catalog stay as they are.
+- Changed: the wizard translates those lines. A product's own line in `copy`
+  is shown as it is. The `filesystem_zfs_label` line now shows, where the
+  wizard showed `zfs`. `wizard/build.rs` keeps messages that differ only in
+  case and sentences that continue over two source lines.
+- Changed: a disk without a name and a problem with a field follow a language
+  that is picked in the wizard after they were read.
+- Added: `step_copy_id` in `rust/`, the `step_<id>` copy line of a daemon
+  step. `disk_title` there is public, for a frontend that changes its language.
+  The six `<name>-rune/` folders use the wizard. They are not shipped. The six
+  shipped frontends have to do nothing.
+
+Contracts version: `2.13.0`
+Contracts sha256: `97effbe194a9a21e11208f6b6db3ba440fb5a020ec426b771d6e932536819eb1`
+
 ## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
 
 - Added: `wizard/scripts/flatpak-pictures.sh` and

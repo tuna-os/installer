@@ -26,6 +26,6 @@ A CI job makes them again after each change to `dev`.
 ## Other documents
 
 - [Live ISO](../live-iso.md): build a live ISO that starts the installer.
-- [Release flow](../RELEASE.md): how `dev` gets to `prod`.
+- [Release flow](../RELEASE.md): how a `dev` commit is released.
 - [Monorepo migration](../MIGRATION.md): how the five frontend repositories became one.
 - [Contribution guide](../../CONTRIBUTING.md): branch rules and commit format.

@@ -22,7 +22,7 @@ name: Publish OCI (frontend)
 #
 # Called by publish-flatpak.yml, which takes the frontend's name and reads
 # the other inputs from shared/ci/frontends.json. release.yml runs it once
-# per frontend after `prod` is promoted (docs/RELEASE.md).
+# per frontend for a release tag (docs/RELEASE.md).
 
 on:
   workflow_call:

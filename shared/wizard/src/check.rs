@@ -70,8 +70,7 @@ impl Wizard {
             for problem in found.unwrap_or_default() {
                 let field = field_of(&problem);
                 if fields.contains(&field) {
-                    let shown = wizard.problems.entry(field);
-                    shown.or_insert_with(|| problem.render());
+                    wizard.problems.entry(field).or_insert(problem);
                 }
             }
         });

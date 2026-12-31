@@ -46,7 +46,7 @@ nothing is lost in the shuffle. Tracking epic:
 - The GNOME frontend gained the screenshot harness it never had
   (`tests/gui/capture-screens.py`, `screenshots-gnome.yml`).
 - Publishing to the tuna-os Flatpak remote no longer happens on every push.
-  It happens on promotion to `prod`, for every frontend, see
+  It happens at each release, for every frontend, see
   [`RELEASE.md`](RELEASE.md).
 - `.ste-budget` is the sum of the five repos' budgets (368 + 54 + 60 + 25 +
   36 = 543). The per-frontend `.ste-budget` files are left in place as a
