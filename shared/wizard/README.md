@@ -18,6 +18,13 @@ wizard what the user did. It has no words and no logic of its own;
 | `preview` | Every page, filled for a picture: `--page NAME`, `--list-pages` |
 | `drive` | Goes through it by itself, with the feature `e2e` |
 
+## This computer's system instead of a download
+
+The question before the install offers to copy the system that the computer runs
+(`shared/probe/README.md`, "Install from the bootc storage of this computer"). The choice
+exists only with the `fisherman` command (`legacy`): fishermand's `Install` takes no source,
+and its probe does not report the storage of bootc, so with the daemon nothing is offered.
+
 ## A frontend
 
 There is a `<name>-rune/` for each of the six desktops; `main.rs` hardly differs between them.

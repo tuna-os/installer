@@ -207,7 +207,7 @@ if(BUILD_CAPTURE)
         CAPTURE_TESTDATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/testdata"
         # The themed logo shared/walkthrough/capture-branding.json names; see
         # the icon search path in tests/capture.cpp.
-        CAPTURE_ICON_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../data/icons/hicolor/scalable/apps")
+        CAPTURE_ICON_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../shared/icons/hicolor/scalable/apps")
 endif()
 
 # --- the wizard, clicked through against the mock daemon ----------------------

@@ -185,6 +185,14 @@ frontend from its template and from `po/` of GNOME, and
 `tests/unit/test_frontend_translation_catalogs.py` fails when a catalog is
 out of date. Each frontend ships French. See [i18n/README.md](i18n/README.md).
 
+## `icons/`
+
+The app icon that more than one build reads: the GNOME frontend and
+`gnome-rune/` install it, and the KDE and COSMIC screenshot captures show it
+as the logo of `walkthrough/capture-branding.json`. The directory has the
+layout of an icon theme. `tests/unit/test_shared_icons.py` holds those
+readers to it.
+
 ## `network/`
 
 The network check before an install that downloads its image:
@@ -356,7 +364,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.19.1`.
+  now `2.21.1`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the
