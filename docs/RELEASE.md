@@ -18,77 +18,42 @@ any commit, and that ships the commit.
 ## The pipeline
 
 ```
-PR ──merge──▶ dev ──validate──▶ release-gate.yml ──tag──▶ v* ──▶ release.yml
-                                    ▲                             │
-                    Flatpak, Python Tests, Go Tests,              ├─ GitHub release (GNOME bundles, --latest)
-                    Screenshots (×6), Flatpak (frontends),        └─ Publish Flatpak (×6) to the tuna-os remote
-                    CI (niri backend), cargo-sources (cosmic),
-                    and each other workflow that runs on dev
+PR ──merge──▶ dev ──▶ release-gate.yml ──tag──▶ v* ──▶ release.yml
+                      test, then tag                  ├─ GitHub release (GNOME bundles, --latest)
+                                                      └─ Publish Flatpak (×6) to the tuna-os remote
 ```
 
-### 1. Validate on `dev`
+### 1. Pull request
 
-Every push to `dev` runs the validation workflows. A PR runs the same set
-before merge, so `dev` is rarely red, but the release gate reads the checks
-on the actual `dev` commit, never the PR's.
+A PR runs every validation workflow that its paths touch: unit and UI tests,
+Go tests, builds, screenshots, browser walkthroughs and `e2e.yml`. The
+ruleset on `dev` requires the main ones.
 
-| Workflow | Gates | Runs on |
+### 2. Test and tag (`release-gate.yml`)
+
+Each push to `dev` starts it. It calls these workflows and, when all of them
+succeed, tags the commit `vYYYY.MM.DD-<short sha>` and dispatches
+`release.yml` on the tag:
+
+| Job | Workflow | What it proves |
 |---|---|---|
-| `flatpak.yml` | GNOME production (x86_64 + aarch64) and devel bundles build. A gate job runs first: a pull request that touches only `docs/`, `frontends/`, `.tekton/` or root-level `*.md` files does not build the GNOME bundles, while every dev push does | every push |
-| `python-test.yml` | GTK frontend unit + UI tests, coverage ratchet | every push |
-| `go-test.yml` | fisherman submodule vet + tests + race | every push |
-| `flatpak-frontends.yml` | kde / cosmic / niri / xfce / pantheon Flatpaks build (publish=false) | when that frontend changed |
-| `screenshots-*.yml` | each frontend launches, renders every page, pixel audit passes | when that frontend changed |
-| `ci-niri.yml`, `cargo-sources-cosmic.yml` | frontend-specific checks | when relevant |
-| `e2e.yml` | every frontend drives its real backend path to Done, and the recipe each produced is installed by fisherman and booted in a VM | every push |
-| `validate-flatpak.yml` | each GNOME Flatpak manifest is valid JSON with an app id, a runtime and a command | every push |
-| `recipe-compliance.yml` | the six frontends write the same recipe for each case in `shared/recipe/fixtures/compliance.json`. Its `Recipe compliance` job is in `REQUIRED_CHECKS` | every push |
-| `cargo-test-cosmic.yml` | COSMIC frontend `cargo test` | when the COSMIC sources changed |
-| `browser-walkthrough.yml`, `wasm-kde.yml` | GNOME, XFCE and Niri advance in a browser; the KDE frontend compiles for WebAssembly | when that frontend changed |
-| `wasm-cosmic.yml` | advisory: the COSMIC frontend compiles for WebAssembly against the pinned tuna-os forks. It never blocks a release | when the COSMIC frontend changed |
-| `actionlint.yml` | the workflow files pass actionlint | when a workflow changed |
-| `actions-security.yml` | `.github/workflows/actions.lock` agrees with the workflows, and zizmor finds no problem (see "Action pinning") | every push |
-| `sbom.yml` | each frontend's SPDX SBOM builds and passes the release check (dry run: a run artifact only) | when an SBOM input changed |
-| `walkthrough.yml` | cross-frontend parity page regenerates | after any screenshot job |
+| Python | `python-test.yml` | GTK frontend unit and UI tests, coverage ratchet |
+| Go | `go-test.yml` | fisherman vet, tests and race detector |
+| End to end | `e2e.yml` | every frontend drives its real backend path, and the recipe each produced is installed and booted in a VM |
+| Recipes | `recipe-compliance.yml` | the six frontends write the same recipe |
+| Manifests | `validate-flatpak.yml` | each GNOME Flatpak manifest is valid |
 
-A push to `dev` also refreshes the `latest-dev` **pre-release** with the GNOME
-devel bundle. That is the only release-like thing `dev` does. Nothing on
-`dev` reaches `/releases/latest/` or the Flatpak remote any more.
+`release.yml` then builds the bundles and SBOMs itself, so a commit that does
+not build is tagged but gets no release.
 
-### 2. Gate and tag (`release-gate.yml`)
+One run goes at a time. A newer push never cancels a run in progress: it
+waits, and only the newest waiting commit runs next. Screenshot and
+walkthrough bot commits carry `[skip ci]`, so they start nothing. A merge of
+only those pictures is therefore never released by itself.
 
-Fires when any validation workflow completes on `dev`, every six hours as a
-catch-up, and on demand. Each firing:
-
-1. Picks the candidate: the commit that the workflow ran on. A catch-up or a
-   manual run takes the newest `dev` commit that is not a bot `[skip ci]`
-   commit. A later merge therefore cannot keep an earlier green commit from
-   being released.
-2. Stops if a `v*` tag already holds the commit.
-3. Reads every check run on the candidate through the Checks API and
-   requires: none still running, none failed or timed out, and each name in
-   `REQUIRED_CHECKS` present and successful. Path-filtered jobs are not
-   required by name: when they did not run there is nothing to validate, and
-   when they did run, a red one blocks like any other.
-4. If all of that holds, tags the commit `vYYYY.MM.DD-<short sha>` and
-   dispatches `release.yml` on the tag.
-
-There is no soak window. A green commit is released at once.
-
-A firing that finds checks still running exits green with the reason in the
-job summary. Only the last workflow to finish on a commit sees "everything
-complete", and that firing releases.
-
-A `triage` job runs first. It ends a firing at once when that firing is not
-the last check to finish on its commit. Only the firings that can decide
-something enter the gate's concurrency group.
-`tests/unit/test_release_gate.py` holds that layout.
-
-Every `flatpak-builder` step in `flatpak.yml` and `publish-oci.yml` runs
-twice at most. The builder container sometimes fails with `Failed to update
-org.gnome.Sdk: Invalid cross-device link`. One such failure on a `dev` commit
-stops the release of that commit, because the gate needs `Build (devel)` green.
-If it fails twice, rerun the failed jobs with `gh run rerun <id> --failed`.
+To add a release test, give its workflow `workflow_call`, remove its
+`push` trigger, call it from `release-gate.yml`, and add the job to the
+`needs` and `if` of `tag`. `tests/unit/test_release_gate.py` holds that shape.
 
 ### 3. Release (`release.yml`)
 
@@ -184,45 +149,14 @@ have no attestation yet.
 
 | Situation | Do this |
 |---|---|
-| Gate is wrong and a commit must ship now | Actions → *Release gate* → Run workflow with `force: true`. The check gate is skipped. |
-| Release a specific commit on `dev` | Same dispatch with `sha:`. No `v*` tag may hold it already. |
+| A test is wrong and `dev` must ship now | Actions → *Release gate* → Run workflow on `dev` with `force: true`. The tests are skipped. |
+| Try again after a flaky test | Re-run the failed jobs of that *Release gate* run. |
 | The release run failed | Re-run its failed jobs. The tag stays, so the gate does not tag that commit again. |
-| Hotfix that cannot wait for the checks | Push a `v*` tag on a commit; `release.yml` runs for the tag. Prefer a normal PR to `dev` and a forced gate run. |
+| Release a specific commit | Push a `v*` tag on it; `release.yml` runs for the tag. Prefer a normal PR to `dev`. |
 | A bad release is `latest` | `runbooks/auto-release-rollback.md`: demote it with `gh release edit --latest=false` and mark the last good one latest. Never delete releases or tags. |
 | Republish a frontend's Flatpak by hand | Actions → *Publish Flatpak* → Run workflow on a release tag, and select the frontend. The workflow refuses to publish from a branch; with `publish` off it builds only, on any ref. |
 | A publish job fails with `permission_denied: write_package` | Every frontend now publishes to the one package `ghcr.io/tuna-os/bootc-installer` (tags `gnome`, `kde`, `cosmic`, `niri`, `xfce`, each also `-<arch>` and `-<tag>-<arch>`; GNOME keeps `latest`). That package belongs to this repository, so this should not recur. If it does, the token lacks `packages: write` on the calling workflow. |
 | Pause releases | Disable the *Release gate* workflow in the Actions UI. Merges keep landing on `dev`; nothing ships until it is enabled again. |
-
-## Knobs
-
-All in `.github/workflows/release-gate.yml`:
-
-- `REQUIRED_CHECKS`: check-run names that must be present and green. Add a
-  workflow's job name here when it should block a release even on commits
-  that did not trigger it by path.
-- The `workflow_run` list: workflows whose completion re-evaluates the gate.
-  Every workflow that a push to `dev` can start belongs in this list. The
-  gate reads the check runs of all of them, and only the last one to finish
-  can release.
-
-`tests/unit/test_release_gate.py` reads the workflow files and keeps the two
-lists true:
-
-- Each `workflow_run` entry is the `name:` of a workflow file.
-- Each workflow that a push to `dev` starts is in the `workflow_run` list.
-- Each `REQUIRED_CHECKS` entry is the name of one job, in one workflow that
-  runs on every push to `dev`.
-- Each workflow that runs on every push to `dev` (no path filter) has a job
-  in `REQUIRED_CHECKS`. If such a workflow does not start, the gate refuses
-  the commit.
-
-The test has two exclusion sets, `NOT_A_TRIGGER` and `NOT_REQUIRED`. The two
-sets are empty. An entry needs a reason in the test file.
-
-When you add a workflow that runs on `dev`, add its `name:` to the
-`workflow_run` list. If it has no path filter, also add one of its job names
-to `REQUIRED_CHECKS`. When you rename a workflow or a job, change the name
-in `release-gate.yml` in the same commit.
 
 ## Action pinning
 

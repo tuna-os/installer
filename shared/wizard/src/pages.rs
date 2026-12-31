@@ -545,7 +545,7 @@ impl Wizard {
             }));
         }
         let mut screen = self.head(Icon::User, &words::ACCOUNT, blocks);
-        if self.system.asks("qr_companion") {
+        if self.desktop.phone && self.system.asks("qr_companion") {
             screen
                 .buttons
                 .push(Button::new("use-phone", say(words::PHONE.title)).icon(Icon::Phone));

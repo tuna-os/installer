@@ -28,8 +28,21 @@ schema only.
   There is no new key. The six shipped frontends have to do nothing.
 - Added: `wizard/po/de.po` has the German line of the credits dialog.
 
-Contracts version: `2.14.0`
-Contracts sha256: `537fb2d6db918cb41aa013e44424227929b9024c77a857ec4b30c9c589fc6050`
+Contracts version: `2.15.0`
+Contracts sha256: `f741fc2e4e6805498964f944ab7430fb6d386efa9354579576cc511bbb9a03ed`
+
+## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
+
+- Changed: the frontends on Rune offer the phone form only on GNOME. The shipped
+  KDE, COSMIC, Niri, XFCE and Pantheon frontends do not have it (#293), so the
+  ports do not either. A `wizard::Desktop` says whether it has it.
+- Changed: "Network settings" opens the desktop's own tool first. Where that
+  tool is not there, the order of `hardware::network_settings_command` holds.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.14.1`
+Contracts sha256: `1c26640256f6fb03d994a7c289125d700dd7be94fc19e10953c272c028a56737`
 
 ## 2026-12-31: the probe reader says when Secure Boot is off
 

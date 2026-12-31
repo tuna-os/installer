@@ -40,6 +40,12 @@ pub struct Desktop {
     /// The command that has the session type with a layout; `{id}`, `{layout}` and
     /// `{variant}` are filled in.
     pub keyboard: &'static [&'static str],
+    /// The command that opens the desktop's own network settings. Where it is empty or not
+    /// there, the first tool of `hardware::network_settings_command` opens.
+    pub network_settings: &'static [&'static str],
+    /// Whether the account can also be typed on a phone. Only the GNOME frontend ships this;
+    /// the others took it out (#293).
+    pub phone: bool,
 }
 
 impl Desktop {
@@ -890,8 +896,8 @@ impl Wizard {
         if !self.is_real() {
             return;
         }
-        let open = || {
-            let argv = hardware::network_settings_command();
+        let own = self.desktop.network_settings;
+        let spawn = |argv: Vec<String>| {
             let (program, args) = argv.split_first()?;
             let mut child = std::process::Command::new(program)
                 .args(args)
@@ -901,6 +907,11 @@ impl Wizard {
             std::thread::sleep(Duration::from_millis(300));
             let ended = child.try_wait().ok().flatten();
             ended.is_none_or(|status| status.success()).then_some(())
+        };
+        let open = move || {
+            let own = (!own.is_empty()).then(|| offline::host_command(own));
+            own.and_then(spawn)
+                .or_else(|| spawn(hardware::network_settings_command()))
         };
         self.background(open, |wizard, opened| {
             if opened.is_none() {

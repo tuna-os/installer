@@ -17,12 +17,12 @@ name: Recipe compliance
 # full check reads the disk and the firmware, so it is End to end's.
 #
 # No path filter on purpose: a change in one frontend, in shared/ or in
-# fisherman can each break the agreement, and release-gate.yml requires the
-# `Recipe compliance` job on every dev commit.
+# fisherman can each break the agreement, and release-gate.yml calls this
+# workflow on every dev commit.
 
 on:
-  push:
-    branches: [dev]
+  # A push to dev runs this through release-gate.yml.
+  workflow_call:
   # A required check: no path filter. Back from the tuna-os cluster
   # (.tekton/, 2026-12-19 to 2026-12-21): hybrid CI keeps fast gates on GitHub.
   pull_request:
