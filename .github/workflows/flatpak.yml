@@ -3,8 +3,8 @@ name: Flatpak
 # Builds the GNOME frontend's Flatpak bundles (production x86_64, production
 # aarch64, devel) and keeps them as run artifacts. On a push to `dev` it also
 # refreshes the `latest-dev` PRE-release. It never cuts a real release: that
-# is release.yml's job, which calls this workflow (workflow_call) on `prod`
-# after promote.yml has validated the commit. See docs/RELEASE.md.
+# is release.yml's job, which calls this workflow (workflow_call) on a
+# release tag after release-gate.yml has validated the commit. See docs/RELEASE.md.
 #
 # History, so nobody puts it back: this workflow used to cut a non-prerelease
 # `--latest` release on EVERY push to dev, gated on nothing but "the bundle
@@ -14,7 +14,7 @@ on:
   push:
     branches: [dev]
   pull_request:
-    branches: [dev, prod]
+    branches: [dev]
   merge_group:
   workflow_call:
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
       # A list of paths to skip, not of paths to build: an unknown path, an
       # empty diff or a failed diff builds. --no-renames lists the old path of
       # a moved file too. Every event but a pull request builds, because
-      # promotion and release need the bundles of that exact commit.
+      # the release gate and release need the bundles of that exact commit.
       - name: Decide whether to build
         id: decide
         env:
@@ -191,7 +191,7 @@ jobs:
       # The runtime update inside the builder container fails now and then with
       # "Failed to update org.gnome.Sdk: Invalid cross-device link" (flatpak's
       # ostree pull across the container's overlay and tmp mounts; dev run
-      # 43596692490 stopped the promotion of every later commit on it). A
+      # 43596692490 stopped every later release). A
       # second attempt finds the runtimes already pulled. A real build error
       # fails again and fails the job.
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
@@ -230,7 +230,7 @@ jobs:
             gh release create latest-dev \
               --title "Dev Build" \
               --prerelease \
-              --notes "Latest build from the \`dev\` branch. Not yet promoted to \`prod\`; may be unstable."
+              --notes "Latest build from the \`dev\` branch. Not a release; may be unstable."
           fi
           gh release upload latest-dev \
             org.bootcinstaller.Installer.Devel.flatpak --clobber

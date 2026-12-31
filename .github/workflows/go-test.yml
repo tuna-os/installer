@@ -2,11 +2,11 @@ name: Go Tests
 
 on:
   push:
-    branches: [prod, dev]
+    branches: [dev]
   # A required check: no path filter. Back from the tuna-os cluster
   # (.tekton/, 2026-12-19 to 2026-12-21): hybrid CI keeps fast gates on GitHub.
   pull_request:
-    branches: [prod, dev]
+    branches: [dev]
   merge_group:
   workflow_dispatch:
 
