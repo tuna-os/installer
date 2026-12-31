@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a failure line for bootloader_failed
+
+- Added: `branding/copy-defaults.json` has `validate_bootloader_failed`, the
+  failure-page line for fisherman's new failure code `bootloader_failed`
+  (tuna-os/fisherman#618). The fisherman pin moves to that change. A frontend
+  that reads the defaults has nothing to do.
+
+Contracts version: `2.24.0`
+Contracts sha256: `290ad0bf8027130075e8d8c19c6ae1c9723181a6a4c523d67df50a614e8f3054`
+
 ## 2026-12-31: the end-to-end driver of the frontends on Rune can encrypt the disk (#804)
 
 - Added: `wizard/src/drive.rs`, the driver of the end-to-end test, encrypts the

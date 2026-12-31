@@ -677,6 +677,9 @@ msgstr "Die Angaben zum Abbild konnten nicht gelesen werden. Das Installationspr
 msgid "The installer could not read the system image on this computer."
 msgstr "Das Systemabbild auf diesem Computer konnte nicht gelesen werden."
 
+msgid "The installer could not copy the Secure Boot start files to the disk."
+msgstr "Die Startdateien für Secure Boot konnten nicht auf die Festplatte kopiert werden."
+
 msgid "The installer could not write the root mount options into the boot entries."
 msgstr "Die Einhängeoptionen der Wurzel konnten nicht in die Starteinträge geschrieben werden."
 
