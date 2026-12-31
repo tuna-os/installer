@@ -25,12 +25,71 @@ schema only.
   frontends on Rune use it, with the deprecated `fisherman` command only:
   the daemon request has no field for it. It is not offered for composefs or
   ZFS, never the system disk, and not a disk that is too small. It takes no
-  encryption.
+  encryption. Its words have German entries in `wizard/po/de.po`.
 - GNOME has its own /var disk choice. The five frontends in `frontends/` do
   not use this one and have nothing to do.
 
+Contracts version: `2.15.0`
+Contracts sha256: `f5704f3138cc9d9a4a300eed06c952b0f0762f8bcabafdbd6a12dc9b48a1832d`
+
+## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
+
+- Changed: typing in a search scrolls its list to the first row found, and
+  clearing it scrolls back to the pick. The list kept its old place before,
+  which hid the first matches above it.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.14.2`
+Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
+
+## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
+
+- Changed: the frontends on Rune offer the phone form only on GNOME. The shipped
+  KDE, COSMIC, Niri, XFCE and Pantheon frontends do not have it (#293), so the
+  ports do not either. A `wizard::Desktop` says whether it has it.
+- Changed: "Network settings" opens the desktop's own tool first. Where that
+  tool is not there, the order of `hardware::network_settings_command` holds.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.14.1`
+Contracts sha256: `1c26640256f6fb03d994a7c289125d700dd7be94fc19e10953c272c028a56737`
+
+## 2026-12-31: the probe reader says when Secure Boot is off
+
+- Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
+  only when `fisherman probe --json` reports `system.secure_boot` as false
+  (tuna-os/ohio#590). GNOME then preselects a passphrase without the TPM and
+  says on the TPM choices that anyone who has the computer can open the
+  disk. KDE, COSMIC, Niri, XFCE and Pantheon do not use it yet. The field
+  needs a newer fisherman pin; until then nothing changes.
+
+Contracts version: `2.14.0`
+Contracts sha256: `fec033d6c939b21ee67dc82aa6f060b2e7031312530ad5542c58dfd20de961ae`
+
+## 2026-12-31: the wizard has a German catalog
+
+- Added: `wizard/po/de.po`, a German translation of the messages of the
+  wizard. It was machine-written and has had no native speaker's review.
+  `wizard/po/bootc-wizard.pot` now holds the messages of every source file of
+  the crate and of `rust/`, and the lines of `branding/copy-defaults.json`
+  that the wizard shows without words of its own (`step_*`, `validate_*`,
+  `confirm_plan_*`, `filesystem_*`). A new one needs a German entry. The
+  install log, a backend message with no `validate_*` line, and names that
+  come from the system or the image catalog stay as they are.
+- Changed: the wizard translates those lines. A product's own line in `copy`
+  is shown as it is. The `filesystem_zfs_label` line now shows, where the
+  wizard showed `zfs`. `wizard/build.rs` keeps messages that differ only in
+  case and sentences that continue over two source lines.
+- Changed: a disk without a name and a problem with a field follow a language
+  that is picked in the wizard after they were read.
+- Added: `step_copy_id` in `rust/`, the `step_<id>` copy line of a daemon
+  step. `disk_title` there is public, for a frontend that changes its language.
+  The six `<name>-rune/` folders use the wizard. They are not shipped. The six
+  shipped frontends have to do nothing.
+
 Contracts version: `2.13.0`
-Contracts sha256: `9f541911e949dbf2ac4252240587db1c80c41b78aa0c4fb013a560e2810669fc`
+Contracts sha256: `97effbe194a9a21e11208f6b6db3ba440fb5a020ec426b771d6e932536819eb1`
 
 ## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
 

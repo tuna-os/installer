@@ -18,6 +18,14 @@ on:
       - "shared/flatpak/**"
       - "shared/rust/**"
       - "shared/wizard/**"
+      # What the manifests install and shared/wizard/build.rs reads from elsewhere.
+      - "bootc_installer/utils/phone_companion.py"
+      - "data/icons/**"
+      - "fisherman"
+      - "frontends/*/data/icons/**"
+      - "frontends/pantheon/po/**"
+      - "frontends/xfce/po/**"
+      - "po/**"
       - ".github/workflows/flatpak-gnome-rune.yml"
   workflow_dispatch:
 
@@ -41,16 +49,16 @@ jobs:
             app: org.bootcinstaller.Installer.Rune
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: kde
-            app: org.tunaos.InstallerKdeRune
+            app: org.tunaos.InstallerKde
             image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: cosmic
-            app: org.tunaos.InstallerCosmicRune
+            app: org.tunaos.InstallerCosmic
             image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447
           - desktop: niri
-            app: org.tunaos.InstallerNiriRune
+            app: org.tunaos.InstallerNiri
             image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: xfce
-            app: org.tunaos.InstallerXfceRune
+            app: org.tunaos.InstallerXfce
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: pantheon
             app: org.tunaos.InstallerPantheonRune
@@ -72,7 +80,8 @@ jobs:
           arch: x86_64
           bundle: ${{ matrix.app }}.flatpak
           manifest-path: ${{ matrix.desktop }}-rune/flatpak/${{ matrix.app }}.json
-          cache-key: flatpak-builder-${{ matrix.desktop }}-rune-x86_64-${{ github.sha }}
+          # Six caches a commit would push the shipped Flatpaks' out of the store (#814).
+          cache: false
           upload-artifact: false
 
       - uses: actions/upload-artifact@v7.0.2
@@ -97,23 +106,23 @@ jobs:
             theme: Adwaita
             packages: adwaita-icon-theme
           - desktop: kde
-            app: org.tunaos.InstallerKdeRune
+            app: org.tunaos.InstallerKde
             runtime: org.kde.Platform//6.11
             theme: breeze
             packages: breeze-icon-theme
           - desktop: cosmic
-            app: org.tunaos.InstallerCosmicRune
+            app: org.tunaos.InstallerCosmic
             runtime: org.freedesktop.Platform//25.08
             theme: Cosmic
             # COSMIC's theme is not packaged here; see the step below.
             packages: adwaita-icon-theme
           - desktop: niri
-            app: org.tunaos.InstallerNiriRune
+            app: org.tunaos.InstallerNiri
             runtime: org.kde.Platform//6.11
             theme: Adwaita
             packages: adwaita-icon-theme
           - desktop: xfce
-            app: org.tunaos.InstallerXfceRune
+            app: org.tunaos.InstallerXfce
             runtime: org.gnome.Platform//51
             theme: elementary-xfce
             packages: adwaita-icon-theme elementary-xfce-icon-theme

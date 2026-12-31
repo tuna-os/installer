@@ -1,12 +1,12 @@
 {
-  "app-id": "org.tunaos.InstallerXfceRune",
-  "runtime": "org.gnome.Platform",
-  "runtime-version": "51",
-  "sdk": "org.gnome.Sdk",
+  "app-id": "org.tunaos.InstallerNiri",
+  "runtime": "org.kde.Platform",
+  "runtime-version": "6.11",
+  "sdk": "org.kde.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "bootc-installer-xfce",
+  "command": "tuna-installer-niri",
   "finish-args": [
     "--share=network",
     "--share=ipc",
@@ -19,7 +19,7 @@
     "--talk-name=org.a11y.Bus",
     "--system-talk-name=org.freedesktop.login1",
     "--system-talk-name=org.freedesktop.PolicyKit1",
-    "--env=BOOTC_APP_ID=org.tunaos.InstallerXfceRune",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerNiri",
     "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
   ],
   "cleanup": [
@@ -28,7 +28,7 @@
   "build-options": {
     "append-path": "/usr/lib/sdk/rust-stable/bin",
     "env": {
-      "CARGO_HOME": "/run/build/bootc-installer-xfce/cargo",
+      "CARGO_HOME": "/run/build/bootc-installer-niri/cargo",
       "GOPATH": "/run/build/go-path",
       "GOCACHE": "/run/build/go-cache",
       "GOPROXY": "off"
@@ -38,22 +38,23 @@
     "../../shared/flatpak/go.json",
     "../../shared/flatpak/fisherman.json",
     {
-      "name": "bootc-installer-xfce",
+      "name": "bootc-installer-niri",
       "buildsystem": "simple",
-      "subdir": "xfce-rune",
+      "subdir": "niri-rune",
       "build-commands": [
         "cargo --offline build --locked --release",
-        "install -Dm755 target/release/bootc-installer-xfce /app/bin/bootc-installer-xfce",
+        "install -Dm755 target/release/bootc-installer-niri /app/bin/tuna-installer-niri",
         "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
-        "install -Dm644 flatpak/org.tunaos.InstallerXfceRune.desktop /app/share/applications/org.tunaos.InstallerXfceRune.desktop",
-        "install -Dm644 ../frontends/xfce/data/icons/hicolor/scalable/apps/org.tunaos.InstallerXfce.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerXfceRune.svg"
+        "install -Dm644 data/org.tunaos.InstallerNiri.desktop /app/share/applications/org.tunaos.InstallerNiri.desktop",
+        "install -Dm644 data/org.tunaos.InstallerNiri.metainfo.xml /app/share/metainfo/org.tunaos.InstallerNiri.metainfo.xml",
+        "install -Dm644 data/org.tunaos.InstallerNiri.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerNiri.svg"
       ],
       "sources": [
         {
           "type": "dir",
           "path": "../..",
           "skip": [
-            "xfce-rune/target"
+            "niri-rune/target"
           ]
         },
         "cargo-sources.json"

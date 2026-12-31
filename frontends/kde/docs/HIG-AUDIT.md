@@ -99,7 +99,7 @@ The repo is the monorepo now and the files are `01-tryorinstall.png`,
 names a workflow that no longer exists (`screenshots.yml`). `<url>` entries
 (`:69-71`) still name the old repository. A software centre or
 `appstreamcli compose` shows no screenshots. Fix sketch: monorepo raw URLs under
-`frontends/kde/docs/screenshots/` on the branch that is public (`prod`), new file
+`frontends/kde/docs/screenshots/` on the branch that is public (`dev`), new file
 names. Needs the owner's pick of branch and URL, so not done.
 
 ### Minor

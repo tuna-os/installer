@@ -24,7 +24,7 @@ separately. Do not list them here.
 
 - **Two-component**: Python GUI (GTK4/Adwaita) + fisherman Go backend (submodule at `fisherman/`)
 - **Single variant**: GNOME (default)
-- **Branch model**: `feature/xyz → dev → prod`. All PRs target `dev`. Never `prod` directly.
+- **Branch model**: `feature/xyz → dev`. All PRs target `dev`. A release is a `v*` tag on a green `dev` commit.
 - **Fisherman is a separate git repo** (`tuna-os/fisherman`). Commit there first, then update the submodule pointer in this repo.
 - **Dev loop**: `./run-dev.sh` — builds via `flatpak run org.flatpak.Builder --ccache` into `_build/`, runs with `flatpak-builder --run` (no user/system install). `/app/bin` not in PATH by default; use `/app/bin/bootc-installer`.
 - **Debug log (in `--run` mode)**: `~/.var/app/org.bootcinstaller.Installer.Devel/cache/bootc-installer/installer-debug.log`

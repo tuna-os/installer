@@ -1,0 +1,77 @@
+{
+  "app-id": "org.tunaos.InstallerKde",
+  "runtime": "org.kde.Platform",
+  "runtime-version": "6.11",
+  "sdk": "org.kde.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "tuna-installer-kde",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--filesystem=host",
+    "--filesystem=/run/fisherman",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
+    "--system-talk-name=org.freedesktop.login1",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerKde",
+    "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
+  ],
+  "cleanup": [
+    "/go"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/bootc-installer-kde/cargo",
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "modules": [
+    "../../shared/flatpak/go.json",
+    "../../shared/flatpak/fisherman.json",
+    {
+      "name": "bootc-installer-kde",
+      "buildsystem": "simple",
+      "subdir": "kde-rune",
+      "build-commands": [
+        "cargo --offline build --locked --release",
+        "install -Dm755 target/release/bootc-installer-kde /app/bin/tuna-installer-kde",
+        "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
+        "install -Dm644 data/org.tunaos.InstallerKde.desktop /app/share/applications/org.tunaos.InstallerKde.desktop",
+        "install -Dm644 data/org.tunaos.InstallerKde.metainfo.xml /app/share/metainfo/org.tunaos.InstallerKde.metainfo.xml",
+        "install -Dm644 data/icons/hicolor/scalable/apps/org.tunaos.InstallerKde.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerKde.svg",
+        "install -Dm644 data/icons/LICENSES/LICENSE-noto-emoji-images-Apache-2.0 /app/share/licenses/org.tunaos.InstallerKde/LICENSE-noto-emoji-images-Apache-2.0",
+        "install -Dm644 data/icons/LICENSES/OFL-noto-emoji-font-1.1 /app/share/licenses/org.tunaos.InstallerKde/OFL-noto-emoji-font-1.1",
+        "install -Dm644 data/icons/NOTICE /app/share/licenses/org.tunaos.InstallerKde/NOTICE",
+        "install -Dm644 data/icons/hicolor/128x128/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/128x128/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/16x16/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/16x16/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/22x22/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/22x22/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/24x24/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/24x24/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/256x256/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/256x256/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/32x32/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/32x32/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/48x48/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/48x48/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/512x512/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/512x512/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/64x64/apps/org.tunaos.InstallerKde.png /app/share/icons/hicolor/64x64/apps/org.tunaos.InstallerKde.png",
+        "install -Dm644 data/icons/hicolor/symbolic/apps/org.tunaos.InstallerKde-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.tunaos.InstallerKde-symbolic.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "kde-rune/target"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}

@@ -41,6 +41,12 @@ pub struct Desktop {
     /// The command that has the session type with a layout; `{id}`, `{layout}` and
     /// `{variant}` are filled in.
     pub keyboard: &'static [&'static str],
+    /// The command that opens the desktop's own network settings. Where it is empty or not
+    /// there, the first tool of `hardware::network_settings_command` opens.
+    pub network_settings: &'static [&'static str],
+    /// Whether the account can also be typed on a phone. Only the GNOME frontend ships this;
+    /// the others took it out (#293).
+    pub phone: bool,
 }
 
 impl Desktop {
@@ -165,7 +171,7 @@ pub struct Wizard {
     /// What is typed, by the id of its field. Passwords too, so this is never printed.
     fields: BTreeMap<&'static str, String>,
     /// What is wrong with a field or a page.
-    pub(crate) problems: BTreeMap<&'static str, String>,
+    pub(crate) problems: BTreeMap<&'static str, validate::Problem>,
     /// The details that are open.
     open: BTreeSet<&'static str>,
 
@@ -328,7 +334,8 @@ impl Wizard {
     }
 
     pub(crate) fn problem(&self, id: &str) -> String {
-        self.problems.get(id).cloned().unwrap_or_default()
+        let found = self.problems.get(id);
+        found.map_or_else(String::new, |p| words::problem(&self.system.brand, p))
     }
 
     // What is chosen.
@@ -764,6 +771,7 @@ impl Wizard {
             return;
         };
         self.set_field(id, text);
+        self.show_found(id);
         match id {
             "image-url" => {
                 self.image = Image::Custom(text.trim().into());
@@ -780,6 +788,24 @@ impl Wizard {
             }
             "username" | "hostname" => self.check_account(),
             _ => {}
+        }
+    }
+
+    /// The list under a search stays scrolled where it was, which can hide what was found
+    /// above it: scrolls to the first row, or back to the pick when the search is empty.
+    fn show_found(&mut self, search_id: &str) {
+        let screen = self.front();
+        let blocks = screen.all_blocks();
+        let row = blocks.into_iter().find_map(|block| match block {
+            Block::List { search, choices } if search.id == search_id => {
+                let pick = choices.current.as_ref().filter(|_| search.value.is_empty());
+                let pick = pick.or_else(|| choices.rows.first().map(|row| &row.id))?;
+                Some(format!("{}-{pick}", choices.id))
+            }
+            _ => None,
+        });
+        if let Some(row) = row {
+            self.effect(Effect::Scroll(row));
         }
     }
 
@@ -917,8 +943,8 @@ impl Wizard {
         if !self.is_real() {
             return;
         }
-        let open = || {
-            let argv = hardware::network_settings_command();
+        let own = self.desktop.network_settings;
+        let spawn = |argv: Vec<String>| {
             let (program, args) = argv.split_first()?;
             let mut child = std::process::Command::new(program)
                 .args(args)
@@ -928,6 +954,11 @@ impl Wizard {
             std::thread::sleep(Duration::from_millis(300));
             let ended = child.try_wait().ok().flatten();
             ended.is_none_or(|status| status.success()).then_some(())
+        };
+        let open = move || {
+            let own = (!own.is_empty()).then(|| offline::host_command(own));
+            own.and_then(spawn)
+                .or_else(|| spawn(hardware::network_settings_command()))
         };
         self.background(open, |wizard, opened| {
             if opened.is_none() {

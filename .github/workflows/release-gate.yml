@@ -1,0 +1,113 @@
+name: Release gate
+
+# The automatic release. Each push to `dev` is tested here, and a commit that
+# passes is tagged (vYYYY.MM.DD-<short sha>) and released: release.yml runs on
+# the tag, cuts the GitHub release and publishes every frontend's Flatpak.
+# docs/RELEASE.md is the human description.
+#
+# The tests are the reusable workflows below, so what a release needs is
+# exactly the jobs in this file. One run at a time: a run in progress is never
+# cancelled, and of the pushes that arrive meanwhile only the newest waits.
+#
+# release.yml is dispatched by hand here because a tag that GITHUB_TOKEN
+# pushes never triggers a workflow.
+#
+# `force: true` skips the tests. It exists for the day they are wrong; it is
+# not the normal path.
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Release the head of dev without testing it
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release-gate
+  cancel-in-progress: false
+
+jobs:
+  python:
+    name: Python
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/python-test.yml
+
+  go:
+    name: Go
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/go-test.yml
+
+  # Every frontend drives its real backend path, and the recipe each one
+  # produced is installed and booted in a VM.
+  e2e:
+    name: End to end
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+      packages: read
+    uses: $/.github/workflows/e2e.yml
+
+  recipe:
+    name: Recipes
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/recipe-compliance.yml
+
+  manifests:
+    name: Manifests
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/validate-flatpak.yml
+
+  tag:
+    timeout-minutes: 15 # provisional
+    name: Tag
+    needs: [python, go, e2e, recipe, manifests]
+    # `force` skips the tests, so their results are "skipped" then. Without
+    # it, every one of them must have succeeded.
+    if: >-
+      !cancelled() && (inputs.force ||
+      (needs.python.result == 'success' && needs.go.result == 'success' &&
+      needs.e2e.result == 'success' && needs.recipe.result == 'success' &&
+      needs.manifests.result == 'success'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7.0.1 # zizmor: ignore[artipacked] the next step pushes the release tag with these credentials
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      # GITHUB_TOKEN pushes do not trigger push workflows, by design, so the
+      # release is dispatched explicitly, on the tag.
+      - name: Tag and dispatch the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          held=$(git tag --contains "$SHA" --list 'v*' | sed -n 1p)
+          if [ -n "$held" ]; then
+            echo "$SHA is already in $held"; exit 0
+          fi
+          TAG="v$(date -u +%Y.%m.%d)-$(git rev-parse --short "$SHA")"
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG" "$SHA"
+          git push origin "refs/tags/$TAG"
+          gh workflow run release.yml --ref "$TAG" -f expected_sha="$SHA"
+          echo "- tagged \`$SHA\` as \`$TAG\` and dispatched release.yml" >> "$GITHUB_STEP_SUMMARY"

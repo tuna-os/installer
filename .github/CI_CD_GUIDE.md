@@ -1,6 +1,6 @@
 # CI/CD Guide — bootc-installer monorepo
 
-Reference for every workflow in this repository, the promotion/release flow,
+Reference for every workflow in this repository, the release flow,
 and the release qualification runbook. The narrative version of the release
 flow is [`docs/RELEASE.md`](../docs/RELEASE.md); this page is the index.
 
@@ -9,22 +9,24 @@ flow is [`docs/RELEASE.md`](../docs/RELEASE.md); this page is the index.
 ## Branches
 
 ```
-feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)──▶ prod ──▶ release.yml
+feature/xyz ──PR──▶ dev ──release-gate.yml (tests pass)──▶ v* tag ──▶ release.yml
 ```
 
 - All PRs target `dev`. Merge queue is enabled on `dev`.
-- `prod` is a fast-forward of `dev`, moved only by `promote.yml`. Never push
-  to it by hand and never open a PR against it.
+- There is no release branch. A release is a `v*` tag on `dev`.
 - Bots push `[skip ci]` commits to `dev` (refreshed screenshots, refreshed
-  walkthrough). Promotion skips those when picking a candidate.
+  walkthrough). Those pushes start nothing.
 
 ---
 
 ## Workflows
 
-### Validation (run on PRs and pushes to `dev`)
+### Validation (run on PRs; most also on pushes to `dev`)
 
-| Workflow | Job names (as the promotion gate sees them) | Scope |
+`release-gate.yml` calls `python-test.yml`, `go-test.yml`, `e2e.yml`,
+`recipe-compliance.yml` and `validate-flatpak.yml` for a `dev` push.
+
+| Workflow | Job names | Scope |
 |---|---|---|
 | `python-test.yml` | `Unit Tests (no display)`, `UI Integration Tests (offscreen GTK)` | GNOME frontend. Coverage gate `--cov-fail-under` is a ratchet; never lower it. |
 | `go-test.yml` | `Unit Tests` | fisherman submodule: vet, tests, 20% coverage floor, race detector. |
@@ -39,19 +41,19 @@ feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)─
 | `ci-niri.yml` | `Go backend (niri)` | gofmt / vet / build / test for `frontends/niri/installer`. |
 | `cargo-sources-cosmic.yml` | `cargo-sources matches Cargo.lock (cosmic)` | Offline cargo vendoring stays in sync with `Cargo.lock`. |
 | `cargo-test-cosmic.yml` | `Cargo Tests (cosmic)` | `cargo test` for `frontends/cosmic`. The tests open no window; the e2e test is `#[ignore]`d and runs from `e2e.yml`. |
-| `cargo-test-gnome-rune.yml` | `Cargo Tests (shared wizard)`, `Cargo Tests (gnome-rune)`, `Cargo Tests (kde-rune)`, `Cargo Tests (cosmic-rune)`, `Cargo Tests (niri-rune)`, `Cargo Tests (xfce-rune)`, `Cargo Tests (pantheon-rune)`, `cargo-sources matches Cargo.lock (rune)` | The frontends on Rune (not shipped) and the wizard they draw (`shared/wizard/`): format, lint, tests, a picture of every page and what a screen reader gets of it. Pull requests and by hand only, so that it cannot hold up a promotion. |
+| `cargo-test-gnome-rune.yml` | `Cargo Tests (shared wizard)`, `Cargo Tests (gnome-rune)`, `Cargo Tests (kde-rune)`, `Cargo Tests (cosmic-rune)`, `Cargo Tests (niri-rune)`, `Cargo Tests (xfce-rune)`, `Cargo Tests (pantheon-rune)`, `cargo-sources matches Cargo.lock (rune)` | The frontends on Rune (not shipped) and the wizard they draw (`shared/wizard/`): format, lint, tests, a picture of every page and what a screen reader gets of it. Pull requests and by hand only, so that it cannot hold up a release. |
 | `flatpak-gnome-rune.yml` | `Flatpak (<frontend>-rune)`, `Flatpak pictures (<frontend>-rune)` | Builds the Flatpak of each of the six ports, x86_64, then pictures its pages from inside the sandbox: fails without the product logo or the desktop's icon theme of the host. Publishes nothing. Pull requests and by hand only. |
 | `e2e-gnome-rune.yml` | `E2E (<name>-rune)`, `E2E (install <name>-rune)` | What `e2e.yml` does, for each of the six ports to Rune, on pull requests and by hand. |
 | `e2e.yml` | `E2E (gnome)`, `E2E (kde)`, `E2E (cosmic)`, `E2E (niri)`, `E2E (xfce)`, `E2E (pantheon)`, `E2E (install <frontend>)` | The gate that proves the installers work: each frontend drives its real backend launch path to Done against the real fisherman's validation, then the recipe it produced is installed onto a loop disk and booted in QEMU. See `shared/e2e/README.md`. |
-| `recipe-compliance.yml` | `Recipe compliance (gnome)`, `(kde)`, `(cosmic)`, `(niri)`, `(xfce)`, `(pantheon)`, `Recipe compliance` | Drives each case in `shared/recipe/fixtures/compliance.json` through the recipe builder of each frontend and compares the recipes byte for byte. The GNOME job also sends each expected recipe to `fisherman validate --json --partial`. No path filter. `Recipe compliance` is in `REQUIRED_CHECKS`. See `shared/recipe/README.md`. |
+| `recipe-compliance.yml` | `Recipe compliance (gnome)`, `(kde)`, `(cosmic)`, `(niri)`, `(xfce)`, `(pantheon)`, `Recipe compliance` | Drives each case in `shared/recipe/fixtures/compliance.json` through the recipe builder of each frontend and compares the recipes byte for byte. The GNOME job also sends each expected recipe to `fisherman validate --json --partial`. No path filter. See `shared/recipe/README.md`. |
 | `browser-walkthrough.yml` | `Browser walkthrough (gnome)`, `(xfce)`, `(niri)` | Playwright walks every wizard page in a browser: GNOME and XFCE through GTK Broadway, Niri as a WebAssembly build. The `niri` leg is advisory (`continue-on-error`). See `shared/browser/README.md`. |
 | `wasm-kde.yml` | `Build KDE frontend for wasm` | Build check: compiles `frontends/kde` with Qt for WebAssembly and Emscripten. Nothing is served yet. |
-| `wasm-cosmic.yml` | `COSMIC wasm check (advisory)` | Compiles `frontends/cosmic` for `wasm32-unknown-unknown` against the forks pinned in `frontends/cosmic/web/cargo-patch.toml`. Advisory: not in `REQUIRED_CHECKS`, and on `dev` the job stays green with a warning. |
+| `wasm-cosmic.yml` | `COSMIC wasm check (advisory)` | Compiles `frontends/cosmic` for `wasm32-unknown-unknown` against the forks pinned in `frontends/cosmic/web/cargo-patch.toml`. Advisory: the release gate does not call it, and on `dev` the job stays green with a warning. |
 | `sbom.yml` | `SBOM (<frontend>)` | SPDX SBOM of the Flatpak of each frontend. A dry run on PRs and `dev` pushes that change an SBOM input. `release.yml` calls it and attaches the files to the release. |
 | `validate-flatpak.yml` | `Validate Flatpak manifests` | GNOME manifests are well-formed with required fields. |
 | `actionlint.yml` | `actionlint` | Workflow syntax. |
 | `actions-security.yml` | `lockfile`, `zizmor` | `gh actions-lock --verify` against `.github/workflows/actions.lock`, and the zizmor security lint of the workflows. Runs on every PR. See `docs/RELEASE.md`, "Action pinning". |
-| `nightly.yml` | — | Weekly test sweep of `dev` and `prod`. |
+| `nightly.yml` | — | Weekly test sweep of `dev`. |
 | `drop-bot-review-requests.yml` | — | Stops CODEOWNERS review requests on bot PRs. |
 
 ### Documentation
@@ -64,31 +66,24 @@ feature/xyz ──PR──▶ dev ──promote.yml (all checks green + soak)─
 
 | Workflow | Trigger | What |
 |---|---|---|
-| `published-freshness.yml` | daily 07:23 UTC; manual | Checks that each GHCR frontend tag contains the build that `prod` last released (`shared/ci/published_freshness.py`). When a frontend is stale, the job fails and opens or updates one issue labelled `published-freshness`. It closes that issue when all frontends match again. |
+| `published-freshness.yml` | daily 07:23 UTC; manual | Checks that each GHCR frontend tag contains the build that was last released (`shared/ci/published_freshness.py`). When a frontend is stale, the job fails and opens or updates one issue labelled `published-freshness`. It closes that issue when all frontends match again. |
 
-### Promotion and release
+### Release
 
 | Workflow | Trigger | What |
 |---|---|---|
-| `promote.yml` | completion of any validation workflow on `dev`; hourly catch-up; manual | Gate: candidate is newest non-`[skip ci]` `dev` commit, descends from `prod`, older than `SOAK_MINUTES` (the job sleeps out the remainder), every check run complete and green, every `REQUIRED_CHECKS` name present. Then fast-forwards `prod` and dispatches `release.yml`. |
-| `release.yml` | dispatch on `prod` (from promote); `v*` tag push; manual on `prod` | Builds GNOME bundles via `flatpak.yml`, cuts the `vYYYY.MM.DD-<sha>` release marked `--latest`, verifies the `/releases/latest/download/` URLs, then publishes each changed frontend's Flatpak. |
-| `publish-flatpak.yml` | `workflow_call` from release / frontends validation; manual | One frontend (the `frontend` input) → `ghcr.io/tuna-os/bootc-installer:<frontend>` and the tuna-os Flatpak remote, through `publish-oci.yml`. The per-frontend values are in `shared/ci/frontends.json`. It publishes only from `prod` or a `v*` tag; with `publish` off it builds only, on any ref. |
-
-Names matter: `promote.yml` lists workflow *names* in its `workflow_run`
-trigger and job *names* in `REQUIRED_CHECKS`. Renaming a job or workflow
-means updating both.
-`tests/unit/test_promote_gate.py` fails when a name in one of
-the two lists matches nothing, and when a workflow that runs on `dev` is
-absent from the trigger list (`docs/RELEASE.md`, "Knobs").
+| `release-gate.yml` | push to `dev`; manual | Calls the five release tests; when all succeed, tags the commit and dispatches `release.yml` on the tag. |
+| `release.yml` | dispatch on a tag (from the gate); `v*` tag push; manual on a tag | Builds GNOME bundles via `flatpak.yml`, cuts the `vYYYY.MM.DD-<sha>` release marked `--latest`, verifies the `/releases/latest/download/` URLs, then publishes each changed frontend's Flatpak. |
+| `publish-flatpak.yml` | `workflow_call` from release / frontends validation; manual | One frontend (the `frontend` input) → `ghcr.io/tuna-os/bootc-installer:<frontend>` and the tuna-os Flatpak remote, through `publish-oci.yml`. The per-frontend values are in `shared/ci/frontends.json`. It publishes only from a `v*` tag; with `publish` off it builds only, on any ref. |
 
 ---
 
 ## Release process
 
-There is no manual release step. A `dev` commit that passes every check and
-sits for the soak window is promoted and released automatically. See
+There is no manual release step. A `dev` push that passes the release tests
+is tagged and released automatically. See
 [`docs/RELEASE.md`](../docs/RELEASE.md) for the escape hatches (`force`,
-promoting a specific sha, hotfix tags, rollback, pausing).
+releasing a specific commit, hotfix tags, rollback, pausing).
 
 Release assets:
 
@@ -113,7 +108,7 @@ just capture              # GNOME screenshot walkthrough, as screenshots-gnome.y
 just walkthrough          # cross-frontend parity page from the committed captures
 ```
 
-All of it must be green before `promote.yml` will move `prod`; running it
+The release tests must pass before `release-gate.yml` tags a commit; running them
 locally is for diagnosing a red `dev`, not a step in releasing.
 
 ### Hardware-only checks (manual, not gated in CI)

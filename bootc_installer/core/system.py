@@ -244,6 +244,13 @@ class Systeminfo:
         return fisherman_probe.tpm_usable(result) if result else False
 
     @staticmethod
+    def secure_boot_off() -> bool:
+        """Whether fisherman's probe says Secure Boot is off. A TPM key with
+        no PIN then opens the disk for anything started on the computer."""
+        result = Systeminfo.probe()
+        return fisherman_probe.secure_boot_off(result) if result else False
+
+    @staticmethod
     def generate_hostname(stem: str | None = None) -> str:
         """Propose a hostname like 'marlin-a7c3'.
 

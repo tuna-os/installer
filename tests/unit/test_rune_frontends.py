@@ -17,6 +17,14 @@ FRONTENDS = [
     "xfce-rune",
 ]
 TOOLKIT = "https://github.com/hanthor/rune-adwaita"
+# The ports whose Flatpak already takes the place of the shipped one: the same app id and
+# command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
+DROP_IN = {
+    "cosmic-rune": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
+    "kde-rune": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
+    "niri-rune": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
+    "xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
+}
 
 
 def code(frontend):
@@ -103,7 +111,7 @@ def test_the_flatpak_sources_have_the_toolkit_pin(frontend):
 
 
 def flatpak_manifest(frontend):
-    [path] = (ROOT / frontend / "flatpak").glob("*Rune.json")
+    [path] = (ROOT / frontend / "flatpak").glob("org.*.json")
     return path, json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -113,16 +121,34 @@ def test_its_flatpak_is_its_own(frontend):
     app_id = manifest["app-id"]
     package = tomllib.loads((ROOT / frontend / "Cargo.toml").read_text(encoding="utf-8"))
     assert path.name == f"{app_id}.json"
-    assert manifest["command"] == package["package"]["name"]
+    if frontend not in DROP_IN:
+        assert app_id.endswith("Rune")
+        assert manifest["command"] == package["package"]["name"]
     assert f"--env=BOOTC_APP_ID={app_id}" in manifest["finish-args"]
-    assert (path.parent / f"{app_id}.desktop").is_file()
+    beside = path.parent.parent / "data" if frontend in DROP_IN else path.parent
+    assert (beside / f"{app_id}.desktop").is_file()
 
 
 def test_no_two_flatpaks_share_an_id():
-    ids = [flatpak_manifest(f)[1]["app-id"] for f in FRONTENDS]
+    ids = [flatpak_manifest(f)[1]["app-id"] for f in FRONTENDS if f not in DROP_IN]
     shipped = {json.loads(p.read_text(encoding="utf-8")).get("app-id")
                for p in ROOT.glob("frontends/*/flatpak/org.*.json")}
     assert len(set(ids)) == len(ids) and not shipped & set(ids)
+
+
+@pytest.mark.parametrize("frontend", sorted(DROP_IN))
+def test_its_flatpak_takes_the_place_of_the_shipped_one(frontend):
+    old = json.loads((ROOT / DROP_IN[frontend]).read_text(encoding="utf-8"))
+    new = flatpak_manifest(frontend)[1]
+    assert (new["app-id"], new["command"]) == (old["app-id"], old["command"])
+    assert set(old["finish-args"]) <= set(new["finish-args"])
+    assert "../../shared/flatpak/fisherman.json" in new["modules"]
+    built = "\n".join(new["modules"][-1]["build-commands"])
+    for path in (f"/app/bin/{old['command']}",
+                 f"/app/share/applications/{old['app-id']}.desktop",
+                 f"/app/share/metainfo/{old['app-id']}.metainfo.xml",
+                 f"/app/share/icons/hicolor/scalable/apps/{old['app-id']}.svg"):
+        assert path in built
 
 
 @pytest.mark.parametrize("frontend", FRONTENDS)
@@ -149,6 +175,17 @@ def test_its_flatpak_reaches_the_socket_of_fishermand(frontend):
 @pytest.mark.parametrize("frontend", FRONTENDS)
 def test_its_flatpak_has_the_permissions_of_the_others(frontend):
     assert permissions(frontend) == permissions("gnome-rune")
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_it_offers_the_phone_form_only_where_the_shipped_one_does(frontend):
+    name = frontend.removesuffix("-rune")
+    features = ROOT / f"frontends/{name}/features.json"
+    if name == "gnome":
+        features = ROOT / "shared/walkthrough/features-gnome.json"
+    shipped = json.loads(features.read_text(encoding="utf-8"))["features"]
+    [phone] = re.findall(r"phone: (true|false),", code(frontend))
+    assert (phone == "true") == shipped["phone_companion"].startswith("yes")
 
 
 def e2e_jobs():
@@ -188,6 +225,25 @@ def test_the_flatpak_pictures_have_the_whole_cosmic_theme():
     # COSMIC installs both trees into one theme; some icons are only in extra/.
     for tree in ("freedesktop/scalable", "extra/scalable"):
         assert f"cosmic-icons/{tree}" in flatpak_workflow()
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_a_change_to_what_its_flatpak_takes_builds_it(frontend):
+    text = json.dumps(flatpak_manifest(frontend)[1])
+    used = set(re.findall(r'(?<![\w-]/)(?<![\w-])(?:frontends/[\w-]+/)?(?:data|flatpak)/[\w./-]+', text))
+    build = (ROOT / "shared/wizard/build.rs").read_text(encoding="utf-8")
+    used |= {f"{folder}/x.po" for folder in re.findall(r'"([\w/-]*po)",', build)}
+    used |= set(re.findall(r'join\("([\w/]+\.py)"\)', build))
+    used = {u for u in used if (ROOT / u).exists() or u.endswith("/x.po")}
+    trigger = flatpak_workflow().split("\njobs:\n")[0]
+    globs = re.findall(r'- "([^"]+)"', trigger)
+
+    def covered(path):
+        return any(re.fullmatch(glob.replace("**", "\0").replace("*", "[^/]*")
+                                .replace("\0", ".*"), path) for glob in globs)
+
+    assert len(used) >= 5
+    assert not {u for u in used if not covered(u)}
 
 
 def test_the_flatpak_build_images_are_pinned():

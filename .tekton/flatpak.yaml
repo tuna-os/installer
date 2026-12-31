@@ -31,7 +31,7 @@ metadata:
   annotations:
     # On demand only: a pull-request comment `/pilot-flatpak` (or `/pilot-all`).
     pipelinesascode.tekton.dev/on-comment: "^/pilot-(flatpak|all)$"
-    pipelinesascode.tekton.dev/on-target-branch: "[dev, prod]"
+    pipelinesascode.tekton.dev/on-target-branch: "[dev]"
     pipelinesascode.tekton.dev/cancel-in-progress: "true"
     pipelinesascode.tekton.dev/max-keep-runs: "5"
 spec:

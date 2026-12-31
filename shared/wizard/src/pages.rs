@@ -447,7 +447,7 @@ impl Wizard {
     fn var_name(&self) -> Option<String> {
         let disk = self.var_disk()?;
         let (name, path) = (disk.name(), &disk.info.path);
-        Some(match name == path {
+        Some(match name.as_ref() == path.as_str() {
             true => path.clone(),
             false => format!("{name} ({path})"),
         })
@@ -483,7 +483,7 @@ impl Wizard {
         let leaf = self.leaf().filter(|leaf| leaf.filesystems.len() > 1)?;
         let current = self.system.filesystem(&self.choices()).ok();
         let name = |id: &String| {
-            let own = copy(&self.system.brand, &format!("filesystem_{id}_label"), "");
+            let own = words::line(&self.system.brand, &format!("filesystem_{id}_label"));
             if own.is_empty() { id.clone() } else { own }
         };
         let rows = leaf
@@ -620,7 +620,7 @@ impl Wizard {
             }));
         }
         let mut screen = self.head(Icon::User, &words::ACCOUNT, blocks);
-        if self.system.asks("qr_companion") {
+        if self.desktop.phone && self.system.asks("qr_companion") {
             screen
                 .buttons
                 .push(Button::new("use-phone", say(words::PHONE.title)).icon(Icon::Phone));
@@ -629,7 +629,7 @@ impl Wizard {
     }
 
     fn disk_name(&self) -> String {
-        let named = self.disk().map(|disk| disk.name().to_owned());
+        let named = self.disk().map(|disk| disk.name().into_owned());
         named.or_else(|| self.disk.clone()).unwrap_or_default()
     }
 
@@ -678,7 +678,7 @@ impl Wizard {
         if let Some(disk) = self.disk() {
             let icon = Icon::of_disk(&disk.info.transport_label, disk.info.removable);
             let values = [
-                ("disk", disk.name()),
+                ("disk", &*disk.name()),
                 ("size", disk.info.size_label.as_str()),
             ];
             let value = say_with(words::DISK_AND_SIZE, &values);
@@ -776,7 +776,7 @@ impl Wizard {
 
     fn progress(&self) -> Screen {
         let state = &self.run.progress;
-        let step = match state.step_label(&self.system.brand) {
+        let step = match words::step(&self.system.brand, state) {
             step if step.is_empty() => say(words::STARTING),
             step => step,
         };
@@ -916,7 +916,7 @@ impl Wizard {
                 code: error.code.clone(),
                 message: error.message.clone(),
             };
-            let why = sentence(&problem.render());
+            let why = sentence(&words::problem(brand, &problem));
             if !why.is_empty() {
                 blocks.push(Block::Notice(Tone::Error, why));
             }
@@ -1050,7 +1050,7 @@ fn disk_row(disk: &Disk) -> Choice {
     let row = Choice::new(
         &info.path,
         Some(Icon::of_disk(&info.transport_label, info.removable)),
-        disk.name(),
+        disk.name().into_owned(),
     );
     if let Some(minimum) = &disk.needs {
         let values = [
@@ -1065,10 +1065,11 @@ fn disk_row(disk: &Disk) -> Choice {
         };
     }
     // Two disks of one model differ in their path.
+    let name = disk.name();
     let parts = [&info.size_label, &info.transport_label, &info.path];
     let parts = parts
         .into_iter()
-        .filter(|part| !part.is_empty() && *part != disk.name());
+        .filter(|part| !part.is_empty() && *part != &name);
     Choice {
         detail: parts.cloned().collect::<Vec<_>>().join(" · "),
         badge: if info.removable {

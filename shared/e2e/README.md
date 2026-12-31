@@ -1,7 +1,7 @@
 # End-to-end gate
 
 `.github/workflows/e2e.yml` proves the installers work, not only that they
-render. `promote.yml` requires every job here, so nothing reaches `prod`
+render. `release-gate.yml` calls this workflow, so nothing is released
 until all five frontends have produced a recipe that the real fisherman
 installed and booted.
 
