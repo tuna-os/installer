@@ -28,10 +28,12 @@ schema only.
   `io.systemd.CryptEnroll.Enroll`. It needs a fishermand that accepts an empty
   passphrase in `Install`.
 - The deprecated `fisherman` command asks before the install, as before.
+- `probe/`, `e2e/`: the fisherman pin moves, and its probe reports
+  `system.secure_boot`. The fixtures carry it. No frontend reads it yet.
 - Used by the six frontends on Rune. The shipped frontends do not change.
 
 Contracts version: `2.14.0`
-Contracts sha256: `d9446dec7cffadb9f90c3593ff76f11a78f6f3e8c202b82ae45ea9dc4afc1fb6`
+Contracts sha256: `b6cf7e5e2af2830d9b6346e936e70ffe779e3af9e26560878cf8de4a22185e97`
 
 ## 2026-12-31: the wizard has a German catalog
 
