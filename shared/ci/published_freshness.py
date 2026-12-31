@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Are both GHCR frontend architecture tags the build `prod` last released?
+"""Are both GHCR frontend architecture tags the build that was last released?
 
 publish-oci.yml pushes each Flatpak to
 ghcr.io/tuna-os/bootc-installer:<frontend> and
 ghcr.io/tuna-os/bootc-installer:<frontend>-aarch64. This check reads
 org.flatpak.subject from each public OCI image config and compares its source
-commit with the last successful release.yml run on prod. A subject without a
+commit with the last successful release.yml run. A subject without a
 sha falls back to org.flatpak.timestamp.
 
 The published commit need not be the release commit: release.yml only
 republishes a frontend when files used to build it changed since its last
 successful publish. `touches` applies that shipping-input rule. A published
-commit must be on prod and either an ancestor of the successful release with
+commit must be released and either an ancestor of the successful release with
 no intervening frontend input changes, or newer than it (a release is still
-publishing, or prod was republished by hand). Changes on prod not covered by
+publishing, or a tag was republished by hand). Released changes not covered by
 the tag are stale once the newest release run has completed; a queued or
 running release is only noted.
 
 Exit status: 0 everything is fresh, 1 something is stale, 2 the check itself
-could not run. Run it locally from a clone that has origin/prod fetched:
+could not run. Run it locally from a clone that has origin/dev and the v* tags fetched:
 
-    python3 shared/ci/published_freshness.py --git-dir . --prod-ref origin/prod
+    python3 shared/ci/published_freshness.py --git-dir .
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ _SHARED_INPUTS = {
 }
 # The four non-GNOME manifests build the fisherman submodule (shared/flatpak/
 # fisherman.json, source ../../fisherman), so a bump of its gitlink is a change
-# to each of their Flatpaks. The rule used to miss it: promoting the fisherman
+# to each of their Flatpaks. The rule used to miss it: releasing the fisherman
 # fix for guppy:xfce (tuna-os/fisherman#484) skipped Publish (xfce), and the
 # live overlay kept installing the old bundle.
 _FISHERMAN_PIN = ("fisherman", "shared/flatpak/fisherman.json")
@@ -154,7 +154,7 @@ def _when(ts):
 def evaluate(frontend, images, released, history):
     """Decide whether one frontend is stale.
 
-    released: {"sha", "prod_head", "latest_run": {"head_sha", "status",
+    released: {"sha", "tag_head", "latest_run": {"head_sha", "status",
     "conclusion"}} or released["sha"] None when no release run succeeded.
     history: an object with
       is_ancestor(a, b) -> bool | None (None: commit unknown here)
@@ -189,16 +189,16 @@ def evaluate(frontend, images, released, history):
 
     rel = released.get("sha")
     if not rel:
-        v.reasons.append("no successful release.yml run on prod to compare against")
+        v.reasons.append("no successful release.yml run to compare against")
     else:
         bases = {rel}
         for img in current:
-            base = _check_image(v, img, rel, released.get("prod_head"), history)
+            base = _check_image(v, img, rel, released.get("tag_head"), history)
             if base:
                 bases.add(base)
         # The pending check starts from the newest commit already served:
         # an image built after the last successful release (a release still
-        # publishing, or a hand-dispatched publish on prod) already covers
+        # publishing, or a hand-dispatched publish) already covers
         # what it was built from.
         newest = [b for b in bases if all(history.is_ancestor(o, b) for o in bases)]
         _check_pending(v, released, newest[0] if newest else rel, history)
@@ -226,15 +226,15 @@ def _check_image(v, img, rel, head, history):
         return None
     if img.commit == rel:
         return None
-    on_prod = history.is_ancestor(img.commit, head or rel)
-    if on_prod is None:
+    on_tag = history.is_ancestor(img.commit, head or rel)
+    if on_tag is None:
         v.reasons.append(f"{label} was built from {_short(img.commit)}, which is not in this repository")
         return None
-    if not on_prod:
-        v.reasons.append(f"{label} was built from {_short(img.commit)}, which is not on prod")
+    if not on_tag:
+        v.reasons.append(f"{label} was built from {_short(img.commit)}, which is not in a release")
         return None
     if history.is_ancestor(rel, img.commit):
-        # Newer than the last successful release, and on prod.
+        # Newer than the last successful release, and in a release tag.
         return img.commit
     diff = touches(fe, history.changed(img.commit, rel))
     if diff:
@@ -249,7 +249,7 @@ def _check_image(v, img, rel, head, history):
 
 def _check_pending(v, released, base, history):
     fe = v.frontend
-    rel, head = released.get("sha"), released.get("prod_head")
+    rel, head = released.get("sha"), released.get("tag_head")
     if not head or head == base:
         return
     diff = touches(fe, history.changed(base, head))
@@ -258,12 +258,12 @@ def _check_pending(v, released, base, history):
     run = released.get("latest_run") or {}
     if run.get("head_sha") == head and run.get("status") != "completed":
         v.notes.append(
-            f"prod HEAD {_short(head)} has {fe} changes; its release run is {run.get('status')}"
+            f"newest tag {_short(head)} has {fe} changes; its release run is {run.get('status')}"
         )
         return
     if run.get("status") != "completed":
         v.notes.append(
-            f"prod HEAD {_short(head)} has {fe} changes; a release run is {run.get('status')}"
+            f"newest tag {_short(head)} has {fe} changes; a release run is {run.get('status')}"
         )
         return
     if run.get("head_sha") == head:
@@ -274,7 +274,7 @@ def _check_pending(v, released, base, history):
             f"{_short(run.get('head_sha'))})"
         )
     v.reasons.append(
-        f"prod HEAD {_short(head)} has {len(diff)} {fe} file change(s) not yet "
+        f"newest tag {_short(head)} has {len(diff)} {fe} file change(s) not yet "
         f"published (last successful release {_short(rel)}), and {why}"
     )
 
@@ -285,8 +285,8 @@ def render(verdicts, released, registry_url) -> str:
         "## Published Flatpak freshness",
         "",
         f"- registry: {registry_url}/{PACKAGE}",
-        f"- prod HEAD: `{_short(released.get('prod_head'))}`",
-        f"- last successful release.yml on prod: `{_short(released.get('sha'))}`",
+        f"- newest tag: `{_short(released.get('tag_head'))}`",
+        f"- last successful release.yml : `{_short(released.get('sha'))}`",
         "",
         "| frontend | state | served from |",
         "|---|---|---|",
@@ -332,6 +332,11 @@ class GitHistory:
     def rev_parse(self, ref):
         return self._git("rev-parse", "--verify", f"{ref}^{{commit}}").stdout.strip()
 
+    def newest_release(self):
+        """The nearest v* tag on dev: what was last released."""
+        return self._git("describe", "--tags", "--abbrev=0", "--match", "v*",
+                         "origin/dev").stdout.strip()
+
     def is_ancestor(self, a, b):
         if not (self._known(a) and self._known(b)):
             return None
@@ -355,16 +360,16 @@ def gh_api(path):
     return json.loads(out.stdout)
 
 
-def release_state(repo, prod_head):
+def release_state(repo, tag_head):
     runs = gh_api(
-        f"repos/{repo}/actions/workflows/release.yml/runs?branch=prod&per_page=50"
+        f"repos/{repo}/actions/workflows/release.yml/runs?per_page=50"
     ).get("workflow_runs", [])
     ok = next((r for r in runs if r.get("conclusion") == "success"), None)
     latest = runs[0] if runs else {}
     return {
         "sha": ok["head_sha"] if ok else None,
         "run_url": ok["html_url"] if ok else None,
-        "prod_head": prod_head,
+        "tag_head": tag_head,
         "latest_run": {k: latest.get(k) for k in ("head_sha", "status", "conclusion", "html_url")},
     }
 
@@ -422,7 +427,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--repo", default="tuna-os/bootc-installer")
     p.add_argument("--git-dir", default=".")
-    p.add_argument("--prod-ref", default="origin/prod")
+    p.add_argument("--released-ref",
+                   help="the newest release (default: the nearest v* tag on origin/dev)")
     p.add_argument("--report", help="also write the markdown report here")
     p.add_argument("--json", help="also write the verdicts as JSON here")
     args = p.parse_args(argv)
@@ -430,7 +436,7 @@ def main(argv=None):
     try:
         images = load_ghcr_images()
         history = GitHistory(args.git_dir)
-        released = release_state(args.repo, history.rev_parse(args.prod_ref))
+        released = release_state(args.repo, history.rev_parse(args.released_ref or history.newest_release()))
     except Exception as exc:  # noqa: BLE001 - any failure here means "could not check"
         print(f"freshness check could not run: {exc}", file=sys.stderr)
         return 2

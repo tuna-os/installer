@@ -15,7 +15,7 @@ number in this file is an issue in `tuna-os/bootc-installer`.
 |---|---|
 | The plan for the monorepo | [ROADMAP.md](../../ROADMAP.md) |
 | The move from the old repository, and the issues that were open then | [docs/MIGRATION.md](../../docs/MIGRATION.md) |
-| The path from `dev` to `prod`, and how the Flatpak ships | [docs/RELEASE.md](../../docs/RELEASE.md) |
+| The path from `dev` to a release, and how the Flatpak ships | [docs/RELEASE.md](../../docs/RELEASE.md) |
 | The contracts that all five frontends share | [shared/](../../shared/) |
 | The screens of all five frontends, with the parity matrix | [docs/walkthrough/](../../docs/walkthrough/README.md) |
 | What each frontend renders and does | [docs/PARITY.md](../../docs/PARITY.md) |

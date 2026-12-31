@@ -214,6 +214,6 @@ changes the text fails the test.
 
 The `Recipe compliance` workflow runs the five tests and the fisherman
 check, and its last job fails when one frontend writes a different recipe.
-`promote.yml` needs that job. Each frontend's own test job also runs its
+`release-gate.yml` needs that job. Each frontend's own test job also runs its
 test. When you change what a frontend writes, change the fixture in the same
 pull request, and make the other four frontends agree.

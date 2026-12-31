@@ -50,6 +50,19 @@ A new string goes in `words.rs`. Then write the template anew:
 UPDATE=1 cargo test
 ```
 
+The template also has every literal that another file of `src` or of `shared/rust/src` gives to
+`tr` or `tr_with`, and the `step_*`, `validate_*`, `confirm_plan_*` and `filesystem_*` lines of
+`shared/branding/copy-defaults.json`. Show such a line with `words::line`, a problem of the
+backend with `words::problem` and the step of the install with `words::step`: they translate our
+line and keep a product's own. Each message also needs its German entry in `po/de.po`; a test
+fails without it.
+
+The install log, a backend message with no `validate_*` line, and names that come from the system
+or the image catalog are not translated.
+
+The limits of 30, 90 and 60 characters hold for English only. A translation may be longer, but
+its text must wrap and never be cut.
+
 `branding.json` replaces the lines that have a `copy` key (`shared/branding/README.md`).
 The progress page shows its `slides`, or else the `carousel` of the image
 that is installed ("Progress slides" there).

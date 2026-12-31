@@ -23,7 +23,7 @@ use crate::region::Regions;
 use crate::screen::{Block, Choices, Kind, Picture, Screen, Slide};
 use crate::system::{self, System};
 use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
-use crate::words::{MOST_DETAIL, MOST_LINE, MOST_TITLE};
+use crate::words::{self, MOST_DETAIL, MOST_LINE, MOST_TITLE};
 
 const NVME: &str = "/dev/nvme0n1";
 
@@ -1567,4 +1567,101 @@ fn the_slides_turn_and_start_over() {
         jobs.recv_timeout(Duration::from_millis(500)).is_err(),
         "it stops with the page"
     );
+}
+
+/// The catalog is one for the whole process, and the other tests read English. So this runs
+/// itself again, alone, and that process speaks German.
+#[test]
+fn what_the_pages_show_is_in_german() {
+    const ALONE: &str = "WIZARD_TEST_IN_GERMAN";
+    if std::env::var_os(ALONE).is_some() {
+        return in_german();
+    }
+    let name = "tests::what_the_pages_show_is_in_german";
+    let child = Command::new(std::env::current_exe().unwrap())
+        .args([name, "--exact", "--nocapture"])
+        .env(ALONE, "1")
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&child.stdout);
+    let err = String::from_utf8_lossy(&child.stderr);
+    assert!(
+        child.status.success() && out.contains("1 passed"),
+        "{out}{err}"
+    );
+}
+
+fn in_german() {
+    const NO_NAME: &str = "Geben Sie einen Namen für diesen Computer ein.";
+
+    // A disk without a name, read before the language is picked.
+    words::use_language("en_US.UTF-8");
+    let daemon = Daemon::new();
+    let mut unnamed = disk("/dev/sda", true);
+    unnamed["model"] = json!("");
+    unnamed["transport"] = json!("virtio");
+    daemon_that(&daemon, probe_of(&[unnamed]), |method, say| {
+        let refused = method == "Validate";
+        if refused {
+            say(json!({ "parameters": { "valid": false, "errors": [
+                { "field": "hostname", "code": "hostname_required", "message": "say why" },
+            ] } }));
+        }
+        refused
+    });
+    let mut w = daemon.wizard();
+    words::use_language("de_DE.UTF-8");
+    w.page = Page::Disk;
+    let screen = w.screen();
+    assert_eq!(
+        choices(&screen, "disk").unwrap().rows[0].title,
+        "VirtIO-Datenträger"
+    );
+    w.pick("disk", "/dev/sda");
+    w.show(Page::Confirm);
+    let shown = format!("{:?}", w.screen());
+    assert!(
+        shown.contains("VirtIO-Datenträger") && !shown.contains("VirtIO disk"),
+        "{shown}"
+    );
+
+    // What the daemon refuses, on the last page.
+    let screen = w.screen();
+    assert!(notices(&screen).contains(NO_NAME), "{}", notices(&screen));
+
+    // The same for a finished recipe.
+    let file = daemon.folder.path().join("recipe.json");
+    std::fs::write(&file, json!({ "disk": "/dev/sda" }).to_string()).unwrap();
+    let mut w = daemon.wizard();
+    w.autoinstall(file.to_str().unwrap());
+    let screen = w.screen();
+    assert_eq!(w.outcome(), Some(Outcome::Failed));
+    assert!(notices(&screen).contains(NO_NAME), "{}", notices(&screen));
+
+    // Why an install failed.
+    let mut w = preview::open("failed", Desktop::default()).unwrap();
+    w.run.progress.error.as_mut().unwrap().code = "hostname_required".into();
+    let screen = w.screen();
+    assert!(notices(&screen).contains(NO_NAME), "{}", notices(&screen));
+
+    // What the command says it will do.
+    let mut w = legacy();
+    w.plan = Some(json!({
+        "target": { "disk": NVME, "identity": { "serial": "S1" } },
+        "destroys": [{ "device": NVME, "effect": "wipe_disk" }],
+    }));
+    let rows = w.plan_rows();
+    let titles: Vec<_> = rows.iter().map(|(title, _)| title.as_str()).collect();
+    let wiped = format!("Alles auf {NVME} wird gelöscht.");
+    assert!(titles.contains(&wiped.as_str()), "{titles:?}");
+
+    // A filesystem with a line of its own.
+    let mut leaf = w.system.catalog.leaves[0].clone();
+    leaf.filesystems = vec!["xfs".into(), "zfs".into()];
+    w.image = Image::Listed(Box::new(leaf));
+    w.page = Page::Disk;
+    let screen = w.screen();
+    let rows = &choices(&screen, "filesystem").unwrap().rows;
+    let titles: Vec<_> = rows.iter().map(|row| row.title.as_str()).collect();
+    assert_eq!(titles, ["xfs", "ZFS (experimentell)"]);
 }

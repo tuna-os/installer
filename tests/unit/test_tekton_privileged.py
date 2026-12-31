@@ -75,7 +75,7 @@ class E2ETest(unittest.TestCase):
         self.assertIn("gate", install_needs if isinstance(install_needs, list) else [install_needs])
         strategy = jobs["install"]["strategy"]
         self.assertLessEqual(strategy["max-parallel"], 6)
-        # On a dev push each install result is a separate promotion check, so
+        # On a dev push each install result is a separate release check, so
         # one failure must not cancel the others.
         self.assertEqual(strategy["fail-fast"], "${{ github.event_name == 'pull_request' }}")
 

@@ -78,7 +78,7 @@ switches. `publish-flatpak.yml` publishes each frontend from its row, and
 `frontend_table.py` reads the row. `fisherman_pins.py` moves the fisherman
 submodule pin, the one pin. `flatpak_manifest.py` reads a Flatpak manifest
 with its module includes, as flatpak-builder does, and checks its local
-sources. `published_freshness.py` compares the served Flatpaks with `prod`.
+sources. `published_freshness.py` compares the served Flatpaks with the last release.
 `flatpak_sbom.py` makes the SPDX SBOM of each frontend's Flatpak for the
 release. `contract_version.py` computes the digest of the contract files and
 checks the version (see "How a contract changes"). `job_installs.py` prints
@@ -141,7 +141,7 @@ The end-to-end gate. Each frontend drives its real backend path to the Done
 page. `check-recipe.py` then examines the recipe that the frontend wrote, and
 `vm-install.sh` installs it and boots the result in a VM.
 `tests/unit/test_e2e_shim.py` covers the fisherman shim, and `e2e.yml` runs
-the gate on each push. `promote.yml` requires its jobs. A new frontend adds
+the gate on each push. `release-gate.yml` requires its jobs. A new frontend adds
 an `E2E (<name>)` job and an entry in the install matrix of `e2e.yml`, and
 the two job names in `REQUIRED_CHECKS`. See [e2e/README.md](e2e/README.md).
 
@@ -442,7 +442,7 @@ frontend reads the new fixture in the same pull request.
   the replacement, and the issue that tracks the removal. Readers keep
   support for the old form in that period.
 - **Remove.** Remove the old form only after all six frontends use the
-  replacement, and after one promotion to `prod` shipped the deprecation
+  replacement, and after one release shipped the deprecation
   entry. The removal is a `CHANGELOG.md` entry with the word "Removed". For
   a recipe field, fisherman must stop support first: the schema cannot lose
   a field that fisherman's `Recipe` struct still has.
