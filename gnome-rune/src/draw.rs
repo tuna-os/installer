@@ -501,6 +501,7 @@ fn find(search: &Field) -> Entry<Installer> {
 
 /// Rows that are one stop of the Tab key, as in a `GtkListBox`: it comes in at the row that
 /// is picked, and the arrow keys move from there. rune-adwaita's group does not do that itself.
+/// The arrows do not pick: a pick can take the focus to a field, or drop what was typed.
 struct Arrows {
     role: &'static str,
     name: String,
@@ -514,7 +515,9 @@ impl Widget<Installer> for Arrows {
             .w_full()
             .role(self.role)
             .label(self.name)
-            .focus_group();
+            .focus_group()
+            // Rune would press each radio button that the arrows pass.
+            .no_focus_follows();
         let all = match self.picked {
             Some(key) => all.focus_group_active(key),
             None => all,
@@ -533,7 +536,7 @@ fn arrows(role: &'static str, of: &Choices, rows: PreferencesGroup<Installer>) -
     }
 }
 
-/// Radio buttons, where an arrow key also picks the row it goes to.
+/// Radio buttons, where Space picks the row that has the focus.
 fn list(choices: &Choices) -> Arrows {
     arrows(
         "radiogroup",

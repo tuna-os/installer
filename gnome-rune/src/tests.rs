@@ -424,3 +424,63 @@ fn from_the_first_page_to_the_last_with_the_keyboard() {
         },
     );
 }
+
+/// What is picked on arrows alone would take the focus to a field, or drop what was typed.
+#[test]
+fn the_arrows_pass_the_radio_rows_and_space_picks_one() {
+    // Every radio list. A pick in the first two moves the focus to a field.
+    for (name, list) in [
+        ("encryption", "encryption"),
+        ("image", "image"),
+        ("var-disk", "disk"),
+        ("var-disk", "var-target"),
+        ("wipe-or-free", "existing"),
+        ("confirm-source", "source"),
+    ] {
+        let mut t = open(name);
+        let choices = |t: &Tester<Installer>| {
+            let wizard = &t.app().0;
+            let screen = wizard.dialog().unwrap_or_else(|| wizard.screen());
+            let found = screen
+                .all_blocks()
+                .into_iter()
+                .find_map(|block| match block {
+                    Block::Choices(choices) if choices.id == list => Some(choices.clone()),
+                    _ => None,
+                });
+            found.unwrap_or_else(|| panic!("{name} has no list {list}"))
+        };
+        let before = choices(&t);
+        let rows = before.rows.iter().filter(|row| row.enabled);
+        let ids: Vec<_> = rows.map(|row| row.id.clone()).collect();
+        let keys: Vec<_> = ids.iter().map(|id| format!("{list}-{id}")).collect();
+        assert!(keys.len() > 1, "{name}: {keys:?}");
+        let focused = |t: &mut Tester<Installer>| t.runtime().focused_key().unwrap_or_default();
+        for _ in 0..30 {
+            if keys.contains(&focused(&mut t)) {
+                break;
+            }
+            t.press(Key::Tab);
+        }
+        let at = focused(&mut t);
+        let from = keys.iter().position(|key| *key == at);
+        let from = from.unwrap_or_else(|| panic!("{name}: Tab does not reach {list}"));
+        // All the way round, and back.
+        for (key, step) in [(Key::Down, 1), (Key::Up, keys.len() - 1)] {
+            let mut to = from;
+            for _ in 0..keys.len() {
+                to = (to + step) % keys.len();
+                t.press(key.clone());
+                assert_eq!(focused(&mut t), keys[to], "{name}: {key:?}");
+                assert_eq!(choices(&t).current, before.current, "{name}: {key:?}");
+            }
+        }
+        let other = (0..keys.len()).find(|i| before.current.as_ref() != Some(&ids[*i]));
+        let other = other.unwrap();
+        for _ in 0..(other + keys.len() - from) % keys.len() {
+            t.press(Key::Down);
+        }
+        t.press(Key::Text(" ".into()));
+        assert_eq!(choices(&t).current.as_ref(), Some(&ids[other]), "{name}");
+    }
+}
