@@ -127,6 +127,23 @@ fn the_progress_bar_has_no_number_over_it() {
     assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
 }
 
+/// The strength line splits the fields into two blocks. The rows must not show it.
+#[test]
+fn the_computer_name_stands_as_the_other_fields_do() {
+    let mut t = open("account");
+    let place = |t: &mut Tester<Installer>, id: &str| {
+        let all = t.runtime().elements();
+        let one = all.iter().find(|e| e.key.as_deref() == Some(id));
+        let rect = one.unwrap_or_else(|| panic!("no {id}")).rect;
+        (rect[0], rect[2])
+    };
+    for typed in ["", "correct horse"] {
+        t.act(|app, _| app.0.write("password", typed));
+        let (name, computer) = (place(&mut t, "username"), place(&mut t, "hostname"));
+        assert_eq!(computer, name, "{typed:?}");
+    }
+}
+
 #[test]
 fn a_dark_theme_of_xfce_is_read_from_its_settings() {
     let of = |theme| format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>");

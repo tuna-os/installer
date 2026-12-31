@@ -242,6 +242,93 @@ fn legacy() -> Wizard {
 }
 
 #[test]
+fn a_secret_is_rated_by_its_length_and_its_kinds_of_character() {
+    use crate::pages::strength;
+    let levels = [
+        ("", None),
+        // Too short to be taken at all: the field says so, and nothing rates it.
+        ("Ab1!", None),
+        ("Abcde1!", None),
+        ("abcdefghijklmnop", Some(words::STRENGTH_WEAK)),
+        ("123456789012", Some(words::STRENGTH_WEAK)),
+        ("correct horse", Some(words::STRENGTH_FAIR)),
+        ("Abcdefg1234", Some(words::STRENGTH_FAIR)),
+        ("Abcdefg12345", Some(words::STRENGTH_STRONG)),
+        ("abcdefgh 123", Some(words::STRENGTH_STRONG)),
+        // Characters are counted, not bytes.
+        ("Äbcdefg123é", Some(words::STRENGTH_FAIR)),
+    ];
+    for (secret, level) in levels {
+        assert_eq!(strength(secret), level, "{secret}");
+    }
+}
+
+#[test]
+fn the_strength_is_shown_and_never_holds_up_next() {
+    let mut w = legacy();
+    w.go_to(Page::Encryption);
+    w.pick("encryption", "luks-passphrase");
+    assert!(!notices(&w.screen()).contains(words::STRENGTH_WEAK));
+    for (page, field) in [
+        (Page::Encryption, "passphrase"),
+        (Page::Account, "password"),
+    ] {
+        assert_eq!(w.page, page);
+        if page == Page::Account {
+            w.write("fullname", "Jo Fisher");
+        }
+        w.type_twice(field, "abcdefgh");
+        let screen = w.screen();
+        judge(&screen);
+        // The line comes right after the fields of the secret.
+        let mut blocks = screen.blocks.iter();
+        let found = blocks.find(|b| {
+            matches!(b, Block::Fields(fields) if fields.last().is_some_and(|f| f.id.ends_with("-again")))
+        });
+        assert!(found.is_some(), "{field}");
+        assert!(matches!(blocks.next(),
+            Some(Block::Notice(_, line)) if line == words::STRENGTH_WEAK));
+        // The other fields are still written to.
+        w.write("hostname", "box");
+        w.go("next");
+    }
+    assert_eq!(w.field("hostname"), "box");
+}
+
+#[test]
+fn the_passphrase_asked_after_the_install_has_a_strength_line() {
+    let mut w = legacy();
+    w.page = Page::Passphrase;
+    w.type_twice("passphrase", "abcdefgh");
+    let screen = w.screen();
+    judge(&screen);
+    assert!(matches!(screen.blocks.get(1),
+        Some(Block::Notice(_, line)) if line == words::STRENGTH_WEAK));
+    assert!(w.can_continue());
+}
+
+#[test]
+fn typing_a_password_does_not_move_fields_to_another_block() {
+    fn ids(w: &Wizard) -> Vec<Vec<&'static str>> {
+        let blocks = w.screen().blocks;
+        let fields = blocks.iter().filter_map(|block| match block {
+            Block::Fields(fields) => Some(fields.iter().map(|f| f.id).collect()),
+            _ => None,
+        });
+        fields.collect()
+    }
+    let mut w = legacy();
+    w.go_to(Page::Account);
+    let size = |w: &Wizard| w.screen().blocks_without_advice().count();
+    let (empty, blocks) = (ids(&w), size(&w));
+    for typed in ["a", "abcdefgh"] {
+        w.write("password", typed);
+        assert_eq!(ids(&w), empty, "{typed}");
+        assert_eq!(size(&w), blocks, "{typed}");
+    }
+}
+
+#[test]
 fn only_a_desktop_that_has_the_phone_form_offers_it() {
     for phone in [false, true] {
         let desktop = Desktop {
