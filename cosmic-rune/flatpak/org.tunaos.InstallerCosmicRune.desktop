@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=bootc Installer (COSMIC, Rune)
-Exec=bootc-installer-cosmic
-Icon=org.tunaos.InstallerCosmicRune
-Terminal=false
-Type=Application
-Categories=COSMIC;System;Settings;
-StartupNotify=true
