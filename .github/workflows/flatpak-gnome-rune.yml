@@ -47,7 +47,7 @@ jobs:
             app: org.tunaos.InstallerCosmicRune
             image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447
           - desktop: niri
-            app: org.tunaos.InstallerNiriRune
+            app: org.tunaos.InstallerNiri
             image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: xfce
             app: org.tunaos.InstallerXfce
@@ -108,7 +108,7 @@ jobs:
             # COSMIC's theme is not packaged here; see the step below.
             packages: adwaita-icon-theme
           - desktop: niri
-            app: org.tunaos.InstallerNiriRune
+            app: org.tunaos.InstallerNiri
             runtime: org.kde.Platform//6.11
             theme: Adwaita
             packages: adwaita-icon-theme
