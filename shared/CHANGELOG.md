@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: credits in the wizard on Rune (#786)
+
+- Added: `wizard/` has a credits dialog, opened from a button on the Welcome
+  page. The button shows only when the credits file is set and names at least
+  one person.
+- Added: the wizard on Rune, on every desktop, now reads
+  `extensions.gnome.credits` from the branding file, the key that GNOME reads.
+  There is no new key. The six shipped frontends have to do nothing.
+
+Contracts version: `2.13.0`
+Contracts sha256: `91b4af8b21bbf9d19610498b8e308a4c5d8b973a2f495a1d934219a486f12adf`
+
 ## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
 
 - Fixed: `wizard/scripts/audit.py` fails when the language page draws Japanese
