@@ -280,6 +280,17 @@ def test_gate_firings_that_cannot_decide_never_queue_in_the_gate_group():
     assert jobs["gate"]["concurrency"]["group"] != jobs["tag"]["concurrency"]["group"]
 
 
+def test_one_commit_never_displaces_another_commits_firing():
+    """A pending job is cancelled when a newer one joins its group. A group
+    shared by all of dev let a later commit's firing cancel the only firing
+    that could release an earlier, green commit.
+    """
+    jobs = _gate()["jobs"]
+    for name in ("triage", "gate"):
+        group = jobs[name]["concurrency"]["group"]
+        assert "github.event.workflow_run.head_sha" in group, f"{name}: {group}"
+
+
 def _builder_steps(path):
     workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
     for name, job in workflow["jobs"].items():

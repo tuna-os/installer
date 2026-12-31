@@ -122,9 +122,11 @@ jobs:
     # about twenty firings at once. With runners saturated they queued as
     # twenty-three Triage jobs (2026-11-26). GitHub keeps one running and one
     # pending job per group and cancels the pending job it replaces, so the
-    # pile becomes two. This group is not the gate's.
+    # pile becomes two. The group is per commit: with one group for all of
+    # dev, a later commit's firing displaced the only firing that could
+    # release an earlier one. This group is not the gate's.
     concurrency:
-      group: release-gate-triage
+      group: release-gate-triage-${{ github.event.workflow_run.head_sha || github.sha }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
@@ -159,9 +161,10 @@ jobs:
     name: Gate
     needs: triage
     if: needs.triage.outputs.proceed == 'true'
-    # One release decision at a time.
+    # One release decision at a time for each commit, for the same reason as
+    # triage. The tag job below stays in one group, so tags never race.
     concurrency:
-      group: release-gate
+      group: release-gate-${{ github.event.workflow_run.head_sha || github.sha }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
