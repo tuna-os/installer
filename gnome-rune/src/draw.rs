@@ -58,7 +58,9 @@ impl App for Installer {
 
     fn view(&self, cx: &ViewCx) -> Window<Self> {
         let s = &cx.style;
-        let window = Window::new(page(cx, &self.0.screen()));
+        // Where a second disk can follow, a tap on a disk only picks it.
+        let goes_on = !self.0.var_possible();
+        let window = Window::new(page(cx, &self.0.screen(), goes_on));
         match self.0.dialog() {
             None => window,
             // With only words in it, it is a question.
@@ -93,13 +95,13 @@ fn is_full(screen: &Screen) -> bool {
     })
 }
 
-fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
+fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
     let s = &cx.style;
     let is_list = |block: &Block| matches!(block, Block::List { .. });
     let long = screen.blocks.iter().any(is_list);
     // The first page asks which of two ways to go, so both are under it, as in GNOME Setup.
     let wide = cx.width >= NARROW && screen.id != "welcome";
-    let taps = screen.blocks.iter().any(is_taps);
+    let taps = goes_on && screen.blocks.iter().any(is_taps);
     let size = match screen.id {
         _ if is_full(screen) => 48.0,
         "welcome" | "install" | "done" => 160.0,
@@ -204,7 +206,8 @@ impl Widget<Installer> for Around {
     }
 }
 
-/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk.
+/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk. Not where a
+/// disk for /var can be picked after it.
 fn is_taps(block: &Block) -> bool {
     matches!(block, Block::Choices(choices) if choices.id == "disk")
 }

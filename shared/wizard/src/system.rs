@@ -50,6 +50,8 @@ pub struct System {
     pub disclaimer: Option<String>,
     /// The terms of the medium. Empty ones could not be read, and there is no way on then.
     pub agreement: Option<Vec<Paragraph>>,
+    /// Whether a disk has a filesystem; nothing when the host can't tell.
+    pub has_filesystem: fn(&str) -> Option<bool>,
     /// Who the product names; empty when it has no credits to show.
     pub credits: Vec<Paragraph>,
 }
@@ -276,6 +278,7 @@ impl System {
             regions: Regions::default(),
             disclaimer: None,
             agreement: None,
+            has_filesystem,
         }
     }
 
@@ -342,6 +345,18 @@ pub fn on_battery() -> bool {
     let battery = |s: &[String; 4]| s[0] == "Battery" && s[1] != "Device" && s[2] == "Discharging";
     let plugged = |s: &[String; 4]| s[0] != "Battery" && s[3] == "1";
     supplies.iter().any(battery) && !supplies.iter().any(plugged)
+}
+
+/// Whether `device` or one of its partitions has a filesystem, as the host's `lsblk` says it.
+pub fn has_filesystem(device: &str) -> Option<bool> {
+    let ask = ["timeout", "10", "lsblk", "-no", "FSTYPE", "--", device];
+    let argv = offline::host_command(&ask);
+    let output = std::process::Command::new(&argv[0])
+        .args(&argv[1..])
+        .output()
+        .ok()?;
+    let found = !output.stdout.trim_ascii().is_empty();
+    output.status.success().then_some(found)
 }
 
 /// What the daemon says about this computer.
