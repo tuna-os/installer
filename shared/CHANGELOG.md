@@ -31,7 +31,7 @@ schema only.
 - Used by the six frontends on Rune. The shipped frontends do not change.
 
 Contracts version: `2.14.0`
-Contracts sha256: `47e1453caa619ebe4c1e90701ec91559f19bfa91c7c9538e6408a6105baf106c`
+Contracts sha256: `d9446dec7cffadb9f90c3593ff76f11a78f6f3e8c202b82ae45ea9dc4afc1fb6`
 
 ## 2026-12-31: the wizard has a German catalog
 
