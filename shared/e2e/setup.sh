@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prepare a runner for the end-to-end jobs (see README.md).
 #
-#   1. build the real fisherman from the submodule;
+#   1. build the real fisherman from fisherman/;
 #   2. install fisherman-shim.sh where the frontends look for fisherman;
 #   3. create a loop disk so the recipe's `disk` exists and validates;
 #   4. write the `fisherman probe --json` answer that offers it;
@@ -19,8 +19,10 @@ as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 as_root mkdir -p "$DIR" "$LIB"
 as_root chmod 1777 "$DIR"
 
-echo "== building fisherman from the submodule"
-( cd "$REPO/fisherman/fisherman" && go build -o /tmp/tuna-e2e-fisherman ./cmd/fisherman/ )
+echo "== building fisherman from fisherman/"
+# No VCS stamp: a job container runs as root on a checkout another user owns,
+# and Go then fails on `git status` of this repository.
+( cd "$REPO/fisherman/fisherman" && go build -buildvcs=false -o /tmp/tuna-e2e-fisherman ./cmd/fisherman/ )
 as_root install -m 0755 /tmp/tuna-e2e-fisherman "$LIB/fisherman.real"
 as_root install -m 0755 "$HERE/fisherman-shim.sh" /usr/local/bin/fisherman
 "$LIB/fisherman.real" --help >/dev/null 2>&1 || true
