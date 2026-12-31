@@ -25,8 +25,19 @@ schema only.
   so and the install cannot be started. The shipped frontends already did this.
 - The six frontends in `frontends/` and the GTK frontend have nothing to do.
 
+Contracts version: `2.24.2`
+Contracts sha256: `62ebeff66422f9b1ac46f166d9dcedee4b8276b752879ea2d4fba3cfa726a241`
+
+## 2026-12-31: a missing SecureBoot variable means Secure Boot is off
+
+- Fixed: `secure_boot_off_at` (Rust) reads a firmware with no `SecureBoot`
+  variable as off, as fisherman does. The frontends on Rune sealed the disk
+  to the TPM on such a machine (tuna-os/ohio#590). With no `/sys/firmware`
+  in sight nothing is known, as before. The six shipped frontends have to do
+  nothing.
+
 Contracts version: `2.24.1`
-Contracts sha256: `cc75c6766c47e4543450a66b34d20d59894d422fedc43f20f37bb89562aecf9a`
+Contracts sha256: `6eeafa57d234fe22ee0e8c7c53a3d1243746ad19b557fee667d229846811a6b8`
 
 ## 2026-12-31: a failure line for bootloader_failed
 

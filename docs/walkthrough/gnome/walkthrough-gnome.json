@@ -35,7 +35,8 @@
     "encryption": {
       "required": false,
       "evidence": [
-        "encryption"
+        "encryption",
+        "confirm"
       ],
       "outcome": "passed"
     },
@@ -90,11 +91,12 @@
       "required": false,
       "reached": true,
       "on_pages": [
-        "encryption"
+        "encryption",
+        "confirm"
       ],
       "matched_keywords": [
         "disk encryption",
-        "encrypt this disk"
+        "encryption passphrase"
       ]
     },
     "summary": {
@@ -135,23 +137,23 @@
       "name": "welcome",
       "png": "docs/screenshots/01-welcome.png",
       "rendered": true,
-      "colours": 485,
-      "flat": 0.8551778656126482,
-      "ink": 0.016139657444005272,
-      "stddev": 0.08224543013632798,
-      "sha256": "0fe91e79fcc260624878776802ee604bacae13197fee5934c085532a4d8f9070",
-      "text_excerpt": "Welcome to TunaOS Install TunaOS Installs to your internal disk. Install TunaOS Installs to your internal disk. Power Off Power Off Press Super+Alt+S to enable the screen reader Credits Credits"
+      "colours": 486,
+      "flat": 0.8552305665349144,
+      "ink": 0.01621870882740448,
+      "stddev": 0.0826371109731627,
+      "sha256": "439e8d4cd8b37c8cfc85ae2f57500048d134ef8c86743f43963977fd908a8950",
+      "text_excerpt": "Welcome to TunaOS Install TunaOS Installs to your internal disk. Requires a disk of at least 50 GiB. Install TunaOS Installs to your internal disk. Requires a disk of at least 50 GiB. Power Off Power Off Press Super+Alt+S to enable the scre"
     },
     {
       "name": "language",
       "png": "docs/screenshots/02-language.png",
       "rendered": true,
-      "colours": 223,
-      "flat": 0.6471541501976285,
-      "ink": 0.018023715415019764,
-      "stddev": 0.09782489703207753,
-      "sha256": "9ab95df9e8bd327fd0f6c27c957f2e0e96f7869f82e5d0d4d807ae2c353b5c5e",
-      "text_excerpt": "Language Select your language Search languages aa_DJ.UTF-8 aa_DJ.UTF-8 aa_DJ.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 ab_GE.UTF-8 af_ZA.UTF-8 af_ZA.UTF-8 af_ZA.UTF-8 ak_GH.UTF-8 ak_GH.UTF-8 ak_GH.UTF-8 am_ET.UTF-8 am_ET.UTF-8 am_ET.UTF-8 an_ES.UTF-8 a"
+      "colours": 239,
+      "flat": 0.6473781291172596,
+      "ink": 0.024387351778656127,
+      "stddev": 0.10654880305274253,
+      "sha256": "ad3fc5d41502663e717fc3b9b33d59237d8b08cf5521ee5604ca7368ec87b11e",
+      "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
       "name": "keyboard",
@@ -160,8 +162,8 @@
       "colours": 232,
       "flat": 0.6416073781291173,
       "ink": 0.0216600790513834,
-      "stddev": 0.10774594160366141,
-      "sha256": "2b55a6731a3f9108550709dfd24b3cb207f5e33a3051dbd24dad3e3f4b2aceb2",
+      "stddev": 0.1077458561073472,
+      "sha256": "a5674f48f51d8f831ea6eca391c6a482d6c3b5278512b9ffdb4f533fdb37ca8b",
       "text_excerpt": "Keyboard Layout Select your preferred keyboard layout Search keyboard layouts Abkhazian (Russia) Abkhazian Abkhazian (Russia) Abkhazian ru+ab Akan Akan Akan Akan gh+akan Albanian Albanian Albanian Albanian al Albanian (Plisi) Albanian Alban"
     },
     {
@@ -191,66 +193,66 @@
       "png": "docs/screenshots/06-qr_companion.png",
       "rendered": true,
       "colours": 289,
-      "flat": 0.8545454545454545,
-      "ink": 0.03665349143610013,
-      "stddev": 0.15315806240667307,
-      "sha256": "e247d105d761f911f0380dcc5bcfae10a603e0c739b77cfee93d7a5a452a829a",
+      "flat": 0.8545718050065876,
+      "ink": 0.03666666666666667,
+      "stddev": 0.15314928203612083,
+      "sha256": "cdf0818080b3396f2aa98dd73b12af999c45cbbb6ca29f560141ad5ec8700533",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
       "name": "disk",
       "png": "docs/screenshots/07-disk.png",
       "rendered": true,
-      "colours": 232,
-      "flat": 0.7113306982872201,
-      "ink": 0.02150197628458498,
-      "stddev": 0.1078041907307525,
-      "sha256": "274d08a04b60e50d5f2bf2a54c937c1b08befa5ed1df5c02eaee08963e76953c",
-      "text_excerpt": "Computer is not plugged in \u2014 connect power before installing Install Location Select the disk where you want to install. All data on the selected disk will be permanently erased. Samsung SSD 870 EVO 500GB /dev/sda \u00b7 465.8 GiB \u00b7 SATA Samsung"
+      "colours": 229,
+      "flat": 0.6682345191040843,
+      "ink": 0.02040843214756258,
+      "stddev": 0.10640337881338023,
+      "sha256": "d5e8b163af4580e426cc22d86d220be0a369eb9edbf838330efcc09a0f8d9bde",
+      "text_excerpt": "Computer is not plugged in \u2014 connect power before installing Install Location Select the disk where you want to install. All data on the selected disk will be permanently erased. Samsung SSD 870 EVO 500GB 465.8 GiB \u00b7 SATA \u00b7 /dev/sda Samsung"
     },
     {
       "name": "encryption",
       "png": "docs/screenshots/08-encryption.png",
       "rendered": true,
-      "colours": 281,
-      "flat": 0.7030698287220026,
-      "ink": 0.021752305665349143,
-      "stddev": 0.10577376363828922,
-      "sha256": "0e326e699b0b52e37c75f1c1dc543c3e51e362f62132fa8488393e05af56b54c",
-      "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. Encrypt this disk You'll type it at every boot. Encrypt this disk You'll type it at every boot. Password Password Password Confirm Password Confirm Password Confirm Password Use h"
+      "colours": 244,
+      "flat": 0.6592885375494071,
+      "ink": 0.01841897233201581,
+      "stddev": 0.10127188400300767,
+      "sha256": "307b19a4fccfbe41162274a4390efe0af3f8dea67fc2c3b48266c07edaed4246",
+      "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. No encryption Anyone with the disk can read your files. No encryption Anyone with the disk can read your files. Passphrase You'll type it at every boot. Passphrase You'll type it "
     },
     {
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 326,
-      "flat": 0.7092094861660079,
-      "ink": 0.013570487483530961,
-      "stddev": 0.070266240745752,
-      "sha256": "b52d6e903f2c99b5d89e65d000679c40e4fb3653cb7852936cb6f03e02b1dc7d",
+      "colours": 327,
+      "flat": 0.6898155467720685,
+      "ink": 0.008945981554677207,
+      "stddev": 0.06413455119335379,
+      "sha256": "8eacd45060f9a2a4e403842c54a2996bd71201c79f1f5259d713802e65a08572",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
       "name": "confirm",
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
-      "colours": 355,
-      "flat": 0.557536231884058,
-      "ink": 0.010303030303030303,
-      "stddev": 0.0694831008863201,
-      "sha256": "bd0a57cdc3763581d27a5ccef27f636cc6c8602d1c360db4299db54717482af9",
+      "colours": 392,
+      "flat": 0.6097496706192358,
+      "ink": 0.01541501976284585,
+      "stddev": 0.08263552333503288,
+      "sha256": "e279da3fb66b67eda11f0c2b5fecbdb777a912e5426b195f53026e1f5f47de22",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
       "name": "progress",
       "png": "docs/screenshots/11-progress.png",
       "rendered": true,
-      "colours": 194,
-      "flat": 0.952463768115942,
-      "ink": 0.008801054018445323,
-      "stddev": 0.061097085957052856,
-      "sha256": "689eb2f3c04368ef2cc749942813a4ee7a1e97e43dd9ba65d2c4765596ba1793",
-      "text_excerpt": "Installing TunaOS\u2026 Downloading\u2026 (47 of 71 parts) 0:00 elapsed 35% Do not power off the computer. Cancel Cancel"
+      "colours": 198,
+      "flat": 0.9490118577075098,
+      "ink": 0.00927536231884058,
+      "stddev": 0.06245473914138262,
+      "sha256": "1eaf4b907df7addedf990935e6dbfbc45f5934724cf31ec267794d50ef8aa10f",
+      "text_excerpt": "Installing TunaOS\u2026 Step 5 of 8 Downloading\u2026 (47 of 71 parts) 0:00 elapsed 35% Do not power off the computer. Cancel Cancel"
     },
     {
       "name": "recovery-key",
@@ -276,17 +278,17 @@
     }
   ],
   "transition_pixels": [
-    50205,
-    28076,
+    56571,
+    39503,
     29442,
     25157,
-    71220,
-    64104,
-    46736,
-    43788,
-    42483,
-    37551,
-    38819,
+    71216,
+    64568,
+    45631,
+    46457,
+    47099,
+    40898,
+    40796,
     44061
   ],
   "spec_drift": [],
