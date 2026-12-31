@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52866287726",
+    "run_id": "52881138575",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "694a0b35fc016687f8d3b089a262e60de9220505",
-    "harness_revision": "694a0b35fc016687f8d3b089a262e60de9220505",
+    "source_revision": "0a496328be7102dbeaa9660573ff5762ff6f99aa",
+    "harness_revision": "0a496328be7102dbeaa9660573ff5762ff6f99aa",
     "image": {}
   },
   "observation": {
@@ -82,17 +82,17 @@
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "635025264142bc293847511ef315bb2105b620ef82b83de34efbed7ef1cf7c76"
+      "sha256": "5288d2e1f217f960b2c9dd85c0673e67ebabf98cceba062265d15d3021c643d7"
     },
     {
       "name": "03-source.png",
       "mandatory": true,
-      "sha256": "09a94f9150d98a911a11a27551188d236db3181d51ce501c3fc71c293feb0a47"
+      "sha256": "8ea93e871249e223a43b88d87c608e37b5a7811b85fe37943a58302f13b64ce5"
     },
     {
       "name": "04-disk.png",
       "mandatory": true,
-      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58"
+      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0"
     },
     {
       "name": "05-encryption.png",
@@ -107,7 +107,7 @@
     {
       "name": "07-confirm.png",
       "mandatory": true,
-      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609"
+      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783"
     },
     {
       "name": "08-progress.png",
@@ -147,7 +147,7 @@
     {
       "name": "15-rst.png",
       "mandatory": true,
-      "sha256": "7124f8de9f7e1b39b3dcd8b30655185e6fa17b93b9cf689b54bcf22bc70337c8"
+      "sha256": "9db726add0c10d7e6d6c7190c58c558813a07cbc29b68921510409258833d176"
     },
     {
       "name": "16-wipe.png",
@@ -162,7 +162,7 @@
     {
       "name": "18-eula.png",
       "mandatory": true,
-      "sha256": "0278482908e76502a937f71800c56c2a311e8353981ed35a673a031ea984780f"
+      "sha256": "a4b068e430a3658db85cb3eee42719d2a8e7a7acf0108106e288a1579e9e8288"
     },
     {
       "name": "19-recovery.png",
