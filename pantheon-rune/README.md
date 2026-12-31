@@ -17,3 +17,11 @@ and the title, and what there is to do. The others are in the middle.
 
 It needs elementary's icons and Inter on the system. Without the icons it draws the ones that
 are built into the wizard.
+
+## Flatpak
+
+`flatpak/org.tunaos.InstallerPantheonRune.json`, built and pictured by
+[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml); not published. It takes the
+icon theme from the host (`XDG_DATA_DIRS`). The build has no network: make
+`flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
+[`gnome-rune`](../gnome-rune/README.md) says.
