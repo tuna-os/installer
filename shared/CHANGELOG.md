@@ -30,8 +30,19 @@ schema only.
   The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
   machine-written and not reviewed by a native speaker.
 
+Contracts version: `2.20.0`
+Contracts sha256: `d9fd9b01429593680bf88597854462cf662d86e4ed451d0e23d668664b954655`
+
+## 2026-12-31: still slides during the install (#785)
+
+- Added: `branding.json` may have a top-level `slides` list
+  (`branding/README.md`, "Progress slides"). `rust/` reads it, and `wizard/`
+  shows those slides on the progress page, or else the `carousel` of the image
+  that is installed. The six frontends on Rune use it. GNOME, KDE, COSMIC,
+  Niri, XFCE and Pantheon as they ship do not show the slides yet.
+
 Contracts version: `2.19.0`
-Contracts sha256: `915c5ced747f3dddceb2335d05122a2765e4c12ae1d0cf66c7eb1482f87c6857`
+Contracts sha256: `1246990606ea262736e8590de0b085d38bf944d63a3a45780d0120789d429041`
 
 ## 2026-12-31: credits in the wizard on Rune (#786)
 

@@ -21,7 +21,7 @@ use serde_json::{Map, Value, json};
 use crate::preview;
 use crate::recipe::Image;
 use crate::region::Regions;
-use crate::screen::{Block, Choices, Kind, Paragraph, Picture, Screen};
+use crate::screen::{Block, Choices, Kind, Paragraph, Picture, Screen, Slide};
 use crate::system::{self, System};
 use crate::wizard::{Desktop, Effect, Job, Network, Page, Wizard};
 use crate::words::{self, MOST_DETAIL, MOST_LINE, MOST_TITLE};
@@ -1800,6 +1800,172 @@ fn a_pick_does_not_stop_the_count_of_the_erase_button() {
 fn a_picture_shows_the_choice_of_the_source() {
     let w = preview::open("confirm-source", Desktop::default()).unwrap();
     assert_eq!(source(&w).as_deref(), Some("download"));
+}
+
+/// The progress page with these slides in the branding file and these in the catalog.
+fn installing(slides: Value, carousel: Value) -> Wizard {
+    let file = json!({ "name": "Example OS", "slides": slides });
+    let brand = branding::from_sources(file.as_object(), None, "");
+    let mut w = Wizard::new(preview::system(brand), Desktop::default());
+    let mut leaf = w.system.catalog.leaves[0].clone();
+    leaf.carousel = carousel.as_array().unwrap().clone();
+    w.image = Image::Listed(Box::new(leaf));
+    w.page = Page::Progress;
+    w
+}
+
+/// The slide on the page, which is right below the progress bar.
+fn slide(w: &Wizard) -> Option<Slide> {
+    let screen = w.screen();
+    let at = screen
+        .blocks
+        .iter()
+        .position(|b| matches!(b, Block::Slide(_)))?;
+    assert!(matches!(screen.blocks[at - 1], Block::Progress(_)));
+    match &screen.blocks[at] {
+        Block::Slide(slide) => Some(slide.clone()),
+        _ => None,
+    }
+}
+
+fn texts(title: &str) -> Value {
+    json!({ "title": title, "description": "In {name}" })
+}
+
+#[test]
+fn the_slides_of_the_product_go_before_those_of_the_image() {
+    let folder = tempfile::tempdir().unwrap();
+    let picture = folder.path().join("slide.png");
+    std::fs::write(&picture, b"png").unwrap();
+    let mut first = texts("Product");
+    first["image"] = json!(picture);
+    let w = installing(json!([first]), json!([texts("Image")]));
+    let slide = slide(&w).unwrap();
+    assert_eq!(slide.title, "Product");
+    assert_eq!(slide.description, "In Example OS");
+    assert_eq!(slide.image.as_deref(), picture.to_str());
+}
+
+#[test]
+fn the_image_has_slides_when_the_product_has_none() {
+    let w = installing(json!([]), json!([texts("{name} image")]));
+    assert_eq!(slide(&w).unwrap().title, "Example OS image");
+}
+
+/// Two images in the catalog, each with a slide of its own; the first one is picked.
+fn two_images() -> (Wizard, [String; 2]) {
+    let mut w = installing(json!([]), json!([]));
+    w.system.recipe.remove("imgref");
+    w.system.recipe.remove("images");
+    w.system.recipe_leaves.clear();
+    let names = ["example.org/first:1", "example.org/second:1"].map(str::to_owned);
+    let one = w.system.catalog.leaves[0].clone();
+    let leaves = names
+        .iter()
+        .zip(["First", "Second"])
+        .map(|(imgref, title)| {
+            let mut leaf = one.clone();
+            leaf.imgref = imgref.clone();
+            leaf.nvidia_imgref = format!("{imgref}-nvidia");
+            leaf.carousel = vec![texts(title)];
+            leaf
+        });
+    w.system.catalog.leaves = leaves.collect();
+    w.image = Image::Listed(Box::new(w.system.catalog.leaves[0].clone()));
+    (w, names)
+}
+
+#[test]
+fn the_image_of_the_medium_has_slides() {
+    let (mut w, [_, second]) = two_images();
+    w.system.recipe.insert("imgref".into(), json!(second));
+    w.image = Image::Medium;
+    assert_eq!(slide(&w).unwrap().title, "Second");
+}
+
+#[test]
+fn a_typed_image_that_is_listed_has_slides() {
+    let (mut w, [_, second]) = two_images();
+    w.image = Image::Custom(second);
+    assert_eq!(slide(&w).unwrap().title, "Second");
+    w.image = Image::Custom("example.org/unlisted:1".into());
+    assert_eq!(slide(&w), None);
+}
+
+#[test]
+fn a_finished_recipe_has_the_slides_of_its_own_image() {
+    let (mut w, [first, second]) = two_images();
+    w.system.recipe.insert("imgref".into(), json!(first));
+    for (recipe, title) in [
+        (json!({ "image": second }), Some("Second")),
+        (
+            json!({ "image": format!("containers-storage:{second}-nvidia") }),
+            Some("Second"),
+        ),
+        (
+            json!({ "image": "oci:/run/media/os", "targetImgref": second }),
+            Some("Second"),
+        ),
+        // It installs the system that runs.
+        (json!({ "image": "" }), Some("First")),
+        (json!({ "image": "example.org/unlisted:1" }), None),
+    ] {
+        w.finished = Some(recipe.clone());
+        assert_eq!(slide(&w).map(|s| s.title).as_deref(), title, "{recipe}");
+    }
+}
+
+#[test]
+fn without_slides_there_is_nothing() {
+    assert_eq!(slide(&installing(json!([]), json!([]))), None);
+}
+
+#[test]
+fn a_slide_with_a_picture_that_is_not_there_has_only_text() {
+    for image in [
+        "/nowhere/slide.png",
+        "/",
+        "theme-name",
+        "relative/slide.png",
+    ] {
+        let mut one = texts("Product");
+        one["image"] = json!(image);
+        let w = installing(json!([one]), json!([]));
+        assert_eq!(slide(&w).unwrap().image, None, "{image}");
+    }
+}
+
+#[test]
+fn the_slides_turn_and_start_over() {
+    let mut w = installing(json!([texts("One"), texts("Two")]), json!([]));
+    let title = |w: &Wizard| slide(w).unwrap().title;
+    // As while an install runs, so that none is started.
+    w.run.on = true;
+    w.show(Page::Progress);
+    assert_eq!(title(&w), "One", "without a window nothing turns");
+
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    w.show(Page::Progress);
+    // Entered once more, it still has one timer.
+    w.show(Page::Progress);
+    for next in ["Two", "One", "Two"] {
+        wait(&mut w, &jobs, next, |w| title(w) == next);
+    }
+    w.page = Page::Done;
+    let quiet = Instant::now();
+    while quiet.elapsed() < Duration::from_secs(1) {
+        if let Ok(job) = jobs.recv_timeout(Duration::from_millis(100)) {
+            job(&mut w);
+        }
+    }
+    assert!(
+        jobs.recv_timeout(Duration::from_millis(500)).is_err(),
+        "it stops with the page"
+    );
 }
 
 /// A wizard of a product whose branding names a credits file with this in it.
