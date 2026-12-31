@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a missing SecureBoot variable means Secure Boot is off
+
+- Fixed: `secure_boot_off_at` (Rust) reads a firmware with no `SecureBoot`
+  variable as off, as fisherman does. The frontends on Rune sealed the disk
+  to the TPM on such a machine (tuna-os/ohio#590). With no `/sys/firmware`
+  in sight nothing is known, as before. The six shipped frontends have to do
+  nothing.
+
+Contracts version: `2.17.1`
+Contracts sha256: `d8785ef0f64c07fa29215ab02aa4a648f4831e1581f4fb0a8d4caba7a10157dd`
+
 ## 2026-12-31: the wizard has a full French catalog
 
 - Added: `wizard/po/fr.po`, French for every message in
