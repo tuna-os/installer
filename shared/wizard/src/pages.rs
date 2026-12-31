@@ -392,8 +392,9 @@ impl Wizard {
                 Button::new("rescan", say(words::RESCAN)).icon(Icon::Refresh),
                 Button::new("power-off", say(words::POWER_OFF)).icon(Icon::Power),
             ]));
-        } else if let Some(more) = self.disk_details() {
-            blocks.push(more);
+        } else {
+            blocks.extend(self.var_blocks());
+            blocks.extend(self.disk_details());
         }
         let mut screen = self.head(Icon::Disk, head, blocks);
         if std::ptr::eq(head, &words::NO_DISK) {
@@ -402,6 +403,64 @@ impl Wizard {
             screen.line = say_with(head.line, &minimum);
         }
         screen
+    }
+
+    /// A second disk for /var: the switch, the disks, and what becomes of its data.
+    fn var_blocks(&self) -> Vec<Block> {
+        if !self.var_offered() {
+            return Vec::new();
+        }
+        let switch = |id, title, detail, on| {
+            Block::Switch(Switch {
+                id,
+                title: say(title),
+                detail: say(detail),
+                on,
+                check: false,
+            })
+        };
+        let (title, detail) = (words::VAR_DISK, words::VAR_DISK_DETAIL);
+        let mut blocks = vec![switch("var-disk", title, detail, self.var.on)];
+        if !self.var.on {
+            return blocks;
+        }
+        blocks.push(Block::Choices(Choices {
+            id: "var-target",
+            name: say(words::VAR_DISK_NAME),
+            rows: self.var_disks().map(plain_disk_row).collect(),
+            current: self.var.disk.clone(),
+        }));
+        if self.var_disk().is_some() {
+            match self.var.found {
+                None => blocks.push(notice(Tone::Busy, words::VAR_CHECKING)),
+                Some(Some(false)) => {}
+                Some(_) => {
+                    let (title, detail) = (words::VAR_KEEP, words::VAR_KEEP_DETAIL);
+                    blocks.push(switch("var-keep", title, detail, self.var.keep));
+                }
+            }
+        }
+        blocks
+    }
+
+    /// The disk for /var by its name and path: two of one model differ only in that.
+    fn var_name(&self) -> Option<String> {
+        let disk = self.var_disk()?;
+        let (name, path) = (disk.name(), &disk.info.path);
+        Some(match name == path {
+            true => path.clone(),
+            false => format!("{name} ({path})"),
+        })
+    }
+
+    /// What becomes of the disk for /var: a warning when it is erased.
+    fn var_notice(&self) -> Option<Block> {
+        let name = self.var_name()?;
+        let (tone, words) = match self.keeps_var() {
+            true => (Tone::Info, words::VAR_KEPT),
+            false => (Tone::Warning, words::VAR_ERASED),
+        };
+        Some(Block::Notice(tone, say_with(words, &[("disk", &name)])))
     }
 
     /// The filesystem, where the image leaves a choice. Few people have an opinion.
@@ -481,6 +540,11 @@ impl Wizard {
             blocks.push(Block::Fields(self.secret_twice(ids, names, differ)));
         } else if !self.problem("passphrase").is_empty() {
             blocks.push(Block::Notice(Tone::Error, self.problem("passphrase")));
+        }
+        if self.var_disk().is_some() {
+            let key = "validate_var_disk_encryption_unsupported";
+            let why = copy(&self.system.brand, key, words::VAR_NO_ENCRYPTION);
+            blocks.push(Block::Notice(Tone::Info, why));
         }
         self.head(Icon::Lock, &words::ENCRYPTION, blocks)
     }
@@ -569,6 +633,7 @@ impl Wizard {
             let words = copy_with(brand, "confirm_warning", words::ERASE.line, &name);
             blocks.push(Block::Notice(Tone::Warning, words));
         }
+        blocks.extend(self.var_notice());
         if self.disk().is_some_and(|disk| disk.info.removable) {
             let words = words::REMOVABLE_TARGET;
             let words = copy_with(brand, "confirm_warning_removable", words, &name);
@@ -605,6 +670,15 @@ impl Wizard {
             ];
             let value = say_with(words::DISK_AND_SIZE, &values);
             facts.push(fact(icon, words::FACT_DISK, value));
+        }
+        if let (Some(disk), Some(name)) = (self.var_disk(), self.var_name()) {
+            let icon = Icon::of_disk(&disk.info.transport_label, disk.info.removable);
+            let words = match self.keeps_var() {
+                true => words::VAR_FACT_KEPT,
+                false => words::VAR_FACT_ERASED,
+            };
+            let value = say_with(words, &[("disk", &name)]);
+            facts.push(fact(icon, words::VAR_DISK_NAME, value));
         }
         if self.mode == InstallMode::FreeSpace {
             let kept = say(words::DATA_KEPT);
@@ -875,7 +949,8 @@ impl Wizard {
         let back = |words: &str| Button::new("dialog-back", say(words));
         let screen = match self.dialog.as_ref()? {
             Dialog::Erase { left } => {
-                let mut screen = self.head(Icon::Erase, &words::ERASE, Vec::new());
+                let var = self.var_notice().into_iter().collect();
+                let mut screen = self.head(Icon::Erase, &words::ERASE, var);
                 let disk = self.disk_name();
                 screen.line = say_with(words::ERASE.line, &[("disk", &disk)]);
                 let words = match left {
@@ -958,13 +1033,10 @@ fn brief(text: &str) -> String {
     format!("{}…", cut.trim())
 }
 
+/// A disk as the system's: one that is too small can't be chosen.
 fn disk_row(disk: &Disk) -> Choice {
     let info = &disk.info;
-    let row = Choice::new(
-        &info.path,
-        Some(Icon::of_disk(&info.transport_label, info.removable)),
-        disk.name(),
-    );
+    let row = plain_disk_row(disk);
     if let Some(minimum) = &disk.needs {
         let values = [
             ("size", info.size_label.as_str()),
@@ -977,6 +1049,16 @@ fn disk_row(disk: &Disk) -> Choice {
             ..row
         };
     }
+    row
+}
+
+fn plain_disk_row(disk: &Disk) -> Choice {
+    let info = &disk.info;
+    let row = Choice::new(
+        &info.path,
+        Some(Icon::of_disk(&info.transport_label, info.removable)),
+        disk.name(),
+    );
     // Two disks of one model differ in their path.
     let parts = [&info.size_label, &info.transport_label, &info.path];
     let parts = parts

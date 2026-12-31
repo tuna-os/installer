@@ -2,6 +2,9 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "A disk for /var can't be used with encryption."
+msgstr ""
+
 msgid "A few questions, then {name} is installed on this computer."
 msgstr ""
 
@@ -54,6 +57,9 @@ msgid "Check your choices. Nothing changes until you press Install."
 msgstr ""
 
 msgid "Checking the connection…"
+msgstr ""
+
+msgid "Checking what is on the disk…"
 msgstr ""
 
 msgid "Checking your choices…"
@@ -123,6 +129,9 @@ msgid "Disk"
 msgstr ""
 
 msgid "Disk encryption"
+msgstr ""
+
+msgid "Disk for /var"
 msgstr ""
 
 msgid "Done"
@@ -210,6 +219,9 @@ msgid "It is not saved on the disk yet, and it cannot be shown again."
 msgstr ""
 
 msgid "It opens the disk when nothing else does. Keep it somewhere safe."
+msgstr ""
+
+msgid "Keep existing data"
 msgstr ""
 
 msgid "Keep the image's setting"
@@ -470,6 +482,9 @@ msgstr ""
 msgid "Try {product}"
 msgstr ""
 
+msgid "Turn this off to erase the disk."
+msgstr ""
+
 msgid "Type here to test the layout"
 msgstr ""
 
@@ -480,6 +495,9 @@ msgid "Unsupported firmware"
 msgstr ""
 
 msgid "Updates from"
+msgstr ""
+
+msgid "Use a second disk for /var"
 msgstr ""
 
 msgid "Use at least 8 characters."
@@ -527,10 +545,25 @@ msgstr ""
 msgid "Your disk was not changed. You can try again."
 msgstr ""
 
+msgid "Your files and apps are stored on it."
+msgstr ""
+
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr ""
 
 msgid "{disk} is a removable drive. Make sure it is the right one."
+msgstr ""
+
+msgid "{disk} is erased and used for /var."
+msgstr ""
+
+msgid "{disk} is used for /var. Its data is kept."
+msgstr ""
+
+msgid "{disk}, data kept"
+msgstr ""
+
+msgid "{disk}, erased"
 msgstr ""
 
 msgid "{disk}, {size}"

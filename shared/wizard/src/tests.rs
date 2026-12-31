@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 
 use crate::preview;
 use crate::region::Regions;
-use crate::screen::{Block, Choices, Kind, Picture, Screen};
+use crate::screen::{Block, Choices, Kind, Picture, Screen, Tone};
 use crate::system::{self, System};
 use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
 use crate::words::{MOST_DETAIL, MOST_LINE, MOST_TITLE};
@@ -1400,4 +1400,215 @@ fn a_computer_restarts_after_the_daemon_died() {
     assert_eq!(after, before + 1);
     assert!(!notices(&w.screen()).contains("could not"));
     drop(daemon);
+}
+
+// A second disk for /var.
+
+const DATA: &str = "/dev/sda";
+/// The default image of the catalog is a composefs one; this one is not.
+const PLAIN: &str = "registry.example/os/capture-minimal:stable";
+const SEALED: &str = "ghcr.io/example/os:stable";
+
+/// On the disk page of the deprecated command, with the system disk chosen.
+fn var_page(found: fn(&str) -> Option<bool>) -> Wizard {
+    let mut w = legacy();
+    w.system.has_filesystem = found;
+    w.go_to(Page::Image);
+    w.pick("image", PLAIN);
+    w.go("next");
+    w.pick("disk", NVME);
+    w
+}
+
+fn with_var_disk(found: fn(&str) -> Option<bool>) -> Wizard {
+    let mut w = var_page(found);
+    w.toggle("var-disk", true);
+    w.pick("var-target", DATA);
+    judge(&w.screen());
+    w
+}
+
+fn switch(screen: &Screen, id: &str) -> Option<bool> {
+    let mut blocks = screen.all_blocks().into_iter();
+    blocks.find_map(|block| match block {
+        Block::Switch(switch) if switch.id == id => Some(switch.on),
+        _ => None,
+    })
+}
+
+fn can_go_on(screen: &Screen) -> bool {
+    screen.buttons.iter().any(|b| b.id == "next" && b.enabled)
+}
+
+fn var_of(w: &Wizard) -> Value {
+    w.system.build(&w.choices()).unwrap()["varDisk"].clone()
+}
+
+#[test]
+fn a_second_disk_is_offered_and_off() {
+    let w = var_page(|_| Some(true));
+    assert_eq!(switch(&w.screen(), "var-disk"), Some(false));
+    assert!(choices(&w.screen(), "var-target").is_none());
+    assert!(can_go_on(&w.screen()));
+    assert_eq!(var_of(&w), Value::Null);
+}
+
+#[test]
+fn the_system_disk_is_never_the_second_disk() {
+    let mut w = var_page(|_| Some(true));
+    w.toggle("var-disk", true);
+    let screen = w.screen();
+    let rows = &choices(&screen, "var-target").unwrap().rows;
+    assert!(!rows.is_empty() && rows.iter().all(|row| row.id != NVME));
+    assert!(!can_go_on(&screen), "no disk is picked");
+    w.pick("var-target", NVME);
+    assert!(!can_go_on(&w.screen()));
+}
+
+#[test]
+fn no_second_disk_is_offered_where_it_can_not_be() {
+    // Over the daemon.
+    let mut w = var_page(|_| Some(true));
+    w.system.daemon = true;
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "daemon");
+    // On composefs.
+    let mut w = var_page(|_| Some(true));
+    w.system
+        .recipe
+        .insert("composeFsBackend".into(), json!(true));
+    w.image = crate::recipe::Image::Medium;
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "composefs");
+    // On ZFS.
+    let mut w = var_page(|_| Some(true));
+    w.image = crate::recipe::Image::Custom("example.org/os:1".into());
+    w.filesystem = Some("zfs".into());
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "zfs");
+    // With no other disk.
+    let mut w = var_page(|_| Some(true));
+    w.disks.retain(|disk| disk.info.path == NVME);
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "one disk");
+    // Before the system disk is chosen.
+    let mut w = var_page(|_| Some(true));
+    w.disk = None;
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "no system disk");
+}
+
+#[test]
+fn a_second_disk_that_stops_being_one_is_dropped() {
+    // It becomes the system disk.
+    let mut w = with_var_disk(|_| Some(true));
+    w.pick("disk", DATA);
+    assert!(!can_go_on(&w.screen()), "another has to be picked");
+    assert_eq!(w.choices().var_disk, None);
+    w.pick("disk", NVME);
+    assert_eq!(w.choices().var_disk, None, "it does not come back");
+    // The image is composefs.
+    let mut w = with_var_disk(|_| Some(true));
+    w.go("back");
+    w.pick("image", SEALED);
+    assert_eq!(w.choices().var_disk, None);
+    w.pick("image", PLAIN);
+    w.go("next");
+    assert_eq!(switch(&w.screen(), "var-disk"), Some(false));
+    // Looking for disks again.
+    let mut w = with_var_disk(|_| Some(true));
+    w.system.demo = false;
+    w.system.facts.disks.clear();
+    w.disks.clear();
+    w.rescan();
+    assert_eq!(w.choices().var_disk, None);
+}
+
+#[test]
+fn what_is_on_the_second_disk_is_kept_unless_someone_says_so() {
+    for found in [|_: &str| Some(true), |_: &str| None] {
+        let mut w = with_var_disk(found);
+        assert_eq!(switch(&w.screen(), "var-keep"), Some(true));
+        assert_eq!(var_of(&w), json!({"disk": DATA, "keepExisting": true}));
+        w.toggle("var-keep", false);
+        assert_eq!(var_of(&w), json!({"disk": DATA, "keepExisting": false}));
+        w.go("next");
+        w.go("back");
+        assert_eq!(switch(&w.screen(), "var-keep"), Some(false));
+    }
+    let w = with_var_disk(|_| Some(false));
+    assert_eq!(switch(&w.screen(), "var-keep"), None, "it is blank");
+    assert_eq!(var_of(&w), json!({"disk": DATA, "keepExisting": false}));
+}
+
+#[test]
+fn the_way_on_waits_for_the_answer_about_the_second_disk() {
+    let mut w = var_page(|disk| Some(disk == DATA));
+    w.toggle("var-disk", true);
+    let other = choices(&w.screen(), "var-target")
+        .unwrap()
+        .rows
+        .iter()
+        .find(|row| row.id != DATA)
+        .expect("a third disk")
+        .id
+        .clone();
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    w.pick("var-target", DATA);
+    assert!(!can_go_on(&w.screen()));
+    let first = jobs.recv_timeout(Duration::from_secs(10)).unwrap();
+    // Another disk is picked before the answer is taken: it is about the first one.
+    w.pick("var-target", &other);
+    let second = jobs.recv_timeout(Duration::from_secs(10)).unwrap();
+    first(&mut w);
+    assert!(!can_go_on(&w.screen()), "a stale answer");
+    second(&mut w);
+    assert!(can_go_on(&w.screen()));
+    assert_eq!(switch(&w.screen(), "var-keep"), None, "that one is blank");
+}
+
+#[test]
+fn a_second_disk_takes_no_encryption() {
+    let mut w = var_page(|_| Some(true));
+    w.go("next");
+    w.pick("encryption", "luks-passphrase");
+    w.type_twice("passphrase", "correct horse");
+    w.go("back");
+    w.toggle("var-disk", true);
+    w.pick("var-target", DATA);
+    w.go("next");
+    assert_eq!(w.encryption, "none");
+    assert_eq!(w.field("passphrase"), "");
+    assert_eq!(w.field("passphrase-again"), "");
+    assert!(choices(&w.screen(), "encryption").is_none());
+    assert!(notices(&w.screen()).contains("/var"));
+    w.pick("encryption", "luks-passphrase");
+    assert_eq!(w.encryption, "none");
+}
+
+#[test]
+fn the_second_disk_is_named_before_it_is_written() {
+    for keep in [true, false] {
+        let mut w = with_var_disk(|_| Some(true));
+        w.toggle("var-keep", keep);
+        w.go_to(Page::Confirm);
+        let screen = w.screen();
+        judge(&screen);
+        let fact = screen.all_blocks().into_iter().find_map(|b| match b {
+            Block::Summary(facts) => facts.iter().find(|f| f.name == "Disk for /var"),
+            _ => None,
+        });
+        let said = if keep { "kept" } else { "erased" };
+        let value = &fact.expect("it is in the list").value;
+        assert!(value.contains(DATA) && value.contains(said), "{value}");
+        let warned = screen
+            .all_blocks()
+            .into_iter()
+            .any(|b| matches!(b, Block::Notice(Tone::Warning, words) if words.contains(DATA)));
+        assert_eq!(warned, !keep, "warned");
+        w.go("install");
+        let dialog = w.dialog().unwrap();
+        judge(&dialog);
+        let words = notices(&dialog);
+        assert!(words.contains(DATA) && words.contains(said), "{words}");
+    }
 }

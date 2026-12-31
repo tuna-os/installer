@@ -239,6 +239,19 @@ pub const AUTOLOGIN: &str = "Sign in automatically";
 pub const AUTOLOGIN_DETAIL: &str = "Whoever starts this computer can use it.";
 pub const KEY_SAVED: &str = "I have saved my recovery key";
 
+// A second disk for /var.
+pub const VAR_DISK: &str = "Use a second disk for /var";
+pub const VAR_DISK_DETAIL: &str = "Your files and apps are stored on it.";
+pub const VAR_DISK_NAME: &str = "Disk for /var";
+pub const VAR_KEEP: &str = "Keep existing data";
+pub const VAR_KEEP_DETAIL: &str = "Turn this off to erase the disk.";
+pub const VAR_CHECKING: &str = "Checking what is on the disk…";
+pub const VAR_NO_ENCRYPTION: &str = "A disk for /var can't be used with encryption.";
+pub const VAR_ERASED: &str = "{disk} is erased and used for /var.";
+pub const VAR_KEPT: &str = "{disk} is used for /var. Its data is kept.";
+pub const VAR_FACT_ERASED: &str = "{disk}, erased";
+pub const VAR_FACT_KEPT: &str = "{disk}, data kept";
+
 // Rows.
 pub const OFFLINE: &str = "Available offline";
 pub const REMOVABLE: &str = "Removable";
@@ -428,6 +441,8 @@ mod tests {
         let kinds = ENCRYPTION_KINDS.iter().map(|(.., detail)| *detail);
         let details = [
             LOCATION_DETAIL,
+            VAR_DISK_DETAIL,
+            VAR_KEEP_DETAIL,
             AUTOLOGIN_DETAIL,
             NEEDS,
             KEEP_DATA_DETAIL,

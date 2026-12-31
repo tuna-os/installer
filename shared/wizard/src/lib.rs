@@ -28,6 +28,7 @@ pub mod system;
 #[cfg(test)]
 mod tests;
 pub mod text;
+mod vardisk;
 pub mod wizard;
 pub mod words;
 
