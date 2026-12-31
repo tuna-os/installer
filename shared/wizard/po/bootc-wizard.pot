@@ -545,6 +545,15 @@ msgstr ""
 msgid "Step {step} of {total}"
 msgstr ""
 
+msgid "Strength: fair"
+msgstr ""
+
+msgid "Strength: strong"
+msgstr ""
+
+msgid "Strength: weak"
+msgstr ""
+
 msgid "Submission failed, please try again."
 msgstr ""
 

@@ -533,6 +533,15 @@ msgstr "Bleiben auf der Festplatte"
 msgid "Step {step} of {total}"
 msgstr "Schritt {step} von {total}"
 
+msgid "Strength: fair"
+msgstr "Stärke: mittel"
+
+msgid "Strength: strong"
+msgstr "Stärke: stark"
+
+msgid "Strength: weak"
+msgstr "Stärke: schwach"
+
 msgid "Submission failed, please try again."
 msgstr "Das Absenden ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
