@@ -100,6 +100,12 @@ fn from_the_first_page_into_the_install() {
     assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
+    t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
@@ -208,12 +214,10 @@ fn long_credits_scroll_and_go_back() {
 
 #[test]
 fn from_the_first_page_to_the_last_with_the_keyboard() {
-    // Gap: a dialog with more than words opens on Details, not on its safe button.
-    // `rune_plasma::Dialog` places the focus only in a plain question.
     keyboard_walk::run(
         "tests::from_the_first_page_to_the_last_with_the_keyboard",
         keyboard_walk::Toolkit {
-            question: "details",
+            question: "dialog-back",
             arrows: true,
         },
     );
