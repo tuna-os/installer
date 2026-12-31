@@ -32,7 +32,17 @@ schema only.
   line does not change it while someone types.
 
 Contracts version: `2.15.0`
-Contracts sha256: `acad8e339532ca89fd67b508e33d6ac0e59c9d5ab1ac8a2e40f9a10a0b716c34`
+Contracts sha256: `50c1b022e5066cb9fc70212156a4e0a5b0f7775121ba5693d39084d2207382c1`
+
+## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
+
+- Changed: typing in a search scrolls its list to the first row found, and
+  clearing it scrolls back to the pick. The list kept its old place before,
+  which hid the first matches above it.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.14.2`
+Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
 
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 
