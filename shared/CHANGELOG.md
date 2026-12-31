@@ -25,8 +25,24 @@ schema only.
 - The six frontends in `frontends/` and the GTK frontend have nothing to do.
   Recipes do not change.
 
-Contracts version: `2.15.1`
-Contracts sha256: `89644feafe840280e5d21c33f5339e81b66f752e08e9da6f77d8e5ee9e198c27`
+Contracts version: `2.16.1`
+Contracts sha256: `c591982e097c1f4f9fe3d26ee2dfca99b41a85253c0e7a792b35adf5d8d2df19`
+
+## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
+
+- Added: `wizard/` shows "Strength: weak", "fair" or "strong" under a password
+  or passphrase of at least 8 characters, also on the new
+  screen `passphrase`. It is advice and never blocks Next. The three sentences are in `wizard/po/bootc-wizard.pot`, with German in
+  `wizard/po/de.po`. The six frontends on Rune use it. The six shipped
+  frontends do not.
+- The account page of `wizard/` has the computer name in a block of fields of
+  its own. COSMIC and Xfce on Rune keep its name in line with the others.
+- Added: `Screen::blocks_without_advice` and `Block::is_secret`. Niri and
+  COSMIC on Rune choose the size of the head of a page by them, so that the
+  line does not change it while someone types.
+
+Contracts version: `2.16.0`
+Contracts sha256: `93dceb2e459f117cc4e3eb3dac2d8ae7022d11e0cb7309132f22ae171077a5c1`
 
 ## 2026-12-31: the Rune installers follow GNOME Setup's steps
 

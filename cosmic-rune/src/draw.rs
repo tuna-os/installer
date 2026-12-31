@@ -106,7 +106,7 @@ fn strip(s: &Style, screen: &Screen, phases: &[screen::Phase]) -> El {
 
 /// Whether so much is on a page that its picture stands beside the title.
 fn is_full(screen: &Screen) -> bool {
-    let high = screen.blocks.iter().map(|block| match block {
+    let high = screen.blocks_without_advice().map(|block| match block {
         Block::Choices(choices) => choices.rows.len(),
         Block::Fields(fields) => fields.len() + 1,
         Block::Summary(_) | Block::Text(_) | Block::List { .. } | Block::Key { .. } => 9,
@@ -252,10 +252,18 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], to: El) -> El {
-    all.iter().fold(to, |to, one| to.child(block(b, one)))
+    // A field that is alone on a page has a wide name. One that only has a block of its own
+    // has its name as wide as the others, to line up with them.
+    let fields = all.iter().filter_map(|one| match one {
+        Block::Fields(fields) => Some(fields.len()),
+        _ => None,
+    });
+    let alone = fields.sum::<usize>() == 1;
+    all.iter()
+        .fold(to, |to, one| to.child(block(b, one, alone)))
 }
 
-fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
+fn block(b: &mut Build<'_, Installer>, block: &Block, alone: bool) -> El {
     let s = Style::of(b.look);
     let middle = || row().w_full().justify_center().gap(space::XXS);
     match block {
@@ -279,7 +287,7 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
             let all = col().w_full().gap(space::XS).grow(1.0).shrink().min_h(0.0);
             all.child(field).child(rows)
         }
-        Block::Fields(all) => fields(b, all),
+        Block::Fields(all) => fields(b, all, alone),
         Block::Switch(switch) => toggle(b, switch),
         Block::Notice(tone, words) => notice(&s, *tone, words),
         Block::Summary(facts) => summary(b, facts),
@@ -382,7 +390,7 @@ fn field(of: &Field) -> TextField<Installer> {
         .on_enter(|app, ev| ask(app, ev, Wizard::enter))
 }
 
-fn fields(b: &Build<'_, Installer>, all: &[Field]) -> El {
+fn fields(b: &Build<'_, Installer>, all: &[Field], alone: bool) -> El {
     const SHOWN: &str = "passwords-shown";
     let s = Style::of(b.look);
     let shown = b.is_expanded(SHOWN);
@@ -401,7 +409,7 @@ fn fields(b: &Build<'_, Installer>, all: &[Field]) -> El {
             value = value.child(wrong.role("alert"));
         }
         let name = s.text(&of.name, s.body()).a11y_hidden();
-        let wide = if all.len() == 1 { 210.0 } else { 150.0 };
+        let wide = if alone { 210.0 } else { 150.0 };
         rows.push(row_item(col().w(wide).child(name)).child(value));
     }
     if all.iter().any(|of| of.secret) {
