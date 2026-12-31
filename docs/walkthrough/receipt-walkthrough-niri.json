@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52896164147",
+    "run_id": "52934311629",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "b49e24d9ba37c58a199d5bad811d15bc722184f8",
-    "harness_revision": "b49e24d9ba37c58a199d5bad811d15bc722184f8",
+    "source_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
+    "harness_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
     "image": {}
   },
   "observation": {
@@ -82,7 +82,7 @@
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "5288d2e1f217f960b2c9dd85c0673e67ebabf98cceba062265d15d3021c643d7"
+      "sha256": "635025264142bc293847511ef315bb2105b620ef82b83de34efbed7ef1cf7c76"
     },
     {
       "name": "03-source.png",
@@ -177,7 +177,7 @@
     {
       "name": "21-qr.png",
       "mandatory": true,
-      "sha256": "dc02de602973ec67536cbaeb3b8af150eb31ef2345498748cdcf5dc2b766572a"
+      "sha256": "910fb08ea241aad782538f8076748a84a42578da4631b54523d9de687806c614"
     },
     {
       "name": "22-failed.png",

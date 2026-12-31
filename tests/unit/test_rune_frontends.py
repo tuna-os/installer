@@ -19,7 +19,12 @@ FRONTENDS = [
 TOOLKIT = "https://github.com/hanthor/rune-adwaita"
 # The ports whose Flatpak already takes the place of the shipped one: the same app id and
 # command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
-DROP_IN = {"xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json"}
+DROP_IN = {
+    "cosmic-rune": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
+    "kde-rune": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
+    "niri-rune": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
+    "xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
+}
 
 
 def code(frontend):
@@ -172,6 +177,17 @@ def test_its_flatpak_has_the_permissions_of_the_others(frontend):
     assert permissions(frontend) == permissions("gnome-rune")
 
 
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_it_offers_the_phone_form_only_where_the_shipped_one_does(frontend):
+    name = frontend.removesuffix("-rune")
+    features = ROOT / f"frontends/{name}/features.json"
+    if name == "gnome":
+        features = ROOT / "shared/walkthrough/features-gnome.json"
+    shipped = json.loads(features.read_text(encoding="utf-8"))["features"]
+    [phone] = re.findall(r"phone: (true|false),", code(frontend))
+    assert (phone == "true") == shipped["phone_companion"].startswith("yes")
+
+
 def e2e_jobs():
     """The text of the VM install test, split into its trigger and its jobs."""
     text = (ROOT / ".github/workflows/e2e-gnome-rune.yml").read_text(encoding="utf-8")
@@ -209,6 +225,25 @@ def test_the_flatpak_pictures_have_the_whole_cosmic_theme():
     # COSMIC installs both trees into one theme; some icons are only in extra/.
     for tree in ("freedesktop/scalable", "extra/scalable"):
         assert f"cosmic-icons/{tree}" in flatpak_workflow()
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_a_change_to_what_its_flatpak_takes_builds_it(frontend):
+    text = json.dumps(flatpak_manifest(frontend)[1])
+    used = set(re.findall(r'(?<![\w-]/)(?<![\w-])(?:frontends/[\w-]+/)?(?:data|flatpak)/[\w./-]+', text))
+    build = (ROOT / "shared/wizard/build.rs").read_text(encoding="utf-8")
+    used |= {f"{folder}/x.po" for folder in re.findall(r'"([\w/-]*po)",', build)}
+    used |= set(re.findall(r'join\("([\w/]+\.py)"\)', build))
+    used = {u for u in used if (ROOT / u).exists() or u.endswith("/x.po")}
+    trigger = flatpak_workflow().split("\njobs:\n")[0]
+    globs = re.findall(r'- "([^"]+)"', trigger)
+
+    def covered(path):
+        return any(re.fullmatch(glob.replace("**", "\0").replace("*", "[^/]*")
+                                .replace("\0", ".*"), path) for glob in globs)
+
+    assert len(used) >= 5
+    assert not {u for u in used if not covered(u)}
 
 
 def test_the_flatpak_build_images_are_pinned():

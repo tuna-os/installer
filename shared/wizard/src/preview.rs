@@ -17,7 +17,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 36] = [
+pub const NAMES: [&str; 35] = [
     "welcome",
     "language",
     "keyboard",
@@ -36,7 +36,6 @@ pub const NAMES: [&str; 36] = [
     "confirm",
     "confirm-erase",
     "confirm-source",
-    "erase",
     "install",
     "install-log",
     "cannot-stop",
@@ -212,9 +211,8 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
     let page = PAGES.into_iter().find(|page| page.id() == name);
     let page = page.unwrap_or(match name {
         "no-disk" | "rst" => Page::Disk,
-        "passphrase" => Page::Encryption,
         "phone" => Page::Account,
-        "confirm-erase" | "confirm-source" | "erase" => Page::Confirm,
+        "confirm" | "confirm-erase" | "confirm-source" => Page::Account,
         "install-log" | "cannot-stop" | "stop" => Page::Progress,
         "leave" => Page::Recovery,
         name if name.starts_with("requirements") => Page::Welcome,
@@ -245,7 +243,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             wizard.set_field(id, text);
         }
     }
-    if ["confirm-erase", "erase"].contains(&name) {
+    if name == "confirm-erase" {
         wizard.mode = InstallMode::Erase;
     }
     if page >= Page::Progress {
@@ -263,10 +261,11 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             wizard.page = page;
             wizard.toggle("accept", true);
         }
-        "erase" => {
+        "confirm" | "confirm-erase" | "confirm-source" => {
             wizard.show(page);
-            wizard.dialog = Some(Dialog::Erase { left: 0 });
+            wizard.ask_to_begin();
         }
+        "passphrase" => wizard.page = page,
         "phone" => wizard.dialog = Some(Dialog::Phone(None::<companion::Server>)),
         "install-log" => wizard.toggle("details", true),
         "cannot-stop" => wizard.run.unstoppable = true,

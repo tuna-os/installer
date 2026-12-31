@@ -51,6 +51,28 @@ fn sentence(message: &str) -> String {
     format!("{}{}{end}", first.to_uppercase(), letters.as_str())
 }
 
+/// How strong a password or passphrase is. It is only advice: [`MIN_PASSWORD`] is the rule.
+pub(crate) fn strength(secret: &str) -> Option<&'static str> {
+    // A shorter one is refused, and the field says so.
+    if secret.chars().count() < MIN_PASSWORD {
+        return None;
+    }
+    let kinds: [fn(char) -> bool; 4] = [
+        char::is_uppercase,
+        char::is_lowercase,
+        |c| c.is_numeric(),
+        |c| !c.is_alphanumeric(),
+    ];
+    let kinds = kinds.iter().filter(|kind| secret.chars().any(kind)).count();
+    Some(if kinds < 2 {
+        words::STRENGTH_WEAK
+    } else if secret.chars().count() < 12 || kinds < 3 {
+        words::STRENGTH_FAIR
+    } else {
+        words::STRENGTH_STRONG
+    })
+}
+
 impl Wizard {
     /// What the window shows.
     pub fn screen(&self) -> Screen {
@@ -78,8 +100,8 @@ impl Wizard {
             Page::Existing => self.existing(),
             Page::Encryption => self.encryption_page(),
             Page::Account => self.account(),
-            Page::Confirm => self.confirm(),
             Page::Progress => self.progress(),
+            Page::Passphrase => self.passphrase_page(),
             Page::Recovery => self.recovery(),
             Page::Done => self.done(),
         };
@@ -95,9 +117,11 @@ impl Wizard {
                     .buttons
                     .insert(0, Button::new("back", say(words::BACK)));
             }
-            if self.page < Page::Confirm {
+            {
+                let brand = &self.system.brand;
                 let next = match self.page {
-                    Page::Welcome => copy(&self.system.brand, "welcome_button", words::GET_STARTED),
+                    Page::Welcome => copy(brand, "welcome_button", words::GET_STARTED),
+                    _ if self.begins_next() => copy(brand, "confirm_button", words::INSTALL),
                     _ => say(words::NEXT),
                 };
                 let next = Button::new("next", next).kind(Kind::Suggested);
@@ -115,8 +139,7 @@ impl Wizard {
                 Page::Welcome => 0,
                 Page::Disk | Page::Existing | Page::Encryption => 2,
                 Page::Account => 3,
-                Page::Confirm => 4,
-                Page::Progress | Page::Recovery | Page::Done => 5,
+                Page::Progress | Page::Passphrase | Page::Recovery | Page::Done => 4,
                 _ => 1,
             }
         }
@@ -480,6 +503,7 @@ impl Wizard {
             let differ = words::PASSPHRASES_DIFFER;
             let ids = ["passphrase", "passphrase-again"];
             blocks.push(Block::Fields(self.secret_twice(ids, names, differ)));
+            blocks.extend(self.strength_line("passphrase"));
         } else if !self.problem("passphrase").is_empty() {
             blocks.push(Block::Notice(Tone::Error, self.problem("passphrase")));
         }
@@ -513,6 +537,11 @@ impl Wizard {
         vec![first, again]
     }
 
+    /// How strong the secret of `field` is, once it is long enough.
+    fn strength_line(&self, field: &str) -> Option<Block> {
+        strength(self.field(field)).map(|words| notice(Tone::Info, words))
+    }
+
     fn account(&self) -> Screen {
         let hostname = self.text_field("hostname", words::HOSTNAME);
         if !self.needs_account() {
@@ -529,8 +558,11 @@ impl Wizard {
         let names = [words::PASSWORD, words::PASSWORD_AGAIN];
         let ids = ["password", "password-again"];
         fields.extend(self.secret_twice(ids, names, words::PASSWORDS_DIFFER));
-        fields.push(hostname);
+        // The strength stands right after the passwords. The computer's name is in a block of
+        // its own with or without it, so that nothing moves to another block while one types.
         let mut blocks = vec![Block::Fields(fields)];
+        blocks.extend(self.strength_line("password"));
+        blocks.push(Block::Fields(vec![hostname]));
         // The deprecated command can't set it.
         if self.system.daemon {
             blocks.push(Block::Switch(Switch {
@@ -542,7 +574,7 @@ impl Wizard {
             }));
         }
         let mut screen = self.head(Icon::User, &words::ACCOUNT, blocks);
-        if self.system.asks("qr_companion") {
+        if self.desktop.phone && self.system.asks("qr_companion") {
             screen
                 .buttons
                 .push(Button::new("use-phone", say(words::PHONE.title)).icon(Icon::Phone));
@@ -555,20 +587,17 @@ impl Wizard {
         named.or_else(|| self.disk.clone()).unwrap_or_default()
     }
 
-    fn confirm(&self) -> Screen {
+    /// The question before the install: what it does to the disk, and all that was chosen.
+    fn begin(&self, left: u8) -> Screen {
         let brand = &self.system.brand;
         let mut blocks = Vec::new();
-        let name = self.disk_name();
-        let name = [("disk", name.as_str())];
+        let disk = self.disk_name();
+        let name = [("disk", disk.as_str()), ("name", brand.name.as_str())];
         for refusal in &self.refused {
             blocks.push(Block::Notice(Tone::Error, refusal.clone()));
         }
         if self.on_battery {
             blocks.push(notice(Tone::Warning, words::ON_BATTERY));
-        }
-        if self.erases() {
-            let words = copy_with(brand, "confirm_warning", words::ERASE.line, &name);
-            blocks.push(Block::Notice(Tone::Warning, words));
         }
         if self.disk().is_some_and(|disk| disk.info.removable) {
             let words = words::REMOVABLE_TARGET;
@@ -584,18 +613,33 @@ impl Wizard {
         if self.reuse_offer().is_some() {
             blocks.extend(self.source_choice());
         }
-        // What someone must not miss comes before the list.
-        blocks.push(Block::Summary(self.facts()));
         blocks.push(self.confirm_details());
-        let mut screen = self.head(Icon::Summary, &words::CONFIRM, blocks);
-        let install = copy(brand, "confirm_button", words::INSTALL);
-        let kind = if self.erases() {
-            Kind::Destructive
-        } else {
-            Kind::Suggested
+        let erases = self.erases();
+        let (icon, head) = match erases {
+            true => (Icon::Erase, &words::ERASE),
+            false => (Icon::Summary, &words::BEGIN),
         };
-        let install = Button::new("install", install).kind(kind);
-        screen.buttons.push(install.enabled(self.can_continue()));
+        let mut screen = self.head(icon, head, blocks);
+        screen.line = match erases {
+            true => copy_with(brand, "confirm_warning", head.line, &name),
+            false => say_with(head.line, &name),
+        };
+        let refused = !self.refused.is_empty() || !self.reuse_problems.is_empty();
+        let ready = !refused && !self.checking && self.disk.is_some();
+        let start = if erases {
+            let words = match left {
+                0 => say(words::ERASE_NOW),
+                left => say_with(words::ERASE_IN, &[("left", &left.to_string())]),
+            };
+            let erase = Button::new("erase", words).kind(Kind::Destructive);
+            erase.enabled(ready && left == 0)
+        } else {
+            let words = copy(brand, "confirm_button", words::INSTALL);
+            Button::new("install", words)
+                .kind(Kind::Suggested)
+                .enabled(ready)
+        };
+        screen.buttons = vec![Button::new("dialog-back", say(words::BACK)), start];
         screen
     }
 
@@ -682,7 +726,7 @@ impl Wizard {
     }
 
     fn confirm_details(&self) -> Block {
-        let mut facts = Vec::new();
+        let mut facts = self.facts();
         let mut add = |icon, name: String, value: &str| {
             if !value.is_empty() {
                 facts.push(fact(icon, &name, value));
@@ -749,6 +793,23 @@ impl Wizard {
     fn log_path(&self) -> Fact {
         let path = offline::log_dir().join("install.log");
         fact(Icon::Terms, words::LOG_FILE, path.display().to_string())
+    }
+
+    fn passphrase_page(&self) -> Screen {
+        let names = [words::PASSPHRASE, words::PASSPHRASE_AGAIN];
+        let ids = ["passphrase", "passphrase-again"];
+        let fields = self.secret_twice(ids, names, words::PASSPHRASES_DIFFER);
+        let mut blocks = vec![Block::Fields(fields)];
+        blocks.extend(self.strength_line("passphrase"));
+        if !self.key.busy.is_empty() {
+            blocks.push(notice(Tone::Busy, self.key.busy));
+        } else if !self.key.problem.is_empty() {
+            blocks.push(notice(Tone::Error, self.key.problem));
+        }
+        let mut screen = self.head(Icon::Lock, &words::PASSPHRASE_PAGE, blocks);
+        let next = suggested("next", words::NEXT).enabled(self.can_continue());
+        screen.buttons.push(next);
+        screen
     }
 
     fn progress(&self) -> Screen {
@@ -947,18 +1008,7 @@ impl Wizard {
     pub fn dialog(&self) -> Option<Screen> {
         let back = |words: &str| Button::new("dialog-back", say(words));
         let screen = match self.dialog.as_ref()? {
-            Dialog::Erase { left } => {
-                let mut screen = self.head(Icon::Erase, &words::ERASE, Vec::new());
-                let disk = self.disk_name();
-                screen.line = say_with(words::ERASE.line, &[("disk", &disk)]);
-                let words = match left {
-                    0 => say(words::ERASE_NOW),
-                    left => say_with(words::ERASE_IN, &[("left", &left.to_string())]),
-                };
-                let erase = Button::new("erase", words).kind(Kind::Destructive);
-                screen.buttons = vec![back(words::BACK), erase.enabled(*left == 0)];
-                screen
-            }
+            Dialog::Begin { left } => self.begin(*left),
             Dialog::Stop => {
                 let step = &self.run.progress.step_id;
                 // A step that is not known here may be one that writes.
@@ -984,7 +1034,11 @@ impl Wizard {
                 screen
             }
             Dialog::Leave => {
-                let mut screen = self.head(Icon::Warning, &words::LEAVE, Vec::new());
+                let head = match self.page {
+                    Page::Passphrase => &words::LEAVE_PASSPHRASE,
+                    _ => &words::LEAVE,
+                };
+                let mut screen = self.head(Icon::Warning, head, Vec::new());
                 let leave = Button::new("leave", say(words::LEAVE_NOW));
                 screen.buttons = vec![back(words::BACK), leave.kind(Kind::Destructive)];
                 screen
@@ -1014,10 +1068,12 @@ impl Wizard {
                 screen
             }
         };
-        Some(Screen {
-            id: "dialog",
-            ..screen
-        })
+        // The question about the install keeps the name it had as a page.
+        let id = match self.dialog {
+            Some(Dialog::Begin { .. }) => "confirm",
+            _ => "dialog",
+        };
+        Some(Screen { id, ..screen })
     }
 }
 

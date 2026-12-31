@@ -152,11 +152,11 @@
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 556,
+      "colours": 555,
       "flat": 0.4277666666666667,
       "ink": 0.0418,
       "stddev": 0.10643734614888739,
-      "sha256": "5288d2e1f217f960b2c9dd85c0673e67ebabf98cceba062265d15d3021c643d7",
+      "sha256": "635025264142bc293847511ef315bb2105b620ef82b83de34efbed7ef1cf7c76",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -361,11 +361,11 @@
       "name": "21-qr",
       "png": "docs/screenshots/21-qr.png",
       "rendered": true,
-      "colours": 105,
+      "colours": 106,
       "flat": 0.6106,
       "ink": 0.1617,
-      "stddev": 0.33578992756787435,
-      "sha256": "dc02de602973ec67536cbaeb3b8af150eb31ef2345498748cdcf5dc2b766572a",
+      "stddev": 0.3357900395521927,
+      "sha256": "910fb08ea241aad782538f8076748a84a42578da4631b54523d9de687806c614",
       "text_excerpt": "Step 13 of 15 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {

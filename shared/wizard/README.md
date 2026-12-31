@@ -20,7 +20,7 @@ wizard what the user did. It has no words and no logic of its own;
 
 ## This computer's system instead of a download
 
-The confirm page offers to copy the system that the computer runs
+The question before the install offers to copy the system that the computer runs
 (`shared/probe/README.md`, "Install from the bootc storage of this computer"). The choice
 exists only with the `fisherman` command (`legacy`): fishermand's `Install` takes no source,
 and its probe does not report the storage of bootc, so with the daemon nothing is offered.
@@ -28,6 +28,8 @@ and its probe does not report the storage of bootc, so with the daemon nothing i
 ## A frontend
 
 There is a `<name>-rune/` for each of the six desktops; `main.rs` hardly differs between them.
+Its `Desktop` says what the desktop has of its own: the app id, the command that sets the
+keyboard, the tool that opens its network settings, and whether the phone form is offered.
 
 ```rust
 let start = Start::from_args(DESKTOP);       // the id, the folder and the settings of this desktop

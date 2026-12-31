@@ -192,6 +192,9 @@ impl Wizard {
         self.on_battery = self.is_real() && system::on_battery();
         if self.system.daemon {
             let mut recipe = self.config().for_fisherman();
+            if self.passphrase_later() {
+                recipe["encryption"]["passphrase"] = json!("");
+            }
             recipe["installMode"] = json!(self.mode.daemon_name());
             if !self.system.demo {
                 self.checking = true;
@@ -365,7 +368,11 @@ impl Wizard {
         let mut target = fishermand::configure_params(&recipe, self.location);
         // Always: the daemon keeps what an earlier attempt said until it hears another answer.
         target["autologin"] = json!(self.autologin && recipe.user.is_some());
-        let config = fishermand::daemon_config(&recipe, Some(self.mode));
+        let mut config = fishermand::daemon_config(&recipe, Some(self.mode));
+        // There and empty, the daemon takes the passphrase after the install.
+        if self.passphrase_later() {
+            config["encryption"]["passphrase"] = json!("");
+        }
         let Some(remote) = self.remote() else {
             let mut events = Vec::new();
             let lost = ask_to_install(target, config, |event| events.push(event));
@@ -537,6 +544,32 @@ impl Wizard {
             Outcome::Succeeded => self.advance(),
             _ => self.show(Page::Done),
         }
+    }
+
+    // The passphrase that the daemon takes after the install.
+
+    pub(crate) fn save_passphrase(&mut self) {
+        if self.system.demo {
+            return self.advance();
+        }
+        self.key.busy = words::SAVING_PASSPHRASE;
+        self.key.problem = "";
+        let disk = self.disk.clone().unwrap_or_default();
+        let passphrase = self.field("passphrase").to_owned();
+        let save = move || {
+            let mut conn = fishermand::connect("io.systemd.CryptEnroll")?;
+            fishermand::enroll_passphrase(&mut conn, &disk, &passphrase)
+        };
+        self.background(
+            move || told(save()),
+            |wizard, saved| {
+                wizard.key.busy = "";
+                match saved {
+                    Some(_) => wizard.advance(),
+                    None => wizard.key.problem = words::PASSPHRASE_NOT_SAVED,
+                }
+            },
+        );
     }
 
     // The recovery key.

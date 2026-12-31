@@ -24,6 +24,8 @@ dbus-send --session --type=signal /Layouts org.kde.keyboard.reloadConfig
 const DESKTOP: Desktop = Desktop {
     app_id: "org.tunaos.InstallerKde",
     keyboard: &["sh", "-c", SET_KEYBOARD, "sh", "{layout}", "{variant}"],
+    network_settings: &["kcmshell6", "kcm_networkmanagement"],
+    phone: false,
 };
 
 fn main() {

@@ -16,6 +16,8 @@ use draw::{Installer, ask};
 const DESKTOP: Desktop = Desktop {
     app_id: "org.tunaos.InstallerXfce",
     keyboard: &["setxkbmap", "-layout", "{layout}", "-variant", "{variant}"],
+    network_settings: &["nm-connection-editor"],
+    phone: false,
 };
 
 fn main() {

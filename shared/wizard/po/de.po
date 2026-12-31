@@ -524,6 +524,15 @@ msgstr "Bleiben auf der Festplatte"
 msgid "Step {step} of {total}"
 msgstr "Schritt {step} von {total}"
 
+msgid "Strength: fair"
+msgstr "Stärke: mittel"
+
+msgid "Strength: strong"
+msgstr "Stärke: stark"
+
+msgid "Strength: weak"
+msgstr "Stärke: schwach"
+
 msgid "Submission failed, please try again."
 msgstr "Das Absenden ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
@@ -1114,3 +1123,24 @@ msgstr "Das installierte System dieses Computers (experimentell)"
 
 msgid "Works offline. The first update downloads the full image."
 msgstr "Geht ohne Netzwerk. Das erste Update lädt das ganze Abbild."
+
+msgid "Begin installation?"
+msgstr "Installation beginnen?"
+
+msgid "Leave without a passphrase?"
+msgstr "Ohne Passphrase beenden?"
+
+msgid "Nothing can open the new disk then. You have to install again."
+msgstr "Dann kann nichts den neuen Datenträger entsperren. Sie müssen erneut installieren."
+
+msgid "Saving the passphrase…"
+msgstr "Passphrase wird gespeichert …"
+
+msgid "Set a disk passphrase"
+msgstr "Passphrase für den Datenträger festlegen"
+
+msgid "The passphrase could not be saved. Try again."
+msgstr "Die Passphrase konnte nicht gespeichert werden. Versuchen Sie es erneut."
+
+msgid "{name} is installed beside what is on {disk}."
+msgstr "{name} wird neben den vorhandenen Daten auf {disk} installiert."

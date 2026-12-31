@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52896164014",
+    "run_id": "52934311741",
     "attempt": 1,
     "session": "screenshots-xfce",
-    "source_revision": "b49e24d9ba37c58a199d5bad811d15bc722184f8",
-    "harness_revision": "b49e24d9ba37c58a199d5bad811d15bc722184f8",
+    "source_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
+    "harness_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
     "image": {}
   },
   "observation": {
