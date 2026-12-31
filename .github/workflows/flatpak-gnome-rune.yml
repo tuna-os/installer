@@ -1,15 +1,20 @@
-name: Flatpak (gnome-rune)
+name: Flatpak (rune)
 
-# Builds the Flatpak of the port of the GNOME frontend to Rune, x86_64 only.
-# Nothing is published: the port is not shipped, so it has no row in
-# shared/ci/frontends.json, release.yml does not know it, and it runs only for
-# pull requests and by hand. The bundle is an
-# artifact of the run, for someone who wants to try it.
+# Builds the Flatpaks of the ports of the six frontends to Rune, x86_64 only.
+# Nothing is published: the ports are not shipped, so they have no rows in
+# shared/ci/frontends.json, release.yml does not know them, and this runs only
+# for pull requests and by hand. The bundles are artifacts of the run, for
+# someone who wants to try one.
+#
+# `pictures` installs each bundle and pictures the window of each page on a
+# virtual X server (a release build has no --snap), with a test product and the
+# desktop's icon theme on the host. It is a job of its own because the build
+# container has no package manager.
 
 on:
   pull_request:
     paths:
-      - "gnome-rune/**"
+      - "*-rune/**"
       - "shared/flatpak/**"
       - "shared/rust/**"
       - "shared/wizard/**"
@@ -26,10 +31,32 @@ concurrency:
 jobs:
   build:
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
-    name: Flatpak (gnome-rune)
+    name: Flatpak (${{ matrix.desktop }}-rune)
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - desktop: gnome
+            app: org.bootcinstaller.Installer.Rune
+            image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+          - desktop: kde
+            app: org.tunaos.InstallerKdeRune
+            image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
+          - desktop: cosmic
+            app: org.tunaos.InstallerCosmicRune
+            image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447
+          - desktop: niri
+            app: org.tunaos.InstallerNiriRune
+            image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
+          - desktop: xfce
+            app: org.tunaos.InstallerXfceRune
+            image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+          - desktop: pantheon
+            app: org.tunaos.InstallerPantheonRune
+            image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
+      image: ${{ matrix.image }}
       options: --privileged
       # See flatpak.yml: the runtimes must not sit in an overlay layer.
       volumes:
@@ -43,6 +70,113 @@ jobs:
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6.8
         with:
           arch: x86_64
-          bundle: org.bootcinstaller.Installer.Rune.flatpak
-          manifest-path: gnome-rune/flatpak/org.bootcinstaller.Installer.Rune.json
-          cache-key: flatpak-builder-gnome-rune-x86_64-${{ github.sha }}
+          bundle: ${{ matrix.app }}.flatpak
+          manifest-path: ${{ matrix.desktop }}-rune/flatpak/${{ matrix.app }}.json
+          cache-key: flatpak-builder-${{ matrix.desktop }}-rune-x86_64-${{ github.sha }}
+          upload-artifact: false
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.app }}.flatpak
+          path: ${{ matrix.app }}.flatpak
+
+  pictures:
+    timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    name: Flatpak pictures (${{ matrix.desktop }}-rune)
+    needs: build
+    # One failed build must not skip the pictures of the other five.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - desktop: gnome
+            app: org.bootcinstaller.Installer.Rune
+            runtime: org.gnome.Platform//51
+            theme: Adwaita
+            packages: adwaita-icon-theme
+          - desktop: kde
+            app: org.tunaos.InstallerKdeRune
+            runtime: org.kde.Platform//6.11
+            theme: breeze
+            packages: breeze-icon-theme
+          - desktop: cosmic
+            app: org.tunaos.InstallerCosmicRune
+            runtime: org.freedesktop.Platform//25.08
+            theme: Cosmic
+            # COSMIC's theme is not packaged here; see the step below.
+            packages: adwaita-icon-theme
+          - desktop: niri
+            app: org.tunaos.InstallerNiriRune
+            runtime: org.kde.Platform//6.11
+            theme: Adwaita
+            packages: adwaita-icon-theme
+          - desktop: xfce
+            app: org.tunaos.InstallerXfceRune
+            runtime: org.gnome.Platform//51
+            theme: elementary-xfce
+            packages: adwaita-icon-theme elementary-xfce-icon-theme
+          - desktop: pantheon
+            app: org.tunaos.InstallerPantheonRune
+            runtime: org.gnome.Platform//51
+            theme: elementary
+            packages: adwaita-icon-theme elementary-icon-theme
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ matrix.app }}.flatpak
+          path: bundle
+
+      - name: install Flatpak and the desktop's icons
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          sudo apt-get update -qq
+          # shellcheck disable=SC2086 # a list of packages
+          sudo apt-get install -y -qq flatpak dbus-x11 python3-pil \
+            xvfb xauth $PACKAGES
+
+      - uses: actions/checkout@v7.0.1
+        if: matrix.desktop == 'cosmic'
+        with:
+          repository: pop-os/cosmic-icons
+          ref: f1a282a0822aed1f0083dd2ab2e6c65bd5b401eb
+          path: cosmic-icons
+          persist-credentials: false
+
+      - name: install COSMIC's icons
+        if: matrix.desktop == 'cosmic'
+        run: |
+          sudo mkdir -p /usr/share/icons/Cosmic
+          sudo cp -a cosmic-icons/freedesktop/scalable cosmic-icons/index.theme /usr/share/icons/Cosmic/
+          # Upstream's `just install` puts both trees into the one theme.
+          sudo cp -a cosmic-icons/extra/scalable /usr/share/icons/Cosmic/
+
+      - name: install the bundle
+        env:
+          APP: ${{ matrix.app }}
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub "$RUNTIME"
+          flatpak install --user --noninteractive "bundle/$APP.flatpak"
+
+      - name: picture every page from inside the sandbox
+        env:
+          APP: ${{ matrix.app }}
+          THEME: ${{ matrix.theme }}
+        run: |
+          xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" dbus-run-session -- \
+            shared/wizard/scripts/flatpak-pictures.sh "$APP" "$THEME" "$PWD/pictures"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.desktop }}-rune-flatpak-pages
+          path: pictures/
+          if-no-files-found: warn

@@ -16,3 +16,11 @@ It takes its icons from Breeze, light or dark. Without Breeze it draws the ones 
 
 In a live session the keyboard page writes `kxkbrc` with `kwriteconfig6` and tells Plasma to
 read it. Nobody has tried that on a running Plasma yet.
+
+## Flatpak
+
+`flatpak/org.tunaos.InstallerKdeRune.json`, built and pictured by
+[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml); not published. It takes the
+icon theme from the host (`XDG_DATA_DIRS`). The build has no network: make
+`flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
+[`gnome-rune`](../gnome-rune/README.md) says.

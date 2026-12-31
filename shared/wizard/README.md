@@ -81,3 +81,10 @@ shared/wizard/scripts/audit.py BINARY DIR
 ```bash
 xvfb-run -a dbus-run-session -- shared/wizard/scripts/screen-reader.py BINARY
 ```
+
+`--snap`, which `capture.sh` uses, is only in a debug build. A release build, as in a Flatpak,
+is pictured from its windows, on an X server with nothing else on it:
+
+```bash
+xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" shared/wizard/scripts/window-pictures.py BINARY DIR
+```
