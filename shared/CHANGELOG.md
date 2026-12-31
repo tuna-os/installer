@@ -26,9 +26,48 @@ schema only.
 - Added: the wizard on Rune, on every desktop, now reads
   `extensions.gnome.credits` from the branding file, the key that GNOME reads.
   There is no new key. The six shipped frontends have to do nothing.
+- Added: `wizard/po/de.po` has the German line of the credits dialog.
+
+Contracts version: `2.14.0`
+Contracts sha256: `537fb2d6db918cb41aa013e44424227929b9024c77a857ec4b30c9c589fc6050`
+
+## 2026-12-31: the wizard has a German catalog
+
+- Added: `wizard/po/de.po`, a German translation of the messages of the
+  wizard. It was machine-written and has had no native speaker's review.
+  `wizard/po/bootc-wizard.pot` now holds the messages of every source file of
+  the crate and of `rust/`, and the lines of `branding/copy-defaults.json`
+  that the wizard shows without words of its own (`step_*`, `validate_*`,
+  `confirm_plan_*`, `filesystem_*`). A new one needs a German entry. The
+  install log, a backend message with no `validate_*` line, and names that
+  come from the system or the image catalog stay as they are.
+- Changed: the wizard translates those lines. A product's own line in `copy`
+  is shown as it is. The `filesystem_zfs_label` line now shows, where the
+  wizard showed `zfs`. `wizard/build.rs` keeps messages that differ only in
+  case and sentences that continue over two source lines.
+- Changed: a disk without a name and a problem with a field follow a language
+  that is picked in the wizard after they were read.
+- Added: `step_copy_id` in `rust/`, the `step_<id>` copy line of a daemon
+  step. `disk_title` there is public, for a frontend that changes its language.
+  The six `<name>-rune/` folders use the wizard. They are not shipped. The six
+  shipped frontends have to do nothing.
 
 Contracts version: `2.13.0`
-Contracts sha256: `91b4af8b21bbf9d19610498b8e308a4c5d8b973a2f495a1d934219a486f12adf`
+Contracts sha256: `97effbe194a9a21e11208f6b6db3ba440fb5a020ec426b771d6e932536819eb1`
+
+## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
+
+- Added: `wizard/scripts/flatpak-pictures.sh` and
+  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
+  frontend on Rune and pictures its windows on a virtual X server, with a
+  test product and the desktop's icon theme on the host. What a frontend
+  shows and what it writes to the recipe do not change. The five frontends
+  in `frontends/` have nothing to do.
+- Added: `audit.py --no-snap` for these release builds. It leaves out the
+  Japanese font check, which needs `--snap`.
+
+Contracts version: `2.12.4`
+Contracts sha256: `12b2b1fa64a1b4ee702c317f4d8ad26c844971f6590dc91b8fc777d7b31ef5c0`
 
 ## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
 

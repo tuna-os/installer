@@ -152,11 +152,11 @@
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 555,
+      "colours": 556,
       "flat": 0.4277666666666667,
       "ink": 0.0418,
       "stddev": 0.10643734614888739,
-      "sha256": "635025264142bc293847511ef315bb2105b620ef82b83de34efbed7ef1cf7c76",
+      "sha256": "5288d2e1f217f960b2c9dd85c0673e67ebabf98cceba062265d15d3021c643d7",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -177,8 +177,8 @@
       "colours": 484,
       "flat": 0.6199333333333333,
       "ink": 0.11003333333333333,
-      "stddev": 0.10556755838076784,
-      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58",
+      "stddev": 0.10557607011149404,
+      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0",
       "text_excerpt": "Step 4 of 9 \u00b7 Disk Destination Everything on /dev/sda will be erased. This cannot be undone. Samsung SSD 870 EVO 500GB /dev/sda  \u00b7  465.8 GiB  \u00b7  SATA Extreme SSD /dev/sdc  \u00b7  931.5 GiB  \u00b7  USB Cruzer Blade /dev/sdd  \u00b7  59.6 GiB  \u00b7  USB WD_"
     },
     {
@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11962846478068354,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
+      "stddev": 0.11963561917385698,
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -199,8 +199,8 @@
       "colours": 350,
       "flat": 0.5234,
       "ink": 0.035333333333333335,
-      "stddev": 0.10098520984602959,
-      "sha256": "30544113ef8bb870536388b07d55ad815c773e69f78fd5902474f451b8edfca1",
+      "stddev": 0.10097651797242786,
+      "sha256": "c7cabca4083993b67a9c44aaacc671cee445415f79b78072f9595034911449f3",
       "text_excerpt": "Step 6 of 9 \u00b7 Account Your account The account you sign in with. It can administer this computer. Account Username alex Full name Alex Example Password capture Password again capture Show passwords Show passwords Back Back Continue Continue"
     },
     {
@@ -255,7 +255,7 @@
       "flat": 0.7545,
       "ink": 0.011333333333333334,
       "stddev": 0.047190417491389754,
-      "sha256": "d74c76aad23853b70431f4c31a070195805259e17d5199b8eacbec9abe621e20",
+      "sha256": "eeb6b17392b79dc139e7d45a92537327d8f635b2d047ac08679fdb9e7ce0e799",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -266,7 +266,7 @@
       "flat": 0.41036666666666666,
       "ink": 0.039066666666666666,
       "stddev": 0.10955738937997742,
-      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
+      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -295,11 +295,11 @@
       "name": "15-rst",
       "png": "docs/screenshots/15-rst.png",
       "rendered": true,
-      "colours": 355,
+      "colours": 356,
       "flat": 0.8315,
       "ink": 0.027933333333333334,
-      "stddev": 0.10019574703874867,
-      "sha256": "7124f8de9f7e1b39b3dcd8b30655185e6fa17b93b9cf689b54bcf22bc70337c8",
+      "stddev": 0.10018204020838897,
+      "sha256": "9db726add0c10d7e6d6c7190c58c558813a07cbc29b68921510409258833d176",
       "text_excerpt": "Step 4 of 10 \u00b7 Intel RST Intel RST is on Some disks may be missing This computer uses Intel RST (RAID or VMD mode), which hides NVMe disks from the installer. Switch the storage mode to AHCI in the firmware settings to see every disk. You c"
     },
     {

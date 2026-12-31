@@ -17,7 +17,7 @@ leg fails the whole job, which would skip the release entirely. x86_64
 releases work today and must not become contingent on a newer arch. So the
 tests below pin the independence as firmly as the existence.
 
-Since the promote/release flow, the bundles are built by flatpak.yml and the
+Since the release gate flow, the bundles are built by flatpak.yml and the
 release is cut by release.yml's `release` job, which calls flatpak.yml as a
 reusable workflow. That call's result is red whenever the aarch64 leg is red,
 so the independence now lives in the `release` job's `if:` (it runs on
@@ -191,7 +191,7 @@ def test_the_x86_64_asset_name_is_unchanged(jobs, release_job):
 
 def test_releases_are_never_cut_from_dev(jobs):
     """flatpak.yml builds and keeps the dev PRE-release current; the real,
-    --latest release is release.yml's job on prod (docs/RELEASE.md)."""
+    --latest release is release.yml's job on a tag (docs/RELEASE.md)."""
     for job in jobs.values():
         run = "\n".join(s.get("run", "") for s in job.get("steps", []))
         assert "--latest" not in run

@@ -18,9 +18,9 @@ The switches are `--autoinstall RECIPE` and `--backend daemon|legacy`. `BOOTC_CU
 |---|---|
 | Welcome to Done through the deprecated command | `tests/e2e/run_rune.py`, on a build with `--features e2e` |
 | The recipe of that, installed and booted in a VM | `.github/workflows/e2e-gnome-rune.yml` |
-| The Flatpak | `.github/workflows/flatpak-gnome-rune.yml` |
+| The Flatpak of each port | `.github/workflows/flatpak-gnome-rune.yml` |
 
-The Flatpak is built without a network, from `gnome-rune/flatpak/cargo-sources.json`. Make that anew when
+The Flatpak takes the icon theme from the host (`XDG_DATA_DIRS`). It is built without a network, from `gnome-rune/flatpak/cargo-sources.json`. Make that anew when
 `Cargo.lock` changes, with
 [flatpak-cargo-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo),
 and call the config in it `config.toml`:

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fails when a picture that capture.sh made is blank or missing, or when Japanese is drawn without
-a Japanese font: audit.py BINARY DIR."""
+a Japanese font: audit.py [--no-snap] BINARY DIR.
+
+--no-snap is for a release build, which cannot picture a page by itself: no Japanese check."""
 import os
 import subprocess
 import sys
@@ -59,9 +61,12 @@ def japanese(binary):
 
 
 def main():
-    pages = subprocess.run([Path(sys.argv[1]).resolve(), "--list-pages"],
+    args = [arg for arg in sys.argv[1:] if arg != "--no-snap"]
+    snap = len(args) == len(sys.argv) - 1
+    binary, folder = args
+    pages = subprocess.run([Path(binary).resolve(), "--list-pages"],
                            check=True, capture_output=True, text=True).stdout.split()
-    pictures = sorted(Path(sys.argv[2]).glob("*.png"))
+    pictures = sorted(Path(folder).glob("*.png"))
     missing = set(pages) - {file.stem.split("-", 1)[1] for file in pictures}
     bad = [f"no picture of {page}" for page in sorted(missing)]
     for file in pictures:
@@ -71,10 +76,11 @@ def main():
         print(f"{file.stem}: {found['colours']} colours, {found['ink']:.2%} ink")
         if found["colours"] < COLOURS or found["ink"] < INK:
             bad.append(f"{file.stem} is blank")
-    wrong = japanese(sys.argv[1])
-    print(f"Japanese row: {wrong or 'drawn with a Japanese font'}")
-    if wrong:
-        bad.append(wrong)
+    if snap:
+        wrong = japanese(binary)
+        print(f"Japanese row: {wrong or 'drawn with a Japanese font'}")
+        if wrong:
+            bad.append(wrong)
     sys.exit("FAIL: " + "; ".join(bad) if bad else 0)
 
 

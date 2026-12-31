@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52866287726",
+    "run_id": "52896164147",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "694a0b35fc016687f8d3b089a262e60de9220505",
-    "harness_revision": "694a0b35fc016687f8d3b089a262e60de9220505",
+    "source_revision": "b49e24d9ba37c58a199d5bad811d15bc722184f8",
+    "harness_revision": "b49e24d9ba37c58a199d5bad811d15bc722184f8",
     "image": {}
   },
   "observation": {
@@ -82,7 +82,7 @@
     {
       "name": "02-session.png",
       "mandatory": true,
-      "sha256": "635025264142bc293847511ef315bb2105b620ef82b83de34efbed7ef1cf7c76"
+      "sha256": "5288d2e1f217f960b2c9dd85c0673e67ebabf98cceba062265d15d3021c643d7"
     },
     {
       "name": "03-source.png",
@@ -92,17 +92,17 @@
     {
       "name": "04-disk.png",
       "mandatory": true,
-      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58"
+      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0"
     },
     {
       "name": "05-encryption.png",
       "mandatory": true,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251"
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a"
     },
     {
       "name": "06-account.png",
       "mandatory": true,
-      "sha256": "30544113ef8bb870536388b07d55ad815c773e69f78fd5902474f451b8edfca1"
+      "sha256": "c7cabca4083993b67a9c44aaacc671cee445415f79b78072f9595034911449f3"
     },
     {
       "name": "07-confirm.png",
@@ -127,12 +127,12 @@
     {
       "name": "11-tour.png",
       "mandatory": true,
-      "sha256": "d74c76aad23853b70431f4c31a070195805259e17d5199b8eacbec9abe621e20"
+      "sha256": "eeb6b17392b79dc139e7d45a92537327d8f635b2d047ac08679fdb9e7ce0e799"
     },
     {
       "name": "12-cancel-confirm.png",
       "mandatory": true,
-      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73"
+      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c"
     },
     {
       "name": "13-cancelled.png",
@@ -147,7 +147,7 @@
     {
       "name": "15-rst.png",
       "mandatory": true,
-      "sha256": "7124f8de9f7e1b39b3dcd8b30655185e6fa17b93b9cf689b54bcf22bc70337c8"
+      "sha256": "9db726add0c10d7e6d6c7190c58c558813a07cbc29b68921510409258833d176"
     },
     {
       "name": "16-wipe.png",

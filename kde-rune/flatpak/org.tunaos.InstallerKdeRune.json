@@ -1,0 +1,63 @@
+{
+  "app-id": "org.tunaos.InstallerKdeRune",
+  "runtime": "org.kde.Platform",
+  "runtime-version": "6.11",
+  "sdk": "org.kde.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "bootc-installer-kde",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--filesystem=host",
+    "--filesystem=/run/fisherman",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
+    "--system-talk-name=org.freedesktop.login1",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerKdeRune",
+    "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
+  ],
+  "cleanup": [
+    "/go"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/bootc-installer-kde/cargo",
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "modules": [
+    "../../shared/flatpak/go.json",
+    "../../shared/flatpak/fisherman.json",
+    {
+      "name": "bootc-installer-kde",
+      "buildsystem": "simple",
+      "subdir": "kde-rune",
+      "build-commands": [
+        "cargo --offline build --locked --release",
+        "install -Dm755 target/release/bootc-installer-kde /app/bin/bootc-installer-kde",
+        "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
+        "install -Dm644 flatpak/org.tunaos.InstallerKdeRune.desktop /app/share/applications/org.tunaos.InstallerKdeRune.desktop",
+        "install -Dm644 ../frontends/kde/data/icons/hicolor/scalable/apps/org.tunaos.InstallerKde.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerKdeRune.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "kde-rune/target"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}

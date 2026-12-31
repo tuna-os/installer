@@ -7,7 +7,10 @@
 //! words in place of many of them with `copy` in `branding.json`; [`copy`] asks it first.
 
 use bootc_shared::branding::{self, Branding};
+use bootc_shared::fishermand;
 use bootc_shared::i18n::{self, tr, tr_with};
+use bootc_shared::progress::Progress;
+use bootc_shared::validate::{self, Problem};
 
 include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));
 
@@ -370,6 +373,45 @@ pub fn copy_with(brand: &Branding, key: &str, message: &str, values: &[(&str, &s
     })
 }
 
+/// The line of `copy-defaults.json` for `key`: the product's own, else ours in the user's
+/// language. Empty when the contract has no such line, or the product hides it.
+pub fn line(brand: &Branding, key: &str) -> String {
+    let ours = defaults().copy.get(key).map_or("", String::as_str);
+    copy(brand, key, ours)
+}
+
+/// What is wrong, by the line for its code, or in the backend's words when there is none.
+pub fn problem(brand: &Branding, problem: &Problem) -> String {
+    let own = match problem.code.as_str() {
+        "" => String::new(),
+        code => line(brand, &format!("{}{code}", validate::COPY_PREFIX)),
+    };
+    match own.is_empty() {
+        true => problem.message.clone(),
+        false => own,
+    }
+}
+
+/// What the install is doing. [`Progress::step_label`] does the same in English.
+pub fn step(brand: &Branding, progress: &Progress) -> String {
+    if !progress.step_id.is_empty() {
+        let id = fishermand::step_copy_id(&progress.step_id);
+        let own = line(brand, &format!("step_{id}"));
+        if !own.is_empty() {
+            return own;
+        }
+    }
+    // A step without an id is named by its English line. One that nobody knows stays.
+    let name = &progress.step_name;
+    let ours = defaults().copy.iter().find(|(key, ours)| {
+        key.starts_with("step_") && ours.replace("{name}", &brand.name) == *name
+    });
+    match ours {
+        Some((_, ours)) => say_with(ours, &[("name", &brand.name)]),
+        None => name.clone(),
+    }
+}
+
 /// What a product says that has no words of its own.
 fn defaults() -> &'static Branding {
     static NEUTRAL: std::sync::OnceLock<Branding> = std::sync::OnceLock::new();
@@ -475,6 +517,100 @@ mod tests {
         assert!(!catalog("de").contains_key(""));
     }
 
+    /// The literals that the other files translate, as they are in the source but with a
+    /// line that goes on joined.
+    fn literals_of_the_other_files() -> Vec<String> {
+        let folders = [
+            concat!(env!("CARGO_MANIFEST_DIR"), "/src"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../rust/src"),
+        ];
+        let files = folders.iter().flat_map(|f| std::fs::read_dir(f).unwrap());
+        let mut found = Vec::new();
+        for file in files {
+            let file = file.unwrap().path();
+            // Where `tr` is, and the files that are read on their own or are tests.
+            if ["words.rs", "tests.rs", "i18n.rs"]
+                .iter()
+                .any(|name| file.ends_with(name))
+            {
+                continue;
+            }
+            // `named` of the phone's form translates what it is given.
+            let calls: &[&str] = match file.ends_with("companion.rs") {
+                true => &["tr(", "tr_with(", "named("],
+                false => &["tr(", "tr_with("],
+            };
+            let source = std::fs::read_to_string(&file).unwrap();
+            let source = source.split("#[cfg(test)]\nmod ").next().unwrap();
+            for call in calls {
+                for (at, _) in source.match_indices(call) {
+                    let before = source[..at].chars().next_back();
+                    if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                        continue;
+                    }
+                    let rest = source[at + call.len()..].trim_start();
+                    if let Some(rest) = rest.strip_prefix('"') {
+                        found.push(literal(rest));
+                    } else if rest.starts_with("DISK_BUS_TITLE") {
+                        found.push(bootc_shared::fishermand::DISK_BUS_TITLE.into());
+                    } else {
+                        // What is not written out here would be missed. The wizard's own
+                        // files give constants of `words.rs`.
+                        let shared = file.parent().unwrap().ends_with("rust/src");
+                        assert!(!shared, "{}: {call}{:.40}", file.display(), rest);
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// What is before the quote that ends the literal.
+    fn literal(rest: &str) -> String {
+        let mut out = String::new();
+        let mut chars = rest.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => break,
+                '\\' if chars.peek() == Some(&'\n') => {
+                    while chars.next_if(|c| c.is_whitespace()).is_some() {}
+                }
+                '\\' => {
+                    out.push(c);
+                    out.extend(chars.next());
+                }
+                c => out.push(c),
+            }
+        }
+        out
+    }
+
+    /// The lines of `copy-defaults.json` that the wizard shows without words of its own.
+    fn lines_of_the_contract() -> Vec<String> {
+        const SHOWN: [&str; 4] = ["step_", "validate_", "confirm_plan_", "filesystem_"];
+        let shown = |key: &&String| SHOWN.iter().any(|start| key.starts_with(start));
+        let lines = &defaults().copy;
+        let escaped = |line: &String| line.replace('\\', "\\\\").replace('"', "\\\"");
+        lines
+            .keys()
+            .filter(shown)
+            .map(|key| escaped(&lines[key]))
+            .collect()
+    }
+
+    #[test]
+    fn every_message_is_in_german() {
+        let (_, json) = CATALOGS.iter().find(|(own, _)| *own == "de").unwrap();
+        let german: std::collections::HashMap<String, String> = serde_json::from_str(json).unwrap();
+        let template = include_str!("../po/bootc-wizard.pot");
+        let missing: Vec<_> = template
+            .lines()
+            .filter_map(|line| line.strip_prefix("msgid \"")?.strip_suffix('"'))
+            .filter(|id| !id.is_empty() && !german.contains_key(&id.replace("\\\"", "\"")))
+            .collect();
+        assert!(missing.is_empty(), "not in German: {missing:#?}");
+    }
+
     /// `po/bootc-wizard.pot` has every message, for translators. `UPDATE=1` writes it.
     #[test]
     fn the_template_is_up_to_date() {
@@ -499,8 +635,12 @@ mod tests {
                 }
             }
         }
+        let others = literals_of_the_other_files();
+        messages.extend(others.iter().map(String::as_str));
+        let lines = lines_of_the_contract();
+        messages.extend(lines.iter().map(String::as_str));
         let mut pot = String::from(
-            "# The words of shared/wizard/src/words.rs. Written by its tests with UPDATE=1.\n\
+            "# The words that the wizard shows. Written by its tests with UPDATE=1.\n\
              msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n",
         );
         for message in messages {
