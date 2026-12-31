@@ -26,10 +26,24 @@ schema only.
 - Added: the wizard on Rune, on every desktop, now reads
   `extensions.gnome.credits` from the branding file, the key that GNOME reads.
   There is no new key. The six shipped frontends have to do nothing.
-- Added: `wizard/po/de.po` has the German line of the credits dialog.
+- Added: `wizard/po/de.po` has the German line of the credits dialog, and
+  `wizard/po/fr.po` the French one.
+
+Contracts version: `2.18.0`
+Contracts sha256: `1b1dd3c2d207868f306e69504039995050020215ad8fc14e566d2a4db7f22862`
+
+## 2026-12-31: the wizard has a full French catalog
+
+- Added: `wizard/po/fr.po`, French for every message in
+  `wizard/po/bootc-wizard.pot`. The frontends on Rune had French only for the
+  messages that the GTK frontends share word for word, so a switch to them
+  would have lost the French that XFCE and Pantheon ship. A test now holds the
+  French and German catalogs to the template. The new messages are
+  machine-written and have had no native speaker's review. The
+  six shipped frontends have to do nothing.
 
 Contracts version: `2.17.0`
-Contracts sha256: `73f01d03cd9d38a8f500aebded1fb6fa0ff296c6f42e553030fe3d4fc111e067`
+Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad80b`
 
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 
