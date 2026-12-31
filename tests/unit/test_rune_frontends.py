@@ -16,7 +16,18 @@ FRONTENDS = [
     "pantheon-rune",
     "xfce-rune",
 ]
-TOOLKIT = "https://github.com/hanthor/rune-adwaita"
+# Each desktop's toolkit has a repository of its own.
+TOOLKITS = {
+    "cosmic-rune": "https://github.com/hanthor/rune-libcosmic",
+    "gnome-rune": "https://github.com/hanthor/rune-adwaita",
+    "kde-rune": "https://github.com/hanthor/rune-plasma",
+    "niri-rune": "https://github.com/hanthor/rune-dux",
+    "pantheon-rune": "https://github.com/hanthor/rune-pantheon",
+    "xfce-rune": "https://github.com/hanthor/rune-xfce",
+}
+RUNE = "https://github.com/anomalyco/rune"
+# What the toolkits share. GNOME's has it in its own repository.
+BASE = "https://github.com/hanthor/rune-desktop"
 # The ports whose Flatpak already takes the place of the shipped one: the same app id and
 # command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
 DROP_IN = {
@@ -56,60 +67,63 @@ def test_it_starts_nothing(frontend):
         assert word not in code(frontend)
 
 
-def toolkit_dependencies(table):
-    """Every dependency on the toolkit, in whichever table of a manifest."""
+def git_dependencies(table, url):
+    """Every dependency on a repository, in whichever table of a manifest."""
     for value in table.values():
         if isinstance(value, dict):
-            if value.get("git") == TOOLKIT:
+            if value.get("git") == url:
                 yield value
             else:
-                yield from toolkit_dependencies(value)
+                yield from git_dependencies(value, url)
 
 
-def toolkit_pins():
-    """The rev each manifest asks for. They must all be full commit ids."""
-    pins = {}
-    for frontend in FRONTENDS:
-        name = f"{frontend}/Cargo.toml"
-        manifest = tomllib.loads((ROOT / name).read_text(encoding="utf-8"))
-        revs = [d.get("rev", "") for d in toolkit_dependencies(manifest)]
-        assert revs, f"{name} has no git dependency on {TOOLKIT}"
-        for rev in revs:
-            assert re.fullmatch(r"[0-9a-f]{40}", rev), f"{name}: not a full rev: {rev!r}"
-        pins[name] = set(revs)
-    return pins
+def pin(frontend, url):
+    """The one rev its manifest asks for. It must be a full commit id."""
+    name = f"{frontend}/Cargo.toml"
+    manifest = tomllib.loads((ROOT / name).read_text(encoding="utf-8"))
+    revs = {d.get("rev", "") for d in git_dependencies(manifest, url)}
+    assert len(revs) == 1, f"{name} must pin one commit of {url}: {revs}"
+    [rev] = revs
+    assert re.fullmatch(r"[0-9a-f]{40}", rev), f"{name}: not a full rev: {rev!r}"
+    return rev
 
 
-def toolkit_pin():
-    pins = toolkit_pins()
-    revs = set().union(*pins.values())
-    assert len(revs) == 1, f"the manifests pin different toolkit commits: {pins}"
-    return revs.pop()
+def locked(frontend, url):
+    """The commits of a repository in its lock file."""
+    lock = tomllib.loads((ROOT / frontend / "Cargo.lock").read_text(encoding="utf-8"))
+    return {p["source"].rpartition("#")[2] for p in lock["package"]
+            if p.get("source", "").startswith(f"git+{url}?")}
 
 
-def test_all_pin_one_toolkit_commit():
-    toolkit_pin()
+def vendored(frontend, url):
+    """The commits of a repository in the sources of its Flatpak."""
+    path = ROOT / frontend / "flatpak/cargo-sources.json"
+    return {s["commit"] for s in json.loads(path.read_text(encoding="utf-8"))
+            if s["type"] == "git" and s["url"] == url}
+
+
+def test_all_pin_one_rune_commit():
+    pins = {f: pin(f, RUNE) for f in FRONTENDS}
+    assert len(set(pins.values())) == 1, f"different Rune commits: {pins}"
+
+
+def test_all_share_one_base_commit():
+    commits = {f: locked(f, BASE) for f in FRONTENDS if f != "gnome-rune"}
+    assert len(set().union(*commits.values())) == 1, f"different bases: {commits}"
+    assert all(commits.values()), f"no base: {commits}"
 
 
 @pytest.mark.parametrize("frontend", FRONTENDS)
-def test_its_lock_has_the_toolkit_pin(frontend):
-    pin = toolkit_pin()
-    name = f"{frontend}/Cargo.lock"
-    lock = tomllib.loads((ROOT / name).read_text(encoding="utf-8"))
-    sources = {p["source"] for p in lock["package"]
-               if p.get("source", "").startswith(f"git+{TOOLKIT}?")}
-    assert sources, f"{name} has no source from {TOOLKIT}"
-    assert sources == {f"git+{TOOLKIT}?rev={pin}#{pin}"}, f"{name} disagrees with {pin}"
+def test_its_lock_has_its_pins(frontend):
+    # Two commits of Rune in one lock would be two toolkits that can't share widgets.
+    for url in (TOOLKITS[frontend], RUNE):
+        assert locked(frontend, url) == {pin(frontend, url)}, url
 
 
 @pytest.mark.parametrize("frontend", FRONTENDS)
-def test_the_flatpak_sources_have_the_toolkit_pin(frontend):
-    pin = toolkit_pin()
-    name = f"{frontend}/flatpak/cargo-sources.json"
-    sources = json.loads((ROOT / name).read_text(encoding="utf-8"))
-    commits = {s["commit"] for s in sources
-               if s["type"] == "git" and s["url"] == TOOLKIT}
-    assert commits == {pin}, f"{name} disagrees with {pin}: {commits}"
+def test_the_flatpak_sources_have_what_is_locked(frontend):
+    for url in (TOOLKITS[frontend], RUNE, BASE):
+        assert vendored(frontend, url) == locked(frontend, url), url
 
 
 def flatpak_manifest(frontend):
