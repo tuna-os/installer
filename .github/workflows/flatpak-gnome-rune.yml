@@ -61,7 +61,7 @@ jobs:
             app: org.tunaos.InstallerXfce
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: pantheon
-            app: org.tunaos.InstallerPantheonRune
+            app: org.tunaos.InstallerPantheon
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
     container:
       image: ${{ matrix.image }}
@@ -127,7 +127,7 @@ jobs:
             theme: elementary-xfce
             packages: adwaita-icon-theme elementary-xfce-icon-theme
           - desktop: pantheon
-            app: org.tunaos.InstallerPantheonRune
+            app: org.tunaos.InstallerPantheon
             runtime: org.gnome.Platform//51
             theme: elementary
             packages: adwaita-icon-theme elementary-icon-theme

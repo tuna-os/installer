@@ -24,6 +24,7 @@ DROP_IN = {
     "cosmic-rune": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
     "kde-rune": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
     "niri-rune": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
+    "pantheon-rune": "frontends/pantheon/flatpak/org.tunaos.InstallerPantheon.json",
     "xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
 }
 
@@ -144,7 +145,9 @@ def test_its_flatpak_takes_the_place_of_the_shipped_one(frontend):
     old = json.loads((ROOT / DROP_IN[frontend]).read_text(encoding="utf-8"))
     new = flatpak_manifest(frontend)[1]
     assert (new["app-id"], new["command"]) == (old["app-id"], old["command"])
-    assert set(old["finish-args"]) <= set(new["finish-args"])
+    # Where PyGObject finds typelibs; a port on Rune has none to find.
+    needed = {a for a in old["finish-args"] if not a.startswith("--env=GI_TYPELIB_PATH=")}
+    assert needed <= set(new["finish-args"])
     assert "../../shared/flatpak/fisherman.json" in new["modules"]
     built = "\n".join(new["modules"][-1]["build-commands"])
     for path in (f"/app/bin/{old['command']}",
