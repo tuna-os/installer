@@ -19,7 +19,7 @@ const SHOWN: usize = 32 * 1024;
 
 /// An install, from its start to its end.
 pub struct Run {
-    on: bool,
+    pub(crate) on: bool,
     /// The deprecated command's. The daemon has none.
     process: Option<Process>,
     cancelled: bool,

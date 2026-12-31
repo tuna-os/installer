@@ -25,8 +25,46 @@ schema only.
 - The six frontends in `frontends/` and the GTK frontend have nothing to do.
   Recipes do not change.
 
-Contracts version: `2.16.1`
-Contracts sha256: `c591982e097c1f4f9fe3d26ee2dfca99b41a85253c0e7a792b35adf5d8d2df19`
+Contracts version: `2.19.1`
+Contracts sha256: `1a6c521d70414f041d2c179cb9b73e77464dbcecd7fc8369543e5761ae20ac6e`
+
+## 2026-12-31: still slides during the install (#785)
+
+- Added: `branding.json` may have a top-level `slides` list
+  (`branding/README.md`, "Progress slides"). `rust/` reads it, and `wizard/`
+  shows those slides on the progress page, or else the `carousel` of the image
+  that is installed. The six frontends on Rune use it. GNOME, KDE, COSMIC,
+  Niri, XFCE and Pantheon as they ship do not show the slides yet.
+
+Contracts version: `2.19.0`
+Contracts sha256: `1246990606ea262736e8590de0b085d38bf944d63a3a45780d0120789d429041`
+
+## 2026-12-31: credits in the wizard on Rune (#786)
+
+- Added: `wizard/` has a credits dialog, opened from a button on the Welcome
+  page. The button shows only when the credits file is set and names at least
+  one person.
+- Added: the wizard on Rune, on every desktop, now reads
+  `extensions.gnome.credits` from the branding file, the key that GNOME reads.
+  There is no new key. The six shipped frontends have to do nothing.
+- Added: `wizard/po/de.po` has the German line of the credits dialog, and
+  `wizard/po/fr.po` the French one.
+
+Contracts version: `2.18.0`
+Contracts sha256: `1b1dd3c2d207868f306e69504039995050020215ad8fc14e566d2a4db7f22862`
+
+## 2026-12-31: the wizard has a full French catalog
+
+- Added: `wizard/po/fr.po`, French for every message in
+  `wizard/po/bootc-wizard.pot`. The frontends on Rune had French only for the
+  messages that the GTK frontends share word for word, so a switch to them
+  would have lost the French that XFCE and Pantheon ship. A test now holds the
+  French and German catalogs to the template. The new messages are
+  machine-written and have had no native speaker's review. The
+  six shipped frontends have to do nothing.
+
+Contracts version: `2.17.0`
+Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad80b`
 
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 
@@ -74,6 +112,7 @@ Contracts sha256: `07dea31492173c54d2d5992b5fbbefa60d75bd320d049e7a3a50209eaee55
 
 Contracts version: `2.14.2`
 Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
+
 
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 

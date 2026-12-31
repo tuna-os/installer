@@ -46,6 +46,7 @@ pub const PRERELEASE: Head = head(
     "Pre-release software",
     "It can break and lose data. Don't use it on a computer that matters.",
 );
+pub const CREDITS: Head = head("Credits", "The people who made {name}.");
 pub const TERMS: Head = head("Terms of use", "Read and accept the terms to continue.");
 pub const IMAGE: Head = head("Choose a system", "Pick what to install on this computer.");
 pub const DISK: Head = head(
@@ -612,17 +613,21 @@ mod tests {
             .collect()
     }
 
+    /// The languages that every page is in: a new message needs an entry in each.
     #[test]
-    fn every_message_is_in_german() {
-        let (_, json) = CATALOGS.iter().find(|(own, _)| *own == "de").unwrap();
-        let german: std::collections::HashMap<String, String> = serde_json::from_str(json).unwrap();
+    fn every_message_is_in_german_and_french() {
         let template = include_str!("../po/bootc-wizard.pot");
-        let missing: Vec<_> = template
-            .lines()
-            .filter_map(|line| line.strip_prefix("msgid \"")?.strip_suffix('"'))
-            .filter(|id| !id.is_empty() && !german.contains_key(&id.replace("\\\"", "\"")))
-            .collect();
-        assert!(missing.is_empty(), "not in German: {missing:#?}");
+        for language in ["de", "fr"] {
+            let (_, json) = CATALOGS.iter().find(|(own, _)| *own == language).unwrap();
+            let catalog: std::collections::HashMap<String, String> =
+                serde_json::from_str(json).unwrap();
+            let missing: Vec<_> = template
+                .lines()
+                .filter_map(|line| line.strip_prefix("msgid \"")?.strip_suffix('"'))
+                .filter(|id| !id.is_empty() && !catalog.contains_key(&id.replace("\\\"", "\"")))
+                .collect();
+            assert!(missing.is_empty(), "not in {language}: {missing:#?}");
+        }
     }
 
     /// `po/bootc-wizard.pot` has every message, for translators. `UPDATE=1` writes it.

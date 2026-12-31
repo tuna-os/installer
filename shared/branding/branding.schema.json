@@ -110,7 +110,7 @@
     },
     "extensions": {
       "type": "object",
-      "description": "Per-frontend extras outside the parity contract, keyed by frontend (\"gnome\"). Only that frontend reads its object. GNOME: tour_welcome_title, tour_welcome_description, tour_done_title, tour_done_description, video, credits (host paths).",
+      "description": "Per-frontend extras outside the parity contract, keyed by frontend (\"gnome\"). Only that frontend reads its object, but for gnome.credits, which GNOME and the Rune wizard on every desktop read. GNOME: tour_welcome_title, tour_welcome_description, tour_done_title, tour_done_description, video, credits (host paths).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": {

@@ -91,6 +91,8 @@ fn height(block: &Block) -> f32 {
         Block::Summary(facts) => 66.0 * facts.len().div_ceil(2) as f32,
         Block::Key { .. } | Block::Code(..) => 270.0,
         Block::Log(_) => 220.0,
+        Block::Slide(slide) if slide.image.is_some() => 210.0,
+        Block::Slide(_) => 80.0,
         Block::Details { open, blocks, .. } if *open => {
             52.0 + blocks.iter().map(height).sum::<f32>()
         }
@@ -231,7 +233,15 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     let line = words(&screen.line, t.body(), t.text_variant);
     let line = line.w_full().align(Align::Center);
     let content = col().w_full().gap(SPACE_L).child(line);
-    let content = blocks(b, &screen.blocks, content);
+    // A long text scrolls in its own room, and the buttons stay under it.
+    let high = (b.height - 280.0).clamp(120.0, 360.0);
+    let content = screen.blocks.iter().fold(content, |to, one| {
+        let drawn = block(b, one);
+        to.child(match one {
+            Block::Text(_) => col().w_full().h(high).child(drawn),
+            _ => drawn,
+        })
+    });
     // The first keeps things as they are.
     let buttons = screen.buttons.iter().enumerate().map(|(at, one)| match at {
         0 => button(b, one).autofocus(),
@@ -300,6 +310,21 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
         }
         Block::Summary(facts) => summary(b, facts, 2),
         Block::Progress(progress) => bar(b, progress),
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| icon::any(path, 128.0, t.text));
+            let title = (!slide.title.is_empty())
+                .then(|| words(&slide.title, t.title(), t.text).role("heading"));
+            let line = (!slide.description.is_empty())
+                .then(|| words(&slide.description, t.body(), t.text_variant));
+            let both = [title, line].into_iter().flatten();
+            let all = col().w_full().items_center().gap(SPACE_S);
+            all.children(picture)
+                .children(both.map(|e| e.w_full().align(Align::Center)))
+        }
         Block::Key { key, code } => {
             let key = words(key, t.mono(t.large()), t.text).wrap_anywhere();
             let key = key.w_full().align(Align::Center).selectable(true);
