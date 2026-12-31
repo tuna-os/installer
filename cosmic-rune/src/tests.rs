@@ -119,6 +119,26 @@ fn the_window_asks_before_it_closes() {
     assert_eq!(page(&t), Page::Progress);
 }
 
+/// Where the element with this key is: x, y, width and height.
+fn place(t: &mut Tester<Installer>, key: &str) -> [f32; 4] {
+    let all = t.runtime().elements();
+    let one = all.iter().find(|e| e.key.as_deref() == Some(key));
+    one.unwrap_or_else(|| panic!("no {key}")).rect
+}
+
+#[test]
+fn long_credits_scroll_and_go_back() {
+    let mut t = open("credits");
+    let max = t.runtime().scroll_max_f64("text").expect("it scrolls").1;
+    assert!(max > 0.0, "there are more people than fit");
+    let [_, y, _, h] = place(&mut t, "text");
+    assert!(h > 100.0 && y >= 0.0 && y + h <= 680.0, "{y} {h}");
+    let [_, y, _, h] = place(&mut t, "dialog-back");
+    assert!(h > 0.0 && y + h <= 680.0, "Back is in the window: {y} {h}");
+    t.click("dialog-back");
+    assert!(t.app().0.dialog().is_none());
+}
+
 /// The strength line splits the fields into two blocks. The rows must not show it.
 #[test]
 fn the_computer_name_stands_as_the_other_fields_do() {

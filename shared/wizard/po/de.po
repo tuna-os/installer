@@ -710,6 +710,9 @@ msgstr "Die Passphrasen stimmen nicht überein."
 msgid "The passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
 
+msgid "The people who made {name}."
+msgstr "Die Menschen hinter {name}."
+
 msgid "The recipe file {path} cannot be read: {error}"
 msgstr "Die Rezeptdatei {path} kann nicht gelesen werden: {error}"
 

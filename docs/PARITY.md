@@ -128,10 +128,11 @@ XFCE checked the hostname, and a username such as `root` failed after the
 OS was on disk.
 
 Outside the contract, under `extensions.gnome`: the tour page text, the
-install video and the credits file. They are the last GNOME-only features.
-The plan is to port the tour artwork (welcome and complete images) to the
-other four. Video and credits then leave the contract; nothing else gets
-them.
+install video and the credits file. The tour text and the video are the
+last GNOME-only features; the Rune wizard of every desktop shows the names
+and roles of the credits file too. The plan is to port the tour artwork
+(welcome and complete images) to the other four. The video then leaves the
+contract; nothing else gets it.
 
 All six render the identity keys (`name`, `id`, `default_hostname`, URLs);
 see `shared/branding/README.md`. Off live media, all six select the leaf

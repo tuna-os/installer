@@ -21,7 +21,7 @@ use serde_json::{Map, Value, json};
 use crate::preview;
 use crate::recipe::Image;
 use crate::region::Regions;
-use crate::screen::{Block, Choices, Kind, Picture, Screen};
+use crate::screen::{Block, Choices, Kind, Paragraph, Picture, Screen};
 use crate::system::{self, System};
 use crate::wizard::{Desktop, Effect, Job, Network, Page, Wizard};
 use crate::words::{self, MOST_DETAIL, MOST_LINE, MOST_TITLE};
@@ -1784,6 +1784,68 @@ fn a_pick_does_not_stop_the_count_of_the_erase_button() {
 fn a_picture_shows_the_choice_of_the_source() {
     let w = preview::open("confirm-source", Desktop::default()).unwrap();
     assert_eq!(source(&w).as_deref(), Some("download"));
+}
+
+/// A wizard of a product whose branding names a credits file with this in it.
+fn with_credits(name: &str, content: Option<&str>) -> Wizard {
+    let file = std::env::temp_dir().join(format!("credits-{}-{name}.json", std::process::id()));
+    match content {
+        Some(content) => std::fs::write(&file, content).unwrap(),
+        None => drop(std::fs::remove_file(&file)),
+    }
+    let branding = json!({ "name": "Example OS", "extensions": { "gnome": { "credits": file } } });
+    let brand = branding::from_sources(branding.as_object(), None, "");
+    let wizard = Wizard::new(preview::system(brand), Desktop::default());
+    let _ = std::fs::remove_file(file);
+    wizard
+}
+
+const CREDITS: &str = r#"{ "header": { "quote": "Not shown" }, "sections": [
+    { "title": "Maintainers", "members": [
+        { "handle": "jo", "title": "Lead", "nickname": "Not shown either" },
+        { "handle": "sam" },
+        { "title": "Nobody" }
+    ] },
+    { "title": "Empty", "members": [] }
+] }"#;
+
+#[test]
+fn credits_show_names_and_roles() {
+    let mut w = with_credits("names", Some(CREDITS));
+    w.go("credits");
+    let dialog = w.dialog().unwrap();
+    let text = vec![
+        Paragraph::Heading("Maintainers".into()),
+        Paragraph::Text("jo · Lead".into()),
+        Paragraph::Text("sam".into()),
+    ];
+    assert_eq!(dialog.blocks, [Block::Text(text)]);
+    w.enter();
+    assert!(w.dialog().is_some(), "Enter answers nothing");
+    w.go("dialog-back");
+    assert!(w.dialog().is_none());
+    w.go("credits");
+    w.escape();
+    assert!(w.dialog().is_none());
+    w.enter();
+    assert!(w.page > Page::Welcome, "Enter goes on");
+}
+
+#[test]
+fn without_credits_there_is_no_button() {
+    let none = Wizard::new(preview::system(brand()), Desktop::default());
+    assert!(!has(&none.screen(), "credits"));
+    let bad = [
+        None,
+        Some("{"),
+        Some("[]"),
+        Some(r#"{ "sections": [] }"#),
+        Some(r#"{ "sections": [{ "title": "A", "members": [{ "title": "B" }] }] }"#),
+    ];
+    for (at, content) in bad.into_iter().enumerate() {
+        let w = with_credits(&format!("bad-{at}"), content);
+        assert!(!has(&w.screen(), "credits"), "{content:?}");
+    }
 }
 
 /// The catalog is one for the whole process, and the other tests read English. So this runs
