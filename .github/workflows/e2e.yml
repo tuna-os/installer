@@ -275,7 +275,7 @@ jobs:
     needs: gate
     runs-on: ubuntu-24.04
     container:
-      image: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
+      image: registry.fedoraproject.org/fedora:45@sha256:a9fff024d83be7e39627b060c3cc7884501576eb46d6ac33357b8ebe71dba8a3
       # shared/e2e/setup.sh attaches a loop device as the target disk:
       # fisherman refuses a regular file (disk_not_disk). A container gets
       # the loop devices only when it is privileged.
