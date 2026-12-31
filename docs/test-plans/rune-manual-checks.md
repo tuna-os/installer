@@ -190,7 +190,7 @@ the medium's recipe lists steps without `qr_companion`.
 |---|---|---|
 | 1 | `capture.sh` pictures every `--page` (its `SCALE`, `THEME` and `SIZE` vary it) and `audit.py` fails a blank one. CI takes the default size, scale and theme | Real window managers, fractional scaling, switching themes live, high contrast, how it looks to a person |
 | 2 | `screen-reader.py` reads the AT-SPI tree of every `--page`: names of controls, a heading, the fields | The speech, the reading order, what is announced on a change |
-| 3 | The `tests.rs` of each frontend click from the first page into the install and press Enter and Escape | Reaching controls with Tab and arrows, a visible focus. The `E2E (rune)` workflow drives the wizard directly, not the widgets |
+| 3 | The `tests.rs` of each frontend walk from the first page to the last with keys alone, against `fishermand --mock` with `no-tpm` (`shared/wizard/testing/keyboard_walk.rs`). Two gaps are asserted: on GNOME the arrows do not move between list rows, and KDE's question before the install opens on Details | A visible focus, the order of the focus, the pages and controls off that way (image, network, `existing-data`, the phone, the stop question and others), a real window and compositor |
 | 4 | None with an input method | All of it |
 | 5 | Tests in `shared/wizard/src/companion.rs` talk to the server from the same computer | A real phone and browser, the QR code, the certificate warning, the firewall |
 

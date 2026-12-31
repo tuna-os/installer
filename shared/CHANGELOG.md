@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a keyboard walk for the frontends on Rune (#825)
+
+- Added: `wizard/testing/keyboard_walk.rs`, a test that the `tests.rs` of each
+  `<name>-rune/` uses. It goes from the first page to the last with the
+  keyboard alone, against `fishermand --mock`. No frontend in `frontends/`
+  uses it, and no reader has anything to do.
+
+Contracts version: `2.23.1`
+Contracts sha256: `e74fdfb6ef1ffa7a7105b818fa6171f29f45b532e677b820a8646224a6b3e113`
+
 ## 2026-12-31: the phone's form moved to `shared/companion/` (#807)
 
 - Added: `companion/form.html`, moved from the text in

@@ -7,6 +7,9 @@ use rune_plasma::rune::edit::Key;
 use rune_plasma::testing::Tester;
 use rune_plasma::{center_row, icon};
 
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
+
 use crate::draw::Installer;
 
 fn add_icons() {
@@ -201,4 +204,17 @@ fn long_credits_scroll_and_go_back() {
     assert!(h > 0.0 && y + h <= 660.0, "Back is in the window: {y} {h}");
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    // Gap: a dialog with more than words opens on Details, not on its safe button.
+    // `rune_plasma::Dialog` places the focus only in a plain question.
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "details",
+            arrows: true,
+        },
+    );
 }

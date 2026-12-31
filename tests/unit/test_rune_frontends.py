@@ -268,3 +268,18 @@ def test_the_flatpak_build_images_are_pinned():
     for image in images:
         assert re.fullmatch(r"ghcr\.io/flathub-infra/flatpak-github-actions:"
                             r"[\w.-]+@sha256:[0-9a-f]{64}", image), image
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_it_is_walked_with_the_keyboard(frontend):
+    tests = (ROOT / frontend / "src/tests.rs").read_text(encoding="utf-8")
+    assert "shared/wizard/testing/keyboard_walk.rs" in tests
+    assert "keyboard_walk::run(" in tests
+
+
+def test_the_keyboard_walks_cannot_be_left_out():
+    text = (ROOT / ".github/workflows/cargo-test-gnome-rune.yml").read_text(encoding="utf-8")
+    job = text.split("\n  test:\n")[1].split("\n  cargo-sources:\n")[0]
+    assert "submodules: recursive" in job
+    assert "go build" in job and "./cmd/fishermand" in job
+    assert "FISHERMAND_BIN:" in job and 'FISHERMAND_REQUIRED: "1"' in job

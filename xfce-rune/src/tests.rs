@@ -8,6 +8,9 @@ use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{Color, Env};
 use rune_xfce::testing::Tester;
 
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
+
 use crate::draw::{Installer, add_icons, names_dark_theme};
 
 fn open(page: &str) -> Tester<Installer> {
@@ -280,4 +283,15 @@ fn a_dark_theme_of_xfce_is_read_from_its_settings() {
     assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
     let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
     assert_eq!(names_dark_theme(unset), None);
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "dialog-back",
+            arrows: true,
+        },
+    );
 }
