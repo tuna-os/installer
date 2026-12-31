@@ -25,13 +25,13 @@ busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts getLayoutsL
 
 ## Flatpak
 
-`flatpak/org.tunaos.InstallerKde.json`, built and pictured by
+`kde-rune/flatpak/org.tunaos.InstallerKde.json`, built and pictured by
 [`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml); not published. It is a
 drop-in for the Flatpak of `frontends/kde/`: the same app id, command, desktop entry, metainfo
 and icons (`data/`), with `fisherman` in it (gate 1 of
 [`docs/decisions/rune-frontends.md`](../docs/decisions/rune-frontends.md)). It takes the icon
 theme from the host (`XDG_DATA_DIRS`). The build has no network: make
-`flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
+`kde-rune/flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
 [`gnome-rune`](../gnome-rune/README.md) says.
 
 It follows Plasma's dark colour scheme through the desktop portal (checked on 2026-12-31 with
