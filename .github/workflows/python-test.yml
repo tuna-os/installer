@@ -124,8 +124,9 @@ jobs:
       # same pinned version (flatpak/org.bootcinstaller.Installer.json).
       # PyYAML is for tests/unit/test_promote_gate.py, which reads the
       # workflow files. jsonschema is for the schema tests, which skip without it.
-      - name: Install pytest, coverage, segno, PyYAML and jsonschema
-        run: pip install pytest pytest-cov segno==1.6.6 pyyaml==6.0.2 jsonschema==4.26.0
+      # Pillow is for tests/unit/test_rune_page_audit.py, which skips without it.
+      - name: Install pytest, coverage, segno, PyYAML, jsonschema and Pillow
+        run: pip install pytest pytest-cov segno==1.6.6 pyyaml==6.0.2 jsonschema==4.26.0 pillow==12.3.0
 
       # ruff.toml names the rules; the version is pinned so that a ruff
       # release cannot change the result (#321).
