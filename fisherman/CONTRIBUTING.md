@@ -18,7 +18,7 @@ Never post account credentials or API keys in issues or pull requests.
 ## Where to contribute
 
 fisherman lives in `fisherman/` of tuna-os/installer. All PRs target `dev`.
-Releases are the installer's: see [`docs/RELEASE.md`](../docs/RELEASE.md).
+Releases are the installer's: see [`../docs/RELEASE.md`](../docs/RELEASE.md).
 Paths below are relative to `fisherman/`.
 
 ## Development Workflow
@@ -77,7 +77,7 @@ the measured delay was Ubuntu archive download throughput, not Go compilation.
 The other matrix legs' same step took 42–65 seconds. This is one run's
 measurement, not an aggregate savings estimate.
 
-The three VM/disk workflows share `.github/actions/setup-host-tools`, which
+The three VM/disk workflows share `../.github/actions/setup-host-tools`, which
 always refreshes APT's signed repository metadata (any repository update error,
 including transient download failures, stops setup) and resolves the normal
 package/dependency selection. Only the resulting `.deb` downloads are cached.
@@ -96,7 +96,7 @@ not the entire 1246-second step, metadata refresh, install or boot qualification
 The VM workflow also avoids its former duplicate APT update/bootstrap install
 before `just ci-install-tools`; the host package set is unchanged.
 
-Go still uses `actions/setup-go` and `fisherman/fisherman/go.mod`; these workflows do not
+Go still uses `actions/setup-go` and `fisherman/go.mod`; these workflows do not
 build external bootcrew/corral binaries. Firefox/Flathub installation remains
 fresh and uncached. No guest disk, container image, installed Flatpak, SSH key,
 generated secret, firmware variable store or other VM runtime state is cached.

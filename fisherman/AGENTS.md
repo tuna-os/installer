@@ -16,7 +16,7 @@ layouts), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`docs/`](docs/).
 **It lives in tuna-os/installer.** Branch from `dev` and target it in PRs.
 Every frontend builds fisherman from this folder, so a change is live for all
 of them when it merges. Releases are the installer's
-([`docs/RELEASE.md`](../docs/RELEASE.md)); `tuna-os/fisherman` is the old home.
+([`../docs/RELEASE.md`](../docs/RELEASE.md)); `tuna-os/fisherman` is the old home.
 Paths below are relative to `fisherman/`, and so is `just`.
 
 ## Layout

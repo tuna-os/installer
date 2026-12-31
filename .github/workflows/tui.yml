@@ -5,11 +5,8 @@ name: TUI
 # runs it too.
 
 on:
-  # release.yml calls this before it releases a commit.
+  # release-gate.yml calls this for each dev commit.
   workflow_call:
-  push:
-    branches: [dev]
-    paths: ["tui/**", "fisherman/**", ".github/workflows/tui.yml"]
   pull_request:
     branches: [dev]
     paths: ["tui/**", "fisherman/**", ".github/workflows/tui.yml"]
@@ -18,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tui-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: tui-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

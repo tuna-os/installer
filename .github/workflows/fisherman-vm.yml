@@ -1,14 +1,8 @@
 name: fisherman VM boot
 
 on:
-  # release.yml calls this before it releases a commit.
+  # release-gate.yml calls this for each dev commit.
   workflow_call:
-  push:
-    branches: [dev]
-    paths:
-      - "fisherman/**"
-      - ".github/workflows/fisherman-vm.yml"
-      - ".github/actions/setup-host-tools/**"
   # ready_for_review is listed so a draft PR (which skips the heavy VM and
   # arm64 jobs, see `setup`) gets the full run the moment it is marked ready.
   pull_request:
@@ -27,9 +21,9 @@ on:
 
 # Cancel in-flight runs on the same ref when a new push comes in. Saves
 # a lot of compute when you push twice in a row on the same PR. We do NOT
-# cancel pushes to dev — those run to completion as historical record.
+# cancel the release gate's runs: those finish.
 concurrency:
-  group: bootcrew-vm-${{ github.workflow }}-${{ github.ref }}
+  group: fisherman-vm-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # No packages: read and no registry login. Every image these jobs pull
@@ -124,10 +118,10 @@ jobs:
           echo "--- parsed matrix ---"
           cat "$GITHUB_OUTPUT"
 
-      # What this change can affect. Only pull requests are narrowed: every
-      # push, the nightly and manual runs keep heavy=vm=advisory=true, so the
-      # full suite still runs on every dev commit (release.yml judges those
-      # push runs). A pull request that is a draft, or that changes only
+      # What this change can affect. Only pull requests are narrowed: the
+      # release gate, the nightly and manual runs keep heavy=vm=advisory=true, so the
+      # full suite still runs on every dev commit (release-gate.yml releases on
+      # its own run). A pull request that is a draft, or that changes only
       # prose, skips the heavy jobs; `lint` and `unit-tests` always run.
       #   heavy:    arm64 unit tests (not for prose-only)
       #   vm:       the required VM boots (not for prose-only)
@@ -420,8 +414,8 @@ jobs:
     needs: [setup, unit-tests, lint]
     if: ${{ needs.setup.outputs.matrix_store_reuse != '[]' && needs.setup.outputs.advisory == 'true' }}
     runs-on: ubuntu-24.04
-    # 90 as in tuna-os/fisherman, where run 40284374415 showed one runner's
-    # package download alone taking 20 minutes; no p95 was measured here.
+    # 90 as in tuna-os/fisherman, where one runner's package download alone
+    # took 20 minutes (tuna-os/fisherman run 40284374415).
     timeout-minutes: 90
     continue-on-error: true
     strategy:

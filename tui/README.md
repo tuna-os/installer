@@ -38,7 +38,7 @@ go build -o bootc-installer-tui ./cmd/bootc-installer-tui
 
 The image list is built in. For an image that the fisherman catalog (`images.json`) lists, the catalog's `bootloader`, `composefs`, `filesystem`, `filesystems` and `needs_user_creation` replace the built-in values. An image with `needs_user_creation: false` gets no user page and no `user` block; the default is `true`.
 
-The catalog is read from `$FISHERMAN_IMAGES_PATH`, `/etc/bootc-installer/images.json`, `/etc/tuna-installer/images.json`, `data/images.json` beside the binary, or `/usr/share/fisherman/data/images.json`.
+The catalog is read from `$FISHERMAN_IMAGES_PATH`, `/etc/bootc-installer/images.json`, `/etc/tuna-installer/images.json`, `data/images.json` (beside the binary), or `/usr/share/fisherman/data/images.json`.
 
 XFS with the composefs backend is refused before the confirm page: composefs needs fs-verity, and XFS has none.
 
