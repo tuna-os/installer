@@ -21,6 +21,8 @@ const DESKTOP: Desktop = Desktop {
         "sources",
         "[('xkb', '{id}')]",
     ],
+    network_settings: &["gio", "open", "settings://network"],
+    phone: false,
 };
 
 fn main() {

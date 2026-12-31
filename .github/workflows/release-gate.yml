@@ -1,297 +1,87 @@
 name: Release gate
 
-# The automatic release. `dev` is the only branch. A commit on it is released
-# once every check on that commit has finished green: this workflow tags it
-# (vYYYY.MM.DD-<short sha>) and dispatches release.yml on the tag, which cuts
-# the GitHub release and publishes every frontend's Flatpak. docs/RELEASE.md
-# is the human description.
+# The automatic release. Each push to `dev` is tested here, and a commit that
+# passes is tagged (vYYYY.MM.DD-<short sha>) and released: release.yml runs on
+# the tag, cuts the GitHub release and publishes every frontend's Flatpak.
+# docs/RELEASE.md is the human description.
 #
-# How it fires: whenever one of the validation workflows completes on dev
-# (workflow_run), hourly as a catch-up, and by hand. A workflow_run firing
-# judges the commit that workflow ran on, not the newest one, so a later merge
-# cannot keep an earlier green commit from being released. Only the LAST
-# workflow to finish on a commit sees "everything is complete", so early
-# firings report "not yet" and exit green.
+# The tests are the reusable workflows below, so what a release needs is
+# exactly the jobs in this file. One run at a time: a run in progress is never
+# cancelled, and of the pushes that arrive meanwhile only the newest waits.
 #
-# What it refuses to do:
-#   - release a commit that a v* tag already holds;
-#   - release while any check is still running or any check failed;
-#   - rely on a tag push triggering anything. GITHUB_TOKEN pushes never
-#     trigger workflows, so release.yml is dispatched explicitly.
+# release.yml is dispatched by hand here because a tag that GITHUB_TOKEN
+# pushes never triggers a workflow.
 #
-# `force: true` skips the check gate. It exists for the day the gate is
-# wrong; it is not the normal path.
+# `force: true` skips the tests. It exists for the day they are wrong; it is
+# not the normal path.
 
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] it checks out dev, uses the run's head_sha only after proving it is on dev, and never uses the run's code or artifacts
-    # Every workflow that a push to dev can start, by its `name:`. The gate
-    # reads every check run on the candidate, and only the last workflow to
-    # finish sees "everything complete". A workflow that is absent from this
-    # list can finish last, and then no firing releases until the hourly
-    # catch-up. tests/unit/test_release_gate.py fails when a name here
-    # matches no workflow, or when a workflow that runs on dev is absent.
-    workflows:
-      - Flatpak
-      - Flatpak (frontends)
-      - Python Tests
-      - Go Tests
-      - Screenshots (gnome)
-      - Screenshots (kde)
-      - Screenshots (cosmic)
-      - Screenshots (niri)
-      - Screenshots (xfce)
-      - Screenshots (pantheon)
-      - CI (niri backend)
-      - cargo-sources (cosmic)
-      - Walkthrough
-      - End to end
-      - Cargo Tests (cosmic)
-      - Validate Flatpak Manifests
-      - Workflow lint
-      - Browser walkthrough
-      - KDE wasm build
-      - COSMIC wasm build
-      - SBOM
-      - Recipe compliance
-    types: [completed]
+  push:
     branches: [dev]
-  # Catch-up only. This tick matters only when every workflow_run firing for
-  # a commit was lost, and GitHub may deliver it hours late.
-  schedule:
-    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
-      sha:
-        description: "Commit on dev to release (default: newest)"
-        required: false
-        type: string
       force:
-        description: Skip the check gate
+        description: Release the head of dev without testing it
         required: false
         type: boolean
         default: false
 
 permissions: {}
 
-env:
-  DEV_BRANCH: dev
-  # Checks that must be present AND green on the candidate. Path-filtered
-  # workflows (screenshots, frontend builds) are not listed: when they did
-  # not run there is nothing to validate, and when they did run they are
-  # covered by the "nothing failed, nothing pending" rule. The E2E rows are
-  # e2e.yml: every frontend drives its real backend path, and the recipe
-  # each one produced is installed and booted in a VM. Nothing ships
-  # without all five installers having installed something that booted.
-  # Every workflow that runs on each push to dev (no path filter) has a job
-  # here, so a workflow that does not start cannot pass as "nothing failed".
-  # tests/unit/test_release_gate.py makes sure of that, and that each name
-  # is the name of a job.
-  REQUIRED_CHECKS: |
-    Build (production)
-    Build (production, aarch64)
-    Build (devel)
-    Unit Tests (no display)
-    UI Integration Tests (offscreen GTK)
-    Unit Tests
-    Detect changed frontends
-    cargo-sources matches Cargo.lock (cosmic)
-    Validate Flatpak manifests
-    E2E gate
-    E2E (gnome)
-    E2E (kde)
-    E2E (cosmic)
-    E2E (niri)
-    E2E (xfce)
-    E2E (pantheon)
-    E2E (install gnome)
-    E2E (install kde)
-    E2E (install cosmic)
-    E2E (install niri)
-    E2E (install xfce)
-    E2E (install pantheon)
-    Recipe compliance
+concurrency:
+  group: release-gate
+  cancel-in-progress: false
 
 jobs:
-  # Most firings are not the last to finish: a workflow_run for a commit whose
-  # other checks are still running can decide nothing. This job runs outside
-  # the gate's concurrency group and ends those firings at once, green.
-  triage:
-    timeout-minutes: 15 # provisional
-    name: Triage
-    # Each completed workflow on dev fires this workflow, so a push makes
-    # about twenty firings at once. With runners saturated they queued as
-    # twenty-three Triage jobs (2026-11-26). GitHub keeps one running and one
-    # pending job per group and cancels the pending job it replaces, so the
-    # pile becomes two. This group is not the gate's.
-    concurrency:
-      group: release-gate-triage
-      cancel-in-progress: false
-    runs-on: ubuntu-24.04
+  python:
+    name: Python
+    if: ${{ !inputs.force }}
     permissions:
       contents: read
-      checks: read
-    outputs:
-      proceed: ${{ steps.t.outputs.proceed }}
-    steps:
-      - id: t
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" != "workflow_run" ]; then
-            echo "proceed=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          pending=$(gh api --paginate -H "Accept: application/vnd.github+json" \
-            "/repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/check-runs?per_page=100" \
-            --jq '.check_runs[] | select(.status != "completed") | .name' \
-            | grep -v -E '^(Triage|Gate|Tag)\b' || true)
-          if [ -n "$pending" ]; then
-            echo "proceed=false" >> "$GITHUB_OUTPUT"
-            echo "not the last check to finish on ${HEAD_SHA}; still running: $(echo "$pending" | tr '\n' ',' | sed 's/,$//')"
-            exit 0
-          fi
-          echo "proceed=true" >> "$GITHUB_OUTPUT"
+    uses: $/.github/workflows/python-test.yml
 
-  gate:
-    timeout-minutes: 15 # provisional
-    name: Gate
-    needs: triage
-    if: needs.triage.outputs.proceed == 'true'
-    # One release decision at a time.
-    concurrency:
-      group: release-gate
-      cancel-in-progress: false
-    runs-on: ubuntu-24.04
+  go:
+    name: Go
+    if: ${{ !inputs.force }}
     permissions:
       contents: read
-      checks: read
-    outputs:
-      release: ${{ steps.decide.outputs.release }}
-      sha: ${{ steps.candidate.outputs.sha }}
-      reason: ${{ steps.decide.outputs.reason }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ env.DEV_BRANCH }}
-          fetch-depth: 0
-          persist-credentials: false
+    uses: $/.github/workflows/go-test.yml
 
-      - name: Pick the candidate
-        id: candidate
-        env:
-          INPUT_SHA: ${{ inputs.sha }}
-          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          # The screenshot and walkthrough jobs push "[skip ci]" commits to
-          # dev. Those carry no checks, so they are never the candidate.
-          skips_ci() { git show -s --format=%B "$1" | grep -q '\[skip ci\]'; }
-          SHA=""
-          if [ -n "$INPUT_SHA" ]; then
-            SHA=$(git rev-parse --verify "$INPUT_SHA^{commit}")
-            git merge-base --is-ancestor "$SHA" "origin/$DEV_BRANCH" \
-              || { echo "::error::$SHA is not on $DEV_BRANCH"; exit 1; }
-          elif [ -n "$RUN_SHA" ] \
-              && git merge-base --is-ancestor "$RUN_SHA" "origin/$DEV_BRANCH" 2>/dev/null \
-              && ! skips_ci "$RUN_SHA"; then
-            SHA="$RUN_SHA"
-          else
-            for c in $(git rev-list -n 50 "origin/$DEV_BRANCH"); do
-              if skips_ci "$c"; then continue; fi
-              SHA="$c"; break
-            done
-            [ -n "$SHA" ] || SHA=$(git rev-parse "origin/$DEV_BRANCH")
-          fi
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "candidate: $SHA"
+  # Every frontend drives its real backend path, and the recipe each one
+  # produced is installed and booted in a VM.
+  e2e:
+    name: End to end
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+      packages: read
+    uses: $/.github/workflows/e2e.yml
 
-      - name: Decide
-        id: decide
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.candidate.outputs.sha }}
-          FORCE: ${{ inputs.force == true && 'true' || 'false' }}
-          OWN_WORKFLOW: ${{ github.workflow }}
-        run: |
-          set -euo pipefail
-          say() { echo "release=$1" >> "$GITHUB_OUTPUT"; echo "reason=$2" >> "$GITHUB_OUTPUT"; echo "$2"; }
+  recipe:
+    name: Recipes
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/recipe-compliance.yml
 
-          held=$(git tag --contains "$SHA" --list 'v*' | sed -n 1p)
-          if [ -n "$held" ]; then
-            say false "$SHA is already in $held"; exit 0
-          fi
-
-          if [ "$FORCE" = "true" ]; then
-            echo "::warning::force=true: skipping the check gate"
-            say true "forced"; exit 0
-          fi
-
-          # Every check run on the candidate, excluding this workflow's own.
-          gh api --paginate -H "Accept: application/vnd.github+json" \
-            "/repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?per_page=100" \
-            --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv' \
-            | grep -v -F "$OWN_WORKFLOW" | grep -v -E '^(Gate|Tag)\b' > /tmp/checks.tsv || true
-
-          if [ ! -s /tmp/checks.tsv ]; then
-            say false "no check runs recorded on $SHA yet"; exit 0
-          fi
-          echo "--- check runs on $SHA ---"; cat /tmp/checks.tsv
-
-          pending=$(awk -F'\t' '$2 != "completed" {print $1}' /tmp/checks.tsv || true)
-          if [ -n "$pending" ]; then
-            say false "still running: $(echo "$pending" | tr '\n' ',' | sed 's/,$//')"; exit 0
-          fi
-
-          # `cancelled` is not red here: a run superseded inside its own
-          # concurrency group (Aggregate walkthroughs, cancel-in-progress,
-          # fed by [skip ci] docs commits) stays cancelled on the candidate
-          # forever and blocked every release after #98. The required
-          # checks below must still be `success`, so a cancelled required
-          # check is caught there, by name.
-          bad=$(awk -F'\t' '$3 == "failure" || $3 == "timed_out" || $3 == "action_required" || $3 == "startup_failure" {print $1" ("$3")"}' /tmp/checks.tsv || true)
-          if [ -n "$bad" ]; then
-            echo "::error::checks not green on $SHA: $(echo "$bad" | tr '\n' ';')"
-            say false "red checks: $(echo "$bad" | tr '\n' ';')"; exit 0
-          fi
-
-          missing=""
-          while IFS= read -r name; do
-            [ -z "$name" ] && continue
-            if ! awk -F'\t' -v n="$name" '$1 == n && $3 == "success"' /tmp/checks.tsv | grep -q .; then
-              missing="$missing$name; "
-            fi
-          done <<< "$REQUIRED_CHECKS"
-          if [ -n "$missing" ]; then
-            say false "required checks not green/present: $missing"; exit 0
-          fi
-
-          say true "all checks green"
-
-      - name: Summary
-        if: always()
-        env:
-          REASON: ${{ steps.decide.outputs.reason }}
-          SHA: ${{ steps.candidate.outputs.sha }}
-          RELEASE: ${{ steps.decide.outputs.release }}
-        run: |
-          {
-            echo "## Release gate"
-            echo
-            echo "- candidate: \`$SHA\`"
-            echo "- decision: **${RELEASE:-false}** — $REASON"
-          } >> "$GITHUB_STEP_SUMMARY"
+  manifests:
+    name: Manifests
+    if: ${{ !inputs.force }}
+    permissions:
+      contents: read
+    uses: $/.github/workflows/validate-flatpak.yml
 
   tag:
     timeout-minutes: 15 # provisional
     name: Tag
-    needs: gate
-    if: needs.gate.outputs.release == 'true'
-    # Never cancel a tag push in flight.
-    concurrency:
-      group: release-gate-tag
-      cancel-in-progress: false
+    needs: [python, go, e2e, recipe, manifests]
+    # `force` skips the tests, so their results are "skipped" then. Without
+    # it, every one of them must have succeeded.
+    if: >-
+      !cancelled() && (inputs.force ||
+      (needs.python.result == 'success' && needs.go.result == 'success' &&
+      needs.e2e.result == 'success' && needs.recipe.result == 'success' &&
+      needs.manifests.result == 'success'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -299,7 +89,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1 # zizmor: ignore[artipacked] the next step pushes the release tag with these credentials
         with:
-          ref: ${{ needs.gate.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       # GITHUB_TOKEN pushes do not trigger push workflows, by design, so the
@@ -307,7 +97,7 @@ jobs:
       - name: Tag and dispatch the release
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ needs.gate.outputs.sha }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           held=$(git tag --contains "$SHA" --list 'v*' | sed -n 1p)

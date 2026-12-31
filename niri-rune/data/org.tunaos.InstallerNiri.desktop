@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=System Installer
+Comment=Install the operating system on this computer
+Exec=tuna-installer-niri
+Icon=org.tunaos.InstallerNiri
+Terminal=false
+Categories=System;
+Keywords=install;installer;bootc;
+StartupNotify=true
+StartupWMClass=org.tunaos.InstallerNiri

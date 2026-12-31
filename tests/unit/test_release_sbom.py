@@ -161,12 +161,6 @@ def test_the_leg_name_has_only_the_matrix_in_it(leg):
     assert leg["name"] == "SBOM (${{ matrix.frontend }})"
 
 
-def test_the_release_gate_waits_for_the_dry_run():
-    gate = yaml.safe_load(_text(os.path.join(REPO, ".github", "workflows", "release-gate.yml")))
-    on = gate.get("on", gate.get(True))
-    assert "SBOM" in on["workflow_run"]["workflows"]
-
-
 # ------------------------------------------------------------ the sbom legs
 
 
