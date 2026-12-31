@@ -1040,3 +1040,12 @@ msgstr "La phrase secrète n’a pas pu être enregistrée. Réessayez."
 
 msgid "{name} is installed beside what is on {disk}."
 msgstr "{name} est installé à côté du contenu de {disk}."
+
+msgid "Strength: weak"
+msgstr "Robustesse : faible"
+
+msgid "Strength: fair"
+msgstr "Robustesse : moyenne"
+
+msgid "Strength: strong"
+msgstr "Robustesse : forte"

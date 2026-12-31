@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52922319716",
+    "run_id": "52934311786",
     "attempt": 1,
     "session": "screenshots-gnome",
-    "source_revision": "90c4c9acff215ed821b7f100049cac007ecec2a5",
-    "harness_revision": "90c4c9acff215ed821b7f100049cac007ecec2a5",
+    "source_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
+    "harness_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
     "image": {}
   },
   "observation": {
@@ -82,7 +82,7 @@
     {
       "name": "02-language.png",
       "mandatory": true,
-      "sha256": "ad3fc5d41502663e717fc3b9b33d59237d8b08cf5521ee5604ca7368ec87b11e"
+      "sha256": "e1be880b5577fbf058e05cbe86dc437e79100a98e372296aa35bda46b920fbc7"
     },
     {
       "name": "03-keyboard.png",
@@ -92,7 +92,7 @@
     {
       "name": "04-timezone.png",
       "mandatory": true,
-      "sha256": "bb72f9e53121679f78a2c3847fce8ddacf93838e25cdf6e7243f5bfdeba7c2e9"
+      "sha256": "e6801b0f49ee3a3d74be6db22c820b391abb1cdde0d54cdbae49ff8420996c8b"
     },
     {
       "name": "05-image.png",
@@ -102,7 +102,7 @@
     {
       "name": "06-qr_companion.png",
       "mandatory": true,
-      "sha256": "f30305936a0bab5ce02423b1314d399aa1d6aec6e3b743e2ed3957f1ea3d00b5"
+      "sha256": "30e3cce767d52d4eccacbb88a03bb51cd05212e9ccb011695fdd2b0b0ac6d1ba"
     },
     {
       "name": "07-disk.png",
@@ -112,17 +112,17 @@
     {
       "name": "08-encryption.png",
       "mandatory": true,
-      "sha256": "12a304522762f1e078b85dde5563ac830bc6a7e8323082507d89937f0250aa1c"
+      "sha256": "307b19a4fccfbe41162274a4390efe0af3f8dea67fc2c3b48266c07edaed4246"
     },
     {
       "name": "09-user.png",
       "mandatory": true,
-      "sha256": "0b6a6c8d38371bb64967d8187fe8ccd9cd27f17f5b5df4ce4ec2484300704957"
+      "sha256": "74300f5c128340ac7bd8c05648e0f55a1cd9c3f53a12fb74cc4cb92d90413ec2"
     },
     {
       "name": "10-confirm.png",
       "mandatory": true,
-      "sha256": "0221ad132a3029af420c39b94546b79e7908eab22f1ac8d03f5720723b59198c"
+      "sha256": "dd4cf7fa8634c9bf285fe81eedd9fdf474b33f9e6254c575be983eac9c485944"
     },
     {
       "name": "11-progress.png",
@@ -132,7 +132,7 @@
     {
       "name": "12-recovery-key.png",
       "mandatory": true,
-      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147"
+      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907"
     },
     {
       "name": "13-done.png",
