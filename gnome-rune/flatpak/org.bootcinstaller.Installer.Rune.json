@@ -46,7 +46,7 @@
         "install -Dm755 target/release/bootc-installer-gnome /app/bin/bootc-installer-gnome",
         "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
         "install -Dm644 flatpak/org.bootcinstaller.Installer.Rune.desktop /app/share/applications/org.bootcinstaller.Installer.Rune.desktop",
-        "install -Dm644 ../data/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg /app/share/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.Rune.svg"
+        "install -Dm644 ../shared/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg /app/share/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.Rune.svg"
       ],
       "sources": [
         {

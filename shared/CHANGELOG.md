@@ -30,8 +30,19 @@ schema only.
   The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
   machine-written and not reviewed by a native speaker.
 
+Contracts version: `2.21.0`
+Contracts sha256: `176cdd301dc6a3f28d9856d56fced42fe360c750f567f6dbd5faf8aaaf1056c9`
+
+## 2026-12-31: the app icon moved to `shared/icons/` (#807)
+
+- Added: `icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg`,
+  moved from the root `data/icons/`, which the switch to `gnome-rune/` will
+  delete. GNOME and `gnome-rune/` install it. The KDE and COSMIC screenshot
+  captures read it. The icon itself did not change.
+- The Niri, XFCE and Pantheon frontends do not use it. Recipes do not change.
+
 Contracts version: `2.20.0`
-Contracts sha256: `d9fd9b01429593680bf88597854462cf662d86e4ed451d0e23d668664b954655`
+Contracts sha256: `2d24046be1400bee1ca95515f5deb9db90ca9f3272f2d3c0dc8ab09ababb07f8`
 
 ## 2026-12-31: still slides during the install (#785)
 
