@@ -63,7 +63,7 @@ the two canary leaves. The
 | Driver | Leaf that it installs | Account in the VM |
 |---|---|---|
 | GNOME (`tests/e2e/run_gnome.py`) | `default_image` | yes: the driver types `e2euser` on the user step |
-| The six on Rune (`tests/e2e/run_rune.py`) | `default_image` | yes: `shared/wizard/src/drive.rs` types `e2euser`. Also German locale and keyboard, and `Europe/Berlin` |
+| The six on Rune (`tests/e2e/run_rune.py`) | `default_image` | yes: `shared/wizard/src/drive.rs` types `e2euser`. Also German locale and keyboard, and `Europe/Berlin`. `kde-rune` also LUKS, as KDE below |
 | XFCE (`frontends/xfce/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | Pantheon (`frontends/pantheon/tests/e2e/run.py`) | `default_image` | yes: the driver types `e2euser` on the identity page |
 | KDE (`frontends/kde/tests/e2e.cpp`) | `default_image` | yes. Also German locale and keyboard, `Europe/Berlin` and LUKS (#325) |
@@ -104,8 +104,8 @@ an encrypted root it finds `rd.vconsole.keymap=` on the kernel command
 line and the root on an open LUKS device. fisherman's `luks-unlock.py`
 types the passphrase at the prompt, as in fisherman's own LUKS VM entries.
 It sends US key codes, so the KDE passphrase has only keys that are the
-same on a US and a German layout. `E2E (install kde)` runs this check
-(#325).
+same on a US and a German layout. `E2E (install kde)` and
+`E2E (install kde-rune)` run this check (#325).
 
 The SSH-enable step is fisherman's `scripts/enable-ssh-installed.sh` and
 needs the submodule at `7c3c738` or later: that revision writes root's
