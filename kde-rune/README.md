@@ -15,7 +15,13 @@ cargo run -- --page disk              # one page, filled for a picture; --list-p
 It takes its icons from Breeze, light or dark. Without Breeze it draws the ones that are built in.
 
 In a live session the keyboard page writes `kxkbrc` with `kwriteconfig6` and tells Plasma to
-read it. Nobody has tried that on a running Plasma yet.
+read it. KWin 6.4.5 applied the pick (run in Ubuntu 25.10 on 2026-12-31, with
+`kwin_wayland --virtual`; not on a full Plasma desktop or a real keyboard). To check it again,
+note that KWin serves its layout list only while there is more than one, so start with two:
+
+```bash
+busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts getLayoutsList
+```
 
 ## Flatpak
 
