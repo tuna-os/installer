@@ -1,4 +1,4 @@
-name: Bootcrew Nightly (full install)
+name: fisherman nightly VM installs
 
 on:
   schedule:
@@ -9,9 +9,14 @@ permissions:
   contents: read
   packages: read
 
+defaults:
+  run:
+    working-directory: fisherman
+
 jobs:
   setup:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.read-matrix.outputs.matrix }}
     steps:
@@ -32,6 +37,7 @@ jobs:
 
   unit-tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -39,12 +45,12 @@ jobs:
 
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
 
       - name: Run unit tests
         run: sudo go test -race ./...
-        working-directory: fisherman
+        working-directory: fisherman/fisherman
 
   full-install:
     name: install / ${{ matrix.image.name }}${{ matrix.image.nightly_advisory && ' (advisory)' || '' }}
@@ -67,8 +73,8 @@ jobs:
 
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
 
       - name: Install tools
         uses: $/.github/actions/setup-host-tools
@@ -84,7 +90,7 @@ jobs:
 
       - name: Build fisherman
         run: go build -o /tmp/fisherman ./cmd/fisherman/
-        working-directory: fisherman
+        working-directory: fisherman/fisherman
 
       - name: Create loop device (50 GB sparse)
         id: loopdev

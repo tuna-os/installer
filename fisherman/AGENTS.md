@@ -1,4 +1,4 @@
-# AGENTS.md — agent guide for tuna-os/fisherman
+# AGENTS.md — agent guide for fisherman (`fisherman/` of tuna-os/installer)
 
 A universal **bootc installer backend**: a Go CLI that reads a JSON recipe and
 executes a disk install pipeline, emitting newline-delimited JSON
@@ -13,15 +13,11 @@ layouts), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`docs/`](docs/).
 
 ## Two things to get right before you start
 
-**The default branch is `dev`, not `main`.** Branch from it and target it in
-PRs. `dev` carries the TunaOS fixes.
-
-**This repository is the only origin.** Send issues and PRs here.
-[`projectbluefin/fisherman`](https://github.com/projectbluefin/fisherman) is a
-fork, not the upstream; its changes reach fisherman only through a PR here.
-Consumers pin `https://github.com/tuna-os/fisherman`. It is consumed as a git
-submodule by `tuna-os/installer`, so a change here is not live for that
-frontend until its submodule pointer is bumped in a separate commit.
+**It lives in tuna-os/installer.** Branch from `dev` and target it in PRs.
+Every frontend builds fisherman from this folder, so a change is live for all
+of them when it merges. Releases are the installer's
+([`docs/RELEASE.md`](../docs/RELEASE.md)); `tuna-os/fisherman` is the old home.
+Paths below are relative to `fisherman/`, and so is `just`.
 
 ## Layout
 
@@ -29,13 +25,11 @@ frontend until its submodule pointer is bumped in a separate commit.
 |---|---|
 | `fisherman/` | the CLI — its **own Go module** (`cmd/fisherman`, `internal/`) |
 | `fisherman/cmd/fishermand/` | the Varlink installer daemon. Without `--mock` it runs the real executor, which partitions and overwrites the target disk, can change LUKS key slots and reboots; `--mock` touches nothing. See [`docs/FISHERMAND.md`](docs/FISHERMAND.md) |
-| `tui/` | a **second, separate Go module** |
 | `tests/` | shell harnesses + `fake-bins/`; `check-validation.sh` runs entirely in `/tmp`, no disk or VM |
 | `data/` | image catalog and assets; TunaOS marks are the Noto emoji marks from `tuna-os/tunaOS` `system_files/usr/share/tunaos/logos/` |
 | `justfile` | `build`, `install`, `test-checks`, `ci-install-tools`, `cleanup-loop` |
 
-Two modules means `go build ./...` at the repo root does **not** cover
-everything — build each module from its own directory.
+The terminal UI is `tui/`, a second Go module.
 
 ```bash
 just build                      # cd fisherman && go build -o /tmp/fisherman ./cmd/fisherman/
@@ -72,8 +66,8 @@ Each of these encodes a failure that has already happened. They are load-bearing
 `verify-installation.sh` and `boot-verify.sh` actually catch the bugs they claim
 to. It needs no disk or VM and should pass before every push.
 
-Real installs are exercised by the VM workflows (`bootcrew-vm.yml`,
-`bootcrew-nightly.yml`, `custom-mounts-e2e.yml`) against the matrix in
+Real installs are exercised by the VM workflows (`fisherman-vm.yml`,
+`fisherman-nightly.yml`, `fisherman-custom-mounts.yml`) against the matrix in
 `tests/bootcrew-matrix.yaml`. They are slow and need KVM, so they are the CI's
 job, not something to reproduce locally by default.
 

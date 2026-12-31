@@ -8,7 +8,7 @@ package disk_test
 // Like the loopback tests in internal/install, it needs root and real mkfs
 // tooling, so it skips automatically when either is missing. CI runs it via
 // `sudo go test` (bootcrew-vm.yml's unit-tests job and
-// .github/workflows/custom-mounts-e2e.yml).
+// .github/workflows/fisherman-custom-mounts.yml).
 
 import (
 	"os"

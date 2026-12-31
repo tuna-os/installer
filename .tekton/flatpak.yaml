@@ -287,7 +287,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
@@ -382,7 +382,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: build
               image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c

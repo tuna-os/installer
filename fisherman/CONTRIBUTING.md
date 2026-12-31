@@ -15,88 +15,11 @@ The guide covers prerequisites, verified `just` setup, credentials, provider
 costs, and how to stop with Ctrl+C. Your subscription quota or API charges apply.
 Never post account credentials or API keys in issues or pull requests.
 
-## Branch Strategy
+## Where to contribute
 
-- **`dev`** is the primary development branch. All PRs must target `dev`.
-- There is no release branch. Releases are tags on `dev`.
-
-## Releasing
-
-Releases are automatic. `release.yml` watches `dev`, and when a commit has
-every required check green, it tags it and publishes the binaries. Nothing
-needs a human in the normal case.
-
-### What the gate judges
-
-`scripts/release-gate.py` reads the **push** runs on the candidate of the
-workflows in `GATED_WORKFLOWS` (`release.yml`), job by job:
-
-- every gated workflow must have a push run on the commit. Each one runs on
-  every push to `dev` with no path filter, so an absent run means the
-  workflow did not start;
-- every job must finish `success`, `skipped` or `neutral`, except jobs named
-  `advisory / ...`. Those are `continue-on-error` and never gate;
-- every `workflow | job` in `REQUIRED_JOBS` must be present and `success`.
-
-Scheduled runs (`bootcrew-nightly.yml`, `build-ssh-images.yml`) never gate,
-although their check runs attach to the `dev` HEAD of the moment.
-
-The gate has three verdicts. **Release**: the Tag and Publish jobs run. **Wait**: a
-job still runs; the run is green and a later firing decides. **Refuse**:
-the Gate job fails, with the reason in the error and the job summary. A
-job that has not finished six hours after its run started is a refusal.
-Before #272 a refusal was a green run with a skipped release job, and 137
-of 138 runs refused that way while `actionlint` was path-filtered.
-
-`tests/test-release-gate.py` holds the decision table and fails when a
-gated workflow gets a path filter, a required job is renamed or gets an
-`if:`, or an `advisory / ` name and `continue-on-error` part ways.
-
-A commit that an earlier release already holds is not released again. A
-refused commit that `dev` has already moved past does not fail the run: the
-newer commit is judged on its own runs.
-
-### How the version is chosen
-
-From the conventional-commit subjects since the last tag, by
-`scripts/next-version.sh`:
-
-| in the range | bump |
-|---|---|
-| a `!` before the colon, or a `BREAKING CHANGE:` trailer | major |
-| any `feat:` | minor |
-| anything else | patch |
-
-Two deliberate wrinkles:
-
-- **Bot prefixes are stripped first.** Commits arrive as
-  `[sec-check] fix: ...`; without stripping, every one of them reads as an
-  unknown type and quietly becomes a patch — wrong for a `feat`.
-- **Before 1.0.0 a breaking change bumps the minor**, not the major. Major 0
-  is the statement that the API is not stable yet, and spending it on the
-  first `feat!:` would claim a stability this project has not declared.
-
-`tests/test-next-version.sh` covers both, plus the case where a body merely
-mentions "BREAKING CHANGE:" mid-sentence and must *not* trigger a major.
-
-So write conventional commits. A `feat:` that lands as `chore:` ships as a
-patch, and nobody finds out until they read the tag.
-
-### The manual path
-
-`release-cut.yml` is still there for forcing a release outside the gate, or
-pinning an exact version. Its `bump` input defaults to `auto`, which calls
-the same script, so a hand-cut release and an automatic one cannot disagree.
-
-### Recovering a tag that was never published
-
-A tag can exist with no release behind it — v0.2.0 and v0.3.0 both did,
-because `release-cut.yml` pushed them with `GITHUB_TOKEN` and GitHub does
-not start workflow runs from `GITHUB_TOKEN`-authored events. Dispatch
-`release-publish.yml` and give it the tag.
-
-That is also why `release.yml` *calls* `release-publish.yml` rather than
-pushing a tag and hoping: the call does not depend on who pushed.
+fisherman lives in `fisherman/` of tuna-os/installer. All PRs target `dev`.
+Releases are the installer's: see [`docs/RELEASE.md`](../docs/RELEASE.md).
+Paths below are relative to `fisherman/`.
 
 ## Development Workflow
 
@@ -124,13 +47,6 @@ just build
 
 The compiled binary will be placed at `/tmp/fisherman`.
 
-To build the terminal UI, use its separate Go module:
-
-```bash
-cd tui
-go build -o bootc-installer-tui ./cmd/bootc-installer-tui
-```
-
 ### Running Tests and Verification
 
 Run Go unit tests:
@@ -138,13 +54,6 @@ Run Go unit tests:
 ```bash
 cd fisherman
 go test -v ./...
-```
-
-Run the TUI tests separately with its newer toolchain:
-
-```bash
-cd tui
-go test ./...
 ```
 
 Run validation tests:
@@ -187,7 +96,7 @@ not the entire 1246-second step, metadata refresh, install or boot qualification
 The VM workflow also avoids its former duplicate APT update/bootstrap install
 before `just ci-install-tools`; the host package set is unchanged.
 
-Go still uses `actions/setup-go` and `fisherman/go.mod`; these workflows do not
+Go still uses `actions/setup-go` and `fisherman/fisherman/go.mod`; these workflows do not
 build external bootcrew/corral binaries. Firefox/Flathub installation remains
 fresh and uncached. No guest disk, container image, installed Flatpak, SSH key,
 generated secret, firmware variable store or other VM runtime state is cached.

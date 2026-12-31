@@ -105,7 +105,7 @@ def test_each_frontend_waits_for_changes_and_uses_its_output():
     (["shared/python/bootc_shared/probe.py"], ("xfce", "pantheon")),
     (["shared/progress/dry-run-transcript.ndjson"], ("xfce", "pantheon")),
     (["shared/recipe/fisherman-recipe.schema.json"], FRONTENDS),
-    (["fisherman"], FRONTENDS),
+    (["fisherman/fisherman/go.mod"], FRONTENDS),
     ([".github/workflows/flatpak-frontends.yml"], FRONTENDS),
     ([], ()),
 ])

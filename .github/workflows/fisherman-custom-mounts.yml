@@ -1,19 +1,22 @@
-name: customMounts E2E (manual layout)
+name: fisherman customMounts E2E
 
 on:
+  # release.yml calls this before it releases a commit.
+  workflow_call:
   pull_request:
-    branches: [dev, main]
-    # Prose and the tui module (a separate Go module nothing here builds)
-    # cannot change this job. Not a required merge check (the ruleset needs
-    # lint, unit-tests and required-canaries); release.yml judges the push
-    # run, so no filter.
-    paths-ignore:
-      - '**.md'
-      - docs/**
-      - LICENSE
-      - tui/**
+    branches: [dev]
+    paths:
+      - "fisherman/**"
+      - "!fisherman/**.md"
+      - ".github/workflows/fisherman-custom-mounts.yml"
+      - ".github/actions/setup-host-tools/**"
   push:
-    branches: [dev, main]
+    branches: [dev]
+    paths:
+      - "fisherman/**"
+      - "!fisherman/**.md"
+      - ".github/workflows/fisherman-custom-mounts.yml"
+      - ".github/actions/setup-host-tools/**"
 
 permissions:
   contents: read
@@ -21,6 +24,10 @@ permissions:
 concurrency:
   group: custom-mounts-e2e-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: fisherman
 
 jobs:
   custom-mounts-e2e:
@@ -35,8 +42,8 @@ jobs:
 
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
 
       - name: Install disk tools
         uses: $/.github/actions/setup-host-tools
@@ -54,12 +61,12 @@ jobs:
       #
       # FISHERMAN_LOOPBACK_E2E=require turns the test's "no root / no loop
       # device" skips into failures, so this job cannot go green without having
-      # actually exercised the disk. bootcrew-vm.yml's unit-tests job runs the
+      # actually exercised the disk. fisherman-vm.yml's unit-tests job runs the
       # same test without it, where a skip is the right outcome.
       - name: customMounts layout on a real loop device
         run: sudo env "PATH=$PATH" FISHERMAN_LOOPBACK_E2E=require
           go test -count=1 -v -run TestApplyCustomLayout_Loopback ./internal/disk/
-        working-directory: fisherman
+        working-directory: fisherman/fisherman
 
       - name: Show leftover loop devices
         if: failure()

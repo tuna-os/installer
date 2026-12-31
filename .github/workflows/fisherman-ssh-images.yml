@@ -1,12 +1,12 @@
-name: Build SSH-enabled Images
+name: fisherman SSH test images
 
 on:
   push:
     branches: [dev]
     paths:
-      - 'scripts/Containerfile.ssh-enable'
-      - '.github/workflows/build-ssh-images.yml'
-      - 'tests/bootcrew-matrix.yaml'
+      - 'fisherman/scripts/Containerfile.ssh-enable'
+      - '.github/workflows/fisherman-ssh-images.yml'
+      - 'fisherman/tests/bootcrew-matrix.yaml'
   schedule:
     - cron: '0 3 * * 1'  # Weekly Monday rebuild to pick up upstream base image updates
   workflow_dispatch:
@@ -21,9 +21,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    working-directory: fisherman
+
 jobs:
   setup:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.read-matrix.outputs.matrix }}
     steps:
@@ -38,7 +43,7 @@ jobs:
           import json
           import yaml
 
-          with open('tests/bootcrew-matrix.yaml') as f:
+          with open('fisherman/tests/bootcrew-matrix.yaml') as f:
               data = yaml.safe_load(f)
 
           images = [
@@ -56,6 +61,7 @@ jobs:
     name: build / ${{ matrix.image.name }}
     needs: setup
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -86,7 +92,7 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
-          file: scripts/Containerfile.ssh-enable
+          file: fisherman/scripts/Containerfile.ssh-enable
           push: true
           build-args: |
             BASE_IMAGE=${{ matrix.image.base_image }}

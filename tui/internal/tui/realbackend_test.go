@@ -26,10 +26,10 @@ var (
 	realErr  error
 )
 
-// realFisherman builds ../../../fisherman once and puts it first on PATH.
+// realFisherman builds fisherman/fisherman once and puts it first on PATH.
 func realFisherman(t *testing.T) string {
 	t.Helper()
-	src, err := filepath.Abs(filepath.Join("..", "..", "..", "fisherman"))
+	src, err := filepath.Abs(filepath.Join("..", "..", "..", "fisherman", "fisherman"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestMain(m *testing.M) {
 
 func repoCatalog(t *testing.T) *catalog.Catalog {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "data", "images.json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "fisherman", "data", "images.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

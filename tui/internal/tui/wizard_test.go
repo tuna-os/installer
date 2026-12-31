@@ -117,7 +117,7 @@ func keyRune(r rune) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: [
 func TestWizard_DryRunEndToEnd(t *testing.T) {
 	acceptAllFields(t)
 	stubDisks(t, oneDisk, nil)
-	t.Setenv("FISHERMAN_IMAGES_PATH", "../../../data/images.json")
+	t.Setenv("FISHERMAN_IMAGES_PATH", "../../../fisherman/data/images.json")
 	origDelay := dryRunDelay
 	dryRunDelay = 0
 	t.Cleanup(func() { dryRunDelay = origDelay })
@@ -188,7 +188,7 @@ func TestWizard_DryRunEndToEnd(t *testing.T) {
 func TestWizard_UserPageForImagesThatNeedAnAccount(t *testing.T) {
 	acceptAllFields(t)
 	stubDisks(t, oneDisk, nil)
-	t.Setenv("FISHERMAN_IMAGES_PATH", "../../../data/images.json")
+	t.Setenv("FISHERMAN_IMAGES_PATH", "../../../fisherman/data/images.json")
 
 	app := NewApp(true)
 	d := newDriver(t, app)

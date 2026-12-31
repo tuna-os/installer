@@ -424,7 +424,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: frontend
               image: mirror.gcr.io/library/ubuntu:24.04
@@ -526,7 +526,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: frontend
               image: mirror.gcr.io/library/ubuntu:24.04
@@ -621,7 +621,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: frontend
               image: mirror.gcr.io/library/ubuntu:24.04
@@ -716,7 +716,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: frontend
               image: mirror.gcr.io/library/ubuntu:24.04
@@ -818,7 +818,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: frontend
               # Latest stable Rust (e2e.yml installs `stable`).
@@ -918,7 +918,7 @@ spec:
                 - {name: BASE, value: $(params.target_branch)}
                 - {name: EVENT, value: $(params.event)}
                 - {name: FORCE, value: $(params.force)}
-                - {name: SUBMODULES, value: "true"}
+                - {name: SUBMODULES, value: "false"}
               script: $(params.clone-script)
             - name: frontend
               # e2e.yml's KDE container, root as there.

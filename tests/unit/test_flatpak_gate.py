@@ -92,7 +92,7 @@ def test_the_gate_checks_the_manifests():
     (["docs/RELEASE.md", "bootc_installer/new.py"], "true"),
     (["shared/flatpak/go.json"], "true"),
     (["flatpak/org.bootcinstaller.Installer.json"], "true"),
-    (["fisherman"], "true"),
+    (["fisherman/fisherman/go.mod"], "true"),
     (["data/notes.md"], "true"),
     (["a-new-directory/file"], "true"),
     ([], "true"),

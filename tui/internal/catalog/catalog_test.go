@@ -11,7 +11,7 @@ import (
 // backend ships.
 func repoCatalog(t *testing.T) *Catalog {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "data", "images.json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "fisherman", "data", "images.json"))
 	if err != nil {
 		t.Fatalf("reading the repository catalog: %v", err)
 	}

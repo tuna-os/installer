@@ -1,20 +1,24 @@
-name: Local image installer contracts
+name: fisherman local image contracts
 on:
   pull_request:
     paths:
-      - fisherman/internal/install/**
-      - fisherman/cmd/fisherman/**
-      - tests/native-local-id.py
-      - tests/native-process.py
-      - tests/test-native-process.py
+      - fisherman/fisherman/internal/install/**
+      - fisherman/fisherman/cmd/fisherman/**
+      - fisherman/tests/native-local-id.py
+      - fisherman/tests/native-process.py
+      - fisherman/tests/test-native-process.py
       - tui/**
-      - .github/workflows/local-image-contracts.yml
+      - .github/workflows/fisherman-local-image.yml
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: fisherman
 
 jobs:
   local-source:
@@ -29,7 +33,7 @@ jobs:
           go-version-file: tui/go.mod
           cache-dependency-path: tui/go.sum
       - name: Exercise actual CLI and installer source routes
-        working-directory: fisherman
+        working-directory: fisherman/fisherman
         run: go test ./internal/install ./cmd/fisherman
       - name: Build and test the inherited TUI module
         working-directory: tui

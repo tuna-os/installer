@@ -1,13 +1,23 @@
-name: Bootcrew VM Boot (E2E tests)
+name: fisherman VM boot
 
 on:
+  # release.yml calls this before it releases a commit.
+  workflow_call:
   push:
     branches: [dev]
+    paths:
+      - "fisherman/**"
+      - ".github/workflows/fisherman-vm.yml"
+      - ".github/actions/setup-host-tools/**"
   # ready_for_review is listed so a draft PR (which skips the heavy VM and
   # arm64 jobs, see `setup`) gets the full run the moment it is marked ready.
   pull_request:
     branches: [dev]
     types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "fisherman/**"
+      - ".github/workflows/fisherman-vm.yml"
+      - ".github/actions/setup-host-tools/**"
   # Every night on dev (the default branch), so the required entries of
   # tests/bootcrew-matrix.yaml, the #418 shapes among them, gate a nightly
   # run as well as each PR (#423). bootcrew-nightly.yml is the full install
@@ -31,6 +41,10 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: fisherman
+
 jobs:
   lint:
     runs-on: ubuntu-24.04
@@ -41,15 +55,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9.3.0
         with:
           version: v2.15.0
-          working-directory: fisherman
-          # .golangci.yml at the repo root configures the linter set.
-          args: --config=${{ github.workspace }}/.golangci.yml --timeout=5m
+          working-directory: fisherman/fisherman
+          # fisherman/.golangci.yml configures the linter set.
+          args: --config=${{ github.workspace }}/fisherman/.golangci.yml --timeout=5m
 
       # tests/check-validation.sh verifies that the E2E checks in
       # verify-installation.sh and boot-verify.sh actually catch the bugs they
@@ -62,30 +76,12 @@ jobs:
       - name: Validation harness
         run: bash tests/check-validation.sh
 
-      # The release version is derived from commit subjects, so a bug here
-      # ships a wrong tag silently -- nothing else would catch it. Runs in
-      # throwaway git repos; no network, about a second.
-      - name: Version derivation
-        run: bash tests/test-next-version.sh
-
       # The Arch branch of the ssh-enabled image build must keep bootc's
       # /usr/lib/modules/<kver>/initramfs.img layout, leave /boot empty and
       # empty the pacman cache. Runs the extracted shell with a fake pacman;
       # no network or podman.
       - name: Arch ssh image initramfs
         run: python3 tests/test-arch-ssh-initramfs.py
-
-      # release.yml's decision table and its workflow/job names against the
-      # workflow files: a path filter, a rename or a gated schedule-only
-      # workflow would block or misjudge every release (#272). No network.
-      - name: Release gate
-        run: python3 tests/test-release-gate.py
-
-      # workflow_dispatch inputs must reach scripts through env, never as
-      # pasted expressions, and release-cut.yml must refuse a malformed
-      # version (#337). Parses the workflows; no network.
-      - name: Workflow input handling
-        run: bash tests/test-release-cut-inputs.sh
 
       # Cache hits must not turn repository authentication into a size-only
       # check; these cases exercise the composite action's actual Python.
@@ -133,9 +129,8 @@ jobs:
       # full suite still runs on every dev commit (release.yml judges those
       # push runs). A pull request that is a draft, or that changes only
       # prose, skips the heavy jobs; `lint` and `unit-tests` always run.
-      #   heavy:    arm64 unit tests and the tui tests (not for prose-only)
-      #   vm:       the required VM boots (not for prose-only or tui-only:
-      #             nothing in justfile/scripts/tests reads tui/)
+      #   heavy:    arm64 unit tests (not for prose-only)
+      #   vm:       the required VM boots (not for prose-only)
       #   advisory: the advisory VM boots and the store-reuse profile. These
       #             never gate a merge, so a pull request runs them only when
       #             it changes the matrix or the store-reuse script. (A change
@@ -165,12 +160,11 @@ jobs:
               while IFS= read -r f; do
                 [ -n "$f" ] || continue
                 case "$f" in
-                  *.md|docs/*|LICENSE) ;;
-                  tui/*) heavy=true ;;
+                  *.md|fisherman/docs/*|fisherman/LICENSE) ;;
                   *) heavy=true vm=true ;;
                 esac
                 case "$f" in
-                  tests/bootcrew-matrix.yaml|scripts/store-reuse-vm.sh) advisory=true ;;
+                  fisherman/tests/bootcrew-matrix.yaml|fisherman/scripts/store-reuse-vm.sh) advisory=true ;;
                 esac
               done < "$RUNNER_TEMP/changed.txt"
               [ "$vm" = true ] || advisory=false
@@ -191,63 +185,26 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
       - name: Unit tests (race + coverage)
         # Most tests do not need sudo; the loopback/storage_driver ones do
         # (losetup, mount). Run the lot under sudo so both categories work
         # without splitting into two test invocations — keeps the failure
         # signal on a single step.
         run: sudo go test -race -coverprofile=coverage.out -covermode=atomic ./...
-        working-directory: fisherman
+        working-directory: fisherman/fisherman
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: unit-test-coverage
-          path: fisherman/coverage.out
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # tui/ is a separate Go module (github.com/tuna-os/fisherman/tui) with its
-  # own tests, and nothing here ran them: every job above scopes to fisherman/
-  # (working-directory, go-version-file). Its only automated execution was a
-  # downstream consumer testing whatever commit its submodule pin happened to
-  # be on — not this repo checking its own code before merge (#204). None of
-  # tui's tests need root. Deliberately not in required-canaries' needs, so
-  # the gate's summary line keeps its shape; a failure here still fails the
-  # workflow run.
-  tui-unit-tests:
-    needs: setup
-    if: ${{ needs.setup.outputs.heavy == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: tui/go.mod
-          cache: true
-          cache-dependency-path: tui/go.sum
-      - name: Vet
-        run: go vet ./...
-        working-directory: tui
-      - name: Unit tests (race + coverage)
-        run: go test -race -coverprofile=coverage.out -covermode=atomic ./...
-        working-directory: tui
-      - name: Upload coverage
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: tui-unit-test-coverage
-          path: tui/coverage.out
+          path: fisherman/fisherman/coverage.out
           if-no-files-found: ignore
           retention-days: 14
 
   # ── Advisory: arm64 build and unit tests (#418). ─────────────────────────
-  # .goreleaser.yml ships linux/arm64, and every other job here runs on
+  # The installer ships linux/arm64, and every other job here runs on
   # x86_64. There is no arm64 VM boot: every matrix digest is an x86_64
   # image, and the harness has no arm64 firmware (AAVMF) or arm64
   # ssh-enabled images. Gating (#423): required-canaries needs it.
@@ -263,25 +220,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
       - name: Build
         run: go build -o /tmp/fisherman ./cmd/fisherman && go vet ./...
-        working-directory: fisherman
+        working-directory: fisherman/fisherman
       - name: Unit tests
         # As in unit-tests: the loopback tests need root.
         run: sudo env "PATH=$PATH" go test -count=1 ./...
-        working-directory: fisherman
-      # tui is its own module with a newer Go than fisherman's go.mod names:
-      # install the version it asks for, as tui-unit-tests does.
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: tui/go.mod
-          cache: false
-      - name: TUI unit tests
-        run: go test -count=1 ./...
-        working-directory: tui
-
+        working-directory: fisherman/fisherman
   # ── Required entries: `required: true` in tests/bootcrew-matrix.yaml. ───
   # The canaries dakota (composefs) and centos-bootc (ostree), and the #418
   # shapes (#423).
@@ -314,8 +261,8 @@ jobs:
 
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
 
       - name: Setup CI environment
         uses: $/.github/actions/setup-host-tools
@@ -430,8 +377,8 @@ jobs:
           tool-cache: true
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
       - name: Setup CI environment
         uses: $/.github/actions/setup-host-tools
         with:
@@ -473,6 +420,8 @@ jobs:
     needs: [setup, unit-tests, lint]
     if: ${{ needs.setup.outputs.matrix_store_reuse != '[]' && needs.setup.outputs.advisory == 'true' }}
     runs-on: ubuntu-24.04
+    # 90 as in tuna-os/fisherman, where run 40284374415 showed one runner's
+    # package download alone taking 20 minutes; no p95 was measured here.
     timeout-minutes: 90
     continue-on-error: true
     strategy:
@@ -490,8 +439,8 @@ jobs:
           tool-cache: true
       - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: fisherman/go.mod
-          cache: false  # fisherman/go.mod has no deps, so there is no go.sum to key a cache on
+          go-version-file: fisherman/fisherman/go.mod
+          cache: false  # fisherman/fisherman/go.mod has no deps, so there is no go.sum to key a cache on
       - name: Setup CI environment
         uses: $/.github/actions/setup-host-tools
         with:

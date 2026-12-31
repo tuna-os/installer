@@ -207,14 +207,9 @@ pin.
 
 ### bootc-installer
 
-bootc-installer holds fisherman as a git submodule at `fisherman/`
-(`.gitmodules`: `url = https://github.com/tuna-os/fisherman.git`,
-`branch = dev`). The gitlink is its only pin:
+fisherman is the `fisherman/` folder of this repository, so there is no pin:
 
-- Renovate moves the gitlink (`renovate.json`, `git-submodules`, group
-  `fisherman`), and `shared/ci/fisherman_pins.py --commit <sha>` moves it by
-  hand.
-- Every Flatpak builds fisherman from that submodule: GNOME's manifest has a
+- Every Flatpak builds it from that folder: GNOME's manifest has a
   `fisherman` module with a `dir` source `../fisherman`, and the other four
   include `shared/flatpak/fisherman.json`. The binary is
   `/app/bin/fisherman`.

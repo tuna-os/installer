@@ -114,11 +114,8 @@ The file `/etc/bootc-installer/live-iso-mode` tells fisherman that the image is 
 fisherman then checks the image on the media before it reads a disk or uses the network.
 [`docs/live-iso.md`](docs/live-iso.md) tells you how to build such an ISO.
 
-fisherman is a git submodule.
-Every Flatpak builds fisherman from that submodule, so the gitlink is the only pin.
+fisherman lives in `fisherman/`, and every Flatpak builds it from there.
 The four frontend manifests use the shared module `shared/flatpak/fisherman.json`.
-Renovate keeps the gitlink current.
-To move it by hand, run `shared/ci/fisherman_pins.py`.
 
 | Frontend | Path | Toolkit | Walkthrough |
 |---|---|---|---|

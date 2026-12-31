@@ -1,6 +1,6 @@
 # bootc-installer-tui
 
-A terminal UI installer for bootc-based operating systems, powered by [fisherman](https://github.com/tuna-os/fisherman).
+A terminal UI installer for bootc-based operating systems, powered by [fisherman](../fisherman/README.md).
 
 ## Features
 
@@ -58,7 +58,7 @@ The recipe holds the LUKS passphrase and the user's password. The TUI does not w
 go test ./...
 ```
 
-The tests use a fake `fisherman` on `PATH` (`internal/testbackend`). `internal/tui/realbackend_test.go` also builds the real `../fisherman` and runs the TUI's recipes through `fisherman validate`. No test installs anything.
+The tests use a fake `fisherman` on `PATH` (`internal/testbackend`). `internal/tui/realbackend_test.go` also builds the real `fisherman/fisherman` and runs the TUI's recipes through `fisherman validate`. No test installs anything.
 
 ---
 

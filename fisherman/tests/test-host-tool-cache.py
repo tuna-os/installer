@@ -13,7 +13,7 @@ from unittest.mock import patch
 import yaml
 
 
-ACTION = Path(__file__).resolve().parents[1] / ".github/actions/setup-host-tools/action.yml"
+ACTION = Path(__file__).resolve().parents[2] / ".github/actions/setup-host-tools/action.yml"
 STEPS = yaml.safe_load(ACTION.read_text())["runs"]["steps"]
 
 

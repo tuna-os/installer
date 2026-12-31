@@ -5,9 +5,6 @@
   ],
   "automerge": false,
   "forkProcessing": "enabled",
-  "git-submodules": {
-    "enabled": true
-  },
   "packageRules": [
     {
       "matchUpdateTypes": [
@@ -52,13 +49,17 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "fisherman: the submodule gitlink is the only pin; every Flatpak builds fisherman from the submodule (shared/flatpak/fisherman.json, TestFishermanPin). It tracks fisherman's dev branch, its only branch: a commit reaches it only with fisherman's required E2E checks green, and fisherman tags a release from it. Merge on green.",
-      "matchPackageNames": [
-        "/^https://github\\.com/tuna-os/fisherman(\\.git)?$/"
+      "description": "tui is pinned to charmbracelet v1 (source imports v1 APIs). Upstream v2 moved to charm.land vanity paths and requires a runtime-tested migration (tuna-os/fisherman#128).",
+      "matchFileNames": [
+        "tui/go.mod"
       ],
-      "groupName": "fisherman",
-      "commitMessageTopic": "fisherman",
-      "automerge": true
+      "matchPackageNames": [
+        "github.com/charmbracelet/bubbles",
+        "github.com/charmbracelet/bubbletea",
+        "github.com/charmbracelet/huh",
+        "github.com/charmbracelet/lipgloss"
+      ],
+      "enabled": false
     },
     {
       "description": "COSMIC wasm fork pins (frontends/cosmic/web/cargo-patch.toml, #105): never automerge. Only the advisory wasm-cosmic.yml job builds them, and it stays green when the check fails, so green proves nothing. Read the job's step summary before merging. shared/browser/wasm-patches/CARRIED.md says how to move them.",

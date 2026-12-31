@@ -121,16 +121,16 @@ def test_loads_both_architecture_tags(monkeypatch):
 
 def test_touches_mirrors_release_yml():
     paths = ["frontends/kde/main.qml", "docs/x.md", "README.md", "AGENTS.md",
-             "bootc_installer/main.py", "fisherman", "shared/recipe/x.json"]
+             "bootc_installer/main.py", "fisherman/fisherman/go.mod", "shared/recipe/x.json"]
     # Falsification: with the old rule a fisherman pin bump touched only gnome,
     # so release.yml skipped Publish (xfce) after tuna-os/fisherman#484 and the
     # live overlay kept the old XFCE bundle.
-    assert pf.touches("kde", paths) == ["frontends/kde/main.qml", "fisherman"]
-    assert pf.touches("gnome", paths) == ["bootc_installer/main.py", "fisherman", "shared/recipe/x.json"]
-    assert pf.touches("niri", paths) == ["fisherman"]
+    assert pf.touches("kde", paths) == ["frontends/kde/main.qml", "fisherman/fisherman/go.mod"]
+    assert pf.touches("gnome", paths) == ["bootc_installer/main.py", "fisherman/fisherman/go.mod", "shared/recipe/x.json"]
+    assert pf.touches("niri", paths) == ["fisherman/fisherman/go.mod"]
     for frontend in ("kde", "cosmic", "niri", "xfce", "pantheon"):
-        assert pf.touches(frontend, ["fisherman"]) == ["fisherman"]
-        assert pf.touches(frontend, ["fisherman-notes.md"]) == []
+        assert pf.touches(frontend, ["fisherman/fisherman/go.mod"]) == ["fisherman/fisherman/go.mod"]
+        assert pf.touches(frontend, ["fisherman-notes.md", "fisherman/README.md"]) == []
 
 
 def test_touches_ignores_files_no_flatpak_contains():

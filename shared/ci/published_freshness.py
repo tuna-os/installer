@@ -79,12 +79,12 @@ _SHARED_INPUTS = {
         "shared/recipe/encryption-choices.json",
     ),
 }
-# The four non-GNOME manifests build the fisherman submodule (shared/flatpak/
-# fisherman.json, source ../../fisherman), so a bump of its gitlink is a change
-# to each of their Flatpaks. The rule used to miss it: releasing the fisherman
-# fix for guppy:xfce (tuna-os/fisherman#484) skipped Publish (xfce), and the
-# live overlay kept installing the old bundle.
-_FISHERMAN_PIN = ("fisherman", "shared/flatpak/fisherman.json")
+# Every manifest builds fisherman from the fisherman/ folder (the four
+# non-GNOME ones through shared/flatpak/fisherman.json), so a change there is a
+# change to each of their Flatpaks. The rule used to miss it: releasing the
+# fisherman fix for guppy:xfce (tuna-os/fisherman#484) skipped Publish (xfce),
+# and the live overlay kept installing the old bundle.
+_FISHERMAN = re.compile(r"^(fisherman/(?!.*\.md$)|shared/flatpak/fisherman\.json$)")
 
 
 # ---------------------------------------------------------------- pure logic
@@ -138,7 +138,7 @@ def touches(frontend: str, paths) -> list:
         return [p for p in paths if not _GNOME_EXCLUDED.match(p)]
     prefixes = (f"frontends/{frontend}/", *_SHARED_INPUTS.get(frontend, ()))
     return [p for p in paths
-            if (p.startswith(prefixes) and not _FRONTEND_EXCLUDED.match(p)) or p in _FISHERMAN_PIN]
+            if (p.startswith(prefixes) and not _FRONTEND_EXCLUDED.match(p)) or _FISHERMAN.match(p)]
 
 
 def _short(sha):
