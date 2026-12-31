@@ -14,15 +14,16 @@ use bootc_shared::fishermand::test_seam;
 use bootc_shared::hardware::GateKind;
 use bootc_shared::probe::Facts;
 use bootc_shared::rules::{InstallMode, Outcome};
+use bootc_shared::validate::Problem;
 use bootc_shared::{branding, image_catalog, probe};
 use serde_json::{Map, Value, json};
 
 use crate::preview;
 use crate::recipe::Image;
 use crate::region::Regions;
-use crate::screen::{Block, Choices, Kind, Picture, Screen};
+use crate::screen::{Block, Choices, Kind, Paragraph, Picture, Screen, Slide, Tone};
 use crate::system::{self, System};
-use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
+use crate::wizard::{Desktop, Effect, Job, Network, Page, Wizard};
 use crate::words::{self, MOST_DETAIL, MOST_LINE, MOST_TITLE};
 
 const NVME: &str = "/dev/nvme0n1";
@@ -62,8 +63,10 @@ fn judge(screen: &Screen) {
                 assert!(!choices.name.is_empty(), "{id}");
                 for row in &choices.rows {
                     assert!(!row.title.is_empty(), "{id}");
+                    // The download's names the image, and a reference has no limit.
+                    let reference = choices.id == "source" && row.id == "download";
                     assert!(
-                        row.detail.chars().count() <= MOST_DETAIL,
+                        reference || row.detail.chars().count() <= MOST_DETAIL,
                         "{id}: {}",
                         row.detail
                     );
@@ -1516,6 +1519,758 @@ fn a_computer_restarts_after_the_daemon_died() {
     assert_eq!(after, before + 1);
     assert!(!notices(&w.screen()).contains("could not"));
     drop(daemon);
+}
+
+// A second disk for /var.
+
+const DATA: &str = "/dev/sda";
+/// The default image of the catalog is a composefs one; this one is not.
+const PLAIN: &str = "registry.example/os/capture-minimal:stable";
+const SEALED: &str = "ghcr.io/example/os:stable";
+
+/// On the disk page of the deprecated command, with the system disk chosen.
+fn var_page(found: fn(&str) -> Option<bool>) -> Wizard {
+    let mut w = legacy();
+    w.system.has_filesystem = found;
+    w.go_to(Page::Image);
+    w.pick("image", PLAIN);
+    w.go("next");
+    w.pick("disk", NVME);
+    w
+}
+
+fn with_var_disk(found: fn(&str) -> Option<bool>) -> Wizard {
+    let mut w = var_page(found);
+    w.toggle("var-disk", true);
+    w.pick("var-target", DATA);
+    judge(&w.screen());
+    w
+}
+
+fn switch(screen: &Screen, id: &str) -> Option<bool> {
+    let mut blocks = screen.all_blocks().into_iter();
+    blocks.find_map(|block| match block {
+        Block::Switch(switch) if switch.id == id => Some(switch.on),
+        _ => None,
+    })
+}
+
+fn can_go_on(screen: &Screen) -> bool {
+    screen.buttons.iter().any(|b| b.id == "next" && b.enabled)
+}
+
+fn var_of(w: &Wizard) -> Value {
+    w.system.build(&w.choices()).unwrap()["varDisk"].clone()
+}
+
+#[test]
+fn a_second_disk_is_offered_and_off() {
+    let w = var_page(|_| Some(true));
+    assert_eq!(switch(&w.screen(), "var-disk"), Some(false));
+    assert!(choices(&w.screen(), "var-target").is_none());
+    assert!(can_go_on(&w.screen()));
+    assert_eq!(var_of(&w), Value::Null);
+}
+
+#[test]
+fn the_system_disk_is_never_the_second_disk() {
+    let mut w = var_page(|_| Some(true));
+    w.toggle("var-disk", true);
+    let screen = w.screen();
+    let rows = &choices(&screen, "var-target").unwrap().rows;
+    assert!(!rows.is_empty() && rows.iter().all(|row| row.id != NVME));
+    assert!(!can_go_on(&screen), "no disk is picked");
+    w.pick("var-target", NVME);
+    assert!(!can_go_on(&w.screen()));
+}
+
+#[test]
+fn no_second_disk_is_offered_where_it_can_not_be() {
+    // Over the daemon.
+    let mut w = var_page(|_| Some(true));
+    w.system.daemon = true;
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "daemon");
+    // On composefs.
+    let mut w = var_page(|_| Some(true));
+    w.system
+        .recipe
+        .insert("composeFsBackend".into(), json!(true));
+    w.image = crate::recipe::Image::Medium;
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "composefs");
+    // On ZFS.
+    let mut w = var_page(|_| Some(true));
+    w.image = crate::recipe::Image::Custom("example.org/os:1".into());
+    w.filesystem = Some("zfs".into());
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "zfs");
+    // With no other disk.
+    let mut w = var_page(|_| Some(true));
+    w.disks.retain(|disk| disk.info.path == NVME);
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "one disk");
+    // Before the system disk is chosen.
+    let mut w = var_page(|_| Some(true));
+    w.disk = None;
+    assert_eq!(switch(&w.screen(), "var-disk"), None, "no system disk");
+}
+
+#[test]
+fn a_second_disk_that_stops_being_one_is_dropped() {
+    // It becomes the system disk.
+    let mut w = with_var_disk(|_| Some(true));
+    w.pick("disk", DATA);
+    assert!(!can_go_on(&w.screen()), "another has to be picked");
+    assert_eq!(w.choices().var_disk, None);
+    w.pick("disk", NVME);
+    assert_eq!(w.choices().var_disk, None, "it does not come back");
+    // The image is composefs.
+    let mut w = with_var_disk(|_| Some(true));
+    w.go("back");
+    w.pick("image", SEALED);
+    assert_eq!(w.choices().var_disk, None);
+    w.pick("image", PLAIN);
+    w.go("next");
+    assert_eq!(switch(&w.screen(), "var-disk"), Some(false));
+    // Looking for disks again.
+    let mut w = with_var_disk(|_| Some(true));
+    w.system.demo = false;
+    w.system.facts.disks.clear();
+    w.disks.clear();
+    w.rescan();
+    assert_eq!(w.choices().var_disk, None);
+}
+
+#[test]
+fn what_is_on_the_second_disk_is_kept_unless_someone_says_so() {
+    for found in [|_: &str| Some(true), |_: &str| None] {
+        let mut w = with_var_disk(found);
+        assert_eq!(switch(&w.screen(), "var-keep"), Some(true));
+        assert_eq!(var_of(&w), json!({"disk": DATA, "keepExisting": true}));
+        w.toggle("var-keep", false);
+        assert_eq!(var_of(&w), json!({"disk": DATA, "keepExisting": false}));
+        w.go("next");
+        w.go("back");
+        assert_eq!(switch(&w.screen(), "var-keep"), Some(false));
+    }
+    let w = with_var_disk(|_| Some(false));
+    assert_eq!(switch(&w.screen(), "var-keep"), None, "it is blank");
+    assert_eq!(var_of(&w), json!({"disk": DATA, "keepExisting": false}));
+}
+
+#[test]
+fn the_way_on_waits_for_the_answer_about_the_second_disk() {
+    let mut w = var_page(|disk| Some(disk == DATA));
+    w.toggle("var-disk", true);
+    let other = choices(&w.screen(), "var-target")
+        .unwrap()
+        .rows
+        .iter()
+        .find(|row| row.id != DATA)
+        .expect("a third disk")
+        .id
+        .clone();
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    w.pick("var-target", DATA);
+    assert!(!can_go_on(&w.screen()));
+    let first = jobs.recv_timeout(Duration::from_secs(10)).unwrap();
+    // Another disk is picked before the answer is taken: it is about the first one.
+    w.pick("var-target", &other);
+    let second = jobs.recv_timeout(Duration::from_secs(10)).unwrap();
+    first(&mut w);
+    assert!(!can_go_on(&w.screen()), "a stale answer");
+    second(&mut w);
+    assert!(can_go_on(&w.screen()));
+    assert_eq!(switch(&w.screen(), "var-keep"), None, "that one is blank");
+}
+
+#[test]
+fn a_second_disk_takes_no_encryption() {
+    let mut w = var_page(|_| Some(true));
+    w.go("next");
+    w.pick("encryption", "luks-passphrase");
+    w.type_twice("passphrase", "correct horse");
+    w.go("back");
+    w.toggle("var-disk", true);
+    w.pick("var-target", DATA);
+    w.go("next");
+    assert_eq!(w.encryption, "none");
+    assert_eq!(w.field("passphrase"), "");
+    assert_eq!(w.field("passphrase-again"), "");
+    assert!(choices(&w.screen(), "encryption").is_none());
+    assert!(notices(&w.screen()).contains("/var"));
+    w.pick("encryption", "luks-passphrase");
+    assert_eq!(w.encryption, "none");
+}
+
+#[test]
+fn the_second_disk_is_named_before_it_is_written() {
+    for keep in [true, false] {
+        let mut w = with_var_disk(|_| Some(true));
+        w.toggle("var-keep", keep);
+        w.go_to_question();
+        let screen = w.dialog().unwrap();
+        judge(&screen);
+        let fact = screen.all_blocks().into_iter().find_map(|b| match b {
+            Block::Summary(facts) => facts.iter().find(|f| f.name == "Disk for /var"),
+            _ => None,
+        });
+        let said = if keep { "kept" } else { "erased" };
+        let value = &fact.expect("it is in the list").value;
+        assert!(value.contains(DATA) && value.contains(said), "{value}");
+        let warned = screen
+            .all_blocks()
+            .into_iter()
+            .any(|b| matches!(b, Block::Notice(Tone::Warning, words) if words.contains(DATA)));
+        assert_eq!(warned, !keep, "warned");
+        let words = notices(&screen);
+        assert!(words.contains(DATA) && words.contains(said), "{words}");
+    }
+}
+
+#[test]
+fn a_disk_that_is_too_small_is_never_the_second_disk() {
+    let mut w = var_page(|_| Some(false));
+    w.toggle("var-disk", true);
+    let screen = w.screen();
+    let rows = &choices(&screen, "var-target").unwrap().rows;
+    // The laptop has an SD card that is too small and a card reader with no card.
+    for small in ["/dev/mmcblk0", "/dev/sde"] {
+        assert!(rows.iter().all(|row| row.id != small), "{small}");
+        w.pick("var-target", small);
+        assert!(!can_go_on(&w.screen()), "{small}");
+        assert_eq!(w.choices().var_disk, None, "{small}");
+    }
+    // With nothing else beside the system disk there is no switch.
+    w.disks
+        .retain(|disk| disk.info.path == NVME || disk.needs.is_some());
+    assert_eq!(switch(&w.screen(), "var-disk"), None);
+}
+
+#[test]
+fn a_removable_second_disk_is_warned_about_before_it_is_erased() {
+    for keep in [true, false] {
+        let mut w = var_page(|_| Some(true));
+        w.toggle("var-disk", true);
+        w.pick("var-target", "/dev/sdc");
+        w.toggle("var-keep", keep);
+        w.go_to_question();
+        let dialog = w.dialog().unwrap();
+        judge(&dialog);
+        let words = notices(&dialog);
+        let removable = words.contains("/dev/sdc") && words.contains("is a removable drive");
+        assert_eq!(removable, !keep, "{words}");
+    }
+}
+
+// The copy of this computer's system instead of a download (#267).
+
+fn shared_cases(file: &str) -> Vec<Value> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(file);
+    let text = std::fs::read_to_string(path).unwrap();
+    let cases = serde_json::from_str::<Value>(&text).unwrap()["cases"].take();
+    let Value::Array(cases) = cases else {
+        panic!("{file} has no cases");
+    };
+    assert!(!cases.is_empty(), "{file} has no cases");
+    cases
+}
+
+/// The plain probe that a case of `shared/probe/source-reuse-cases.json` describes.
+fn store_probe(case: &Value) -> String {
+    if case["probe_failed"] == true {
+        return String::new();
+    }
+    let mut probe = json!({ "protocol_version": 1 });
+    if let Some(fixture) = case["fixture"].as_str() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../probe/fixtures/bootc-store");
+        let text = std::fs::read_to_string(folder.join(fixture)).unwrap();
+        probe["bootc_store"] = serde_json::from_str(&text).unwrap();
+        if !case["live"].is_null() {
+            probe["live"] = json!({ "is_live": case["live"] });
+        }
+    }
+    probe.to_string()
+}
+
+const BOOTED: &str = "ghcr.io/example/os:stable";
+
+/// A wizard with the command on a computer that can copy its own system.
+fn can_copy() -> Wizard {
+    let cases = shared_cases("probe/source-reuse-cases.json");
+    let case = cases
+        .iter()
+        .find(|c| c["name"] == "booted-on-an-installed-host")
+        .unwrap();
+    let mut w = legacy();
+    w.system.facts.raw = store_probe(case);
+    w.image = Image::Custom(BOOTED.into());
+    w.pick_disk(NVME.into());
+    ask(&mut w);
+    w
+}
+
+/// Asks the question about the install, again where it was open.
+fn ask(w: &mut Wizard) {
+    w.show(Page::Account);
+    w.ask_to_begin();
+}
+
+/// The question, when it is open.
+fn front(w: &Wizard) -> Screen {
+    w.dialog().unwrap_or_else(|| w.screen())
+}
+
+fn source(w: &Wizard) -> Option<String> {
+    choices(&front(w), "source").and_then(|c| c.current.clone())
+}
+
+fn summary(screen: &Screen) -> Vec<(String, String)> {
+    let blocks = screen.all_blocks().into_iter();
+    let facts = blocks.filter_map(|block| match block {
+        Block::Summary(facts) => Some(facts),
+        _ => None,
+    });
+    facts
+        .flatten()
+        .map(|fact| (fact.name.clone(), fact.value.clone()))
+        .collect()
+}
+
+#[test]
+fn the_shared_source_reuse_cases_on_the_confirm_page() {
+    for case in shared_cases("probe/source-reuse-cases.json") {
+        let name = case["name"].as_str().unwrap().to_owned();
+        let update_ref = case["update_ref"].as_str().unwrap();
+        let mut w = legacy();
+        w.system.facts.raw = store_probe(&case);
+        w.image = Image::Custom(update_ref.into());
+        w.pick_disk(NVME.into());
+        ask(&mut w);
+        judge(&front(&w));
+        let offered = choices(&front(&w), "source").cloned();
+        assert_eq!(offered.is_some(), !case["expected"].is_null(), "{name}");
+        let Some(offered) = offered else { continue };
+        let rows: Vec<_> = offered.rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(rows, ["download", "local"], "{name}");
+        assert_eq!(offered.current.as_deref(), Some("download"), "{name}");
+        // A registry reference, without its transport.
+        let reference = update_ref.trim_start_matches("docker://");
+        let downloads = format!("The installer downloads {reference}.");
+        assert_eq!(offered.rows[0].detail, downloads, "{name}");
+        assert!(w.recipe().unwrap().get("sourceReuse").is_none(), "{name}");
+
+        w.pick("source", "local");
+        judge(&front(&w));
+        assert_eq!(source(&w).as_deref(), Some("local"), "{name}");
+        let recipe = w.recipe().unwrap();
+        for key in ["sourceReuse", "image", "targetImgref", "experimental"] {
+            assert_eq!(recipe[key], case["recipe"][key], "{name}: {key}");
+        }
+        let facts = summary(&front(&w));
+        let from = (
+            "Install from this computer's bootc storage".to_owned(),
+            case["expected"]["ref"].as_str().unwrap().to_owned(),
+        );
+        assert!(facts.contains(&from), "{name}: {facts:?}");
+        let updates = ("Updates from".to_owned(), update_ref.to_owned());
+        assert!(facts.contains(&updates), "{name}: {facts:?}");
+
+        w.pick("source", "download");
+        assert!(w.recipe().unwrap().get("sourceReuse").is_none(), "{name}");
+    }
+}
+
+#[test]
+fn a_long_reference_is_named_in_full_under_the_download() {
+    let long = "registry.example.com/organisation/example-os-desktop-nvidia:stable-daily";
+    let mut w = can_copy();
+    w.system.facts.raw = w.system.facts.raw.replace(BOOTED, long);
+    w.image = Image::Custom(long.into());
+    let screen = front(&w);
+    judge(&screen);
+    let download = &choices(&screen, "source").unwrap().rows[0];
+    let downloads = format!("The installer downloads {long}.");
+    assert_eq!(download.detail, downloads);
+}
+
+#[test]
+fn the_shared_source_reuse_progress_cases_on_the_progress_page() {
+    let brand = brand();
+    for case in shared_cases("progress/source-reuse-cases.json") {
+        let name = case["name"].as_str().unwrap().to_owned();
+        let mut w = legacy();
+        w.page = Page::Progress;
+        w.run = crate::install::Run::new("Example OS");
+        w.run.preview_on();
+        for event in case["events"].as_array().unwrap() {
+            w.run.hear(&event.to_string());
+        }
+        let lines = case["lines"].as_array().unwrap().iter().map(|line| {
+            let value = line["value"].as_str().unwrap();
+            let text = brand.text(line["key"].as_str().unwrap());
+            text.replace("{value}", value)
+        });
+        let lines = lines.collect::<Vec<_>>().join("\n");
+        assert_eq!(notices(&w.screen()), lines, "{name}");
+
+        w.go("cancel");
+        let asks = notices(&w.dialog().unwrap());
+        let cancel = brand.text("progress_reuse_cancel");
+        assert_eq!(
+            asks == cancel,
+            case["copy_cancel"].as_bool().unwrap(),
+            "{name}: {asks}"
+        );
+    }
+}
+
+#[test]
+fn the_daemon_and_live_media_offer_no_copy() {
+    let mut w = can_copy();
+    assert!(source(&w).is_some());
+    w.pick("source", "local");
+    w.system.daemon = true;
+    ask(&mut w);
+    assert_eq!(source(&w), None);
+    w.system.daemon = false;
+    let mut probe: Value = serde_json::from_str(&w.system.facts.raw).unwrap();
+    probe["live"]["is_live"] = json!(true);
+    w.system.facts.raw = probe.to_string();
+    ask(&mut w);
+    assert_eq!(source(&w), None);
+    assert!(w.recipe().unwrap().get("sourceReuse").is_none());
+}
+
+#[test]
+fn a_pick_that_no_longer_qualifies_goes_back_to_the_download() {
+    let mut w = can_copy();
+    w.pick("source", "local");
+    w.image = Image::Custom("example.org/other:1".into());
+    ask(&mut w);
+    assert_eq!(source(&w), None);
+    assert!(w.recipe().unwrap().get("sourceReuse").is_none());
+    w.image = Image::Custom(BOOTED.into());
+    ask(&mut w);
+    assert_eq!(source(&w).as_deref(), Some("download"));
+
+    // Another item under the same name.
+    w.pick("source", "local");
+    w.system.facts.raw = w.system.facts.raw.replace("sha256:1111", "sha256:2222");
+    ask(&mut w);
+    assert_eq!(source(&w).as_deref(), Some("download"));
+}
+
+#[test]
+fn a_copy_that_is_refused_holds_install() {
+    let mut w = can_copy();
+    let install = |w: &Wizard| {
+        let screen = front(w);
+        screen.buttons.iter().any(|b| b.id == "erase" && b.enabled)
+    };
+    assert!(install(&w));
+    w.pick("source", "local");
+    w.refuse_reuse(&[Problem {
+        field: "sourceReuse".into(),
+        code: "source_reuse_source_moved".into(),
+        message: "moved".into(),
+    }]);
+    let why = brand().text("validate_source_reuse_source_moved");
+    assert!(
+        notices(&front(&w)).contains(&why),
+        "{}",
+        notices(&front(&w))
+    );
+    assert!(!install(&w));
+    w.pick("source", "download");
+    assert!(install(&w), "the download is fine");
+}
+
+#[test]
+fn a_refusal_whose_line_a_product_hides_is_still_said() {
+    let mut w = can_copy();
+    let file =
+        json!({ "name": "Example OS", "copy": { "validate_source_reuse_source_moved": "" } });
+    w.system.brand = branding::from_sources(file.as_object(), None, "");
+    w.pick("source", "local");
+    w.refuse_reuse(&[Problem {
+        field: "sourceReuse".into(),
+        code: "source_reuse_source_moved".into(),
+        message: "the system moved".into(),
+    }]);
+    let said = notices(&front(&w));
+    assert!(said.contains("the system moved"), "{said}");
+}
+
+#[test]
+fn a_computer_that_can_copy_itself_goes_on_without_a_network() {
+    let mut w = can_copy();
+    w.escape();
+    w.page = Page::Network;
+    w.network = Network::Offline;
+    assert!(has(&w.screen(), "next") && w.can_continue());
+    // Another image than the one that runs can only be downloaded.
+    w.image = Image::Custom("example.org/other:1".into());
+    assert!(!w.can_continue());
+    w.image = Image::Custom(BOOTED.into());
+    w.system.daemon = true;
+    assert!(!w.can_continue());
+    w.system.daemon = false;
+    w.system.facts.raw.clear();
+    assert!(!w.can_continue());
+}
+
+#[test]
+fn a_pick_does_not_stop_the_count_of_the_erase_button() {
+    let mut w = can_copy();
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    ask(&mut w);
+    w.pick("source", "local");
+    wait(&mut w, &jobs, "it counts down", |w| {
+        front(w)
+            .buttons
+            .iter()
+            .any(|b| b.id == "erase" && b.enabled)
+    });
+}
+
+#[test]
+fn a_picture_shows_the_choice_of_the_source() {
+    let w = preview::open("confirm-source", Desktop::default()).unwrap();
+    assert_eq!(source(&w).as_deref(), Some("download"));
+}
+
+/// The progress page with these slides in the branding file and these in the catalog.
+fn installing(slides: Value, carousel: Value) -> Wizard {
+    let file = json!({ "name": "Example OS", "slides": slides });
+    let brand = branding::from_sources(file.as_object(), None, "");
+    let mut w = Wizard::new(preview::system(brand), Desktop::default());
+    let mut leaf = w.system.catalog.leaves[0].clone();
+    leaf.carousel = carousel.as_array().unwrap().clone();
+    w.image = Image::Listed(Box::new(leaf));
+    w.page = Page::Progress;
+    w
+}
+
+/// The slide on the page, which is right below the progress bar.
+fn slide(w: &Wizard) -> Option<Slide> {
+    let screen = w.screen();
+    let at = screen
+        .blocks
+        .iter()
+        .position(|b| matches!(b, Block::Slide(_)))?;
+    assert!(matches!(screen.blocks[at - 1], Block::Progress(_)));
+    match &screen.blocks[at] {
+        Block::Slide(slide) => Some(slide.clone()),
+        _ => None,
+    }
+}
+
+fn texts(title: &str) -> Value {
+    json!({ "title": title, "description": "In {name}" })
+}
+
+#[test]
+fn the_slides_of_the_product_go_before_those_of_the_image() {
+    let folder = tempfile::tempdir().unwrap();
+    let picture = folder.path().join("slide.png");
+    std::fs::write(&picture, b"png").unwrap();
+    let mut first = texts("Product");
+    first["image"] = json!(picture);
+    let w = installing(json!([first]), json!([texts("Image")]));
+    let slide = slide(&w).unwrap();
+    assert_eq!(slide.title, "Product");
+    assert_eq!(slide.description, "In Example OS");
+    assert_eq!(slide.image.as_deref(), picture.to_str());
+}
+
+#[test]
+fn the_image_has_slides_when_the_product_has_none() {
+    let w = installing(json!([]), json!([texts("{name} image")]));
+    assert_eq!(slide(&w).unwrap().title, "Example OS image");
+}
+
+/// Two images in the catalog, each with a slide of its own; the first one is picked.
+fn two_images() -> (Wizard, [String; 2]) {
+    let mut w = installing(json!([]), json!([]));
+    w.system.recipe.remove("imgref");
+    w.system.recipe.remove("images");
+    w.system.recipe_leaves.clear();
+    let names = ["example.org/first:1", "example.org/second:1"].map(str::to_owned);
+    let one = w.system.catalog.leaves[0].clone();
+    let leaves = names
+        .iter()
+        .zip(["First", "Second"])
+        .map(|(imgref, title)| {
+            let mut leaf = one.clone();
+            leaf.imgref = imgref.clone();
+            leaf.nvidia_imgref = format!("{imgref}-nvidia");
+            leaf.carousel = vec![texts(title)];
+            leaf
+        });
+    w.system.catalog.leaves = leaves.collect();
+    w.image = Image::Listed(Box::new(w.system.catalog.leaves[0].clone()));
+    (w, names)
+}
+
+#[test]
+fn the_image_of_the_medium_has_slides() {
+    let (mut w, [_, second]) = two_images();
+    w.system.recipe.insert("imgref".into(), json!(second));
+    w.image = Image::Medium;
+    assert_eq!(slide(&w).unwrap().title, "Second");
+}
+
+#[test]
+fn a_typed_image_that_is_listed_has_slides() {
+    let (mut w, [_, second]) = two_images();
+    w.image = Image::Custom(second);
+    assert_eq!(slide(&w).unwrap().title, "Second");
+    w.image = Image::Custom("example.org/unlisted:1".into());
+    assert_eq!(slide(&w), None);
+}
+
+#[test]
+fn a_finished_recipe_has_the_slides_of_its_own_image() {
+    let (mut w, [first, second]) = two_images();
+    w.system.recipe.insert("imgref".into(), json!(first));
+    for (recipe, title) in [
+        (json!({ "image": second }), Some("Second")),
+        (
+            json!({ "image": format!("containers-storage:{second}-nvidia") }),
+            Some("Second"),
+        ),
+        (
+            json!({ "image": "oci:/run/media/os", "targetImgref": second }),
+            Some("Second"),
+        ),
+        // It installs the system that runs.
+        (json!({ "image": "" }), Some("First")),
+        (json!({ "image": "example.org/unlisted:1" }), None),
+    ] {
+        w.finished = Some(recipe.clone());
+        assert_eq!(slide(&w).map(|s| s.title).as_deref(), title, "{recipe}");
+    }
+}
+
+#[test]
+fn without_slides_there_is_nothing() {
+    assert_eq!(slide(&installing(json!([]), json!([]))), None);
+}
+
+#[test]
+fn a_slide_with_a_picture_that_is_not_there_has_only_text() {
+    for image in [
+        "/nowhere/slide.png",
+        "/",
+        "theme-name",
+        "relative/slide.png",
+    ] {
+        let mut one = texts("Product");
+        one["image"] = json!(image);
+        let w = installing(json!([one]), json!([]));
+        assert_eq!(slide(&w).unwrap().image, None, "{image}");
+    }
+}
+
+#[test]
+fn the_slides_turn_and_start_over() {
+    let mut w = installing(json!([texts("One"), texts("Two")]), json!([]));
+    let title = |w: &Wizard| slide(w).unwrap().title;
+    // As while an install runs, so that none is started.
+    w.run.on = true;
+    w.show(Page::Progress);
+    assert_eq!(title(&w), "One", "without a window nothing turns");
+
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    w.show(Page::Progress);
+    // Entered once more, it still has one timer.
+    w.show(Page::Progress);
+    for next in ["Two", "One", "Two"] {
+        wait(&mut w, &jobs, next, |w| title(w) == next);
+    }
+    w.page = Page::Done;
+    let quiet = Instant::now();
+    while quiet.elapsed() < Duration::from_secs(1) {
+        if let Ok(job) = jobs.recv_timeout(Duration::from_millis(100)) {
+            job(&mut w);
+        }
+    }
+    assert!(
+        jobs.recv_timeout(Duration::from_millis(500)).is_err(),
+        "it stops with the page"
+    );
+}
+
+/// A wizard of a product whose branding names a credits file with this in it.
+fn with_credits(name: &str, content: Option<&str>) -> Wizard {
+    let file = std::env::temp_dir().join(format!("credits-{}-{name}.json", std::process::id()));
+    match content {
+        Some(content) => std::fs::write(&file, content).unwrap(),
+        None => drop(std::fs::remove_file(&file)),
+    }
+    let branding = json!({ "name": "Example OS", "extensions": { "gnome": { "credits": file } } });
+    let brand = branding::from_sources(branding.as_object(), None, "");
+    let wizard = Wizard::new(preview::system(brand), Desktop::default());
+    let _ = std::fs::remove_file(file);
+    wizard
+}
+
+const CREDITS: &str = r#"{ "header": { "quote": "Not shown" }, "sections": [
+    { "title": "Maintainers", "members": [
+        { "handle": "jo", "title": "Lead", "nickname": "Not shown either" },
+        { "handle": "sam" },
+        { "title": "Nobody" }
+    ] },
+    { "title": "Empty", "members": [] }
+] }"#;
+
+#[test]
+fn credits_show_names_and_roles() {
+    let mut w = with_credits("names", Some(CREDITS));
+    w.go("credits");
+    let dialog = w.dialog().unwrap();
+    let text = vec![
+        Paragraph::Heading("Maintainers".into()),
+        Paragraph::Text("jo · Lead".into()),
+        Paragraph::Text("sam".into()),
+    ];
+    assert_eq!(dialog.blocks, [Block::Text(text)]);
+    w.enter();
+    assert!(w.dialog().is_some(), "Enter answers nothing");
+    w.go("dialog-back");
+    assert!(w.dialog().is_none());
+    w.go("credits");
+    w.escape();
+    assert!(w.dialog().is_none());
+    w.enter();
+    assert!(w.page > Page::Welcome, "Enter goes on");
+}
+
+#[test]
+fn without_credits_there_is_no_button() {
+    let none = Wizard::new(preview::system(brand()), Desktop::default());
+    assert!(!has(&none.screen(), "credits"));
+    let bad = [
+        None,
+        Some("{"),
+        Some("[]"),
+        Some(r#"{ "sections": [] }"#),
+        Some(r#"{ "sections": [{ "title": "A", "members": [{ "title": "B" }] }] }"#),
+    ];
+    for (at, content) in bad.into_iter().enumerate() {
+        let w = with_credits(&format!("bad-{at}"), content);
+        assert!(!has(&w.screen(), "credits"), "{content:?}");
+    }
 }
 
 /// The catalog is one for the whole process, and the other tests read English. So this runs

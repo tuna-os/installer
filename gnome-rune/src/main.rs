@@ -14,7 +14,7 @@ use bootc_wizard::wizard::Desktop;
 use draw::{Installer, ask};
 
 const DESKTOP: Desktop = Desktop {
-    app_id: "org.bootcinstaller.Installer.Rune",
+    app_id: "org.bootcinstaller.Installer",
     keyboard: &[
         "gsettings",
         "set",

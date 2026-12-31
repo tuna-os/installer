@@ -12,6 +12,9 @@ host, as for tests/e2e/run_gnome.py.
 
     xvfb-run -a python3 tests/e2e/run_rune.py gnome-rune path/to/bootc-installer-gnome
 
+A frontend with a passphrase in shared/e2e/test-credentials.json also encrypts
+the disk with it, so the VM test unlocks and checks a LUKS root (#325).
+
 Exit 0 only when the last page reported success and the shim recorded the
 recipe; shared/e2e/check-recipe.py judges the recipe afterwards.
 """
@@ -52,11 +55,16 @@ def main():
     system.write_text(json.dumps(recipe, indent=2))
     received = E2E_DIR / "recipe.json"
     received.unlink(missing_ok=True)
+    credentials = json.loads((REPO / "shared/e2e/test-credentials.json").read_text(encoding="utf-8"))
+    passphrase = credentials["frontends"][frontend].get("encryption.passphrase")
 
     with tempfile.TemporaryDirectory() as state:
         env = {k: v for k, v in os.environ.items() if k not in ("BOOTC_DEMO", "WAYLAND_DISPLAY")}
         env.update(BOOTC_CUSTOM_RECIPE=str(system), BOOTC_TEST="1", TUNA_INSTALLER_BACKEND="legacy", XDG_STATE_HOME=state,
                    BOOTC_APP_ID="org.bootcinstaller.InstallerE2E")
+        env.pop("BOOTC_TEST_ENCRYPT", None)
+        if passphrase:
+            env["BOOTC_TEST_ENCRYPT"] = "1"
         try:
             run = subprocess.run([binary], env=env, timeout=TIMEOUT, text=True,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -72,8 +80,11 @@ def main():
         log = Path(state, "tuna-installer", "install.log")
         if not log.exists() or '"type":"complete"' not in log.read_text(encoding="utf-8"):
             return fail(f"no completion event in {log}")
-        if ACCOUNT["password"] in run.stdout + log.read_text(encoding="utf-8"):
+        said = run.stdout + log.read_text(encoding="utf-8")
+        if ACCOUNT["password"] in said:
             return fail("the password is in the output or the log")
+        if passphrase and passphrase in said:
+            return fail("the passphrase is in the output or the log")
 
     if not received.exists():
         return fail("the shim recorded no recipe")
@@ -81,6 +92,11 @@ def main():
     user = recipe.get("user") or {}
     if user.get("username") != ACCOUNT["username"] or user.get("password") != ACCOUNT["password"]:
         return fail("fisherman did not receive the account that was typed")
+    encryption = recipe.get("encryption") or {}
+    wanted = ({"type": "luks-passphrase", "passphrase": passphrase} if passphrase
+              else {"type": "none"})
+    if encryption.get("type") != wanted["type"] or encryption.get("passphrase", "") != wanted.get("passphrase", ""):
+        return fail(f"fisherman did not receive the {wanted['type']!r} encryption that was picked")
     region = {key: recipe.get(key) for key in REGION}
     if region != REGION:
         return fail(f"fisherman received {region}, not {REGION}")

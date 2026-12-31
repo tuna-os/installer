@@ -17,6 +17,7 @@ bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer front
 | `shared/wizard/` | `bootc-wizard`: all that the frontends on Rune do besides drawing, once: pages as data (`screen.rs`), every word (`words.rs`), icons (`icon.rs`), install through fishermand. It knows no toolkit. Read its `README.md` |
 | `shared/branding/` | product identity contract: `branding.json` first, `os-release` second, neutral last; one resolver per language, all tested against `fixtures/` |
 | `shared/walkthrough/` | screen contract + parity report + `aggregate.py` that builds `docs/walkthrough/` |
+| `shared/icons/` | the app icon that GNOME, `gnome-rune/` and the KDE and COSMIC captures read, in the layout of an icon theme |
 | `shared/flatpak/` | the `go` and `fisherman` Flatpak modules; every manifest lists `go.json` by path, the five frontends list `fisherman.json`, which builds the submodule, so the gitlink is the one fisherman pin |
 | `fisherman/` | backend submodule |
 

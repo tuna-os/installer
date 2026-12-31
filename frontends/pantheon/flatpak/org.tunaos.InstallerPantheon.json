@@ -58,6 +58,7 @@
         "install -Dm644 shared/client/varlink_client.py /app/lib/tuna-installer-pantheon/varlink/varlink_client.py",
         "install -Dm644 shared/account/groups.json /app/lib/tuna-installer-pantheon/bootc_shared/data/account/groups.json",
         "install -Dm644 shared/branding/copy-defaults.json /app/lib/tuna-installer-pantheon/bootc_shared/data/branding/copy-defaults.json",
+        "install -Dm644 shared/companion/form.html /app/lib/tuna-installer-pantheon/bootc_shared/data/companion/form.html",
         "install -Dm644 shared/progress/dry-run-transcript.ndjson /app/lib/tuna-installer-pantheon/bootc_shared/data/progress/dry-run-transcript.ndjson",
         "install -Dm644 shared/recipe/encryption-choices.json /app/lib/tuna-installer-pantheon/bootc_shared/data/recipe/encryption-choices.json",
         "for po in po/*.po; do lang=$(basename \"$po\" .po); install -d /app/share/locale/$lang/LC_MESSAGES; msgfmt --check -o /app/share/locale/$lang/LC_MESSAGES/tuna-installer-pantheon.mo \"$po\"; done",
@@ -85,6 +86,11 @@
           "type": "file",
           "path": "../../../shared/branding/copy-defaults.json",
           "dest": "shared/branding"
+        },
+        {
+          "type": "file",
+          "path": "../../../shared/companion/form.html",
+          "dest": "shared/companion"
         },
         {
           "type": "file",

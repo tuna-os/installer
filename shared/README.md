@@ -122,6 +122,13 @@ the Python client and the cases. The Go, C++ and Rust tests run with their own
 tools. A new frontend copies the client of its language, and adds a test that
 reads `fixtures/sizes.json`. See [client/README.md](client/README.md).
 
+## `companion/`
+
+`form.html` is the page that the phone companion serves, where the person
+types the first account. The server fills in its `__NAME__` marks. The GTK
+frontend reads it through `bootc_shared/companion.py`, and `wizard/` embeds
+it. `tests/unit/test_shared_companion.py` holds both to it.
+
 ## `completion/`
 
 How the done page tells an installed system from a verified start (#269),
@@ -184,6 +191,14 @@ on a bare string. `catalogs.py` writes the catalog of a language for each
 frontend from its template and from `po/` of GNOME, and
 `tests/unit/test_frontend_translation_catalogs.py` fails when a catalog is
 out of date. Each frontend ships French. See [i18n/README.md](i18n/README.md).
+
+## `icons/`
+
+The app icon that more than one build reads: the GNOME frontend and
+`gnome-rune/` install it, and the KDE and COSMIC screenshot captures show it
+as the logo of `walkthrough/capture-branding.json`. The directory has the
+layout of an icon theme. `tests/unit/test_shared_icons.py` holds those
+readers to it.
 
 ## `network/`
 
@@ -356,7 +371,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.17.1`.
+  now `2.23.4`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the

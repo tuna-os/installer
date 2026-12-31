@@ -1,5 +1,4 @@
-//! Makes the catalogs of `words.rs` from the translations of every frontend and of `po/`, and
-//! embeds the phone's form of the GTK frontend.
+//! Makes the catalogs of `words.rs` from the translations of every frontend and of `po/`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -17,11 +16,6 @@ fn main() {
     let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let repo = root.parent().unwrap().parent().unwrap().to_owned();
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-
-    let companion = repo.join("bootc_installer/utils/phone_companion.py");
-    println!("cargo::rerun-if-changed={}", companion.display());
-    let form = form(&std::fs::read_to_string(companion).unwrap());
-    std::fs::write(out.join("companion.html"), form).unwrap();
 
     // Only what the wizard shows, in any file: some modules have messages of their own, and
     // some come from `bootc-shared` and from the lines of the branding contract.
@@ -144,12 +138,4 @@ fn unescape(quoted: &str) -> String {
         });
     }
     out
-}
-
-/// The page that the phone gets, which is a text in the GTK frontend's code.
-fn form(python: &str) -> String {
-    let html = python.split_once("\nCOMPANION_HTML = \"\"\"").unwrap().1;
-    let html = html.split_once("\"\"\"").unwrap().0;
-    assert!(!html.contains('\\'), "Python would read this as an escape");
-    html.into()
 }

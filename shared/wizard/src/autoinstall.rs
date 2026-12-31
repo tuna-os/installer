@@ -60,14 +60,16 @@ pub fn read(path: &str, in_flatpak: bool) -> Result<Value, String> {
     ))
 }
 
+/// The image reference without its transport.
+pub(crate) fn bare(image: &str) -> &str {
+    let image = image.trim();
+    let image = image.strip_prefix("containers-storage:").unwrap_or(image);
+    image.strip_prefix("docker://").unwrap_or(image)
+}
+
 /// Whether fishermand can install what the recipe names. It fetches no image: it installs the
 /// one that runs, `running`.
 pub fn installs(recipe: &Value, running: &str) -> bool {
-    let bare = |image: &str| {
-        let image = image.trim();
-        let image = image.strip_prefix("containers-storage:").unwrap_or(image);
-        image.strip_prefix("docker://").unwrap_or(image).to_owned()
-    };
     let named = bare(recipe["image"].as_str().unwrap_or(""));
     named.is_empty() || named == bare(running)
 }

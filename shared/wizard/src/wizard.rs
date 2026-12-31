@@ -9,7 +9,7 @@ use std::time::Duration;
 use bootc_shared::hardware::{self, GateKind};
 use bootc_shared::image_catalog::ImageLeaf;
 use bootc_shared::rules::{self, InstallMode, Outcome};
-use bootc_shared::{fishermand, model, offline, preflight, readiness, validate};
+use bootc_shared::{fishermand, model, offline, preflight, readiness, source_check, validate};
 use serde_json::Value;
 
 use crate::check::Asked;
@@ -17,16 +17,19 @@ use crate::companion::{self, Submission};
 use crate::disks::{self, Disk};
 use crate::install::{Handoff, RecoveryKey, Run};
 use crate::keyboard::Layout;
-use crate::recipe::{Account, Choices, Image};
+use crate::recipe::{Account, Choices, Image, Refusal};
 use crate::region::Region;
 use crate::screen::{Block, Kind, Screen};
 use crate::system::{self, System};
+use crate::vardisk::Var;
 use crate::{gate, legacy, words};
 
 /// The least characters of a password and of a passphrase.
 pub const MIN_PASSWORD: usize = 8;
 /// How long a copied key stays in the clipboard.
 pub const SECRET_STAYS: Duration = Duration::from_secs(120);
+/// How long a slide shows before the next one.
+const SLIDE_STAYS: Duration = Duration::from_millis(if cfg!(test) { 100 } else { 8000 });
 
 /// Something to do in the wizard, from another thread.
 pub type Job = Box<dyn FnOnce(&mut Wizard) + Send>;
@@ -144,6 +147,8 @@ pub(crate) enum Dialog {
     Stop,
     /// Goes on without the recovery key.
     Leave,
+    /// Who the product names.
+    Credits,
     /// The form on a phone. There is no server when no phone could reach it.
     Phone(Option<companion::Server>),
 }
@@ -188,6 +193,7 @@ pub struct Wizard {
     /// The disks are looked for again. Until the answer is there, none can be chosen: it would
     /// change the choice behind the user's back.
     pub(crate) scanning: bool,
+    pub(crate) var: Var,
     pub(crate) mode: InstallMode,
     pub(crate) encryption: String,
     suggested_username: String,
@@ -200,9 +206,17 @@ pub struct Wizard {
     pub(crate) on_battery: bool,
     /// Why this can't be installed.
     pub(crate) refused: Vec<String>,
+    /// The item of this computer's bootc storage that was picked instead of a download.
+    reuse: Option<Value>,
+    /// Why that copy would be refused.
+    pub(crate) reuse_problems: Vec<String>,
     /// What the deprecated command said it will do. The install is bound to it.
     pub(crate) plan: Option<Value>,
     pub(crate) run: Run,
+    /// How many times the slides turned since the progress page was entered.
+    pub(crate) slide: usize,
+    /// Counts the timers of the slides, so that only the last one goes on.
+    slide_timer: u64,
     pub(crate) key: RecoveryKey,
     pub(crate) copied: bool,
     pub(crate) handoff: Handoff,
@@ -245,6 +259,7 @@ impl Wizard {
             disks: disks::list(&system.facts),
             disk: None,
             scanning: false,
+            var: Var::default(),
             mode: InstallMode::Erase,
             encryption: String::new(),
             suggested_username: String::new(),
@@ -254,8 +269,12 @@ impl Wizard {
             checking: false,
             on_battery: false,
             refused: Vec::new(),
+            reuse: None,
+            reuse_problems: Vec::new(),
             plan: None,
             run: Run::default(),
+            slide: 0,
+            slide_timer: 0,
             key: RecoveryKey::default(),
             copied: false,
             handoff: Handoff::default(),
@@ -376,6 +395,9 @@ impl Wizard {
     }
 
     pub(crate) fn encryption_kinds(&self) -> Vec<&'static str> {
+        if self.var_disk().is_some() {
+            return vec!["none"];
+        }
         rules::encryption_choices_for(self.system.facts.tpm_usable, self.system.daemon)
     }
 
@@ -392,6 +414,14 @@ impl Wizard {
 
     /// The choices for a recipe of the deprecated command.
     pub fn choices(&self) -> Choices {
+        Choices {
+            var_disk: self.var_choice(),
+            ..self.choices_without_var_disk()
+        }
+    }
+
+    /// What decides whether there can be a second disk.
+    pub(crate) fn choices_without_var_disk(&self) -> Choices {
         let some = |text: &str| Some(text.to_owned()).filter(|text| !text.is_empty());
         let [locale, keyboard, timezone] = &self.picked;
         let account = Account {
@@ -413,6 +443,37 @@ impl Wizard {
             passphrase: self.field("passphrase").into(),
             account: self.needs_account().then_some(account),
         }
+    }
+
+    /// The system of this computer, when the command can copy it instead of a download. The
+    /// daemon takes no source, so it offers nothing.
+    pub(crate) fn reuse_offer(&self) -> Option<Value> {
+        if self.system.daemon {
+            return None;
+        }
+        let update_ref = self.system.source(&self.choices()).track;
+        source_check::reuse_source(Some(&self.system.facts.raw), &update_ref)
+    }
+
+    /// What was picked, as long as it is still what is offered.
+    pub(crate) fn reused(&self) -> Option<Value> {
+        let picked = self.reuse.as_ref()?;
+        (self.reuse_offer().as_ref() == Some(picked)).then(|| picked.clone())
+    }
+
+    /// Forgets a pick that no longer qualifies.
+    pub(crate) fn drop_stale_reuse(&mut self) {
+        self.reuse = self.reused();
+        self.reuse_problems.clear();
+    }
+
+    /// The recipe of the deprecated command: what is checked, planned and installed.
+    pub(crate) fn recipe(&self) -> Result<Value, Refusal> {
+        let recipe = self.system.build(&self.choices())?;
+        Ok(match self.reused() {
+            Some(source) => source_check::apply_reuse(&recipe, &source),
+            None => recipe,
+        })
     }
 
     /// The choices for the daemon. It installs the system that runs.
@@ -518,8 +579,16 @@ impl Wizard {
                 Image::Custom(imgref) => !imgref.is_empty(),
                 Image::Listed(_) => true,
             },
-            Page::Network => self.network == Network::Online,
-            Page::Disk => !self.scanning && self.disk().is_some_and(|disk| disk.needs.is_none()),
+            Page::Network => {
+                // The image is chosen by now: only its own copy needs no network.
+                self.network == Network::Online || self.reuse_offer().is_some()
+            }
+            Page::Disk => {
+                let system = self.disk().is_some_and(|disk| disk.needs.is_none());
+                // Switched on, it needs a disk, and to know what is on that.
+                let var = !self.var.on || self.var_choice().is_some();
+                !self.scanning && system && var
+            }
             Page::Encryption => {
                 let same = self.field("passphrase") == self.field("passphrase-again");
                 let needs = validate::needs_passphrase(&self.encryption);
@@ -570,7 +639,11 @@ impl Wizard {
             Page::Network => self.check_network(),
             // What is known is about to be replaced.
             Page::Disk if self.scanning => {}
-            Page::Disk => self.find_disks(),
+            Page::Disk => {
+                self.find_disks();
+                // It may have another filesystem by now.
+                self.ask_var_disk();
+            }
             Page::Encryption if validate::needs_passphrase(&self.encryption) => {
                 self.effect(Effect::Focus("passphrase".into()));
             }
@@ -594,7 +667,10 @@ impl Wizard {
                 self.key = RecoveryKey::default();
                 self.effect(Effect::Focus("passphrase".into()));
             }
-            Page::Progress => self.start_install(),
+            Page::Progress => {
+                self.start_install();
+                self.start_slides();
+            }
             Page::Recovery => self.make_key(),
             Page::Done => self.enter_done(),
             _ => {}
@@ -663,6 +739,7 @@ impl Wizard {
             "recheck" => self.check_network(),
             "network-settings" => self.open_network_settings(),
             "use-phone" => self.open_phone(),
+            "credits" => self.dialog = Some(Dialog::Credits),
             "copy-link" => {
                 if let Some(Dialog::Phone(Some(server))) = &self.dialog {
                     let link = server.link.clone();
@@ -731,6 +808,13 @@ impl Wizard {
                 }
             }
             "disk" => self.pick_disk(id.into()),
+            "var-target" => self.pick_var_disk(id),
+            "source" => {
+                self.reuse = self.reuse_offer().filter(|_| id == "local");
+                self.check_all();
+                // The checks are new, and the count of the erase button is one of them.
+                self.count_down(self.visit);
+            }
             "filesystem" => self.filesystem = Some(id.into()),
             "existing" => {
                 self.mode = match id {
@@ -751,6 +835,7 @@ impl Wizard {
             }
             _ => debug_assert!(false, "nothing is picked in {list}"),
         }
+        self.settle_var_disk();
     }
 
     pub(crate) fn pick_disk(&mut self, path: String) {
@@ -759,6 +844,7 @@ impl Wizard {
             true => InstallMode::FreeSpace,
             false => InstallMode::Erase,
         };
+        self.settle_var_disk();
     }
 
     /// Text was typed.
@@ -778,7 +864,10 @@ impl Wizard {
         self.set_field(id, text);
         self.show_found(id);
         match id {
-            "image-url" => self.image = Image::Custom(text.trim().into()),
+            "image-url" => {
+                self.image = Image::Custom(text.trim().into());
+                self.settle_var_disk();
+            }
             "passphrase" => self.check_encryption(),
             "fullname" => {
                 if [&self.suggested_username, ""].contains(&self.field("username")) {
@@ -829,6 +918,8 @@ impl Wizard {
             Some((id, true)) => {
                 self.open.remove(id);
             }
+            Some(("var-disk", _)) => self.toggle_var(on),
+            Some(("var-keep", _)) => self.var.keep = on,
             Some(("location", _)) => {
                 self.location = Some(on);
                 self.check_region(Region::Timezone);
@@ -980,6 +1071,7 @@ impl Wizard {
             Some(path) => self.pick_disk(path),
             None => self.disk = None,
         }
+        self.settle_var_disk();
     }
 
     /// Looks for disks again.
@@ -993,6 +1085,7 @@ impl Wizard {
         }
         self.scanning = true;
         self.disk = None;
+        self.settle_var_disk();
         let job = move || {
             if daemon {
                 system::probe_daemon()
@@ -1080,6 +1173,25 @@ impl Wizard {
             {
                 *left = left.saturating_sub(1);
                 wizard.count_down(visit);
+            }
+        });
+    }
+
+    fn start_slides(&mut self) {
+        self.slide = 0;
+        self.slide_timer += 1;
+        // Without a window nothing waits, and the first slide stays.
+        if self.remote.is_some() && self.slides().len() > 1 {
+            self.turn_slides(self.slide_timer);
+        }
+    }
+
+    fn turn_slides(&mut self, timer: u64) {
+        let wait = || std::thread::sleep(SLIDE_STAYS);
+        self.background(wait, move |wizard, ()| {
+            if wizard.slide_timer == timer && wizard.page == Page::Progress {
+                wizard.slide += 1;
+                wizard.turn_slides(timer);
             }
         });
     }

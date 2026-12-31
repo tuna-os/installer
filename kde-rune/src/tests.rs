@@ -7,6 +7,9 @@ use rune_plasma::rune::edit::Key;
 use rune_plasma::testing::Tester;
 use rune_plasma::{center_row, icon};
 
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
+
 use crate::draw::Installer;
 
 fn add_icons() {
@@ -97,6 +100,12 @@ fn from_the_first_page_into_the_install() {
     assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
+    t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
@@ -122,4 +131,119 @@ fn the_window_asks_before_it_closes() {
     t.act(|app, _| assert!(!Wizard::may_close(&mut app.0)));
     t.click("dialog-back");
     assert_eq!(page(&t), Page::Progress);
+}
+
+/// Puts this slide on the progress page.
+fn show_slide(t: &mut Tester<Installer>, title: &str, description: &str) {
+    let slide = bootc_wizard::bootc_shared::tour::Slide {
+        title: title.into(),
+        description: description.into(),
+        image: String::new(),
+    };
+    t.act(move |app, _| app.0.system.brand.slides = vec![slide]);
+}
+
+#[test]
+fn a_slide_is_drawn_during_the_install() {
+    let mut t = open("install");
+    show_slide(&mut t, "Slide title", "Slide text");
+    assert!(t.reads("Slide title"));
+    assert!(t.reads("Slide text"));
+}
+
+#[test]
+fn long_slide_text_is_not_cut_off() {
+    let title = "A very long title of a slide ".repeat(5).trim().to_owned();
+    let description = "A long sentence about the system that is being installed. "
+        .repeat(4)
+        .trim()
+        .to_owned();
+    let mut t = open("install");
+    show_slide(&mut t, &title, &description);
+    let elements = t.runtime().elements();
+    for words in [&title, &description] {
+        let mut drawn = elements
+            .iter()
+            .filter(|e| e.text.as_deref() == Some(words.as_str()))
+            .peekable();
+        assert!(drawn.peek().is_some(), "{words} is not drawn");
+        for e in drawn {
+            let [x, _, width, _] = e.rect;
+            assert!(x >= 0.0 && x + width <= 860.0, "{:?}: {words}", e.rect);
+        }
+    }
+}
+
+#[test]
+fn a_slide_draws_nothing_for_the_words_it_has_not() {
+    let empty = |t: &mut Tester<Installer>| {
+        let elements = t.runtime().elements();
+        let empty = elements.iter().filter(|e| {
+            e.text.as_deref() == Some("") || (e.role == "heading" && e.label.as_deref() == Some(""))
+        });
+        empty.count()
+    };
+    let mut t = open("install");
+    let before = empty(&mut t);
+    for (title, description) in [("", "Only a description"), ("Only a title", "")] {
+        show_slide(&mut t, title, description);
+        assert!(t.reads(title) || t.reads(description));
+        assert_eq!(empty(&mut t), before, "{title}{description}");
+    }
+}
+
+/// Where the element with this key is: x, y, width and height.
+fn place(t: &mut Tester<Installer>, key: &str) -> [f32; 4] {
+    let all = t.runtime().elements();
+    let one = all.iter().find(|e| e.key.as_deref() == Some(key));
+    one.unwrap_or_else(|| panic!("no {key}")).rect
+}
+
+#[test]
+fn long_credits_scroll_and_go_back() {
+    let mut t = open("credits");
+    let max = t.runtime().scroll_max_f64("text").expect("it scrolls").1;
+    assert!(max > 0.0, "there are more people than fit");
+    let [_, y, _, h] = place(&mut t, "text");
+    assert!(h > 100.0 && y >= 0.0 && y + h <= 660.0, "{y} {h}");
+    let [_, y, _, h] = place(&mut t, "dialog-back");
+    assert!(h > 0.0 && y + h <= 660.0, "Back is in the window: {y} {h}");
+    t.click("dialog-back");
+    assert!(t.app().0.dialog().is_none());
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "dialog-back",
+            arrows: true,
+        },
+    );
+}
+
+#[test]
+fn the_blocks_of_a_dialog_are_as_wide_as_its_line() {
+    add_icons();
+    let mut seen = 0;
+    for size in [(860.0, 660.0), (640.0, 480.0)] {
+        for name in preview::NAMES {
+            let wizard = preview::open(name, Desktop::default()).unwrap();
+            if wizard.dialog().is_none_or(|d| d.blocks.is_empty()) {
+                continue;
+            }
+            let mut t = Tester::new(Installer(wizard), size);
+            // The line is as wide as the dialog is inside its border.
+            let [x, _, width, _] = place(&mut t, "dialog-dialog");
+            let [left, _, wide, _] = place(&mut t, "dialog-body");
+            assert_eq!(
+                [left, wide],
+                [x + 1.0, width - 2.0],
+                "{name} at {size:?}: the blocks end short of the margin"
+            );
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "no dialog has blocks");
 }

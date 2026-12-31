@@ -19,6 +19,7 @@ ROOTS = (os.path.join(_HERE, "data"), os.path.dirname(os.path.dirname(_HERE)))
 FILES = (
     "account/groups.json",
     "branding/copy-defaults.json",
+    "companion/form.html",
     "progress/dry-run-transcript.ndjson",
     "recipe/encryption-choices.json",
 )

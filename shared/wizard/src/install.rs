@@ -20,7 +20,7 @@ const SHOWN: usize = 32 * 1024;
 
 /// An install, from its start to its end.
 pub struct Run {
-    on: bool,
+    pub(crate) on: bool,
     /// The deprecated command's. The daemon has none.
     process: Option<Process>,
     cancelled: bool,
@@ -203,6 +203,7 @@ impl Wizard {
         self.refused.clear();
         self.plan = None;
         self.checking = false;
+        self.drop_stale_reuse();
         self.on_battery = self.is_real() && system::on_battery();
         if self.system.daemon {
             let mut recipe = self.config().for_fisherman();
@@ -221,21 +222,28 @@ impl Wizard {
             }
             return;
         }
-        let recipe = match self.system.build(&self.choices()) {
+        let recipe = match self.recipe() {
             Ok(recipe) => recipe,
             Err(refusal) => return self.refused.push(refusal.message()),
         };
         if !self.system.demo {
             self.checking = true;
-            // Without a plan the page says less, and the install does its own checks.
+            let copies = self.reused().is_some();
             let request = Request::from_recipe(&recipe, self.system.facts.is_live);
             let job = move || {
-                (
-                    legacy::plan(&recipe),
-                    source_blocked(&request, probe::run_output),
-                )
+                let fragment = copies.then(|| source_check::reuse_fragment(&recipe));
+                // No answer is no problem: fisherman checks again when it starts.
+                let problems = fragment.and_then(|fragment| {
+                    let answer = legacy::check(&fragment);
+                    let answer = answer.inspect_err(|error| eprintln!("not checked: {error}"));
+                    answer.ok()
+                });
+                let blocked = source_blocked(&request, probe::run_output);
+                (problems.unwrap_or_default(), legacy::plan(&recipe), blocked)
             };
-            self.checked(job, |wizard, (plan, blocked)| {
+            // Without a plan the page says less, and the install does its own checks.
+            self.checked(job, |wizard, (problems, plan, blocked)| {
+                wizard.refuse_reuse(&problems);
                 wizard.plan = plan;
                 if blocked {
                     let brand = &wizard.system.brand;
@@ -244,6 +252,12 @@ impl Wizard {
                 }
             });
         }
+    }
+
+    /// Shows why the copy of this computer's system would be refused, which holds Install.
+    pub(crate) fn refuse_reuse(&mut self, problems: &[Problem]) {
+        let said = |problem| words::problem(&self.system.brand, problem);
+        self.reuse_problems = problems.iter().map(said).collect();
     }
 
     fn checked<T: Send + 'static>(
@@ -340,10 +354,7 @@ impl Wizard {
         let remote = self.remote().ok_or("there is no window")?;
         let recipe = match self.finished.clone() {
             Some(recipe) => recipe,
-            None => self
-                .system
-                .build(&self.choices())
-                .map_err(|refusal| refusal.message())?,
+            None => self.recipe().map_err(|refusal| refusal.message())?,
         };
         let header = "=== install started: fisherman (recipe on stdin) ===";
         self.run.log = InstallLog::start(&offline::log_dir(), header);

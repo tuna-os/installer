@@ -8,8 +8,10 @@ name: Cargo Tests (rune)
 # `wizard` runs the tests of everything but the drawing. Its walks run against
 # `fishermand --mock`, built from the fisherman submodule; FISHERMAND_REQUIRED
 # makes a walk that would be skipped fail.
-# `test` runs the tests of a frontend, pictures every page without a display and
-# reads the AT-SPI tree of every page in a real window under Xvfb. Rune draws
+# `test` runs the tests of a frontend, among them a walk to the last page with the
+# keyboard alone against the same `fishermand --mock`, pictures every page without a display (also
+# small, at scale 2, dark and in high contrast) and reads the AT-SPI tree of every page in a real window under Xvfb. There it
+# also types Japanese into the name fields with Fcitx 5 and Anthy, over XIM. Rune draws
 # with Vulkan, so both need Mesa's lavapipe on a runner without a GPU.
 # `cargo-sources` holds the vendored sources of the Flatpak to Cargo.lock.
 
@@ -17,8 +19,6 @@ on:
   pull_request:
     paths:
       - "*-rune/**"
-      - "bootc_installer/utils/phone_companion.py"
-      - "data/icons/**"
       - "po/**"
       - "shared/**"
       - "fisherman"
@@ -82,7 +82,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          submodules: recursive
           persist-credentials: false
+
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: fisherman/fisherman/go.mod
+          cache-dependency-path: fisherman/fisherman/go.sum
 
       - name: install render and accessibility dependencies
         run: |
@@ -92,6 +98,10 @@ jobs:
             fonts-inter fonts-dejavu-core fonts-noto-cjk python3-pil \
             adwaita-icon-theme breeze-icon-theme elementary-icon-theme elementary-xfce-icon-theme \
             at-spi2-core dbus-x11 python3-pyatspi gir1.2-atspi-2.0
+          # The input method, and a GTK entry to compare with. Without the
+          # recommends, which bring every frontend of Fcitx and its Qt settings.
+          sudo apt-get install -y -qq --no-install-recommends \
+            fcitx5 fcitx5-anthy xdotool python3-gi gir1.2-gtk-3.0
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -107,7 +117,14 @@ jobs:
       - name: lint
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
-      - name: test
+      - name: build fishermand from the submodule
+        working-directory: fisherman/fisherman
+        run: go build -o "$RUNNER_TEMP/fishermand" ./cmd/fishermand
+
+      - name: test, with the keyboard walk against fishermand
+        env:
+          FISHERMAND_BIN: ${{ runner.temp }}/fishermand
+          FISHERMAND_REQUIRED: "1"
         run: cargo test --locked
 
       - name: build
@@ -117,6 +134,9 @@ jobs:
         run: |
           ../shared/wizard/scripts/capture.sh "$BINARY" pictures
           /usr/bin/python3 ../shared/wizard/scripts/audit.py "$BINARY" pictures
+
+      - name: picture every page small, at scale 2, dark and in high contrast
+        run: ../shared/wizard/scripts/variants.sh "$BINARY" pictures pictures-variants
 
       - name: picture every page in German
         run: |
@@ -130,6 +150,14 @@ jobs:
           xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- \
             /usr/bin/python3 ../shared/wizard/scripts/screen-reader.py "$BINARY" atspi
 
+      - name: type Japanese with an input method
+        timeout-minutes: 6
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- \
+            /usr/bin/python3 ../shared/wizard/scripts/input-method.py "$BINARY" input-method
+
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
@@ -137,7 +165,9 @@ jobs:
           path: |
             ${{ matrix.desktop }}-rune/pictures/
             ${{ matrix.desktop }}-rune/pictures-de/
+            ${{ matrix.desktop }}-rune/pictures-variants/
             ${{ matrix.desktop }}-rune/atspi/
+            ${{ matrix.desktop }}-rune/input-method/
           if-no-files-found: warn
 
   cargo-sources:

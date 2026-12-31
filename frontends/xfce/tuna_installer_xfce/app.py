@@ -694,9 +694,14 @@ class InstallerWindow(Gtk.ApplicationWindow):
                     GLib.idle_add(self._finish_daemon_install, "cancelled", "")
                     return
                 stream = daemon.install(config)
-            except daemon_client.DaemonError as exc:
-                GLib.idle_add(self._finish_daemon_install, "unreachable",
-                              str(exc))
+            except Exception as exc:  # noqa: BLE001 - e.g. a polkit denial
+                # An error reply is no DaemonError: nothing may escape here,
+                # or the progress page stays at 0% with no result.
+                if self._cancel_requested:
+                    GLib.idle_add(self._finish_daemon_install, "cancelled", "")
+                else:
+                    GLib.idle_add(self._finish_daemon_install, "failed",
+                                  str(exc) or type(exc).__name__)
                 return
             terminal = "complete"
             changed = False

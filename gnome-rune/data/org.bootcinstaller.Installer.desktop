@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=bootc Installer
+Exec=bootc-installer
+Icon=org.bootcinstaller.Installer
+Terminal=false
+Type=Application
+Categories=GTK;System;Settings;
+StartupNotify=true
+StartupWMClass=org.bootcinstaller.Installer

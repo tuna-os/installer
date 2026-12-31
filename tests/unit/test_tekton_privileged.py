@@ -159,7 +159,7 @@ class FlatpakFrontendsTest(unittest.TestCase):
             "frontends/{n}/src/main.rs", "frontends/{n}/flatpak/x.json", "frontends/other/x",
             "shared/account/groups.json", "shared/branding/x", "shared/recipe/x", "shared/flatpak/go.json",
             "shared/python/bootc_shared/_data.py", "shared/progress/dry-run-transcript.ndjson",
-            "shared/progress/other.json", "shared/catalog/x", "fisherman", "fisherman/x",
+            "shared/progress/other.json", "shared/companion/form.html", "shared/catalog/x", "fisherman", "fisherman/x",
             "shared/ci/frontends.json", "shared/ci/frontend_table.py", "shared/ci/other.py",
             ".github/workflows/flatpak-frontends.yml", ".github/workflows/publish-flatpak.yml",
             ".github/workflows/publish-oci.yml", ".github/workflows/e2e.yml", "README.md",

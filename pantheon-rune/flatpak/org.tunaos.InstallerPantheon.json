@@ -1,12 +1,12 @@
 {
-  "app-id": "org.tunaos.InstallerPantheonRune",
+  "app-id": "org.tunaos.InstallerPantheon",
   "runtime": "org.gnome.Platform",
   "runtime-version": "51",
   "sdk": "org.gnome.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "bootc-installer-pantheon",
+  "command": "tuna-installer-pantheon",
   "finish-args": [
     "--share=network",
     "--share=ipc",
@@ -19,7 +19,7 @@
     "--talk-name=org.a11y.Bus",
     "--system-talk-name=org.freedesktop.login1",
     "--system-talk-name=org.freedesktop.PolicyKit1",
-    "--env=BOOTC_APP_ID=org.tunaos.InstallerPantheonRune",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerPantheon",
     "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
   ],
   "cleanup": [
@@ -43,10 +43,11 @@
       "subdir": "pantheon-rune",
       "build-commands": [
         "cargo --offline build --locked --release",
-        "install -Dm755 target/release/bootc-installer-pantheon /app/bin/bootc-installer-pantheon",
+        "install -Dm755 target/release/bootc-installer-pantheon /app/bin/tuna-installer-pantheon",
         "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
-        "install -Dm644 flatpak/org.tunaos.InstallerPantheonRune.desktop /app/share/applications/org.tunaos.InstallerPantheonRune.desktop",
-        "install -Dm644 ../frontends/pantheon/data/icons/hicolor/scalable/apps/org.tunaos.InstallerPantheon.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerPantheonRune.svg"
+        "install -Dm644 data/org.tunaos.InstallerPantheon.desktop /app/share/applications/org.tunaos.InstallerPantheon.desktop",
+        "install -Dm644 data/org.tunaos.InstallerPantheon.metainfo.xml /app/share/metainfo/org.tunaos.InstallerPantheon.metainfo.xml",
+        "install -Dm644 data/org.tunaos.InstallerPantheon.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerPantheon.svg"
       ],
       "sources": [
         {

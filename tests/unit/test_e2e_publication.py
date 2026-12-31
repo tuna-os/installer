@@ -294,6 +294,12 @@ class SecretFieldsAreComplete(unittest.TestCase):
             for field, value in fields.items():
                 self.assertIn(f'"{value}"', source, f"{frontend} {field}")
 
+    def test_the_kde_rune_walk_encrypts_as_the_shipped_kde_one_does(self):
+        # The KDE switch must not lose the encrypted install and boot (#804, #325).
+        credentials = publish.load_credentials(publish.CREDENTIALS)
+        self.assertEqual(credentials["kde-rune"].get("encryption.passphrase"),
+                         credentials["kde"]["encryption.passphrase"])
+
 
 class PublishedDirectories(unittest.TestCase):
     def test_committed_walkthroughs_pass_the_audit(self):

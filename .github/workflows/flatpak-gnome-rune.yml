@@ -15,12 +15,12 @@ on:
   pull_request:
     paths:
       - "*-rune/**"
+      - "shared/companion/**"
       - "shared/flatpak/**"
+      - "shared/icons/**"
       - "shared/rust/**"
       - "shared/wizard/**"
       # What the manifests install and shared/wizard/build.rs reads from elsewhere.
-      - "bootc_installer/utils/phone_companion.py"
-      - "data/icons/**"
       - "fisherman"
       - "frontends/*/data/icons/**"
       - "frontends/pantheon/po/**"
@@ -46,7 +46,7 @@ jobs:
       matrix:
         include:
           - desktop: gnome
-            app: org.bootcinstaller.Installer.Rune
+            app: org.bootcinstaller.Installer
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: kde
             app: org.tunaos.InstallerKde
@@ -61,7 +61,7 @@ jobs:
             app: org.tunaos.InstallerXfce
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: pantheon
-            app: org.tunaos.InstallerPantheonRune
+            app: org.tunaos.InstallerPantheon
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
     container:
       image: ${{ matrix.image }}
@@ -101,7 +101,7 @@ jobs:
       matrix:
         include:
           - desktop: gnome
-            app: org.bootcinstaller.Installer.Rune
+            app: org.bootcinstaller.Installer
             runtime: org.gnome.Platform//51
             theme: Adwaita
             packages: adwaita-icon-theme
@@ -127,7 +127,7 @@ jobs:
             theme: elementary-xfce
             packages: adwaita-icon-theme elementary-xfce-icon-theme
           - desktop: pantheon
-            app: org.tunaos.InstallerPantheonRune
+            app: org.tunaos.InstallerPantheon
             runtime: org.gnome.Platform//51
             theme: elementary
             packages: adwaita-icon-theme elementary-icon-theme

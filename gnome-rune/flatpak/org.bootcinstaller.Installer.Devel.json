@@ -1,0 +1,85 @@
+{
+  "app-id": "org.bootcinstaller.Installer.Devel",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "bootc-installer",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--filesystem=host",
+    "--filesystem=/run/fisherman",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
+    "--system-talk-name=org.freedesktop.login1",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--env=BOOTC_APP_ID=org.bootcinstaller.Installer.Devel",
+    "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share",
+    "--allow=devel"
+  ],
+  "cleanup": [
+    "/go"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/bootc-installer-gnome/cargo",
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "modules": [
+    "../../shared/flatpak/go.json",
+    "../../shared/flatpak/fisherman.json",
+    {
+      "name": "bootc-installer-gnome",
+      "buildsystem": "simple",
+      "subdir": "gnome-rune",
+      "build-commands": [
+        "cargo --offline build --locked --release",
+        "install -Dm755 target/release/bootc-installer-gnome /app/bin/bootc-installer",
+        "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
+        "install -Dm644 ../fisherman/data/images.json /app/share/bootc-installer/images.json",
+        "install -Dm644 data/org.bootcinstaller.Installer.desktop /app/share/applications/org.bootcinstaller.Installer.desktop",
+        "install -Dm644 data/org.bootcinstaller.Installer.metainfo.xml /app/share/metainfo/org.bootcinstaller.Installer.metainfo.xml",
+        "install -Dm644 ../shared/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg /app/share/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg",
+        "install -Dm644 data/org.bootcinstaller.Installer.policy /app/share/polkit-1/actions/org.bootcinstaller.Installer.policy"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "gnome-rune/target"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    },
+    {
+      "name": "devel-assets",
+      "buildsystem": "simple",
+      "subdir": "gnome-rune",
+      "build-commands": [
+        "install -Dm644 data/org.bootcinstaller.Installer.Devel.desktop /app/share/applications/org.bootcinstaller.Installer.Devel.desktop",
+        "install -Dm644 data/org.bootcinstaller.Installer.Devel.svg /app/share/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.Devel.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "gnome-rune/target"
+          ]
+        }
+      ]
+    }
+  ]
+}

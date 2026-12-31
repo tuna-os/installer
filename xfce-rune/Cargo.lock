@@ -102,6 +102,7 @@ name = "bootc-installer-xfce"
 version = "0.1.0"
 dependencies = [
  "bootc-wizard",
+ "rune-runtime",
  "rune-xfce",
 ]
 

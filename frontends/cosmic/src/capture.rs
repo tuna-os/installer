@@ -48,11 +48,11 @@ const SETTLE_MS: u64 = 700;
 pub const FIXTURE_PROBE: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/probe/fixtures/laptop.json");
 
-/// The repository's own app icons (data/icons/hicolor/scalable/apps).
+/// The repository's own app icons (shared/icons/hicolor/scalable/apps).
 /// `shared/walkthrough/capture-branding.json` names its logo as a theme icon
 /// from there; see [`stage_repo_icons`].
 const REPO_ICON_DIR: &str =
-    concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/icons/hicolor/scalable/apps");
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/icons/hicolor/scalable/apps");
 
 /// The smallest hicolor index that makes `scalable/apps` searchable.
 const STAGED_INDEX_THEME: &str = "[Icon Theme]\nName=Hicolor\nDirectories=scalable/apps\n\n\
