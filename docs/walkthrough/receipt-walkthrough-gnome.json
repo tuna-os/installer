@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52881138629",
+    "run_id": "52887034519",
     "attempt": 1,
     "session": "screenshots-gnome",
-    "source_revision": "0a496328be7102dbeaa9660573ff5762ff6f99aa",
-    "harness_revision": "0a496328be7102dbeaa9660573ff5762ff6f99aa",
+    "source_revision": "b668fd554b0bd6fbdade1f2ef3aed3cae8706d4d",
+    "harness_revision": "b668fd554b0bd6fbdade1f2ef3aed3cae8706d4d",
     "image": {}
   },
   "observation": {
@@ -102,7 +102,7 @@
     {
       "name": "06-qr_companion.png",
       "mandatory": true,
-      "sha256": "336928dbdd4f87512ba80cdccd0d16fbe7e3036359eb67cc622c7c1a879b4f99"
+      "sha256": "f5893b98c6b383d7a16ec692d5b01ee790e3c272d0d66e8bdf235d8576862f8d"
     },
     {
       "name": "07-disk.png",
@@ -117,12 +117,12 @@
     {
       "name": "09-user.png",
       "mandatory": true,
-      "sha256": "a27f8f1d205acb59f0ce9ed3e384b4653612906fdb4cfdd75864411e7039e2be"
+      "sha256": "b237d59e814b41266a22369f80d3f4d1b7c16ecda5533df6e8b362333fd43d66"
     },
     {
       "name": "10-confirm.png",
       "mandatory": true,
-      "sha256": "f6a3844e8362526f9e65a5e8038eadf314fea5dc43a66e06d4ccaf71f2585f61"
+      "sha256": "c44d278b5fb0ed19f6c7aa6503c9e5957e8c1ac3886cae326166b297c24e7f06"
     },
     {
       "name": "11-progress.png",
