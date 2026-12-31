@@ -1,4 +1,4 @@
-"""shared/ci/published_freshness.py — is the published Flatpak what prod released?
+"""shared/ci/published_freshness.py — is the published Flatpak what was last released?
 
 Issue #158: kde, cosmic, niri and xfce were served from the orphaned
 pre-migration index entries tuna-os/tuna-installer-*, and nothing failed.
@@ -13,11 +13,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(REPO, "shared", "ci"))
 import published_freshness as pf  # noqa: E402
 
-REL = "1" * 40  # head of the last successful release.yml run on prod
-OLD = "2" * 40  # an older prod commit
-HEAD = "3" * 40  # prod HEAD
+REL = "1" * 40  # head of the last successful release.yml run
+OLD = "2" * 40  # an older released commit
+HEAD = "3" * 40  # newest tag
 FOREIGN = "9" * 40  # a commit from a deleted pre-migration repo
-BRANCH = "4" * 40  # a commit in this repository that never reached prod
+BRANCH = "4" * 40  # a commit in this repository that was never released
 
 
 def oci_config(frontend, arch="amd64", commit=REL, ts=1_790_000_000):
@@ -41,7 +41,7 @@ def current(frontend, commit=REL, archs=("amd64", "arm64"), ts=1_790_000_000):
 
 
 class FakeHistory:
-    """Commits OLD -> REL -> HEAD on prod; FOREIGN is unknown here."""
+    """Commits OLD -> REL -> HEAD on dev; FOREIGN is unknown here."""
 
     def __init__(self, changes=None, last_change=None):
         # (a, b) -> changed paths
@@ -66,7 +66,7 @@ class FakeHistory:
 def released(sha=REL, head=REL, run=None):
     return {
         "sha": sha,
-        "prod_head": head,
+        "tag_head": head,
         "latest_run": run or {"head_sha": sha, "status": "completed", "conclusion": "success"},
     }
 
@@ -173,12 +173,12 @@ def test_build_from_outside_prod_is_stale():
     v = check("kde", current("kde", FOREIGN))
     assert v.stale and "not in this repository" in v.reasons[0]
     v = check("kde", current("kde", BRANCH), released(head=HEAD))
-    assert v.stale and "not on prod" in v.reasons[0]
+    assert v.stale and "not in a release" in v.reasons[0]
 
 
 def test_build_newer_than_the_last_release_is_fresh():
     # The release for HEAD is still publishing (or someone republished by
-    # hand on prod): the build already covers HEAD's changes.
+    # hand): the build already covers HEAD's changes.
     images = current("niri", HEAD)
     hist = FakeHistory({(REL, HEAD): ["frontends/niri/a.rs"]})
     failed = released(head=HEAD, run={"head_sha": HEAD, "status": "completed", "conclusion": "failure"})

@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: [".github/workflows/**"]
   push:
-    branches: [main, dev, prod]
+    branches: [main, dev]
     paths: [".github/workflows/**"]
   merge_group:
   workflow_dispatch:

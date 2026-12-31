@@ -3,7 +3,7 @@
 Five screenshot workflows and walkthrough.yml each carried a copy of the
 same commit, rebase and retry step. These tests keep the copies from coming
 back, and hold the properties that the release flow depends on: each
-message has `[skip ci]` (promote.yml does not take such a commit as a
+message has `[skip ci]` (release-gate.yml does not take such a commit as a
 candidate, docs/RELEASE.md), a frontend workflow adds paths in its own
 tree, and the push goes through the DEV_PUSH_DEPLOY_KEY deploy key, the one
 identity the "tier-a: required checks" ruleset lets land a commit that has

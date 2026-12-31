@@ -20,7 +20,7 @@ name: Cargo Tests (cosmic)
 
 on:
   push:
-    branches: [prod, dev]
+    branches: [dev]
     paths:
       - "frontends/cosmic/src/**"
       - "frontends/cosmic/Cargo.toml"

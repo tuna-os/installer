@@ -1,8 +1,32 @@
-# The words of shared/wizard/src/words.rs. Written by its tests with UPDATE=1.
+# The words that the wizard shows. Written by its tests with UPDATE=1.
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "A few questions, then {name} is installed on this computer."
+msgstr ""
+
+msgid "A filesystem could not be made on the disk."
+msgstr ""
+
+msgid "A filesystem on the new disk could not be mounted."
+msgstr ""
+
+msgid "A part of the computer name cannot start or end with a hyphen."
+msgstr ""
+
+msgid "A partition of your layout could not be formatted or mounted."
+msgstr ""
+
+msgid "A partition that the installer keeps has no usable filesystem. Format it, or choose another partition."
+msgstr ""
+
+msgid "A selected partition format is not supported."
+msgstr ""
+
+msgid "A selected partition is no longer present."
+msgstr ""
+
+msgid "A separate /var disk cannot be encrypted. Remove the /var disk, or choose no encryption."
 msgstr ""
 
 msgid "Account"
@@ -12,6 +36,21 @@ msgid "Advanced"
 msgstr ""
 
 msgid "All files on it are deleted."
+msgstr ""
+
+msgid "Almost ready…"
+msgstr ""
+
+msgid "An earlier copy is still on this computer. Remove the localhost/fisherman-reuse image, or choose to download the image."
+msgstr ""
+
+msgid "An install from this computer's system cannot also name an image. Choose to download the image."
+msgstr ""
+
+msgid "An install from this computer's system needs an image for updates. Choose to download the image."
+msgstr ""
+
+msgid "An update changed the system of this computer. Restart the computer, or choose to download the image."
 msgstr ""
 
 msgid "Another image"
@@ -59,10 +98,34 @@ msgstr ""
 msgid "Checking your choices…"
 msgstr ""
 
+msgid "Checking your drive…"
+msgstr ""
+
+msgid "Choose a data disk that is not the system disk."
+msgstr ""
+
+msgid "Choose a data disk."
+msgstr ""
+
 msgid "Choose a disk"
 msgstr ""
 
+msgid "Choose a disk to install to."
+msgstr ""
+
+msgid "Choose a keyboard layout."
+msgstr ""
+
+msgid "Choose a partition for each mount point."
+msgstr ""
+
+msgid "Choose a partition for the root folder (/)."
+msgstr ""
+
 msgid "Choose a system"
+msgstr ""
+
+msgid "Choose a system image to install."
 msgstr ""
 
 msgid "Choose the closest city to set the clock."
@@ -77,7 +140,16 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+msgid "Complete your installation settings from your phone"
+msgstr ""
+
 msgid "Computer name"
+msgstr ""
+
+msgid "Configuring your system…"
+msgstr ""
+
+msgid "Confirm Password"
 msgstr ""
 
 msgid "Confirm passphrase"
@@ -90,6 +162,9 @@ msgid "Connect a disk of at least {minimum}, then look again."
 msgstr ""
 
 msgid "Connect to the internet"
+msgstr ""
+
+msgid "Connection error."
 msgstr ""
 
 msgid "Continue"
@@ -113,6 +188,9 @@ msgstr ""
 msgid "Could not detect disks: {error}"
 msgstr ""
 
+msgid "Create user password"
+msgstr ""
+
 msgid "Create your account"
 msgstr ""
 
@@ -128,10 +206,22 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+msgid "Each part of the computer name between dots must be 63 characters or fewer."
+msgstr ""
+
 msgid "Encryption"
 msgstr ""
 
+msgid "Encryption is not available with manual partitioning."
+msgstr ""
+
 msgid "Encryption keeps your files private if the disk is lost or stolen."
+msgstr ""
+
+msgid "Enter a name for this computer."
+msgstr ""
+
+msgid "Enter a passphrase."
 msgstr ""
 
 msgid "Erase everything"
@@ -149,10 +239,22 @@ msgstr ""
 msgid "Everything on {disk} is deleted. This cannot be undone."
 msgstr ""
 
+msgid "Everything on {disk} is erased."
+msgstr ""
+
 msgid "Existing data"
 msgstr ""
 
 msgid "Filesystem"
+msgstr ""
+
+msgid "Finishing up…"
+msgstr ""
+
+msgid "Formatting your drive…"
+msgstr ""
+
+msgid "Full Name"
 msgstr ""
 
 msgid "Full name"
@@ -164,10 +266,16 @@ msgstr ""
 msgid "Hide passwords"
 msgstr ""
 
+msgid "Hostname"
+msgstr ""
+
 msgid "I have read and accept the Terms of Use"
 msgstr ""
 
 msgid "I have saved my recovery key"
+msgstr ""
+
+msgid "If another disk is put in place of this one, the install stops before it writes."
 msgstr ""
 
 msgid "Image reference"
@@ -191,10 +299,19 @@ msgstr ""
 msgid "Installation progress"
 msgstr ""
 
+msgid "Installing your apps…"
+msgstr ""
+
 msgid "Installing {name}"
 msgstr ""
 
+msgid "Installing {name}…"
+msgstr ""
+
 msgid "Installs"
+msgstr ""
+
+msgid "Installs to {model}"
 msgstr ""
 
 msgid "Intel RST can hide disks. If one is missing, switch storage to AHCI in the firmware settings."
@@ -263,6 +380,9 @@ msgstr ""
 msgid "No encryption"
 msgstr ""
 
+msgid "No image was selected and the live recipe names no image."
+msgstr ""
+
 msgid "No network settings were found. Connect from the desktop's panel instead."
 msgstr ""
 
@@ -287,10 +407,16 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
+msgid "Password must be at least %d characters."
+msgstr ""
+
 msgid "Path"
 msgstr ""
 
 msgid "Pick what to install on this computer."
+msgstr ""
+
+msgid "Please fill out all required fields."
 msgstr ""
 
 msgid "Plug in the computer. The installation must not lose power."
@@ -300,6 +426,12 @@ msgid "Power off"
 msgstr ""
 
 msgid "Pre-release software"
+msgstr ""
+
+msgid "Preparing data storage…"
+msgstr ""
+
+msgid "Preparing the boot system…"
 msgstr ""
 
 msgid "QR code for the phone setup page"
@@ -359,7 +491,19 @@ msgstr ""
 msgid "Search time zones"
 msgstr ""
 
+msgid "Securing your drive…"
+msgstr ""
+
 msgid "Serial number"
+msgstr ""
+
+msgid "Setting up auto-unlock…"
+msgstr ""
+
+msgid "Setting up your drive…"
+msgstr ""
+
+msgid "Setup Completed!"
 msgstr ""
 
 msgid "Show passwords"
@@ -371,6 +515,9 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
+msgid "Start the username with a lowercase letter or an underscore."
+msgstr ""
+
 msgid "Starting…"
 msgstr ""
 
@@ -378,6 +525,15 @@ msgid "Stays on the disk"
 msgstr ""
 
 msgid "Step {step} of {total}"
+msgstr ""
+
+msgid "Submission failed, please try again."
+msgstr ""
+
+msgid "Submit Setup"
+msgstr ""
+
+msgid "Subvolumes need the Btrfs filesystem."
 msgstr ""
 
 msgid "Switching to the new system…"
@@ -395,6 +551,30 @@ msgstr ""
 msgid "The USB stick or disc is unchanged. Restart the computer and start from it again."
 msgstr ""
 
+msgid "The ZFS pool could not be created or mounted."
+msgstr ""
+
+msgid "The architecture of this computer's system is not valid. Choose to download the image."
+msgstr ""
+
+msgid "The bootc of this computer cannot copy its system. Update bootc, or choose to download the image."
+msgstr ""
+
+msgid "The computer name cannot start or end with a dot, or have two dots together."
+msgstr ""
+
+msgid "The computer name could not be written to the new system."
+msgstr ""
+
+msgid "The copy of this computer's system failed. Choose to download the image."
+msgstr ""
+
+msgid "The disk could not be partitioned."
+msgstr ""
+
+msgid "The disk encryption could not be set up."
+msgstr ""
+
 msgid "The disk holds an unfinished system. Install again to use it."
 msgstr ""
 
@@ -407,7 +587,94 @@ msgstr ""
 msgid "The disk may have been changed. Install again to use it."
 msgstr ""
 
+msgid "The disk of this computer became full during the copy. Free space in /var, or choose to download the image."
+msgstr ""
+
+msgid "The identity of this computer's system is not valid. Choose to download the image."
+msgstr ""
+
+msgid "The image for updates must be in a registry. Choose to download the image."
+msgstr ""
+
+msgid "The image name has a space, a line break or another hidden character, or starts with a dash. Choose the image again."
+msgstr ""
+
+msgid "The image reference '{imgref}' matches no entry in the image catalog."
+msgstr ""
+
+msgid "The image that updates come from has a space, a line break or another hidden character, or starts with a dash. Choose the image again."
+msgstr ""
+
+msgid "The installation stopped. The install log has the reason."
+msgstr ""
+
+msgid "The installation storage configuration is invalid. Check the system recipe."
+msgstr ""
+
+msgid "The installation was cancelled."
+msgstr ""
+
+msgid "The installed system cannot mount this partition there. Use a folder below /var, or /home."
+msgstr ""
+
+msgid "The installed system is not the copy that the installer checked. Report this problem."
+msgstr ""
+
+msgid "The installer asked for an experimental feature that this version does not know."
+msgstr ""
+
+msgid "The installer cannot confirm which image this computer runs. Choose to download the image."
+msgstr ""
+
+msgid "The installer cannot install from this storage. Choose to download the image."
+msgstr ""
+
+msgid "The installer cannot read the system of this computer. Choose to download the image."
+msgstr ""
+
+msgid "The installer could not calculate the space for the copy. Choose to download the image."
+msgstr ""
+
+msgid "The installer could not check the copy. Choose to download the image."
+msgstr ""
+
+msgid "The installer could not finish writing the disk."
+msgstr ""
+
+msgid "The installer could not identify the selected disk. Choose the disk again."
+msgstr ""
+
+msgid "The installer could not make sure that it is the only install running. Restart the computer and try again."
+msgstr ""
+
+msgid "The installer could not match the install to the checked plan. Go back and confirm the install again."
+msgstr ""
+
+msgid "The installer could not prepare its working space on the disk."
+msgstr ""
+
+msgid "The installer could not read its settings."
+msgstr ""
+
+msgid "The installer could not read the image's details. The install log has the reason."
+msgstr ""
+
+msgid "The installer could not read the system image on this computer."
+msgstr ""
+
+msgid "The installer could not write the root mount options into the boot entries."
+msgstr ""
+
+msgid "The installer did not accept the experimental install from this computer's system. Choose to download the image."
+msgstr ""
+
 msgid "The installer did not accept these settings."
+msgstr ""
+
+msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
+msgstr ""
+
+msgid "The installer settings are not valid."
 msgstr ""
 
 msgid "The installer stopped answering."
@@ -422,13 +689,76 @@ msgstr ""
 msgid "The new system uses it. This session stays as it is."
 msgstr ""
 
+msgid "The new system's mount settings could not be written."
+msgstr ""
+
+msgid "The new system's partition could not be marked for start-up."
+msgstr ""
+
 msgid "The passphrases do not match."
 msgstr ""
 
 msgid "The passwords do not match."
 msgstr ""
 
+msgid "The recipe file {path} cannot be read: {error}"
+msgstr ""
+
+msgid "The recipe file {path} does not hold a JSON object."
+msgstr ""
+
+msgid "The recipe file {path} is not valid JSON: {error}"
+msgstr ""
+
+msgid "The recipe names no installation disk."
+msgstr ""
+
+msgid "The registry did not answer. Connect to the network, or choose an image that is on this computer."
+msgstr ""
+
+msgid "The registry does not have this image or this tag. Check the name and the tag, or choose another image."
+msgstr ""
+
+msgid "The registry gave an answer the installer cannot use. The install log has the details."
+msgstr ""
+
+msgid "The registry refused access to the image. Log in on this computer, or check the name."
+msgstr ""
+
+msgid "The same partition is used twice. Give each mount point its own partition."
+msgstr ""
+
+msgid "The selected data disk is no longer connected."
+msgstr ""
+
+msgid "The selected disk is no longer connected."
+msgstr ""
+
+msgid "The selected disk is not the disk that was checked. Choose the disk again."
+msgstr ""
+
+msgid "The start-up settings for the encrypted disk could not be written."
+msgstr ""
+
+msgid "The system could not be written to the disk."
+msgstr ""
+
+msgid "The system image could not be downloaded. Check the network connection and try again."
+msgstr ""
+
+msgid "The system of this computer changed during the copy. Try again when no update runs."
+msgstr ""
+
+msgid "The system of this computer is for a different architecture. Choose to download the image."
+msgstr ""
+
+msgid "The system that this computer runs cannot be copied. Choose to download the image."
+msgstr ""
+
 msgid "The terms could not be loaded."
+msgstr ""
+
+msgid "The user account could not be created."
 msgstr ""
 
 msgid "There is no internet connection."
@@ -437,7 +767,19 @@ msgstr ""
 msgid "There is no list of images. Check that images.json is installed."
 msgstr ""
 
+msgid "This boot loader is not supported."
+msgstr ""
+
+msgid "This computer changed after the install was checked. Go back and confirm the install again."
+msgstr ""
+
 msgid "This computer did not start in UEFI mode. Turn it on in the firmware settings."
+msgstr ""
+
+msgid "This computer does not have enough free space for the copy. Free space in /var, or choose to download the image."
+msgstr ""
+
+msgid "This computer does not run a bootc image. Choose to download the image."
 msgstr ""
 
 msgid "This computer has a single processor core, so {name} may run slowly."
@@ -446,16 +788,73 @@ msgstr ""
 msgid "This computer has less than 4 GB of memory, so {name} may run slowly."
 msgstr ""
 
+msgid "This computer has no usable TPM. Choose a different encryption type."
+msgstr ""
+
+msgid "This computer no longer has that system. Choose to download the image."
+msgstr ""
+
+msgid "This computer runs from installation media. Choose to download the image."
+msgstr ""
+
 msgid "This computer unlocks the disk by itself."
 msgstr ""
 
 msgid "This disk is in use"
 msgstr ""
 
+msgid "This disk reports no serial number. The install checks only its size before it writes."
+msgstr ""
+
+msgid "This encryption type is not supported."
+msgstr ""
+
+msgid "This filesystem is not supported."
+msgstr ""
+
+msgid "This image is not a bootable system image. Choose another image."
+msgstr ""
+
+msgid "This image is not built for this computer's processor. Choose the image built for it."
+msgstr ""
+
+msgid "This install needs a C compiler on this computer, and there is none. Install one, or install from a computer without SELinux."
+msgstr ""
+
 msgid "This installer can't install the image that the recipe names."
 msgstr ""
 
+msgid "This keyboard layout is not valid. Choose another layout."
+msgstr ""
+
+msgid "This keyboard model is not valid. Choose another model."
+msgstr ""
+
+msgid "This keyboard variant is not valid. Choose another variant."
+msgstr ""
+
+msgid "This language is not a valid locale name. Choose another language."
+msgstr ""
+
+msgid "This system image cannot install from this computer's system. Choose to download the image."
+msgstr ""
+
+msgid "This system image cannot use a separate /var disk. Remove the /var disk."
+msgstr ""
+
+msgid "This system image needs ext4 or Btrfs, not XFS."
+msgstr ""
+
 msgid "This takes a few minutes. Keep the computer turned on."
+msgstr ""
+
+msgid "This time zone is not valid. Choose another time zone."
+msgstr ""
+
+msgid "This type of system image is not supported."
+msgstr ""
+
+msgid "This username is used by the system. Choose a different one."
 msgstr ""
 
 msgid "Time zone"
@@ -470,7 +869,13 @@ msgstr ""
 msgid "Try {product}"
 msgstr ""
 
+msgid "Two partitions have the same mount point. Give each partition its own mount point."
+msgstr ""
+
 msgid "Type here to test the layout"
+msgstr ""
+
+msgid "Type the password again"
 msgstr ""
 
 msgid "Unlocks by itself, or with your passphrase."
@@ -482,7 +887,22 @@ msgstr ""
 msgid "Updates from"
 msgstr ""
 
+msgid "Use 32 characters or fewer for the username."
+msgstr ""
+
+msgid "Use 64 characters or fewer for the computer name."
+msgstr ""
+
 msgid "Use at least 8 characters."
+msgstr ""
+
+msgid "Use only letters, digits, hyphens and dots in the computer name."
+msgstr ""
+
+msgid "Use only lowercase letters, digits and hyphens in the distro ID."
+msgstr ""
+
+msgid "Use only lowercase letters, digits, underscores and hyphens in the username."
 msgstr ""
 
 msgid "Use your phone"
@@ -506,13 +926,22 @@ msgstr ""
 msgid "Welcome to {name}"
 msgstr ""
 
+msgid "What the install changes"
+msgstr ""
+
 msgid "Whoever starts this computer can use it."
+msgstr ""
+
+msgid "Write the Homebrew tap as owner/name, with no spaces or symbols."
 msgstr ""
 
 msgid "You are using it now. Take the USB stick or disc out before the next restart."
 msgstr ""
 
 msgid "You can change this later in the settings."
+msgstr ""
+
+msgid "You can now look back at the installer screen to confirm and finish the installation."
 msgstr ""
 
 msgid "You type it each time the computer starts."
@@ -530,13 +959,52 @@ msgstr ""
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr ""
 
+msgid "ZFS (experimental)"
+msgstr ""
+
+msgid "ZFS cannot be encrypted. Choose a different filesystem or no encryption."
+msgstr ""
+
+msgid "ZFS is experimental. Accept that, or choose a different filesystem."
+msgstr ""
+
+msgid "e.g. John Doe"
+msgstr ""
+
+msgid "e.g. johndoe"
+msgstr ""
+
+msgid "e.g. {hostname}-desktop"
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+msgid "{bus} disk"
+msgstr ""
+
+msgid "{disk} becomes swap space. Its data is erased."
+msgstr ""
+
 msgid "{disk} is a removable drive. Make sure it is the right one."
+msgstr ""
+
+msgid "{disk} is formatted. Its data is erased."
 msgstr ""
 
 msgid "{disk}, {size}"
 msgstr ""
 
+msgid "{disk}, {size}, serial number {serial}"
+msgstr ""
+
 msgid "{found} and all files are deleted."
+msgstr ""
+
+msgid "{name} Installer Companion"
+msgstr ""
+
+msgid "{name} Setup"
 msgstr ""
 
 msgid "{name} goes here. Nothing changes until you confirm."

@@ -96,7 +96,7 @@ def baselines(runs, jobs_of, is_ancestor, head, current_run_id=None, lookback=LO
             continue
         if not is_ancestor(sha, head):
             # A run for a commit that is not in this history (a rewritten
-            # prod, a tag on another line) says nothing about this one.
+            # branch, a tag on another line) says nothing about this one.
             continue
         looked += 1
         jobs = jobs_of(run["id"])
