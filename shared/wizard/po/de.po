@@ -668,6 +668,9 @@ msgstr "Die experimentelle Installation aus dem System dieses Computers wurde ni
 msgid "The installer did not accept these settings."
 msgstr "Das Installationsprogramm hat diese Einstellungen nicht angenommen."
 
+msgid "The installer downloads {value}."
+msgstr "Das Installationsprogramm lädt {value} herunter."
+
 msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
 msgstr "Zum Kopieren des Systems muss das Installationsprogramm direkt auf diesem Computer laufen, nicht in einer Sandbox. Wählen Sie, das Abbild herunterzuladen."
 

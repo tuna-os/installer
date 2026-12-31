@@ -605,6 +605,13 @@ impl Wizard {
         let title = copy(brand, "source_reuse_title", words::REUSE_TITLE);
         let download = copy(brand, "source_reuse_download", words::REUSE_DOWNLOAD);
         let local = copy(brand, "source_reuse_local", words::REUSE_LOCAL);
+        let track = self.system.source(&self.choices()).track;
+        let downloads = copy_with(
+            brand,
+            "source_reuse_download_detail",
+            words::REUSE_DOWNLOAD_DETAIL,
+            &[("value", &source_check::plain_ref(&track))],
+        );
         let detail = copy(
             brand,
             "source_reuse_local_detail",
@@ -618,7 +625,7 @@ impl Wizard {
             id: "source",
             name: title.clone(),
             rows: vec![
-                Choice::new("download", Some(Icon::Image), download),
+                Choice::new("download", Some(Icon::Image), download).detail(downloads),
                 Choice::new("local", Some(Icon::Computer), local).detail(detail),
             ],
             current: Some(current.into()),

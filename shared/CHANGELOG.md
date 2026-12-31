@@ -18,6 +18,21 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
+
+- Added: `wizard/` offers to install from the bootc storage of this computer
+  (#267), with the copy keys of `probe/` and `progress/` in
+  `wizard/po/bootc-wizard.pot`. The download row names the image it downloads
+  (`source_reuse_download_detail`). The choice is experimental, never the default,
+  never on live media, and exists only with the fisherman command, not with the
+  daemon. The six Rune frontends draw it. The six shipped frontends already
+  offer it and have to do nothing.
+  The new messages have entries in `wizard/po/de.po`, machine-written like the
+  rest of that catalog.
+
+Contracts version: `2.15.0`
+Contracts sha256: `85a90a1232253e8d152c000144e075f33d2dcf174f5718a484a1203b58ddd7aa`
+
 ## 2026-12-31: the probe reader says when Secure Boot is off
 
 - Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
@@ -29,20 +44,6 @@ schema only.
 
 Contracts version: `2.14.0`
 Contracts sha256: `fec033d6c939b21ee67dc82aa6f060b2e7031312530ad5542c58dfd20de961ae`
-
-## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
-
-- Added: `wizard/` offers to install from the bootc storage of this computer
-  (#267), with the copy keys of `probe/` and `progress/` in
-  `wizard/po/bootc-wizard.pot`. The choice is experimental, never the default,
-  never on live media, and exists only with the fisherman command, not with the
-  daemon. The six Rune frontends draw it. The six shipped frontends already
-  offer it and have to do nothing.
-  The new messages have entries in `wizard/po/de.po`, machine-written like the
-  rest of that catalog.
-
-Contracts version: `2.14.0`
-Contracts sha256: `123b734c59ae40b19487cf0bbfb9e3e655ba654ab762bbaea842b6a67778114c`
 
 ## 2026-12-31: the wizard has a German catalog
 

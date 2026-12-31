@@ -734,6 +734,9 @@ msgstr ""
 msgid "The installer does not know how much space the copy needs."
 msgstr ""
 
+msgid "The installer downloads {value}."
+msgstr ""
+
 msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
 msgstr ""
 

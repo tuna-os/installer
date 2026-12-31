@@ -63,8 +63,10 @@ fn judge(screen: &Screen) {
                 assert!(!choices.name.is_empty(), "{id}");
                 for row in &choices.rows {
                     assert!(!row.title.is_empty(), "{id}");
+                    // The download's names the image, and a reference has no limit.
+                    let reference = choices.id == "source" && row.id == "download";
                     assert!(
-                        row.detail.chars().count() <= MOST_DETAIL,
+                        reference || row.detail.chars().count() <= MOST_DETAIL,
                         "{id}: {}",
                         row.detail
                     );
@@ -1484,6 +1486,10 @@ fn the_shared_source_reuse_cases_on_the_confirm_page() {
         let rows: Vec<_> = offered.rows.iter().map(|row| row.id.as_str()).collect();
         assert_eq!(rows, ["download", "local"], "{name}");
         assert_eq!(offered.current.as_deref(), Some("download"), "{name}");
+        // A registry reference, without its transport.
+        let reference = update_ref.trim_start_matches("docker://");
+        let downloads = format!("The installer downloads {reference}.");
+        assert_eq!(offered.rows[0].detail, downloads, "{name}");
         assert!(w.recipe().unwrap().get("sourceReuse").is_none(), "{name}");
 
         w.pick("source", "local");
@@ -1505,6 +1511,19 @@ fn the_shared_source_reuse_cases_on_the_confirm_page() {
         w.pick("source", "download");
         assert!(w.recipe().unwrap().get("sourceReuse").is_none(), "{name}");
     }
+}
+
+#[test]
+fn a_long_reference_is_named_in_full_under_the_download() {
+    let long = "registry.example.com/organisation/example-os-desktop-nvidia:stable-daily";
+    let mut w = can_copy();
+    w.system.facts.raw = w.system.facts.raw.replace(BOOTED, long);
+    w.image = Image::Custom(long.into());
+    let screen = w.screen();
+    judge(&screen);
+    let download = &choices(&screen, "source").unwrap().rows[0];
+    let downloads = format!("The installer downloads {long}.");
+    assert_eq!(download.detail, downloads);
 }
 
 #[test]

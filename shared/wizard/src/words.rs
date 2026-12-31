@@ -347,6 +347,7 @@ pub const PROGRESS_NAME: &str = "Installation progress";
 // This computer's system instead of a download. The keys are those of `copy-defaults.json`.
 pub const REUSE_TITLE: &str = "Install source";
 pub const REUSE_DOWNLOAD: &str = "Download the image";
+pub const REUSE_DOWNLOAD_DETAIL: &str = "The installer downloads {value}.";
 pub const REUSE_LOCAL: &str = "This computer's installed system (experimental)";
 pub const REUSE_LOCAL_DETAIL: &str = "Works offline. The first update downloads the full image.";
 pub const REUSE_INSTALL_FROM: &str = "Install from this computer's bootc storage: {value}";
@@ -714,6 +715,7 @@ mod tests {
         let one = [
             ("source_reuse_title", REUSE_TITLE),
             ("source_reuse_download", REUSE_DOWNLOAD),
+            ("source_reuse_download_detail", REUSE_DOWNLOAD_DETAIL),
             ("source_reuse_local", REUSE_LOCAL),
             ("source_reuse_local_detail", REUSE_LOCAL_DETAIL),
             ("source_reuse_install_from", REUSE_INSTALL_FROM),
