@@ -155,8 +155,8 @@ msgstr "Passphrase bestätigen"
 msgid "Confirm password"
 msgstr "Passwort bestätigen"
 
-msgid "Connect a disk of at least 50 GiB, then look again."
-msgstr "Schließen Sie eine Festplatte ab 50 GiB an und suchen Sie erneut."
+msgid "Connect a disk of at least {minimum}, then look again."
+msgstr "Schließen Sie eine Festplatte ab {minimum} an und suchen Sie erneut."
 
 msgid "Connect to the internet"
 msgstr "Mit dem Internet verbinden"

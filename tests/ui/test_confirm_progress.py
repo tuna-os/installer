@@ -144,8 +144,9 @@ class TestConfirmScreen:
 
 
 class TestProgressScreen:
-    def _make_progress(self):
+    def _make_progress(self, recipe=None):
         window = _DummyWindow()
+        window.recipe = recipe or {}
         with (
             patch("bootc_installer.views.progress.threading.Thread", _ImmediateThread),
             patch("bootc_installer.views.progress.GLib.timeout_add_seconds", return_value=1),
@@ -160,8 +161,46 @@ class TestProgressScreen:
         assert progress.progress_note.get_label() == "Do not power off the computer."
         assert progress.progress_note.get_visible()
 
-    def test_media_and_console_toggles_preserve_selected_media_mode(self):
+    def test_without_install_video_no_video_pane_opens(self):
+        """#817: with nothing to play, the status stands alone."""
         progress, _window = self._make_progress()
+
+        def _assert_status_alone():
+            assert not progress.media_box.get_visible()
+            assert not progress.media_button.get_visible()
+            assert not progress.console_box.get_visible()
+            assert progress.console_button.get_visible()
+            assert progress.status_clamp.get_vexpand()
+
+        with (
+            patch("bootc_installer.views.progress.threading.Thread") as thread,
+            patch("bootc_installer.views.progress.GLib.timeout_add_seconds") as timer,
+            patch("bootc_installer.views.progress.GLib.timeout_add", return_value=1),
+            patch("bootc_installer.views.progress.logger.warning") as warning,
+        ):
+            progress.start_demo()
+            progress.configure_video_preview()
+            _pump()
+        _assert_status_alone()
+        thread.assert_not_called()
+        timer.assert_not_called()
+        warning.assert_not_called()
+
+        # The console button opens the log, and closes it again.
+        progress.console_button.emit("clicked")
+        _pump()
+        assert progress.console_box.get_visible()
+        assert progress.console_button.get_visible()
+        assert not progress.media_button.get_visible()
+        assert not progress.media_box.get_visible()
+        assert not progress.status_clamp.get_vexpand()
+
+        progress.console_button.emit("clicked")
+        _pump()
+        _assert_status_alone()
+
+    def test_media_and_console_toggles_preserve_selected_media_mode(self):
+        progress, _window = self._make_progress({"install_video": "/nonexistent.webm"})
 
         # Nothing plays before the install starts, so no pane is open and
         # the status is centred in the page instead of pushed to the bottom.

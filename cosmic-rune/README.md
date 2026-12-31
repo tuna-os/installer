@@ -18,3 +18,11 @@ of the dark one, run `capture.sh` with `THEME=dark`.
 
 Icons come from the theme `Cosmic` (`cosmic-icons`), whatever theme the user has set. The
 wizard's built-in ones stand in for those that it hasn't.
+
+## Flatpak
+
+`flatpak/org.tunaos.InstallerCosmicRune.json`, built and pictured by
+[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml); not published. It takes the
+icon theme from the host (`XDG_DATA_DIRS`). The build has no network: make
+`flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
+[`gnome-rune`](../gnome-rune/README.md) says.

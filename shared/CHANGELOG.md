@@ -18,7 +18,7 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
-## 2026-12-30: the wizard has a German catalog
+## 2026-12-31: the wizard has a German catalog
 
 - Added: `wizard/po/de.po`, a German translation of the messages of the
   wizard. It was machine-written and has had no native speaker's review.
@@ -40,7 +40,31 @@ schema only.
   shipped frontends have to do nothing.
 
 Contracts version: `2.13.0`
-Contracts sha256: `32e97e3145cb37a66d41ab29069e07cedec1d8834c858b17da66510f1dc24701`
+Contracts sha256: `97effbe194a9a21e11208f6b6db3ba440fb5a020ec426b771d6e932536819eb1`
+
+## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
+
+- Added: `wizard/scripts/flatpak-pictures.sh` and
+  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
+  frontend on Rune and pictures its windows on a virtual X server, with a
+  test product and the desktop's icon theme on the host. What a frontend
+  shows and what it writes to the recipe do not change. The five frontends
+  in `frontends/` have nothing to do.
+- Added: `audit.py --no-snap` for these release builds. It leaves out the
+  Japanese font check, which needs `--snap`.
+
+Contracts version: `2.12.4`
+Contracts sha256: `12b2b1fa64a1b4ee702c317f4d8ad26c844971f6590dc91b8fc777d7b31ef5c0`
+
+## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
+
+- Fixed: `wizard/scripts/audit.py` fails when the language page draws Japanese
+  without a Japanese font. It now takes the frontend's binary before the folder
+  of pictures: `audit.py BINARY DIR`. The six shipped frontends have to do
+  nothing.
+
+Contracts version: `2.12.3`
+Contracts sha256: `3c27e1eea150c2bed5cc286e67674f98622a685bfda339f07cf449b5d93de526`
 
 ## 2026-12-30: page defects of the wizard on Rune (#811)
 

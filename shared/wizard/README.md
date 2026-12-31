@@ -78,7 +78,8 @@ sets `FISHERMAND_REQUIRED=1`, which makes a walk that would be skipped fail. A f
 running system is not a scenario of the pinned daemon, so a fake in `tests.rs` answers that
 install.
 
-To picture the pages of a frontend, check that none is blank, and read what a screen reader gets:
+To picture the pages of a frontend, check that none is blank and that Japanese has a font, and read
+what a screen reader gets:
 
 ```bash
 shared/wizard/scripts/capture.sh BINARY DIR
@@ -90,4 +91,11 @@ shared/wizard/scripts/audit.py BINARY DIR
 
 ```bash
 xvfb-run -a dbus-run-session -- shared/wizard/scripts/screen-reader.py BINARY
+```
+
+`--snap`, which `capture.sh` uses, is only in a debug build. A release build, as in a Flatpak,
+is pictured from its windows, on an X server with nothing else on it:
+
+```bash
+xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" shared/wizard/scripts/window-pictures.py BINARY DIR
 ```
