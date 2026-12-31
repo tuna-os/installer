@@ -776,6 +776,7 @@ impl Wizard {
             return;
         };
         self.set_field(id, text);
+        self.show_found(id);
         match id {
             "image-url" => self.image = Image::Custom(text.trim().into()),
             "passphrase" => self.check_encryption(),
@@ -789,6 +790,24 @@ impl Wizard {
             }
             "username" | "hostname" => self.check_account(),
             _ => {}
+        }
+    }
+
+    /// The list under a search stays scrolled where it was, which can hide what was found
+    /// above it: scrolls to the first row, or back to the pick when the search is empty.
+    fn show_found(&mut self, search_id: &str) {
+        let screen = self.front();
+        let blocks = screen.all_blocks();
+        let row = blocks.into_iter().find_map(|block| match block {
+            Block::List { search, choices } if search.id == search_id => {
+                let pick = choices.current.as_ref().filter(|_| search.value.is_empty());
+                let pick = pick.or_else(|| choices.rows.first().map(|row| &row.id))?;
+                Some(format!("{}-{pick}", choices.id))
+            }
+            _ => None,
+        });
+        if let Some(row) = row {
+            self.effect(Effect::Scroll(row));
         }
     }
 
