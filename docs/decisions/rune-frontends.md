@@ -6,12 +6,38 @@
 - Date: 2026-12-30
 - Changed: 2026-12-31. The first answer to question 1 is replaced: the
   installer medium uses the Rune frontends, not gnome-setup.
+- Changed: 2026-12-31. The older frontends get no more work, and the medium
+  switches all six desktops at once. See
+  [No more work on the older frontends](#no-more-work-on-the-older-frontends).
 - Issue: [#782](https://github.com/tuna-os/installer/issues/782)
 - Related: [#774](https://github.com/tuna-os/installer/issues/774),
   [#443](https://github.com/tuna-os/installer/issues/443),
   [which left-out features come back](rune-features.md),
   [tunaOS#4905](https://github.com/tuna-os/tunaOS/issues/4905) and its
   [ADR 0018](https://github.com/tuna-os/tunaOS/blob/main/docs/adr/0018-image-installer-suite-and-fisherman-retirement.md)
+
+## No more work on the older frontends
+
+**The maintainer decided, on 2026-12-31:** stop improving the old installers
+and move to the new one. It is built on Rune, and its default flow is the one
+of GNOME Setup.
+
+The older frontends are `bootc_installer/` with `data/` and `flatpak/`, and
+everything under `frontends/`. How we apply the decision (Claude's reading,
+which the maintainer can change):
+
+- They get a change only for a defect that blocks an install, loses data or is
+  a security problem, and only while a live ISO still ships them. Dependency
+  updates count as that. Features, looks, tests, translations and refactors go
+  to `shared/wizard/` and `<name>-rune/`, or nowhere.
+- This starts now, not at the switch of each desktop. It replaces "fixes only"
+  in section 2 and "during that time" in section 4.
+- **The installer medium** does not follow the order in section 3. It switches
+  KDE, COSMIC, Niri, XFCE and Pantheon together, after GNOME
+  ([tunaOS#6645](https://github.com/tuna-os/tunaOS/pull/6645)). They build from
+  one pin, and each cell has its own test install.
+- **The live ISOs and the published Flatpaks** keep the order and the gates of
+  section 3, because users outside tunaOS get those too.
 
 ## Context
 
