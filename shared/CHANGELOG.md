@@ -18,7 +18,7 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
-## 2026-12-30: the probe reader says when Secure Boot is off
+## 2026-12-31: the probe reader says when Secure Boot is off
 
 - Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
   only when `fisherman probe --json` reports `system.secure_boot` as false
