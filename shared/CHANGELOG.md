@@ -18,6 +18,18 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
+
+- Added: `wizard/scripts/flatpak-pictures.sh` and
+  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
+  frontend on Rune and pictures its windows on a virtual X server, with a
+  test product and the desktop's icon theme on the host. What a frontend
+  shows and what it writes to the recipe do not change. The five frontends
+  in `frontends/` have nothing to do.
+
+Contracts version: `2.12.3`
+Contracts sha256: `eb5ca8fc160da03df14f4440227b97559fd61899d39a6085c6051e0226e5aa10`
+
 ## 2026-12-30: page defects of the wizard on Rune (#811)
 
 - Fixed: `wizard/` names the minimum size that fishermand reports on the "No
@@ -34,18 +46,6 @@ schema only.
 
 Contracts version: `2.12.2`
 Contracts sha256: `09e9a125e94c178335163f708d0b97fc9dc28df91f7dec1e196dab5dcb817aa6`
-
-## 2026-12-30: the Flatpaks of the frontends on Rune are pictured (#776)
-
-- Added: `wizard/scripts/flatpak-pictures.sh` and
-  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
-  frontend on Rune and pictures its windows on a virtual X server, with a
-  test product and the desktop's icon theme on the host. What a frontend
-  shows and what it writes to the recipe do not change. The five frontends
-  in `frontends/` have nothing to do.
-
-Contracts version: `2.12.2`
-Contracts sha256: `6dbac3032f12459a8cc49d9a001aa8549067487466beb91af8cb5e953fc40a17`
 
 ## 2026-12-30: the wizard on Rune says what it left out or could not do
 
