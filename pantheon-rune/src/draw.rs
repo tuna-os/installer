@@ -92,7 +92,11 @@ fn is_plain(screen: &Screen) -> bool {
     screen.blocks.iter().all(|block| {
         matches!(
             block,
-            Block::Notice(..) | Block::Progress(_) | Block::Buttons(_) | Block::Details { .. }
+            Block::Notice(..)
+                | Block::Progress(_)
+                | Block::Slide(_)
+                | Block::Buttons(_)
+                | Block::Details { .. }
         )
     })
 }
@@ -241,6 +245,17 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
         Block::Notice(tone, words) => notice(b, *tone, words),
         Block::Summary(facts) => summary(b, facts),
         Block::Progress(progress) => bar(b, progress),
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| icon::colorful(path, 128.0, &s));
+            let title = HeaderLabel::title(&slide.title).centered().build(b);
+            let line = Label::new(&slide.description).centered().build(b);
+            let all = col().w_full().items_center().gap(6.0);
+            all.children(picture).child(title).child(line)
+        }
         Block::Key { key, code } => {
             let key = Label::new(key).mono().centered().build(b);
             let all = col().w_full().items_center().gap(GAP).px(GAP).py(GAP);

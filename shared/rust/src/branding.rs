@@ -15,6 +15,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use crate::tour::{self, Slide};
+
 const ENV_FILE: &str = "BOOTC_INSTALLER_BRANDING";
 /// Overrides `name` only. Exists for the screenshot harness: the CI runner's
 /// `PRETTY_NAME` is "Ubuntu 24.04 LTS", and the committed docs walkthrough
@@ -59,6 +61,9 @@ pub struct Branding {
     pub copy: HashMap<String, String>,
     pub assets: HashMap<String, String>,
     pub confirm_quotes: HashMap<String, Vec<String>>,
+    /// The still slides of the progress page, as the file has them; see
+    /// [`Branding::slides_or`].
+    pub slides: Vec<Slide>,
     /// The file's `extensions.<frontend>` objects, each for one frontend
     /// only (shared/branding/README.md). Null when the file has none.
     pub extensions: serde_json::Value,
@@ -80,6 +85,20 @@ impl Branding {
         }
         // Last, so that a given name goes before the product's.
         line.replace("{name}", &self.name)
+    }
+
+    /// The slides of the progress page: the branding file's, else those of the
+    /// selected image's `carousel`, never both. `{name}` is filled in.
+    pub fn slides_or(&self, carousel: &[serde_json::Value]) -> Vec<Slide> {
+        let mut slides = match self.slides.is_empty() {
+            true => tour::slides_from_carousel(carousel),
+            false => self.slides.clone(),
+        };
+        for slide in &mut slides {
+            slide.title = slide.title.replace("{name}", &self.name);
+            slide.description = slide.description.replace("{name}", &self.name);
+        }
+        slides
     }
 }
 
@@ -199,6 +218,7 @@ pub fn from_sources(
         copy: copy_defaults(),
         assets: ASSET_KEYS.iter().map(|k| (k.to_string(), String::new())).collect(),
         confirm_quotes: HashMap::new(),
+        slides: file_slides(file),
         extensions: file.and_then(|f| f.get("extensions")).cloned().unwrap_or_default(),
         from_file: file.is_some(),
     };
@@ -244,6 +264,22 @@ pub fn from_sources(
         }
     }
     b
+}
+
+/// The `slides` of the file. One without a title and a description is left
+/// out; one with no usable `image` has its text only.
+fn file_slides(file: Option<&serde_json::Map<String, serde_json::Value>>) -> Vec<Slide> {
+    let list = file.and_then(|f| f.get("slides")).and_then(|v| v.as_array());
+    let slide = |value: &serde_json::Value| {
+        let text = |key| value.get(key).and_then(|v| v.as_str()).map_or("", str::trim);
+        let (title, description) = (text("title"), text("description"));
+        (!title.is_empty() && !description.is_empty()).then(|| Slide {
+            title: title.into(),
+            description: description.into(),
+            image: text("image").into(),
+        })
+    };
+    list.into_iter().flatten().filter_map(slide).collect()
 }
 
 /// `KEY=value` pairs with quotes and backslash escapes removed. Lines that do
@@ -473,6 +509,36 @@ mod tests {
             b.text_with("confirm_warning", &[("disk", "/dev/sda")]),
             "Everything on /dev/sda will be erased. This cannot be undone."
         );
+    }
+
+    #[test]
+    fn slides_are_read_and_malformed_ones_skipped() {
+        let file = serde_json::json!({ "name": "Marlin", "slides": [
+            { "title": "Installing {name}", "description": "{name} is coming", "image": "/a.png" },
+            "nonsense",
+            { "title": "No text" },
+            { "title": " ", "description": "Blank title" },
+            { "title": "Two", "description": "No picture", "image": 3 },
+        ]});
+        let brand = from_sources(file.as_object(), None, "");
+        let carousel = [serde_json::json!({ "title": "Catalog", "description": "Other" })];
+        let slides = brand.slides_or(&carousel);
+        assert_eq!(slides.len(), 2, "{slides:?}");
+        assert_eq!(slides[0].title, "Installing Marlin");
+        assert_eq!(slides[0].description, "Marlin is coming");
+        assert_eq!(slides[0].image, "/a.png");
+        assert_eq!(slides[1].image, "");
+    }
+
+    #[test]
+    fn without_slides_the_carousel_has_them() {
+        let file = serde_json::json!({ "name": "Marlin", "slides": [] });
+        let brand = from_sources(file.as_object(), None, "");
+        let carousel = [serde_json::json!({ "title": "{name}", "description": "In {name}" })];
+        let slides = brand.slides_or(&carousel);
+        assert_eq!(slides[0].title, "Marlin");
+        assert_eq!(slides[0].description, "In Marlin");
+        assert!(brand.slides_or(&[]).is_empty());
     }
 
     #[test]

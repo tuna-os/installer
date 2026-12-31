@@ -201,3 +201,17 @@ fn the_chosen_row_stops_clear_of_the_fade() {
         assert!(row[1] + row[3] <= end - 32.0, "{name}: {row:?} in {body:?}");
     }
 }
+
+#[test]
+fn a_slide_is_drawn_during_the_install() {
+    let mut t = open("install");
+    t.act(|app, _| {
+        app.0.system.brand.slides = vec![bootc_wizard::bootc_shared::tour::Slide {
+            title: "Slide title".into(),
+            description: "Slide text".into(),
+            image: String::new(),
+        }];
+    });
+    assert!(t.reads("Slide title"));
+    assert!(t.reads("Slide text"));
+}

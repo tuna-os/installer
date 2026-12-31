@@ -286,6 +286,17 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
             let bar = progress(b, "progress", &now.step, Some(now.fraction));
             col().w_full().gap(space::XXS).child(words).child(bar)
         }
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| theme::is_colorful(path));
+            let words = |e: El| e.align(Align::Center).w_full();
+            let all = col().w_full().items_center().gap(space::XXS);
+            all.children(picture.map(|path| theme::any(path, 128.0, s.fg)))
+                .child(words(s.text(&slide.title, s.heading()).role("heading")))
+                .child(words(s.text(&slide.description, s.body())))
+        }
         Block::Key { key, code } => {
             let key = s.text(key, s.monotext()).selectable(true);
             let key = col().grow(1.0).shrink().min_w(0.0).child(key);

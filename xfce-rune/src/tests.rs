@@ -129,3 +129,17 @@ fn the_progress_bar_has_no_number_over_it() {
     let bar = bar.iter().find(|e| e.key.as_deref() == Some("progress"));
     assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
 }
+
+#[test]
+fn a_slide_is_drawn_during_the_install() {
+    let mut t = open("install");
+    t.act(|app, _| {
+        app.0.system.brand.slides = vec![bootc_wizard::bootc_shared::tour::Slide {
+            title: "Slide title".into(),
+            description: "Slide text".into(),
+            image: String::new(),
+        }];
+    });
+    assert!(t.reads("Slide title"));
+    assert!(t.reads("Slide text"));
+}

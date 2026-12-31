@@ -27,6 +27,8 @@ use crate::{gate, legacy, words};
 pub const MIN_PASSWORD: usize = 8;
 /// How long a copied key stays in the clipboard.
 pub const SECRET_STAYS: Duration = Duration::from_secs(120);
+/// How long a slide shows before the next one.
+const SLIDE_STAYS: Duration = Duration::from_millis(if cfg!(test) { 100 } else { 8000 });
 
 /// Something to do in the wizard, from another thread.
 pub type Job = Box<dyn FnOnce(&mut Wizard) + Send>;
@@ -196,6 +198,10 @@ pub struct Wizard {
     /// What the deprecated command said it will do. The install is bound to it.
     pub(crate) plan: Option<Value>,
     pub(crate) run: Run,
+    /// How many times the slides turned since the progress page was entered.
+    pub(crate) slide: usize,
+    /// Counts the timers of the slides, so that only the last one goes on.
+    slide_timer: u64,
     pub(crate) key: RecoveryKey,
     pub(crate) copied: bool,
     pub(crate) handoff: Handoff,
@@ -249,6 +255,8 @@ impl Wizard {
             refused: Vec::new(),
             plan: None,
             run: Run::default(),
+            slide: 0,
+            slide_timer: 0,
             key: RecoveryKey::default(),
             copied: false,
             handoff: Handoff::default(),
@@ -565,7 +573,10 @@ impl Wizard {
                 self.check_account();
             }
             Page::Confirm => self.check_all(),
-            Page::Progress => self.start_install(),
+            Page::Progress => {
+                self.start_install();
+                self.start_slides();
+            }
             Page::Recovery => self.make_key(),
             Page::Done => self.enter_done(),
             _ => {}
@@ -1015,6 +1026,25 @@ impl Wizard {
             {
                 *left = left.saturating_sub(1);
                 wizard.count_down(visit);
+            }
+        });
+    }
+
+    fn start_slides(&mut self) {
+        self.slide = 0;
+        self.slide_timer += 1;
+        // Without a window nothing waits, and the first slide stays.
+        if self.remote.is_some() && self.slides().len() > 1 {
+            self.turn_slides(self.slide_timer);
+        }
+    }
+
+    fn turn_slides(&mut self, timer: u64) {
+        let wait = || std::thread::sleep(SLIDE_STAYS);
+        self.background(wait, move |wizard, ()| {
+            if wizard.slide_timer == timer && wizard.page == Page::Progress {
+                wizard.slide += 1;
+                wizard.turn_slides(timer);
             }
         });
     }

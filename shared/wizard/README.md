@@ -51,6 +51,8 @@ UPDATE=1 cargo test
 ```
 
 `branding.json` replaces the lines that have a `copy` key (`shared/branding/README.md`).
+The progress page shows its `slides`, or else the `carousel` of the picked image
+("Progress slides" there).
 
 ## Tests
 

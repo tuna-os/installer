@@ -127,3 +127,17 @@ fn the_window_asks_before_it_closes() {
     t.click("dialog-back");
     assert_eq!(page(&t), Page::Progress);
 }
+
+#[test]
+fn a_slide_is_drawn_during_the_install() {
+    let mut t = open("install");
+    t.act(|app, _| {
+        app.0.system.brand.slides = vec![bootc_wizard::bootc_shared::tour::Slide {
+            title: "Slide title".into(),
+            description: "Slide text".into(),
+            image: String::new(),
+        }];
+    });
+    assert!(t.reads("Slide title"));
+    assert!(t.reads("Slide text"));
+}

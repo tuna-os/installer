@@ -18,8 +18,9 @@ use bootc_shared::{branding, image_catalog, probe};
 use serde_json::{Map, Value, json};
 
 use crate::preview;
+use crate::recipe::Image;
 use crate::region::Regions;
-use crate::screen::{Block, Choices, Kind, Picture, Screen};
+use crate::screen::{Block, Choices, Kind, Picture, Screen, Slide};
 use crate::system::{self, System};
 use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
 use crate::words::{MOST_DETAIL, MOST_LINE, MOST_TITLE};
@@ -1400,4 +1401,107 @@ fn a_computer_restarts_after_the_daemon_died() {
     assert_eq!(after, before + 1);
     assert!(!notices(&w.screen()).contains("could not"));
     drop(daemon);
+}
+
+/// The progress page with these slides in the branding file and these in the catalog.
+fn installing(slides: Value, carousel: Value) -> Wizard {
+    let file = json!({ "name": "Example OS", "slides": slides });
+    let brand = branding::from_sources(file.as_object(), None, "");
+    let mut w = Wizard::new(preview::system(brand), Desktop::default());
+    let mut leaf = w.system.catalog.leaves[0].clone();
+    leaf.carousel = carousel.as_array().unwrap().clone();
+    w.image = Image::Listed(Box::new(leaf));
+    w.page = Page::Progress;
+    w
+}
+
+/// The slide on the page, which is right below the progress bar.
+fn slide(w: &Wizard) -> Option<Slide> {
+    let screen = w.screen();
+    let at = screen
+        .blocks
+        .iter()
+        .position(|b| matches!(b, Block::Slide(_)))?;
+    assert!(matches!(screen.blocks[at - 1], Block::Progress(_)));
+    match &screen.blocks[at] {
+        Block::Slide(slide) => Some(slide.clone()),
+        _ => None,
+    }
+}
+
+fn texts(title: &str) -> Value {
+    json!({ "title": title, "description": "In {name}" })
+}
+
+#[test]
+fn the_slides_of_the_product_go_before_those_of_the_image() {
+    let folder = tempfile::tempdir().unwrap();
+    let picture = folder.path().join("slide.png");
+    std::fs::write(&picture, b"png").unwrap();
+    let mut first = texts("Product");
+    first["image"] = json!(picture);
+    let w = installing(json!([first]), json!([texts("Image")]));
+    let slide = slide(&w).unwrap();
+    assert_eq!(slide.title, "Product");
+    assert_eq!(slide.description, "In Example OS");
+    assert_eq!(slide.image.as_deref(), picture.to_str());
+}
+
+#[test]
+fn the_image_has_slides_when_the_product_has_none() {
+    let w = installing(json!([]), json!([texts("{name} image")]));
+    assert_eq!(slide(&w).unwrap().title, "Example OS image");
+}
+
+#[test]
+fn without_slides_there_is_nothing() {
+    assert_eq!(slide(&installing(json!([]), json!([]))), None);
+}
+
+#[test]
+fn a_slide_with_a_picture_that_is_not_there_has_only_text() {
+    for image in [
+        "/nowhere/slide.png",
+        "/",
+        "theme-name",
+        "relative/slide.png",
+    ] {
+        let mut one = texts("Product");
+        one["image"] = json!(image);
+        let w = installing(json!([one]), json!([]));
+        assert_eq!(slide(&w).unwrap().image, None, "{image}");
+    }
+}
+
+#[test]
+fn the_slides_turn_and_start_over() {
+    let mut w = installing(json!([texts("One"), texts("Two")]), json!([]));
+    let title = |w: &Wizard| slide(w).unwrap().title;
+    // As while an install runs, so that none is started.
+    w.run.on = true;
+    w.show(Page::Progress);
+    assert_eq!(title(&w), "One", "without a window nothing turns");
+
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    w.show(Page::Progress);
+    // Entered once more, it still has one timer.
+    w.show(Page::Progress);
+    for next in ["Two", "One", "Two"] {
+        wait(&mut w, &jobs, next, |w| title(w) == next);
+    }
+    w.page = Page::Done;
+    let quiet = Instant::now();
+    while quiet.elapsed() < Duration::from_secs(1) {
+        if let Ok(job) = jobs.recv_timeout(Duration::from_millis(100)) {
+            job(&mut w);
+        }
+    }
+    assert!(
+        jobs.recv_timeout(Duration::from_millis(500)).is_err(),
+        "it stops with the page"
+    );
 }

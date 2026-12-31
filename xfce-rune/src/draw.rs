@@ -132,7 +132,11 @@ fn is_plain(screen: &Screen) -> bool {
     screen.blocks.iter().all(|block| {
         matches!(
             block,
-            Block::Notice(..) | Block::Progress(_) | Block::Buttons(_) | Block::Details { .. }
+            Block::Notice(..)
+                | Block::Progress(_)
+                | Block::Slide(_)
+                | Block::Buttons(_)
+                | Block::Details { .. }
         )
     })
 }
@@ -314,6 +318,18 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
             let words = words.child(dim(b, &progress.count));
             let bar = bar(b, &progress.step, progress.fraction);
             col().w_full().gap(6.0).child(words).child(bar)
+        }
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| icon::any(path, 128.0, Style::of(b).fg));
+            let words = |e: El| row().w_full().justify_center().child(e.center());
+            let all = col().w_full().items_center().gap(6.0);
+            all.children(picture)
+                .child(words(title(b, &slide.title)))
+                .child(words(label(b, &slide.description)))
         }
         Block::Key { key, code } => {
             // A line has half of it.

@@ -63,6 +63,8 @@ pub enum Block {
     Notice(Tone, String),
     Summary(Vec<Fact>),
     Progress(Progress),
+    /// Something to look at while the install runs.
+    Slide(Slide),
     /// A secret to write down, with the same as a code to scan. It is read aloud nowhere.
     Key {
         key: String,
@@ -179,6 +181,14 @@ pub struct Progress {
     pub step: String,
     /// `3 of 9`, or nothing.
     pub count: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slide {
+    pub title: String,
+    pub description: String,
+    /// A picture: the path of a file that is there.
+    pub image: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

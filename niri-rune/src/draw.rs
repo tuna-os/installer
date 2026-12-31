@@ -91,6 +91,8 @@ fn height(block: &Block) -> f32 {
         Block::Summary(facts) => 66.0 * facts.len().div_ceil(2) as f32,
         Block::Key { .. } | Block::Code(..) => 270.0,
         Block::Log(_) => 220.0,
+        Block::Slide(slide) if slide.image.is_some() => 210.0,
+        Block::Slide(_) => 80.0,
         Block::Details { open, blocks, .. } if *open => {
             52.0 + blocks.iter().map(height).sum::<f32>()
         }
@@ -285,6 +287,19 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
         }
         Block::Summary(facts) => summary(b, facts, 2),
         Block::Progress(progress) => bar(b, progress),
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| icon::any(path, 128.0, t.text));
+            let title = words(&slide.title, t.title(), t.text).role("heading");
+            let line = words(&slide.description, t.body(), t.text_variant);
+            let all = col().w_full().items_center().gap(SPACE_S);
+            all.children(picture)
+                .child(title.w_full().align(Align::Center))
+                .child(line.w_full().align(Align::Center))
+        }
         Block::Key { key, code } => {
             let key = words(key, t.mono(t.large()), t.text).wrap_anywhere();
             let key = key.w_full().align(Align::Center).selectable(true);

@@ -235,8 +235,11 @@ The progress page takes the first of these, and does not merge them:
 2. else the `carousel` of the selected catalog image;
 3. else nothing: no empty frame, placeholder or default slide.
 
-No frontend renders this key yet. The Rune frontends will after #752
-(#785).
+A slide of `slides` without a title and a description is left out. With
+several slides the page shows one at a time, in the order given, about 8
+seconds each, and starts over after the last.
+
+The Rune frontends show the slides (`shared/wizard/`); the others don't.
 
 ## Pinning branding for screenshots
 

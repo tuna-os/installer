@@ -258,6 +258,22 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
             let bar = ProgressBar::new(progress.fraction.into()).label(&progress.step);
             all.child(words.child(count)).child(bar)
         }
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| Raw(icon::any(path, 128.0, s.fg).self_center()));
+            picture
+                .into_iter()
+                .fold(all, Container::child)
+                .child(
+                    Label::new(&slide.title)
+                        .style(LabelStyle::Heading)
+                        .centered(),
+                )
+                .child(Label::new(&slide.description).centered())
+        }
         Block::Key { key, code } => {
             let key = Label::new(key).style(LabelStyle::Monospace).centered();
             let card = vbox(GAP).card().margin(18.0, 18.0).centered();
