@@ -725,6 +725,9 @@ msgstr ""
 msgid "The installer could not check the copy. Choose to download the image."
 msgstr ""
 
+msgid "The installer could not copy the Secure Boot start files to the disk."
+msgstr ""
+
 msgid "The installer could not finish writing the disk."
 msgstr ""
 

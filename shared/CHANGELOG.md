@@ -26,8 +26,18 @@ schema only.
   in sight nothing is known, as before. The six shipped frontends have to do
   nothing.
 
-Contracts version: `2.23.4`
-Contracts sha256: `00f734cfb89fcf6c20010706ab348c7fec04d257b88bc0d8d1bd2957b0134376`
+Contracts version: `2.24.1`
+Contracts sha256: `6eeafa57d234fe22ee0e8c7c53a3d1243746ad19b557fee667d229846811a6b8`
+
+## 2026-12-31: a failure line for bootloader_failed
+
+- Added: `branding/copy-defaults.json` has `validate_bootloader_failed`, the
+  failure-page line for fisherman's new failure code `bootloader_failed`
+  (tuna-os/fisherman#618). The fisherman pin moves to that change. A frontend
+  that reads the defaults has nothing to do.
+
+Contracts version: `2.24.0`
+Contracts sha256: `290ad0bf8027130075e8d8c19c6ae1c9723181a6a4c523d67df50a614e8f3054`
 
 ## 2026-12-31: the end-to-end driver of the frontends on Rune can encrypt the disk (#804)
 
