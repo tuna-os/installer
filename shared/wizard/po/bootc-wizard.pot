@@ -380,6 +380,15 @@ msgstr ""
 msgid "Step {step} of {total}"
 msgstr ""
 
+msgid "Strength: fair"
+msgstr ""
+
+msgid "Strength: strong"
+msgstr ""
+
+msgid "Strength: weak"
+msgstr ""
+
 msgid "Switching to the new system…"
 msgstr ""
 

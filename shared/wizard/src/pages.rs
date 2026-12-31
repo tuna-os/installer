@@ -50,6 +50,27 @@ fn sentence(message: &str) -> String {
     format!("{}{}{end}", first.to_uppercase(), letters.as_str())
 }
 
+/// How strong a password or passphrase is. It is only advice: [`MIN_PASSWORD`] is the rule.
+pub(crate) fn strength(secret: &str) -> Option<&'static str> {
+    if secret.is_empty() {
+        return None;
+    }
+    let kinds: [fn(char) -> bool; 4] = [
+        char::is_uppercase,
+        char::is_lowercase,
+        |c| c.is_numeric(),
+        |c| !c.is_alphanumeric(),
+    ];
+    let kinds = kinds.iter().filter(|kind| secret.chars().any(kind)).count();
+    Some(if kinds < 2 {
+        words::STRENGTH_WEAK
+    } else if secret.chars().count() < 12 || kinds < 3 {
+        words::STRENGTH_FAIR
+    } else {
+        words::STRENGTH_STRONG
+    })
+}
+
 impl Wizard {
     /// What the window shows.
     pub fn screen(&self) -> Screen {
@@ -479,6 +500,7 @@ impl Wizard {
             let differ = words::PASSPHRASES_DIFFER;
             let ids = ["passphrase", "passphrase-again"];
             blocks.push(Block::Fields(self.secret_twice(ids, names, differ)));
+            blocks.extend(self.strength_line("passphrase"));
         } else if !self.problem("passphrase").is_empty() {
             blocks.push(Block::Notice(Tone::Error, self.problem("passphrase")));
         }
@@ -512,6 +534,11 @@ impl Wizard {
         vec![first, again]
     }
 
+    /// How strong the secret of `field` is, once there is one.
+    fn strength_line(&self, field: &str) -> Option<Block> {
+        strength(self.field(field)).map(|words| notice(Tone::Info, words))
+    }
+
     fn account(&self) -> Screen {
         let hostname = self.text_field("hostname", words::HOSTNAME);
         if !self.needs_account() {
@@ -528,8 +555,14 @@ impl Wizard {
         let names = [words::PASSWORD, words::PASSWORD_AGAIN];
         let ids = ["password", "password-again"];
         fields.extend(self.secret_twice(ids, names, words::PASSWORDS_DIFFER));
-        fields.push(hostname);
-        let mut blocks = vec![Block::Fields(fields)];
+        let mut blocks = match self.strength_line("password") {
+            // It stands right after the passwords.
+            Some(line) => vec![Block::Fields(fields), line, Block::Fields(vec![hostname])],
+            None => {
+                fields.push(hostname);
+                vec![Block::Fields(fields)]
+            }
+        };
         // The deprecated command can't set it.
         if self.system.daemon {
             blocks.push(Block::Switch(Switch {

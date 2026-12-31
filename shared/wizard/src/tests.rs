@@ -22,7 +22,7 @@ use crate::region::Regions;
 use crate::screen::{Block, Choices, Kind, Picture, Screen};
 use crate::system::{self, System};
 use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
-use crate::words::{MOST_DETAIL, MOST_LINE, MOST_TITLE};
+use crate::words::{self, MOST_DETAIL, MOST_LINE, MOST_TITLE};
 
 const NVME: &str = "/dev/nvme0n1";
 
@@ -212,6 +212,57 @@ fn legacy() -> Wizard {
     system.regions = regions();
     system.demo = true;
     Wizard::new(system, Desktop::default())
+}
+
+#[test]
+fn a_secret_is_rated_by_its_length_and_its_kinds_of_character() {
+    use crate::pages::strength;
+    let levels = [
+        ("", None),
+        ("abcdefghijklmnop", Some(words::STRENGTH_WEAK)),
+        ("123456789012", Some(words::STRENGTH_WEAK)),
+        ("correct horse", Some(words::STRENGTH_FAIR)),
+        ("Abcdefg1234", Some(words::STRENGTH_FAIR)),
+        ("Abcdefg12345", Some(words::STRENGTH_STRONG)),
+        ("abcdefgh 123", Some(words::STRENGTH_STRONG)),
+        // Characters are counted, not bytes.
+        ("Äbcdefg123é", Some(words::STRENGTH_FAIR)),
+    ];
+    for (secret, level) in levels {
+        assert_eq!(strength(secret), level, "{secret}");
+    }
+}
+
+#[test]
+fn the_strength_is_shown_and_never_holds_up_next() {
+    let mut w = legacy();
+    w.go_to(Page::Encryption);
+    w.pick("encryption", "luks-passphrase");
+    assert!(!notices(&w.screen()).contains(words::STRENGTH_WEAK));
+    for (page, field) in [
+        (Page::Encryption, "passphrase"),
+        (Page::Account, "password"),
+    ] {
+        assert_eq!(w.page, page);
+        if page == Page::Account {
+            w.write("fullname", "Jo Fisher");
+        }
+        w.type_twice(field, "abcdefgh");
+        let screen = w.screen();
+        judge(&screen);
+        // The line comes right after the fields of the secret.
+        let mut blocks = screen.blocks.iter();
+        let found = blocks.find(|b| {
+            matches!(b, Block::Fields(fields) if fields.last().is_some_and(|f| f.id.ends_with("-again")))
+        });
+        assert!(found.is_some(), "{field}");
+        assert!(matches!(blocks.next(),
+            Some(Block::Notice(_, line)) if line == words::STRENGTH_WEAK));
+        // The other fields are still written to.
+        w.write("hostname", "box");
+        w.go("next");
+    }
+    assert_eq!(w.field("hostname"), "box");
 }
 
 #[test]

@@ -1,0 +1,12 @@
+# German words of shared/wizard that no other frontend has.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Strength: weak"
+msgstr "Stärke: schwach"
+
+msgid "Strength: fair"
+msgstr "Stärke: mittel"
+
+msgid "Strength: strong"
+msgstr "Stärke: stark"
