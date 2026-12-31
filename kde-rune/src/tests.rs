@@ -222,3 +222,28 @@ fn from_the_first_page_to_the_last_with_the_keyboard() {
         },
     );
 }
+
+#[test]
+fn the_blocks_of_a_dialog_are_as_wide_as_its_line() {
+    add_icons();
+    let mut seen = 0;
+    for size in [(860.0, 660.0), (640.0, 480.0)] {
+        for name in preview::NAMES {
+            let wizard = preview::open(name, Desktop::default()).unwrap();
+            if wizard.dialog().is_none_or(|d| d.blocks.is_empty()) {
+                continue;
+            }
+            let mut t = Tester::new(Installer(wizard), size);
+            // The line is as wide as the dialog is inside its border.
+            let [x, _, width, _] = place(&mut t, "dialog-dialog");
+            let [left, _, wide, _] = place(&mut t, "dialog-body");
+            assert_eq!(
+                [left, wide],
+                [x + 1.0, width - 2.0],
+                "{name} at {size:?}: the blocks end short of the margin"
+            );
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "no dialog has blocks");
+}

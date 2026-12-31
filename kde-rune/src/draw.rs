@@ -230,7 +230,9 @@ fn dialog(b: &mut B<'_>, screen: &Screen) {
     let dialog = if screen.blocks.is_empty() {
         dialog
     } else {
-        let content = col().w(380.0).px(units::LARGE_SPACING).gap(GAP);
+        // As wide as the toolkit makes the line beside the picture, so both end at one margin.
+        let wide = 400.0_f32.min(b.width - 4.0 * units::GRID_UNIT);
+        let content = col().w(wide).px(units::LARGE_SPACING).gap(GAP);
         let content = match screen.blocks.as_slice() {
             // A long text scrolls in its own room, and the buttons stay under it.
             [one @ Block::Text(_)] => {
