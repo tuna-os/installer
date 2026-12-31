@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=bootc Installer (XFCE, Rune)
-Exec=bootc-installer-xfce
-Icon=org.tunaos.InstallerXfceRune
-Terminal=false
-Type=Application
-Categories=XFCE;System;Settings;
-StartupNotify=true

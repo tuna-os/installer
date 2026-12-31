@@ -29,11 +29,24 @@ schema only.
   passphrase in `Install`.
 - The deprecated `fisherman` command asks before the install, as before.
 - `probe/`, `e2e/`: the fisherman pin moves, and its probe reports
-  `system.secure_boot`. The fixtures carry it. No frontend reads it yet.
+  `system.secure_boot`. The fixtures carry it, and the preselection of 2.14.0
+  takes effect.
 - Used by the six frontends on Rune. The shipped frontends do not change.
 
+Contracts version: `2.15.0`
+Contracts sha256: `4a7f7c809375d63e2294142b63d9bd1c9a20deb892e01764210c2369400526a1`
+
+## 2026-12-31: the probe reader says when Secure Boot is off
+
+- Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
+  only when `fisherman probe --json` reports `system.secure_boot` as false
+  (tuna-os/ohio#590). GNOME then preselects a passphrase without the TPM and
+  says on the TPM choices that anyone who has the computer can open the
+  disk. KDE, COSMIC, Niri, XFCE and Pantheon do not use it yet. The field
+  needs a newer fisherman pin; until then nothing changes.
+
 Contracts version: `2.14.0`
-Contracts sha256: `b6cf7e5e2af2830d9b6346e936e70ffe779e3af9e26560878cf8de4a22185e97`
+Contracts sha256: `fec033d6c939b21ee67dc82aa6f060b2e7031312530ad5542c58dfd20de961ae`
 
 ## 2026-12-31: the wizard has a German catalog
 
