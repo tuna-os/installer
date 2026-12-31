@@ -82,7 +82,8 @@ jobs:
           python-version: "3.12"
 
       # PyYAML: tests/unit/test_release_gate.py reads the workflow files.
-      - run: pip install pytest pyyaml==6.0.2
+      # Pillow: tests/unit/test_rune_page_audit.py skips without it.
+      - run: pip install pytest pyyaml==6.0.2 pillow==12.3.0
 
       - run: pytest tests/unit/ -v --tb=short
 
