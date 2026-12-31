@@ -107,7 +107,15 @@ fn columns(fields: usize) -> usize {
 /// there is room for one; a list or a long text takes all the room there is.
 fn middle(b: &mut Build<'_, Installer>, screen: &Screen) -> El {
     let fills = |block: &Block| matches!(block, Block::List { .. } | Block::Text(_));
-    let high = screen.blocks.iter().map(|block| height(block) + SPACE_L);
+    // Under a secret there is room for the line of advice, also while it isn't there.
+    let high = screen.blocks_without_advice().map(|block| {
+        let advice = if block.is_secret() {
+            60.0 + SPACE_L
+        } else {
+            0.0
+        };
+        height(block) + SPACE_L + advice
+    });
     let high = high.sum::<f32>() * b.look.text_scale;
     let all = col().w_full().gap(SPACE_L);
     if screen.blocks.iter().any(fills) {

@@ -106,7 +106,7 @@ fn strip(s: &Style, screen: &Screen, phases: &[screen::Phase]) -> El {
 
 /// Whether so much is on a page that its picture stands beside the title.
 fn is_full(screen: &Screen) -> bool {
-    let high = screen.blocks.iter().map(|block| match block {
+    let high = screen.blocks_without_advice().map(|block| match block {
         Block::Choices(choices) => choices.rows.len(),
         Block::Fields(fields) => fields.len() + 1,
         Block::Summary(_) | Block::Text(_) | Block::List { .. } | Block::Key { .. } => 9,

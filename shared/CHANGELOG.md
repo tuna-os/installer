@@ -27,9 +27,26 @@ schema only.
   frontends do not.
 - The account page of `wizard/` has the computer name in a block of fields of
   its own. COSMIC and Xfce on Rune keep its name in line with the others.
+- Added: `Screen::blocks_without_advice` and `Block::is_secret`. Niri and
+  COSMIC on Rune choose the size of the head of a page by them, so that the
+  line does not change it while someone types.
 
 Contracts version: `2.13.0`
-Contracts sha256: `59c4c236be1c759ffb720884edf76730404b7fb077d369e20afcd4fca5fc3d37`
+Contracts sha256: `f1a4b8beab14ebdff14551747002a126edd6b4db3fb1659f083429d5ba750ac6`
+
+## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
+
+- Added: `wizard/scripts/flatpak-pictures.sh` and
+  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
+  frontend on Rune and pictures its windows on a virtual X server, with a
+  test product and the desktop's icon theme on the host. What a frontend
+  shows and what it writes to the recipe do not change. The five frontends
+  in `frontends/` have nothing to do.
+- Added: `audit.py --no-snap` for these release builds. It leaves out the
+  Japanese font check, which needs `--snap`.
+
+Contracts version: `2.12.4`
+Contracts sha256: `12b2b1fa64a1b4ee702c317f4d8ad26c844971f6590dc91b8fc777d7b31ef5c0`
 
 ## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
 

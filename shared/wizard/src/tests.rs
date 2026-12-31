@@ -280,10 +280,12 @@ fn typing_a_password_does_not_move_fields_to_another_block() {
     }
     let mut w = legacy();
     w.go_to(Page::Account);
-    let empty = ids(&w);
+    let size = |w: &Wizard| w.screen().blocks_without_advice().count();
+    let (empty, blocks) = (ids(&w), size(&w));
     for typed in ["a", "abcdefgh"] {
         w.write("password", typed);
         assert_eq!(ids(&w), empty, "{typed}");
+        assert_eq!(size(&w), blocks, "{typed}");
     }
 }
 
