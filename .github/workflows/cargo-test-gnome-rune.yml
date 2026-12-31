@@ -8,8 +8,8 @@ name: Cargo Tests (rune)
 # `wizard` runs the tests of everything but the drawing. Its walks run against
 # `fishermand --mock`, built from the fisherman submodule; FISHERMAND_REQUIRED
 # makes a walk that would be skipped fail.
-# `test` runs the tests of a frontend, pictures every page without a display and
-# reads the AT-SPI tree of every page in a real window under Xvfb. Rune draws
+# `test` runs the tests of a frontend, pictures every page without a display (also
+# small, at scale 2, dark and in high contrast) and reads the AT-SPI tree of every page in a real window under Xvfb. Rune draws
 # with Vulkan, so both need Mesa's lavapipe on a runner without a GPU.
 # `cargo-sources` holds the vendored sources of the Flatpak to Cargo.lock.
 
@@ -118,6 +118,9 @@ jobs:
           ../shared/wizard/scripts/capture.sh "$BINARY" pictures
           /usr/bin/python3 ../shared/wizard/scripts/audit.py "$BINARY" pictures
 
+      - name: picture every page small, at scale 2, dark and in high contrast
+        run: ../shared/wizard/scripts/variants.sh "$BINARY" pictures pictures-variants
+
       - name: picture every page in German
         run: |
           LANG_TO_SHOW=de_DE.UTF-8 ../shared/wizard/scripts/capture.sh "$BINARY" pictures-de
@@ -137,6 +140,7 @@ jobs:
           path: |
             ${{ matrix.desktop }}-rune/pictures/
             ${{ matrix.desktop }}-rune/pictures-de/
+            ${{ matrix.desktop }}-rune/pictures-variants/
             ${{ matrix.desktop }}-rune/atspi/
           if-no-files-found: warn
 

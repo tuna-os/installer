@@ -91,6 +91,13 @@ shared/wizard/scripts/capture.sh BINARY DIR
 shared/wizard/scripts/audit.py BINARY DIR
 ```
 
+The same pages in a small window, at scale 2, dark and in high contrast, next to those of
+`capture.sh`:
+
+```bash
+shared/wizard/scripts/variants.sh BINARY DIR OUT
+```
+
 ```bash
 xvfb-run -a dbus-run-session -- shared/wizard/scripts/screen-reader.py BINARY
 ```
