@@ -12,8 +12,8 @@ on:
       - 'meson_options.txt'
       - 'bootc_installer/meson.build'
       - '.github/workflows/validate-flatpak.yml'
-  push:
-    branches: [dev]
+  # A push to dev runs this through release-gate.yml.
+  workflow_call:
   merge_group:
   workflow_dispatch:
 
@@ -27,7 +27,6 @@ concurrency:
 jobs:
   validate:
     timeout-minutes: 15 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
-    # release-gate.yml requires this check by name (REQUIRED_CHECKS).
     name: Validate Flatpak manifests
     runs-on: ubuntu-24.04
     steps:

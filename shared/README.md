@@ -141,9 +141,8 @@ The end-to-end gate. Each frontend drives its real backend path to the Done
 page. `check-recipe.py` then examines the recipe that the frontend wrote, and
 `vm-install.sh` installs it and boots the result in a VM.
 `tests/unit/test_e2e_shim.py` covers the fisherman shim, and `e2e.yml` runs
-the gate on each push. `release-gate.yml` requires its jobs. A new frontend adds
-an `E2E (<name>)` job and an entry in the install matrix of `e2e.yml`, and
-the two job names in `REQUIRED_CHECKS`. See [e2e/README.md](e2e/README.md).
+the gate on each push. `release-gate.yml` calls it. A new frontend adds
+an `E2E (<name>)` job and an entry in the install matrix of `e2e.yml`. See [e2e/README.md](e2e/README.md).
 
 Each driver gives its frontend `e2e/catalog.json`, the one E2E catalog. A
 new driver reads that file and picks a leaf from it.

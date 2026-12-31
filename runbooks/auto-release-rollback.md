@@ -1,7 +1,7 @@
 # Runbook: rolling back a bad release
 
 > **Since the release gate** (`docs/RELEASE.md`), `release-gate.yml` tags a
-> `dev` commit only once every check on it is green, and `release.yml`
+> `dev` commit only once the release tests pass on it, and `release.yml`
 > publishes the tag. The gap this runbook was written for (a `dev` push
 > becoming `latest` with no validation) is closed. The recovery steps below
 > still apply to a release that passed CI and is bad anyway.
@@ -77,7 +77,6 @@ that pinned the tag directly instead of `latest`.
 
 ## Prevention
 
-A release is gated on every check on the commit
+A release is gated on the tests that `release-gate.yml` calls
 (`docs/RELEASE.md`). If a bad build still got through, the check that would
-have caught it is missing: add it to `dev`'s validation and, if it is
-path-filtered, to `REQUIRED_CHECKS` in `release-gate.yml`.
+have caught it is missing: add it to `release-gate.yml`.
