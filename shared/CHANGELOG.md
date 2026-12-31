@@ -29,7 +29,17 @@ schema only.
   six shipped frontends have to do nothing.
 
 Contracts version: `2.15.0`
-Contracts sha256: `2db7dc213345ff405bf3c463d836d86fcaa6a82b4c87c6db71361842bc97ea71`
+Contracts sha256: `76e796948a5abc31c426094092dfa8bb4abb8cc508c6fddbdc1102d23533180b`
+
+## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
+
+- Changed: typing in a search scrolls its list to the first row found, and
+  clearing it scrolls back to the pick. The list kept its old place before,
+  which hid the first matches above it.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.14.2`
+Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
 
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 
