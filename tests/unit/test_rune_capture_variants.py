@@ -17,7 +17,7 @@ STUB = """#!{python}
 import os, sys
 from PIL import Image
 if sys.argv[1:] == ["--list-pages"]:
-    sys.exit(print("welcome"))
+    sys.exit(print("welcome done"))
 option = lambda name: sys.argv[sys.argv.index(name) + 1]
 seen = [option("--size"), option("--scale"), option("--theme"),
         os.environ.get("RUNE_INCREASE_CONTRAST", "")]
@@ -30,7 +30,7 @@ image.save(option("--snap"))
 """
 
 
-def run(tmp_path, ignored=()):
+def run(tmp_path, ignored=(), missing=""):
     binary = tmp_path / "frontend"
     binary.write_text(STUB.format(python=sys.executable, ignored=list(ignored)))
     binary.chmod(0o755)
@@ -38,6 +38,8 @@ def run(tmp_path, ignored=()):
     for name in ("SIZE", "SCALE", "THEME", "RUNE_INCREASE_CONTRAST"):
         env.pop(name, None)
     subprocess.run([SCRIPTS / "capture.sh", binary, tmp_path / "default"], check=True, env=env)
+    for picture in (tmp_path / "default").glob(missing or "nothing"):
+        picture.unlink()
     return subprocess.run([SCRIPTS / "variants.sh", binary, tmp_path / "default", tmp_path / "out"],
                           env=env, capture_output=True, text=True)
 
@@ -49,11 +51,19 @@ def test_every_variant_is_pictured(tmp_path):
     assert all((tmp_path / "out" / name / "01-welcome.png").exists() for name in VARIANTS)
 
 
-@pytest.mark.parametrize("at, name", enumerate(["small", "scale2", "dark", "contrast"]))
+@pytest.mark.parametrize("at, name", list(enumerate(["small", "scale2", "dark", "contrast"])))
 def test_a_setting_that_changes_nothing_fails(tmp_path, at, name):
     done = run(tmp_path, ignored=[at])
     assert done.returncode != 0
     assert f"FAIL: {name} " in done.stderr
+
+
+# Every page, or only the last: the pages before it already differ from the default.
+@pytest.mark.parametrize("missing", ["*.png", "02-done.png"])
+def test_a_missing_default_picture_fails(tmp_path, missing):
+    done = run(tmp_path, missing=missing)
+    assert done.returncode != 0
+    assert "FAIL: no default picture " in done.stderr
 
 
 def test_ci_pictures_the_variants_and_keeps_them():

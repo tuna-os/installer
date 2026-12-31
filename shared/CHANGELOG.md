@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: pictures of the frontends on Rune in other settings (#825)
+
+- Added: `wizard/scripts/variants.sh` pictures every page small, at scale 2,
+  dark and in high contrast, and fails when a setting changes nothing.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.14.3`
+Contracts sha256: `3955f7bccb51d526b0eaee88d0cd46ea9c01eaeb3998940d926e39e487752a7e`
+
 ## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
 
 - Changed: typing in a search scrolls its list to the first row found, and
