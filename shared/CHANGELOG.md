@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the app icon moved to `shared/icons/` (#807)
+
+- Added: `icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg`,
+  moved from the root `data/icons/`, which the switch to `gnome-rune/` will
+  delete. GNOME and `gnome-rune/` install it. The KDE and COSMIC screenshot
+  captures read it. The icon itself did not change.
+- The Niri, XFCE and Pantheon frontends do not use it. Recipes do not change.
+
+Contracts version: `2.20.0`
+Contracts sha256: `2d24046be1400bee1ca95515f5deb9db90ca9f3272f2d3c0dc8ab09ababb07f8`
+
 ## 2026-12-31: still slides during the install (#785)
 
 - Added: `branding.json` may have a top-level `slides` list
