@@ -21,6 +21,7 @@ TOOLKIT = "https://github.com/hanthor/rune-adwaita"
 # command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
 DROP_IN = {
     "kde-rune": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
+    "niri-rune": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
     "xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
 }
 

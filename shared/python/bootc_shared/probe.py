@@ -115,6 +115,12 @@ def tpm_usable(result):
     return bool((result.get("tpm") or {}).get("usable"))
 
 
+def secure_boot_off(result):
+    """Whether the probe says Secure Boot is off. A probe that does not say
+    (an older fisherman, or no probe) is not "off"."""
+    return (result.get("system") or {}).get("secure_boot") is False
+
+
 def unmet_requirements(result):
     """Which minimum requirements this machine misses: "ram", "cpu", "uefi"."""
     return list((result.get("system") or {}).get("unmet") or [])
