@@ -1745,6 +1745,22 @@ fn a_copy_that_is_refused_holds_install() {
 }
 
 #[test]
+fn a_refusal_whose_line_a_product_hides_is_still_said() {
+    let mut w = can_copy();
+    let file =
+        json!({ "name": "Example OS", "copy": { "validate_source_reuse_source_moved": "" } });
+    w.system.brand = branding::from_sources(file.as_object(), None, "");
+    w.pick("source", "local");
+    w.refuse_reuse(&[Problem {
+        field: "sourceReuse".into(),
+        code: "source_reuse_source_moved".into(),
+        message: "the system moved".into(),
+    }]);
+    let said = notices(&front(&w));
+    assert!(said.contains("the system moved"), "{said}");
+}
+
+#[test]
 fn a_computer_that_can_copy_itself_goes_on_without_a_network() {
     let mut w = can_copy();
     w.escape();

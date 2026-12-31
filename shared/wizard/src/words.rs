@@ -367,113 +367,6 @@ pub const REUSE_DOWNLOAD_DETAIL: &str = "The installer downloads {value}.";
 pub const REUSE_LOCAL: &str = "This computer's installed system (experimental)";
 pub const REUSE_LOCAL_DETAIL: &str = "Works offline. The first update downloads the full image.";
 pub const REUSE_INSTALL_FROM: &str = "Install from this computer's bootc storage: {value}";
-/// Why the copy would be refused.
-pub const REUSE_PROBLEMS: [(&str, &str); 26] = [
-    (
-        "validate_source_reuse_experimental",
-        "The installer did not accept the experimental install from this computer's system. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_store_unsupported",
-        "The installer cannot install from this storage. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_digest_invalid",
-        "The identity of this computer's system is not valid. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_platform_invalid",
-        "The architecture of this computer's system is not valid. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_image_conflict",
-        "An install from this computer's system cannot also name an image. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_target_imgref_required",
-        "An install from this computer's system needs an image for updates. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_target_imgref_invalid",
-        "The image for updates must be in a registry. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_backend_unsupported",
-        "This system image cannot install from this computer's system. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_host_not_bootc",
-        "This computer does not run a bootc image. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_live_media",
-        "This computer runs from installation media. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_backend_not_qualified",
-        "The system that this computer runs cannot be copied. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_item_not_found",
-        "This computer no longer has that system. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_item_unverified",
-        "The installer cannot confirm which image this computer runs. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_platform_mismatch",
-        "The system of this computer is for a different architecture. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_sandboxed",
-        "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_command_unsupported",
-        "The bootc of this computer cannot copy its system. Update bootc, or choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_source_unavailable",
-        "The installer cannot read the system of this computer. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_source_moved",
-        "An update changed the system of this computer. Restart the computer, or choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_estimate_failed",
-        "The installer could not calculate the space for the copy. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_insufficient_space",
-        "This computer does not have enough free space for the copy. Free space in /var, or choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_destination_exists",
-        "An earlier copy is still on this computer. Remove the localhost/fisherman-reuse image, or choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_transfer_failed",
-        "The copy of this computer's system failed. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_disk_exhausted",
-        "The disk of this computer became full during the copy. Free space in /var, or choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_verify_failed",
-        "The installer could not check the copy. Choose to download the image.",
-    ),
-    (
-        "validate_source_reuse_identity_mismatch",
-        "The system of this computer changed during the copy. Try again when no update runs.",
-    ),
-    (
-        "validate_source_reuse_installed_digest_differs",
-        "The installed system is not the copy that the installer checked. Report this problem.",
-    ),
-];
 /// What the copy does, and the question before it is cancelled.
 pub const REUSE_PROGRESS: [(&str, &str); 23] = [
     (
@@ -721,8 +614,7 @@ mod tests {
     }
 
     fn is_copy_key(part: &str) -> bool {
-        let mut rows = REUSE_PROBLEMS.iter().chain(&REUSE_PROGRESS);
-        rows.any(|(key, _)| *key == part)
+        REUSE_PROGRESS.iter().any(|(key, _)| *key == part)
     }
 
     #[test]
@@ -736,15 +628,13 @@ mod tests {
             ("source_reuse_local_detail", REUSE_LOCAL_DETAIL),
             ("source_reuse_install_from", REUSE_INSTALL_FROM),
         ];
-        for (key, message) in one.iter().chain(&REUSE_PROBLEMS).chain(&REUSE_PROGRESS) {
+        for (key, message) in one.iter().chain(&REUSE_PROGRESS) {
             assert_eq!(*message, brand.copy[*key], "{key}");
         }
         // Each line the shared contract has is here.
-        let ours = |key: &&String| {
-            key.starts_with("validate_source_reuse_") || key.starts_with("progress_reuse_")
-        };
+        let ours = |key: &&String| key.starts_with("progress_reuse_");
         let theirs = brand.copy.keys().filter(ours).count();
-        assert_eq!(theirs, REUSE_PROBLEMS.len() + REUSE_PROGRESS.len());
+        assert_eq!(theirs, REUSE_PROGRESS.len());
         assert!(REUSE_LOCAL_DETAIL.chars().count() <= MOST_DETAIL);
     }
 

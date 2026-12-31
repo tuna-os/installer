@@ -234,12 +234,7 @@ impl Wizard {
 
     /// Shows why the copy of this computer's system would be refused, which holds Install.
     pub(crate) fn refuse_reuse(&mut self, problems: &[Problem]) {
-        let brand = &self.system.brand;
-        let said = |problem: &Problem| {
-            let key = format!("validate_{}", problem.code);
-            let own = words::table_line(brand, &words::REUSE_PROBLEMS, &key, "");
-            own.unwrap_or_else(|| words::problem(brand, problem))
-        };
+        let said = |problem| words::problem(&self.system.brand, problem);
         self.reuse_problems = problems.iter().map(said).collect();
     }
 

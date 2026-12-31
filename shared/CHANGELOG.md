@@ -18,6 +18,21 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
+
+- Added: `wizard/` offers to install from the bootc storage of this computer
+  (#267), with the copy keys of `probe/` and `progress/` in
+  `wizard/po/bootc-wizard.pot`. The download row names the image it downloads
+  (`source_reuse_download_detail`). The choice is experimental, never the default,
+  never on live media, and exists only with the fisherman command, not with the
+  daemon. The six Rune frontends draw it. The six shipped frontends already
+  offer it and have to do nothing.
+  The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
+  machine-written and not reviewed by a native speaker.
+
+Contracts version: `2.19.0`
+Contracts sha256: `915c5ced747f3dddceb2335d05122a2765e4c12ae1d0cf66c7eb1482f87c6857`
+
 ## 2026-12-31: credits in the wizard on Rune (#786)
 
 - Added: `wizard/` has a credits dialog, opened from a button on the Welcome
@@ -31,21 +46,6 @@ schema only.
 
 Contracts version: `2.18.0`
 Contracts sha256: `1b1dd3c2d207868f306e69504039995050020215ad8fc14e566d2a4db7f22862`
-
-## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
-
-- Added: `wizard/` offers to install from the bootc storage of this computer
-  (#267), with the copy keys of `probe/` and `progress/` in
-  `wizard/po/bootc-wizard.pot`. The download row names the image it downloads
-  (`source_reuse_download_detail`). The choice is experimental, never the default,
-  never on live media, and exists only with the fisherman command, not with the
-  daemon. The six Rune frontends draw it. The six shipped frontends already
-  offer it and have to do nothing.
-  The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
-  machine-written and not reviewed by a native speaker.
-
-Contracts version: `2.18.0`
-Contracts sha256: `2fc999cb74270ec65f0b88c2badefda585b830cbe94c4b3485803cbd2e5a6da3`
 
 ## 2026-12-31: the wizard has a full French catalog
 
