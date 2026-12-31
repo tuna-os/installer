@@ -22,6 +22,8 @@ const DESKTOP: Desktop = Desktop {
         "sources",
         "[('xkb', '{id}')]",
     ],
+    network_settings: &["gnome-control-center", "wifi"],
+    phone: true,
 };
 
 fn main() {

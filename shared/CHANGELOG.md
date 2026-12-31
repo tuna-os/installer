@@ -37,7 +37,20 @@ schema only.
 - Used by the six frontends on Rune. The shipped frontends do not change.
 
 Contracts version: `2.15.0`
-Contracts sha256: `64116f7b831fedf4716626739b7cf69a7f607cc18095b9edb45238ca437412bb`
+Contracts sha256: `b48c04a1b01851fb26701d470fca7dc038692571969b071afa87c0be18211c2e`
+
+## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
+
+- Changed: the frontends on Rune offer the phone form only on GNOME. The shipped
+  KDE, COSMIC, Niri, XFCE and Pantheon frontends do not have it (#293), so the
+  ports do not either. A `wizard::Desktop` says whether it has it.
+- Changed: "Network settings" opens the desktop's own tool first. Where that
+  tool is not there, the order of `hardware::network_settings_command` holds.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.14.1`
+Contracts sha256: `1c26640256f6fb03d994a7c289125d700dd7be94fc19e10953c272c028a56737`
 
 ## 2026-12-31: the probe reader says when Secure Boot is off
 

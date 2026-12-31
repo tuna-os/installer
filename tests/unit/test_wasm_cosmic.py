@@ -6,7 +6,7 @@ pins live in `frontends/cosmic/web/` and reach Cargo only through
 `cargo --config`. This test holds these facts:
 
 - The workflow is advisory: job-level `continue-on-error`, a check step that
-  may fail on dev, and no job of it in the release gate's REQUIRED_CHECKS.
+  may fail on dev, and the release gate does not call it.
 - It is path-filtered to frontends/cosmic/** and itself.
 - Each fork pin is a tuna-os repository at a full 40-hex commit SHA, never a
   branch, a tag or a local path, and the iced crates are patched as one set.
@@ -75,10 +75,8 @@ def test_the_job_is_not_in_the_release_gate():
     job_name = wf["jobs"]["check"]["name"]
     assert "advisory" in job_name
     gate = yaml.safe_load(GATE.read_text())
-    required = gate["env"]["REQUIRED_CHECKS"].split("\n")
-    assert job_name not in [r.strip() for r in required]
-    # It is a trigger of the gate, like every workflow that runs on dev.
-    assert wf["name"] in triggers(gate)["workflow_run"]["workflows"]
+    called = [job.get("uses", "") for job in gate["jobs"].values()]
+    assert not [u for u in called if u.endswith("/wasm-cosmic.yml")]
 
 
 def test_the_workflow_is_path_filtered_to_cosmic():
