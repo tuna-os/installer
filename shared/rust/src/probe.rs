@@ -174,9 +174,17 @@ pub const SECURE_BOOT_VAR: &str =
     "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c";
 
 /// Whether the variable at `path` says Secure Boot is off, for a backend whose probe does not
-/// say (fishermand). A variable that can't be read, as in a Flatpak sandbox, is not "off".
+/// say (fishermand). Firmware that can't enforce it has no variable at all, so a missing one
+/// is "off" too. With no `/sys/firmware` in sight, as in a Flatpak sandbox, nothing is known.
 pub fn secure_boot_off_at(path: &std::path::Path) -> bool {
-    std::fs::read(path).is_ok_and(|bytes| bytes.len() == 5 && bytes[4] == 0)
+    match std::fs::read(path) {
+        Ok(bytes) => bytes.len() == 5 && bytes[4] == 0,
+        Err(error) => {
+            error.kind() == std::io::ErrorKind::NotFound
+                // <firmware>/efi/efivars/<variable>
+                && path.ancestors().nth(3).is_some_and(std::path::Path::is_dir)
+        }
+    }
 }
 
 /// Runs the probe, or reads `BOOTC_INSTALLER_FAKE_PROBE`. Blocking: call it
@@ -373,6 +381,13 @@ mod tests {
             assert_eq!(secure_boot_off_at(&file), off, "{bytes:?}");
         }
         std::fs::remove_file(&file).unwrap();
-        assert!(!secure_boot_off_at(&file));
+
+        // The firmware is there and the variable is not: nothing enforces Secure Boot.
+        let firmware = std::env::temp_dir().join(format!("firmware-{}", std::process::id()));
+        std::fs::create_dir_all(&firmware).unwrap();
+        assert!(secure_boot_off_at(&firmware.join("efi/efivars/SecureBoot")));
+        std::fs::remove_dir_all(&firmware).unwrap();
+        // No firmware in sight: nothing is known.
+        assert!(!secure_boot_off_at(&firmware.join("efi/efivars/SecureBoot")));
     }
 }

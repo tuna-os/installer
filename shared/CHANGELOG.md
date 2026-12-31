@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a missing SecureBoot variable means Secure Boot is off
+
+- Fixed: `secure_boot_off_at` (Rust) reads a firmware with no `SecureBoot`
+  variable as off, as fisherman does. The frontends on Rune sealed the disk
+  to the TPM on such a machine (tuna-os/ohio#590). With no `/sys/firmware`
+  in sight nothing is known, as before. The six shipped frontends have to do
+  nothing.
+
+Contracts version: `2.24.1`
+Contracts sha256: `6eeafa57d234fe22ee0e8c7c53a3d1243746ad19b557fee667d229846811a6b8`
+
 ## 2026-12-31: a failure line for bootloader_failed
 
 - Added: `branding/copy-defaults.json` has `validate_bootloader_failed`, the
