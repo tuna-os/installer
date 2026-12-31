@@ -199,19 +199,19 @@
       "colours": 350,
       "flat": 0.5234,
       "ink": 0.035333333333333335,
-      "stddev": 0.10097651797242786,
-      "sha256": "c7cabca4083993b67a9c44aaacc671cee445415f79b78072f9595034911449f3",
+      "stddev": 0.10098520984602959,
+      "sha256": "30544113ef8bb870536388b07d55ad815c773e69f78fd5902474f451b8edfca1",
       "text_excerpt": "Step 6 of 9 \u00b7 Account Your account The account you sign in with. It can administer this computer. Account Username alex Full name Alex Example Password capture Password again capture Show passwords Show passwords Back Back Continue Continue"
     },
     {
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 581,
+      "colours": 580,
       "flat": 0.4952666666666667,
       "ink": 0.046066666666666665,
-      "stddev": 0.11806920227794218,
-      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
+      "stddev": 0.11807641824326244,
+      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783",
       "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
@@ -255,7 +255,7 @@
       "flat": 0.7545,
       "ink": 0.011333333333333334,
       "stddev": 0.047190417491389754,
-      "sha256": "d74c76aad23853b70431f4c31a070195805259e17d5199b8eacbec9abe621e20",
+      "sha256": "eeb6b17392b79dc139e7d45a92537327d8f635b2d047ac08679fdb9e7ce0e799",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -328,11 +328,11 @@
       "name": "18-eula",
       "png": "docs/screenshots/18-eula.png",
       "rendered": true,
-      "colours": 280,
+      "colours": 281,
       "flat": 0.8365666666666667,
       "ink": 0.014166666666666666,
-      "stddev": 0.07265078157291356,
-      "sha256": "a4b068e430a3658db85cb3eee42719d2a8e7a7acf0108106e288a1579e9e8288",
+      "stddev": 0.07262847334740637,
+      "sha256": "0278482908e76502a937f71800c56c2a311e8353981ed35a673a031ea984780f",
       "text_excerpt": "Step 5 of 13 \u00b7 Terms of use Terms of use License agreement Example Terms of Use.\n\nThese terms govern the trial of this image. I have read and accept the Terms of Use I have read and accept the Terms of Use Back Back Continue Continue Enter "
     },
     {
@@ -343,29 +343,29 @@
       "flat": 0.9004666666666666,
       "ink": 0.025,
       "stddev": 0.08965948897511673,
-      "sha256": "e17f83a1f3817ab9d250b7cd5ff193ddb3b5d8e202176c59cbff5568a61edfa4",
+      "sha256": "d0c9a3061df0a551b4eec0ec4cd80ae1ba52d451c95bf606874d399b91079c3c",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
       "name": "20-handoff",
       "png": "docs/screenshots/20-handoff.png",
       "rendered": true,
-      "colours": 226,
+      "colours": 227,
       "flat": 0.9629666666666666,
       "ink": 0.019966666666666667,
-      "stddev": 0.08818877765869079,
-      "sha256": "f061985eb636002072bc200ebc67f36400f4e06b6e8839e83e924c57ec26699f",
+      "stddev": 0.08818876523664856,
+      "sha256": "dfdb36e66968a37c11473fa83708eeb8da9988e5179239ce0fd614b8231e691b",
       "text_excerpt": "Step 14 of 15 \u00b7 Handoff Welcome to your new system The live session has become the installed system. Data from this session carries over. Continue Continue Enter Continue Shift+Enter Back Tab Next field"
     },
     {
       "name": "21-qr",
       "png": "docs/screenshots/21-qr.png",
       "rendered": true,
-      "colours": 106,
+      "colours": 105,
       "flat": 0.6106,
       "ink": 0.1617,
-      "stddev": 0.3357900395521927,
-      "sha256": "910fb08ea241aad782538f8076748a84a42578da4631b54523d9de687806c614",
+      "stddev": 0.33578992756787435,
+      "sha256": "dc02de602973ec67536cbaeb3b8af150eb31ef2345498748cdcf5dc2b766572a",
       "text_excerpt": "Step 13 of 15 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
