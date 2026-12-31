@@ -165,7 +165,7 @@ eight patches, 278 diff lines, five of them in libraries. `wasm-patches/` has
 them, the screenshots and the commands.
 
 **`wasm-cosmic.yml` compiles it for wasm on each COSMIC change.** The job
-is advisory: it never blocks `dev` or the promotion. It builds against the
+is advisory: it never blocks `dev` or a release. It builds against the
 tuna-os forks of libcosmic, iced and rust-atomicwrites, pinned by commit in
 `frontends/cosmic/web/`, through `cargo --config`. `Cargo.lock` and the
 Flatpak do not change. The frontend side is the `web` feature, which is off

@@ -6,7 +6,7 @@ pins live in `frontends/cosmic/web/` and reach Cargo only through
 `cargo --config`. This test holds these facts:
 
 - The workflow is advisory: job-level `continue-on-error`, a check step that
-  may fail on dev, and no job of it in the promote gate's REQUIRED_CHECKS.
+  may fail on dev, and no job of it in the release gate's REQUIRED_CHECKS.
 - It is path-filtered to frontends/cosmic/** and itself.
 - Each fork pin is a tuna-os repository at a full 40-hex commit SHA, never a
   branch, a tag or a local path, and the iced crates are patched as one set.
@@ -25,7 +25,7 @@ import yaml
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "wasm-cosmic.yml"
-PROMOTE = REPO / ".github" / "workflows" / "promote.yml"
+GATE = REPO / ".github" / "workflows" / "release-gate.yml"
 COSMIC = REPO / "frontends" / "cosmic"
 PATCH = COSMIC / "web" / "cargo-patch.toml"
 CARRIED = REPO / "shared" / "browser" / "wasm-patches" / "CARRIED.md"
@@ -60,7 +60,7 @@ def test_the_job_is_advisory():
     assert job["continue-on-error"] is True
     step = next(s for s in job["steps"] if s.get("id") == "wasm")
     # Red on a pull request, a warning on dev: never a failed check run
-    # on a dev commit, which the promote gate would count.
+    # on a dev commit, which the release gate would count.
     assert step["continue-on-error"] == "${{ github.event_name != 'pull_request' }}"
     assert "--config web/cargo-patch.toml" in step["run"]
     assert "--target wasm32-unknown-unknown" in step["run"]
@@ -70,15 +70,15 @@ def test_the_job_is_advisory():
     assert report["if"] == "always()"
 
 
-def test_the_job_is_not_in_the_promote_gate():
+def test_the_job_is_not_in_the_release_gate():
     wf = workflow()
     job_name = wf["jobs"]["check"]["name"]
     assert "advisory" in job_name
-    promote = yaml.safe_load(PROMOTE.read_text())
-    required = promote["env"]["REQUIRED_CHECKS"].split("\n")
+    gate = yaml.safe_load(GATE.read_text())
+    required = gate["env"]["REQUIRED_CHECKS"].split("\n")
     assert job_name not in [r.strip() for r in required]
     # It is a trigger of the gate, like every workflow that runs on dev.
-    assert wf["name"] in triggers(promote)["workflow_run"]["workflows"]
+    assert wf["name"] in triggers(gate)["workflow_run"]["workflows"]
 
 
 def test_the_workflow_is_path_filtered_to_cosmic():
