@@ -30,7 +30,7 @@ schema only.
   not use this one and have nothing to do.
 
 Contracts version: `2.16.0`
-Contracts sha256: `72c66903bfe9afa628b31ee60fba7322f805eb297555d58d2bedc51c99094a11`
+Contracts sha256: `2ea45521a3b9ed8f9f514e8c239664f7cb77d6086c3c731c19f7e3129208daa6`
 
 ## 2026-12-31: the Rune installers follow GNOME Setup's steps
 
