@@ -7,7 +7,7 @@ bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer front
 | Path | What |
 |---|---|
 | `bootc_installer/`, `data/`, `flatpak/`, `tests/` | GNOME frontend (this file's original subject) |
-| `<name>-rune/` | the ports of the six frontends (gnome, kde, cosmic, niri, xfce, pantheon) to Rune, not shipped yet. Each only draws the pages of `shared/wizard/` with the widgets of its desktop: no words, no logic |
+| `<name>-rune/` | the ports of the six frontends (gnome, kde, cosmic, niri, xfce, pantheon) to Rune. New work goes here and in `shared/wizard/`: the tunaOS installer medium moves to these (GNOME did; tunaOS#6645 does the others), while the live ISOs and the Flatpaks still ship the older ones. Each only draws the pages of `shared/wizard/` with the widgets of its desktop: no words, no logic |
 | `frontends/kde|cosmic|niri|xfce|pantheon/` | the other frontends, imported with history from `tuna-os/tuna-installer-*`; read their `AGENTS.md` first |
 | `shared/recipe/` | the recipe schema, the one copy (a unit test fails if a frontend adds a second) |
 | `shared/catalog/` | image catalog contract: search path, fields that reach the recipe, default selection; `fixtures/` + reference `resolve.py` |
@@ -91,6 +91,7 @@ would take, with the failing build output for COSMIC.
 
 ## Don'ts
 
+- **Don't improve the older frontends** (`bootc_installer/`, `data/`, `flatpak/`, `frontends/`). They get only fixes for a blocked install, lost data or security. See `docs/decisions/rune-frontends.md`.
 - **Don't remove the dedicated ext4 `/boot` partition from the GRUB2 layout.** It is required for GRUB2 images; systemd-boot images intentionally use the 2-partition layout described above.
 - **Don't use `/run/*` for scratch space.** Always use `/var/fisherman-tmp`.
 - **Don't skip the submodule push.** Changes in `fisherman/` must be pushed before updating the parent pointer, or CI breaks.

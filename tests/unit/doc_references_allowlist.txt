@@ -27,3 +27,5 @@ data/pages.conf | file in hanthor/gnome-setup, referenced from shared/flow/READM
 bootc_installer/utils/sha512crypt.py | historical changelog entry: the file was removed
 shared/progress/progress_parser.py | historical changelog entry: the file moved
 fisherman/docs/VALIDATE.md | historical changelog entry: the submodule is empty in this checkout
+fisherman/fisherman/ | the submodule is empty in this checkout; CLAUDE.md names its Go module
+fisherman/data/images.json | the submodule is empty in this checkout; CLAUDE.md names its catalog
