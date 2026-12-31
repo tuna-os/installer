@@ -567,6 +567,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bootc-shared"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "tracing",
+]
+
+[[package]]
 name = "borsh"
 version = "1.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5151,6 +5161,7 @@ name = "tuna-installer-cosmic"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bootc-shared",
  "iced_accessibility",
  "libcosmic",
  "png 0.18.1",

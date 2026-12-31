@@ -272,6 +272,24 @@ recipe. The `Recipe compliance` workflow runs the six tests, and fails when
 one recipe is different. A new frontend adds its test and a job to that
 workflow ("The compliance fixture" in [recipe/README.md](recipe/README.md)).
 
+## `rust/`
+
+The crate `bootc-shared` (`bootc_shared` in code): the contract code of the
+Rust frontends, and what `python/` is to the Python ones. It has the readers
+for `probe/`, `recipe/`, `progress/`, `catalog/`, `branding/`, `account/` and
+`network/`, the client of the daemon and the choice of the backend, the one
+resolver for fisherman (`offline`), and the rules of the wizard that no
+toolkit is part of (`rules`). It links no toolkit, so its tests run without
+one: `cargo test` in this directory. COSMIC uses it. It stays free of pages
+and of a frontend's own wording.
+
+`build.rs` compiles in three data files from their contract directories. A
+build that has `shared/` in another place sets `TUNA_SHARED_DIR`. A new Rust
+frontend takes the crate by path, gives its catalog to `i18n::install`, and
+puts both `shared/` and its own tree in its Flatpak sources at the paths that
+the repository has. Do not copy a module. The feature `test-seam` is for
+`[dev-dependencies]` only.
+
 ## `tpm/`
 
 How to decide whether to offer the TPM encryption types. fisherman makes
@@ -307,6 +325,16 @@ page.
 Each harness that shows an image list reads `capture-catalog.json`, which
 names no real product. `tests/unit/test_capture_catalog.py` covers it.
 
+## `wizard/`
+
+The crate `bootc-wizard`: everything but the drawing, for the frontends on
+Rune (`<name>-rune/`, one for each of the six desktops). The pages are data, and every word, icon
+and rule is here. `cargo test` in this directory walks them, also against
+`fishermand --mock`. `tests/unit/test_rune_frontends.py` makes sure that a
+frontend on Rune adds no words and starts no process. A new one draws
+`Wizard::screen()` with the widgets of its desktop. See
+[wizard/README.md](wizard/README.md).
+
 ## How a new frontend starts
 
 1. Put the tree in `frontends/<name>/` with its own `AGENTS.md`. Do not add
@@ -329,7 +357,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.9.0`.
+  now `2.13.0`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the
@@ -340,7 +368,7 @@ refuses it with the reason, and does not use a different backend. For
 example, GNOME declares `legacy` only, and does not start with
 `TUNA_INSTALLER_BACKEND=daemon`. XFCE and Pantheon declare both backends:
 when the daemon does not answer, the install fails with the reason, and the
-recipe CLI does not run. `tests/test_backend_support.py` in each of the two
+recipe CLI does not run. `test_backend_support.py` in each of the two
 trees holds the code to the declaration. Niri, COSMIC and KDE declare both
 backends too. `frontends/niri/installer/backend_support_test.go`,
 `frontends/cosmic/src/backend_support_tests.rs` and
@@ -358,7 +386,7 @@ These tests compare files and run fixtures. A pass is not evidence of a
 native install. That evidence comes from the install jobs (`e2e/`) and from
 the qualification of the shipped media.
 
-tunaOS has four conformance corpora in its `tests/fixtures/`
+tunaOS has four conformance corpora in its `fixtures`
 (tuna-os/tunaos#3475). This table is from tunaOS commit
 `79288ce6147708d50e008a2323d44ff178817507`. No code here reads one of these
 formats, so no test here runs them:

@@ -49,7 +49,9 @@ SOURCES = {
     "gnome": [("bootc_installer", ("*.py", "*.blp"))],
     "kde": [("frontends/kde/src", ("*.cpp", "*.h", "*.qml")),
             ("frontends/kde/modules", ("*.qml",))],
-    "cosmic": [("frontends/cosmic/src", ("*.rs",))],
+    # bootc_shared joins the validate_* and receipt keys for the Rust
+    # frontends (shared/rust).
+    "cosmic": [("frontends/cosmic/src", ("*.rs",)), ("shared/rust/src", ("*.rs",))],
     # progress.js is the QML's JavaScript library: the receipt lines (#269)
     # are joined there.
     "niri": [("frontends/niri/ui", ("*.qml", "*.js"))],

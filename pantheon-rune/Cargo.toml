@@ -1,0 +1,26 @@
+[package]
+name = "bootc-installer-pantheon"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.99"
+description = "The Pantheon frontend of bootc-installer, on Rune"
+publish = false
+
+[workspace]
+
+[features]
+# Goes through the wizard by itself. Only for the end-to-end test.
+e2e = ["bootc-wizard/e2e"]
+
+[dependencies]
+bootc-wizard = { path = "../shared/wizard" }
+# The toolkit and the Rune revision it pins. There are no releases of either yet.
+rune-pantheon = { git = "https://github.com/hanthor/rune-adwaita", rev = "2db58e7bd26da5ba434f441e73f901025d7604ff" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

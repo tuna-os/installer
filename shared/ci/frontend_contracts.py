@@ -54,7 +54,11 @@ def _contract_problems(contracts, version, repo):
             yield f"contracts.consumes.{name}: the test {test!r} does not exist"
             continue
         # `shared/<name>`, "shared", "<name>" in a path join, or bootc_shared.
-        if not re.search(rf"shared[^\w\n]+{name}\b|bootc_shared(\.| import .*\b){name}\b", text):
+        # A module of shared/rust is inside shared/: it reads `../<name>`.
+        reads = rf"shared[^\w\n]+{name}\b|bootc_shared(\.| import .*\b){name}\b"
+        if test.startswith("shared/rust/"):
+            reads += rf"|\.\./{name}\b"
+        if not re.search(reads, text):
             yield f"contracts.consumes.{name}: {test} does not read shared/{name}/"
 
 

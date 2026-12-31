@@ -1,0 +1,561 @@
+# The words of shared/wizard/src/words.rs. Written by its tests with UPDATE=1.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A few questions, then {name} is installed on this computer."
+msgstr ""
+
+msgid "Account"
+msgstr ""
+
+msgid "Advanced"
+msgstr ""
+
+msgid "All files on it are deleted."
+msgstr ""
+
+msgid "Another image"
+msgstr ""
+
+msgid "Another installation is running. Let it finish first."
+msgstr ""
+
+msgid "Anyone with the disk can read your files."
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Automatic, with a passphrase"
+msgstr ""
+
+msgid "Available offline"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Basics"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Cancel installation"
+msgstr ""
+
+msgid "Cancel the installation?"
+msgstr ""
+
+msgid "Cannot restart right now. Try again."
+msgstr ""
+
+msgid "Check your choices. Nothing changes until you press Install."
+msgstr ""
+
+msgid "Checking the connection…"
+msgstr ""
+
+msgid "Checking your choices…"
+msgstr ""
+
+msgid "Choose a disk"
+msgstr ""
+
+msgid "Choose a system"
+msgstr ""
+
+msgid "Choose the closest city to set the clock."
+msgstr ""
+
+msgid "Choose the keyboard you type on."
+msgstr ""
+
+msgid "Choose the language of the new system."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Computer name"
+msgstr ""
+
+msgid "Confirm passphrase"
+msgstr ""
+
+msgid "Confirm password"
+msgstr ""
+
+msgid "Connect a disk of at least {minimum}, then look again."
+msgstr ""
+
+msgid "Connect to the internet"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Continue anyway"
+msgstr ""
+
+msgid "Continue installing"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Copy to clipboard"
+msgstr ""
+
+msgid "Could not detect disks: {error}"
+msgstr ""
+
+msgid "Create your account"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Disk"
+msgstr ""
+
+msgid "Disk encryption"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Encryption"
+msgstr ""
+
+msgid "Encryption keeps your files private if the disk is lost or stolen."
+msgstr ""
+
+msgid "Erase everything"
+msgstr ""
+
+msgid "Erase everything ({left})"
+msgstr ""
+
+msgid "Erase the disk"
+msgstr ""
+
+msgid "Erase the whole disk?"
+msgstr ""
+
+msgid "Everything on {disk} is deleted. This cannot be undone."
+msgstr ""
+
+msgid "Existing data"
+msgstr ""
+
+msgid "Filesystem"
+msgstr ""
+
+msgid "Full name"
+msgstr ""
+
+msgid "Get started"
+msgstr ""
+
+msgid "Hide passwords"
+msgstr ""
+
+msgid "I have read and accept the Terms of Use"
+msgstr ""
+
+msgid "I have saved my recovery key"
+msgstr ""
+
+msgid "Image reference"
+msgstr ""
+
+msgid "Install"
+msgstr ""
+
+msgid "Install beside it"
+msgstr ""
+
+msgid "Install log"
+msgstr ""
+
+msgid "Installation cancelled"
+msgstr ""
+
+msgid "Installation failed"
+msgstr ""
+
+msgid "Installation progress"
+msgstr ""
+
+msgid "Installing {name}"
+msgstr ""
+
+msgid "Installs"
+msgstr ""
+
+msgid "Intel RST can hide disks. If one is missing, switch storage to AHCI in the firmware settings."
+msgstr ""
+
+msgid "It can break and lose data. Don't use it on a computer that matters."
+msgstr ""
+
+msgid "It can no longer be stopped. Wait until it is done."
+msgstr ""
+
+msgid "It is not saved on the disk yet, and it cannot be shown again."
+msgstr ""
+
+msgid "It opens the disk when nothing else does. Keep it somewhere safe."
+msgstr ""
+
+msgid "Keep the image's setting"
+msgstr ""
+
+msgid "Keep what is on it, or erase it to use the whole disk."
+msgstr ""
+
+msgid "Keyboard"
+msgstr ""
+
+msgid "Keyboard layout"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Leave anyway"
+msgstr ""
+
+msgid "Leave without the key?"
+msgstr ""
+
+msgid "Let apps know where you are"
+msgstr ""
+
+msgid "Log file"
+msgstr ""
+
+msgid "Look again"
+msgstr ""
+
+msgid "Looking for disks…"
+msgstr ""
+
+msgid "Making the key…"
+msgstr ""
+
+msgid "Name this computer"
+msgstr ""
+
+msgid "Network settings"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "No disk found"
+msgstr ""
+
+msgid "No encryption"
+msgstr ""
+
+msgid "No network settings were found. Connect from the desktop's panel instead."
+msgstr ""
+
+msgid "Not enough memory"
+msgstr ""
+
+msgid "Not enough processing power"
+msgstr ""
+
+msgid "Not now"
+msgstr ""
+
+msgid "Nothing matches your search."
+msgstr ""
+
+msgid "Other devices on your network see this name."
+msgstr ""
+
+msgid "Passphrase"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Path"
+msgstr ""
+
+msgid "Pick what to install on this computer."
+msgstr ""
+
+msgid "Plug in the computer. The installation must not lose power."
+msgstr ""
+
+msgid "Power off"
+msgstr ""
+
+msgid "Pre-release software"
+msgstr ""
+
+msgid "QR code for the phone setup page"
+msgstr ""
+
+msgid "Read and accept the terms to continue."
+msgstr ""
+
+msgid "Ready to install"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Receipt"
+msgstr ""
+
+msgid "Recheck"
+msgstr ""
+
+msgid "Recovery key QR code"
+msgstr ""
+
+msgid "Removable"
+msgstr ""
+
+msgid "Remove the installation media and restart the computer."
+msgstr ""
+
+msgid "Restart now"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Save your open work, then restart into the new system."
+msgstr ""
+
+msgid "Save your recovery key"
+msgstr ""
+
+msgid "Saving the key on the disk…"
+msgstr ""
+
+msgid "Scan the code, fill in the form and send it. It appears here."
+msgstr ""
+
+msgid "Search images"
+msgstr ""
+
+msgid "Search keyboards"
+msgstr ""
+
+msgid "Search languages"
+msgstr ""
+
+msgid "Search time zones"
+msgstr ""
+
+msgid "Serial number"
+msgstr ""
+
+msgid "Show passwords"
+msgstr ""
+
+msgid "Sign in automatically"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Starting…"
+msgstr ""
+
+msgid "Stays on the disk"
+msgstr ""
+
+msgid "Step {step} of {total}"
+msgstr ""
+
+msgid "Switching to the new system…"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "Terms of use"
+msgstr ""
+
+msgid "That did not work. Restart the computer instead."
+msgstr ""
+
+msgid "The USB stick or disc is unchanged. Restart the computer and start from it again."
+msgstr ""
+
+msgid "The disk holds an unfinished system. Install again to use it."
+msgstr ""
+
+msgid "The disk is left unfinished. You can start again afterwards."
+msgstr ""
+
+msgid "The disk is still in use. Restart the computer, then try again."
+msgstr ""
+
+msgid "The disk may have been changed. Install again to use it."
+msgstr ""
+
+msgid "The installer did not accept these settings."
+msgstr ""
+
+msgid "The installer stopped answering."
+msgstr ""
+
+msgid "The key could not be made. The system is installed. Try again."
+msgstr ""
+
+msgid "The key could not be saved on the disk. Press Done to try again."
+msgstr ""
+
+msgid "The new system uses it. This session stays as it is."
+msgstr ""
+
+msgid "The passphrases do not match."
+msgstr ""
+
+msgid "The passwords do not match."
+msgstr ""
+
+msgid "The terms could not be loaded."
+msgstr ""
+
+msgid "There is no internet connection."
+msgstr ""
+
+msgid "There is no list of images. Check that images.json is installed."
+msgstr ""
+
+msgid "This computer did not start in UEFI mode. Turn it on in the firmware settings."
+msgstr ""
+
+msgid "This computer has a single processor core, so {name} may run slowly."
+msgstr ""
+
+msgid "This computer has less than 4 GB of memory, so {name} may run slowly."
+msgstr ""
+
+msgid "This computer unlocks the disk by itself."
+msgstr ""
+
+msgid "This disk is in use"
+msgstr ""
+
+msgid "This installer can't install the image that the recipe names."
+msgstr ""
+
+msgid "This takes a few minutes. Keep the computer turned on."
+msgstr ""
+
+msgid "Time zone"
+msgstr ""
+
+msgid "Too small"
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Try {product}"
+msgstr ""
+
+msgid "Type here to test the layout"
+msgstr ""
+
+msgid "Unlocks by itself, or with your passphrase."
+msgstr ""
+
+msgid "Unsupported firmware"
+msgstr ""
+
+msgid "Updates from"
+msgstr ""
+
+msgid "Use at least 8 characters."
+msgstr ""
+
+msgid "Use your phone"
+msgstr ""
+
+msgid "User"
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "Uses {size} of free space. The rest stays."
+msgstr ""
+
+msgid "Uses {size} of free space. {found} stays."
+msgstr ""
+
+msgid "Waiting for your phone…"
+msgstr ""
+
+msgid "Welcome to {name}"
+msgstr ""
+
+msgid "Whoever starts this computer can use it."
+msgstr ""
+
+msgid "You are using it now. Take the USB stick or disc out before the next restart."
+msgstr ""
+
+msgid "You can change this later in the settings."
+msgstr ""
+
+msgid "You type it each time the computer starts."
+msgstr ""
+
+msgid "You use it to sign in and to manage this computer."
+msgstr ""
+
+msgid "Your disk has not been changed yet."
+msgstr ""
+
+msgid "Your disk was not changed. You can try again."
+msgstr ""
+
+msgid "Your phone can't reach this computer. Type your details instead."
+msgstr ""
+
+msgid "{disk} is a removable drive. Make sure it is the right one."
+msgstr ""
+
+msgid "{disk}, {size}"
+msgstr ""
+
+msgid "{found} and all files are deleted."
+msgstr ""
+
+msgid "{name} goes here. Nothing changes until you confirm."
+msgstr ""
+
+msgid "{name} is downloaded during the installation."
+msgstr ""
+
+msgid "{name} is installed"
+msgstr ""
+
+msgid "{name} is ready"
+msgstr ""
+
+msgid "{product} Installer"
+msgstr ""
+
+msgid "{size}, needs at least {minimum}"
+msgstr ""
+
+msgid "{step} of {total}"
+msgstr ""

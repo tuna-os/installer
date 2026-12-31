@@ -19,11 +19,12 @@ fn declared(backend: &str) -> BTreeSet<String> {
     operations.iter().map(|o| o.as_str().unwrap().to_string()).collect()
 }
 
-/// The code of this crate without its tests.
+/// The code of this crate and of shared/rust without the tests.
 fn production_code() -> String {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut all = String::new();
-    for entry in std::fs::read_dir(src).unwrap().flatten() {
+    let trees = [here.join("src"), here.join("../../shared/rust/src")];
+    for entry in trees.iter().flat_map(|src| std::fs::read_dir(src).unwrap().flatten()) {
         let name = entry.file_name().to_string_lossy().into_owned();
         if !name.ends_with(".rs") || name.ends_with("_tests.rs") || name == "recipe_compliance.rs" {
             continue;
@@ -71,7 +72,7 @@ fn backend_the_daemon_methods_are_the_declared_ones() {
 /// `offline::Use` is each thing that the one resolver can run.
 #[test]
 fn backend_the_cli_operations_are_the_declared_ones() {
-    let code = include_str!("offline.rs");
+    let code = include_str!("../../../shared/rust/src/offline.rs");
     let (_, body) = code.split_once("pub enum Use {\n").unwrap();
     let (body, _) = body.split_once("\n}").unwrap();
     let operations: BTreeSet<String> = body

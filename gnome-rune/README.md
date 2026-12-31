@@ -1,0 +1,37 @@
+# GNOME frontend on Rune
+
+Draws the pages of [`shared/wizard`](../shared/wizard/README.md) with
+[Rune](https://github.com/anomalyco/rune) and
+[rune-adwaita](https://github.com/hanthor/rune-adwaita). What a page says and does is there,
+not here. It isn't shipped: the Python frontend is.
+
+```bash
+cd gnome-rune
+cargo test
+cargo run -- --page disk              # one page, filled for a picture; --list-pages has all
+```
+
+The switches are `--autoinstall RECIPE` and `--backend daemon|legacy`. `BOOTC_CUSTOM_RECIPE`,
+`BOOTC_APP_ID`, `IGNORE_RAM` and `IGNORE_CPU` are the GTK frontend's.
+
+| What | How |
+|---|---|
+| Welcome to Done through the deprecated command | `tests/e2e/run_rune.py`, on a build with `--features e2e` |
+| The recipe of that, installed and booted in a VM | `.github/workflows/e2e-gnome-rune.yml` |
+| The Flatpak | `.github/workflows/flatpak-gnome-rune.yml` |
+
+The Flatpak is built without a network, from `gnome-rune/flatpak/cargo-sources.json`. Make that anew when
+`Cargo.lock` changes, with
+[flatpak-cargo-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo),
+and call the config in it `config.toml`:
+
+```bash
+python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
+sed -i 's/"dest-filename": "config"$/"dest-filename": "config.toml"/' flatpak/cargo-sources.json
+```
+
+It doesn't draw the GTK frontend's `.blp` files and doesn't look the same: the page order, the
+words and the icons are those of every frontend on Rune. There is no tour during the install
+and no virtual disk.
+
+Dead keys work. Nobody has tried an input method such as IBus, or Orca itself, on a desktop.

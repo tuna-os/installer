@@ -1,0 +1,62 @@
+{
+  "app-id": "org.bootcinstaller.Installer.Rune",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "bootc-installer-gnome",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--filesystem=host",
+    "--filesystem=/run/fisherman",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
+    "--system-talk-name=org.freedesktop.login1",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--env=BOOTC_APP_ID=org.bootcinstaller.Installer.Rune"
+  ],
+  "cleanup": [
+    "/go"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/bootc-installer-gnome/cargo",
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "modules": [
+    "../../shared/flatpak/go.json",
+    "../../shared/flatpak/fisherman.json",
+    {
+      "name": "bootc-installer-gnome",
+      "buildsystem": "simple",
+      "subdir": "gnome-rune",
+      "build-commands": [
+        "cargo --offline build --locked --release",
+        "install -Dm755 target/release/bootc-installer-gnome /app/bin/bootc-installer-gnome",
+        "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
+        "install -Dm644 flatpak/org.bootcinstaller.Installer.Rune.desktop /app/share/applications/org.bootcinstaller.Installer.Rune.desktop",
+        "install -Dm644 ../data/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg /app/share/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.Rune.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "gnome-rune/target"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}

@@ -31,6 +31,8 @@ libcosmic = { git = "https://github.com/pop-os/libcosmic", default-features = fa
 # not re-export them. The same source as libcosmic, and no rev: the lockfile
 # pins both, and web/cargo-patch.toml patches this source too.
 iced_accessibility = { git = "https://github.com/pop-os/libcosmic" }
+# The contract code that the Rust frontends share (shared/rust).
+bootc-shared = { path = "../../shared/rust" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "sync", "macros", "time"] }
@@ -41,6 +43,10 @@ png = "0.18"
 tempfile = "3"
 sha2 = "0.11"
 qrcode = { version = "0.14.1", default-features = false }
+
+[dev-dependencies]
+# The daemon tests set the backend and the socket directory of their mock.
+bootc-shared = { path = "../../shared/rust", features = ["test-seam"] }
 
 [features]
 # The installer that ships. The Flatpak and every native build use the
