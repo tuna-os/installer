@@ -18,6 +18,20 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
+
+- Added: the disk page of `wizard/` offers a second disk for /var, with a
+  keep-existing-data choice, and writes `varDisk` into the recipe. The
+  frontends on Rune use it, with the deprecated `fisherman` command only:
+  the daemon request has no field for it. It is not offered for composefs or
+  ZFS, never the system disk, and not a disk that is too small. It takes no
+  encryption.
+- GNOME has its own /var disk choice. The five frontends in `frontends/` do
+  not use this one and have nothing to do.
+
+Contracts version: `2.13.0`
+Contracts sha256: `9f541911e949dbf2ac4252240587db1c80c41b78aa0c4fb013a560e2810669fc`
+
 ## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
 
 - Added: `wizard/scripts/flatpak-pictures.sh` and

@@ -427,7 +427,7 @@ impl Wizard {
         blocks.push(Block::Choices(Choices {
             id: "var-target",
             name: say(words::VAR_DISK_NAME),
-            rows: self.var_disks().map(plain_disk_row).collect(),
+            rows: self.var_disks().map(disk_row).collect(),
             current: self.var.disk.clone(),
         }));
         if self.var_disk().is_some() {
@@ -453,14 +453,29 @@ impl Wizard {
         })
     }
 
-    /// What becomes of the disk for /var: a warning when it is erased.
-    fn var_notice(&self) -> Option<Block> {
-        let name = self.var_name()?;
-        let (tone, words) = match self.keeps_var() {
+    /// What becomes of the disk for /var: a warning when it is erased, and one more when
+    /// that disk is removable.
+    fn var_notices(&self) -> Vec<Block> {
+        let (Some(disk), Some(name)) = (self.var_disk(), self.var_name()) else {
+            return Vec::new();
+        };
+        let keep = self.keeps_var();
+        let (tone, words) = match keep {
             true => (Tone::Info, words::VAR_KEPT),
             false => (Tone::Warning, words::VAR_ERASED),
         };
-        Some(Block::Notice(tone, say_with(words, &[("disk", &name)])))
+        let name = [("disk", name.as_str())];
+        let mut blocks = vec![Block::Notice(tone, say_with(words, &name))];
+        if !keep && disk.info.removable {
+            blocks.push(self.removable_warning(&name));
+        }
+        blocks
+    }
+
+    fn removable_warning(&self, disk: &[(&str, &str)]) -> Block {
+        let (key, words) = ("confirm_warning_removable", words::REMOVABLE_TARGET);
+        let words = copy_with(&self.system.brand, key, words, disk);
+        Block::Notice(Tone::Warning, words)
     }
 
     /// The filesystem, where the image leaves a choice. Few people have an opinion.
@@ -633,12 +648,10 @@ impl Wizard {
             let words = copy_with(brand, "confirm_warning", words::ERASE.line, &name);
             blocks.push(Block::Notice(Tone::Warning, words));
         }
-        blocks.extend(self.var_notice());
         if self.disk().is_some_and(|disk| disk.info.removable) {
-            let words = words::REMOVABLE_TARGET;
-            let words = copy_with(brand, "confirm_warning_removable", words, &name);
-            blocks.push(Block::Notice(Tone::Warning, words));
+            blocks.push(self.removable_warning(&name));
         }
+        blocks.extend(self.var_notices());
         if self.checking {
             blocks.push(notice(Tone::Busy, words::CHECKING_CHOICES));
         }
@@ -949,8 +962,7 @@ impl Wizard {
         let back = |words: &str| Button::new("dialog-back", say(words));
         let screen = match self.dialog.as_ref()? {
             Dialog::Erase { left } => {
-                let var = self.var_notice().into_iter().collect();
-                let mut screen = self.head(Icon::Erase, &words::ERASE, var);
+                let mut screen = self.head(Icon::Erase, &words::ERASE, self.var_notices());
                 let disk = self.disk_name();
                 screen.line = say_with(words::ERASE.line, &[("disk", &disk)]);
                 let words = match left {
@@ -1033,10 +1045,13 @@ fn brief(text: &str) -> String {
     format!("{}…", cut.trim())
 }
 
-/// A disk as the system's: one that is too small can't be chosen.
 fn disk_row(disk: &Disk) -> Choice {
     let info = &disk.info;
-    let row = plain_disk_row(disk);
+    let row = Choice::new(
+        &info.path,
+        Some(Icon::of_disk(&info.transport_label, info.removable)),
+        disk.name(),
+    );
     if let Some(minimum) = &disk.needs {
         let values = [
             ("size", info.size_label.as_str()),
@@ -1049,16 +1064,6 @@ fn disk_row(disk: &Disk) -> Choice {
             ..row
         };
     }
-    row
-}
-
-fn plain_disk_row(disk: &Disk) -> Choice {
-    let info = &disk.info;
-    let row = Choice::new(
-        &info.path,
-        Some(Icon::of_disk(&info.transport_label, info.removable)),
-        disk.name(),
-    );
     // Two disks of one model differ in their path.
     let parts = [&info.size_label, &info.transport_label, &info.path];
     let parts = parts

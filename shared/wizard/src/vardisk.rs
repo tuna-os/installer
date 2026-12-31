@@ -32,10 +32,11 @@ impl Wizard {
             && self.var_disks().next().is_some()
     }
 
-    /// The disks that are not the system's.
+    /// The disks that are not the system's. One that is too small, or has no medium, is no
+    /// target.
     pub(crate) fn var_disks(&self) -> impl Iterator<Item = &Disk> {
         let others = self.disks.iter();
-        others.filter(|disk| Some(&disk.info.path) != self.disk.as_ref())
+        others.filter(|disk| disk.needs.is_none() && Some(&disk.info.path) != self.disk.as_ref())
     }
 
     /// The disk that is to hold /var, when one is picked and can.

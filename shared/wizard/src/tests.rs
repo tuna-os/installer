@@ -1612,3 +1612,42 @@ fn the_second_disk_is_named_before_it_is_written() {
         assert!(words.contains(DATA) && words.contains(said), "{words}");
     }
 }
+
+#[test]
+fn a_disk_that_is_too_small_is_never_the_second_disk() {
+    let mut w = var_page(|_| Some(false));
+    w.toggle("var-disk", true);
+    let screen = w.screen();
+    let rows = &choices(&screen, "var-target").unwrap().rows;
+    // The laptop has an SD card that is too small and a card reader with no card.
+    for small in ["/dev/mmcblk0", "/dev/sde"] {
+        assert!(rows.iter().all(|row| row.id != small), "{small}");
+        w.pick("var-target", small);
+        assert!(!can_go_on(&w.screen()), "{small}");
+        assert_eq!(w.choices().var_disk, None, "{small}");
+    }
+    // With nothing else beside the system disk there is no switch.
+    w.disks
+        .retain(|disk| disk.info.path == NVME || disk.needs.is_some());
+    assert_eq!(switch(&w.screen(), "var-disk"), None);
+}
+
+#[test]
+fn a_removable_second_disk_is_warned_about_before_it_is_erased() {
+    for keep in [true, false] {
+        let mut w = var_page(|_| Some(true));
+        w.toggle("var-disk", true);
+        w.pick("var-target", "/dev/sdc");
+        w.toggle("var-keep", keep);
+        w.go_to(Page::Confirm);
+        let removable = |screen: &Screen| {
+            let words = notices(screen);
+            words.contains("/dev/sdc") && words.contains("is a removable drive")
+        };
+        assert_eq!(removable(&w.screen()), !keep, "confirm");
+        w.go("install");
+        let dialog = w.dialog().unwrap();
+        judge(&dialog);
+        assert_eq!(removable(&dialog), !keep, "dialog");
+    }
+}
