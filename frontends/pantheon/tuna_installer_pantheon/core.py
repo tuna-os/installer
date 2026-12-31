@@ -237,15 +237,15 @@ def _daemon_probe():
     the disks, with no unmet gates; a failed Probe fails the whole call."""
     try:
         daemon = get_daemon()
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - a Varlink error reply too
         return None, str(exc)
     try:
         reply = daemon.probe()
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - a Varlink error reply too
         return None, str(exc)
     try:
         gates = daemon.requirements().get("gates") or []
-    except daemon_client.DaemonError:
+    except Exception:  # noqa: BLE001 - no gates then
         gates = []
     return daemon_client.probe_to_legacy(reply, gates), None
 
@@ -384,7 +384,7 @@ def rst_detected():
     if backend() == "daemon":
         try:
             reply = get_daemon().probe()
-        except daemon_client.DaemonError:
+        except Exception:  # noqa: BLE001 - a Varlink error reply too
             return False
         return bool((reply.get("intelRst") or {}).get("detected"))
     try:
@@ -792,18 +792,18 @@ def daemon_disk_view():
     the empty state with Power off."""
     try:
         daemon = get_daemon()
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - the page shows the reason
         return [], str(exc)
     try:
         reply = daemon.probe()
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - the page shows the reason
         return [], str(exc)
     fits = {}
     try:
         for device in daemon.list_candidates():
             if device.get("node"):
                 fits[device["node"]] = device
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - the page shows the reason
         if "NoCandidateDevices" not in str(exc):
             return [], str(exc)
     rows = []
@@ -993,8 +993,9 @@ def daemon_fragment_errors(fragment):
     fragment (hostname, user, encryption, locale, keyboard, timezone), as
     error dicts (field/code/message). Unmentioned keys are not sent: the
     daemon checks only the fields present in partial mode. A daemon that
-    cannot be reached raises fisherman_validate.ValidateError, which
-    LiveCheck reports as "could not run" without holding Next."""
+    cannot be reached, or fails or denies a call, raises
+    fisherman_validate.ValidateError, which LiveCheck reports as "could not
+    run" without holding Next."""
     fragment = dict(fragment or {})
     try:
         daemon = get_daemon()
@@ -1005,7 +1006,7 @@ def daemon_fragment_errors(fragment):
         errors = list(daemon.validate(config, partial=True).get("errors") or [])
         if target:
             errors += list(daemon.configure_target(**target).get("errors") or [])
-    except daemon_client.DaemonError as exc:
+    except Exception as exc:  # noqa: BLE001 - e.g. a polkit denial
         raise fisherman_validate.ValidateError(str(exc)) from exc
     return [error for error in errors if isinstance(error, dict)]
 
@@ -1021,9 +1022,10 @@ def daemon_live_runner():
 def _daemon_recipe_problems(recipe, install_mode=None):
     """recipe_problems() on the daemon backend: full Validate of the
     translated config plus ConfigureTarget for the account/locale picks.
-    An unreachable daemon yields [], as on the recipe path: the install
-    runs the same rules before it touches a disk. Without `install_mode` the
-    daemon refuses each disk that has a partition table."""
+    A daemon that cannot be asked (unreachable, or a failed or denied call)
+    yields [], as on the recipe path: the install runs the same rules before
+    it touches a disk. Without `install_mode` the daemon refuses each disk
+    that has a partition table."""
     if not isinstance((recipe or {}).get("disk"), str) or not recipe["disk"].strip():
         return [_("The recipe names no installation disk.")]
     try:
@@ -1034,7 +1036,7 @@ def _daemon_recipe_problems(recipe, install_mode=None):
         errors = list(result.get("errors") or [])
         if target:
             errors += list(daemon.configure_target(**target).get("errors") or [])
-    except daemon_client.DaemonError:
+    except Exception:  # noqa: BLE001 - the install repeats it and says why
         return []
     lines = [fisherman_validate.render(problem, BRANDING.text) for problem in errors]
     lines = [line for line in lines if line]
