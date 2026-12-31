@@ -5,6 +5,7 @@ use bootc_shared::hardware::{self, GateKind};
 use bootc_shared::offline;
 use bootc_shared::plan::format_size;
 use bootc_shared::rules::{InstallMode, Outcome};
+use bootc_shared::source_check;
 use bootc_shared::validate::{self, Problem};
 
 use crate::disks::{self, Disk};
@@ -577,6 +578,12 @@ impl Wizard {
         if self.checking {
             blocks.push(notice(Tone::Busy, words::CHECKING_CHOICES));
         }
+        for problem in &self.reuse_problems {
+            blocks.push(Block::Notice(Tone::Error, problem.clone()));
+        }
+        if self.reuse_offer().is_some() {
+            blocks.extend(self.source_choice());
+        }
         // What someone must not miss comes before the list.
         blocks.push(Block::Summary(self.facts()));
         blocks.push(self.confirm_details());
@@ -590,6 +597,33 @@ impl Wizard {
         let install = Button::new("install", install).kind(kind);
         screen.buttons.push(install.enabled(self.can_continue()));
         screen
+    }
+
+    /// The download, or a copy of the system that this computer runs.
+    fn source_choice(&self) -> [Block; 2] {
+        let brand = &self.system.brand;
+        let title = copy(brand, "source_reuse_title", words::REUSE_TITLE);
+        let download = copy(brand, "source_reuse_download", words::REUSE_DOWNLOAD);
+        let local = copy(brand, "source_reuse_local", words::REUSE_LOCAL);
+        let detail = copy(
+            brand,
+            "source_reuse_local_detail",
+            words::REUSE_LOCAL_DETAIL,
+        );
+        let current = match self.reused() {
+            Some(_) => "local",
+            None => "download",
+        };
+        let choices = Choices {
+            id: "source",
+            name: title.clone(),
+            rows: vec![
+                Choice::new("download", Some(Icon::Image), download),
+                Choice::new("local", Some(Icon::Computer), local).detail(detail),
+            ],
+            current: Some(current.into()),
+        };
+        [Block::Notice(Tone::Info, title), Block::Choices(choices)]
     }
 
     /// What is installed, and where.
@@ -642,26 +676,49 @@ impl Wizard {
 
     fn confirm_details(&self) -> Block {
         let mut facts = Vec::new();
-        let mut add = |icon, name, value: &str| {
+        let mut add = |icon, name: String, value: &str| {
             if !value.is_empty() {
-                facts.push(fact(icon, name, value));
+                facts.push(fact(icon, &name, value));
             }
         };
-        add(Icon::Disk, words::PATH, self.disk.as_deref().unwrap_or(""));
+        add(
+            Icon::Disk,
+            words::PATH.into(),
+            self.disk.as_deref().unwrap_or(""),
+        );
         let serial = self.disk().map_or("", |disk| &disk.serial);
-        add(Icon::Disk, words::SERIAL, serial);
+        add(Icon::Disk, words::SERIAL.into(), serial);
         if !self.system.daemon {
             let source = self.system.source(&self.choices());
-            add(Icon::Image, words::INSTALLS, &source.install);
-            add(Icon::Restart, words::UPDATES, &source.track);
+            match self.reused() {
+                Some(item) => {
+                    let line = copy_with(
+                        &self.system.brand,
+                        "source_reuse_install_from",
+                        words::REUSE_INSTALL_FROM,
+                        &[("value", item["ref"].as_str().unwrap_or(""))],
+                    );
+                    // A summary has a name and a value; the shared line is `name: value`.
+                    let (name, value) = line
+                        .split_once(": ")
+                        .unwrap_or((words::INSTALLS, line.as_str()));
+                    add(Icon::Image, name.to_owned(), value);
+                }
+                None => add(Icon::Image, words::INSTALLS.into(), &source.install),
+            }
+            add(Icon::Restart, words::UPDATES.into(), &source.track);
             let filesystem = self.system.filesystem(&self.choices());
             add(
                 Icon::Disk,
-                words::FILESYSTEM,
+                words::FILESYSTEM.into(),
                 &filesystem.unwrap_or_default(),
             );
         } else {
-            add(Icon::Image, words::INSTALLS, &self.system.facts.live_image);
+            add(
+                Icon::Image,
+                words::INSTALLS.into(),
+                &self.system.facts.live_image,
+            );
         }
         for (title, detail) in self.plan_rows() {
             facts.push(Fact {
@@ -711,6 +768,15 @@ impl Wizard {
             step,
             count,
         })];
+        let lines = source_check::source_reuse_lines(state.source_reuse.as_ref());
+        let lines = lines.iter().filter_map(|(key, value)| {
+            words::line(&self.system.brand, &words::REUSE_PROGRESS, key, value)
+        });
+        // A product hides a line by leaving it empty.
+        let lines: Vec<_> = lines.filter(|line| !line.is_empty()).collect();
+        if !lines.is_empty() {
+            blocks.push(Block::Notice(Tone::Info, lines.join("\n")));
+        }
         if self.run.unstoppable {
             blocks.push(notice(Tone::Info, words::NO_STOP));
         }
@@ -890,12 +956,21 @@ impl Wizard {
                 let step = &self.run.progress.step_id;
                 // A step that is not known here may be one that writes.
                 let early = self.system.daemon && disk_changed_at(step) == Some(false);
-                let head = if early {
+                let progress = &self.run.progress;
+                // Before the first step the copy is all that a cancel stops.
+                let copying =
+                    source_check::copy_cancel(progress.source_reuse.as_ref(), progress.step);
+                let head = if early || copying {
                     &words::STOP_EARLY
                 } else {
                     &words::STOP
                 };
-                let mut screen = self.head(Icon::Stopped, head, Vec::new());
+                let key = "progress_reuse_cancel";
+                let words_of_copy = copying
+                    .then(|| words::line(&self.system.brand, &words::REUSE_PROGRESS, key, ""));
+                let blocks = words_of_copy.flatten().filter(|line| !line.is_empty());
+                let blocks = blocks.map(|line| Block::Notice(Tone::Info, line));
+                let mut screen = self.head(Icon::Stopped, head, blocks.into_iter().collect());
                 let stop = Button::new("cancel-install", say(words::CANCEL_INSTALL));
                 screen.buttons = vec![back(words::KEEP_INSTALLING), stop.kind(Kind::Destructive)];
                 screen

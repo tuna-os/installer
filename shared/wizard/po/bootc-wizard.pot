@@ -14,6 +14,24 @@ msgstr ""
 msgid "All files on it are deleted."
 msgstr ""
 
+msgid "An earlier copy is still on this computer."
+msgstr ""
+
+msgid "An earlier copy is still on this computer. Remove the localhost/fisherman-reuse image, or choose to download the image."
+msgstr ""
+
+msgid "An install from this computer's system cannot also name an image. Choose to download the image."
+msgstr ""
+
+msgid "An install from this computer's system needs an image for updates. Choose to download the image."
+msgstr ""
+
+msgid "An update changed the system of this computer, so the installer did not copy it."
+msgstr ""
+
+msgid "An update changed the system of this computer. Restart the computer, or choose to download the image."
+msgstr ""
+
 msgid "Another image"
 msgstr ""
 
@@ -119,6 +137,9 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
+msgid "Digest of the copy: {value}"
+msgstr ""
+
 msgid "Disk"
 msgstr ""
 
@@ -126,6 +147,9 @@ msgid "Disk encryption"
 msgstr ""
 
 msgid "Done"
+msgstr ""
+
+msgid "Download the image"
 msgstr ""
 
 msgid "Encryption"
@@ -179,7 +203,13 @@ msgstr ""
 msgid "Install beside it"
 msgstr ""
 
+msgid "Install from this computer's bootc storage: {value}"
+msgstr ""
+
 msgid "Install log"
+msgstr ""
+
+msgid "Install source"
 msgstr ""
 
 msgid "Installation cancelled"
@@ -395,6 +425,36 @@ msgstr ""
 msgid "The USB stick or disc is unchanged. Restart the computer and start from it again."
 msgstr ""
 
+msgid "The architecture of this computer's system is not valid. Choose to download the image."
+msgstr ""
+
+msgid "The bootc of this computer cannot copy its system."
+msgstr ""
+
+msgid "The bootc of this computer cannot copy its system. Update bootc, or choose to download the image."
+msgstr ""
+
+msgid "The copy of this computer's system failed."
+msgstr ""
+
+msgid "The copy of this computer's system failed. Choose to download the image."
+msgstr ""
+
+msgid "The copy of this computer's system needs {value} GiB of free space."
+msgstr ""
+
+msgid "The copy of this computer's system stopped before the end."
+msgstr ""
+
+msgid "The copy took {value} seconds."
+msgstr ""
+
+msgid "The copy used up to {value} GiB of free space."
+msgstr ""
+
+msgid "The copy was reported in a format that this installer cannot read."
+msgstr ""
+
 msgid "The disk holds an unfinished system. Install again to use it."
 msgstr ""
 
@@ -407,10 +467,76 @@ msgstr ""
 msgid "The disk may have been changed. Install again to use it."
 msgstr ""
 
+msgid "The disk of this computer became full during the copy."
+msgstr ""
+
+msgid "The disk of this computer became full during the copy. Free space in /var, or choose to download the image."
+msgstr ""
+
+msgid "The identity of this computer's system is not valid. Choose to download the image."
+msgstr ""
+
+msgid "The image for updates must be in a registry. Choose to download the image."
+msgstr ""
+
+msgid "The installed system is not the copy that the installer checked. Report this problem."
+msgstr ""
+
+msgid "The installer cannot confirm which image this computer runs. Choose to download the image."
+msgstr ""
+
+msgid "The installer cannot install from this storage. Choose to download the image."
+msgstr ""
+
+msgid "The installer cannot read the system of this computer."
+msgstr ""
+
+msgid "The installer cannot read the system of this computer. Choose to download the image."
+msgstr ""
+
+msgid "The installer copied this computer's system and checked the copy."
+msgstr ""
+
+msgid "The installer copies this computer's system. The disk does not change until the copy is complete."
+msgstr ""
+
+msgid "The installer could not calculate the space for the copy."
+msgstr ""
+
+msgid "The installer could not calculate the space for the copy. Choose to download the image."
+msgstr ""
+
+msgid "The installer could not check the copy."
+msgstr ""
+
+msgid "The installer could not check the copy. Choose to download the image."
+msgstr ""
+
+msgid "The installer could not remove the copy. To remove it, run: podman rmi {value}"
+msgstr ""
+
+msgid "The installer did not accept the experimental install from this computer's system. Choose to download the image."
+msgstr ""
+
 msgid "The installer did not accept these settings."
 msgstr ""
 
+msgid "The installer does not know how much space the copy needs."
+msgstr ""
+
+msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
+msgstr ""
+
+msgid "The installer released the copy."
+msgstr ""
+
+msgid "The installer removed the copy."
+msgstr ""
+
 msgid "The installer stopped answering."
+msgstr ""
+
+msgid "The installer stops the copy of this computer's system and removes the copy. The disk does not change."
 msgstr ""
 
 msgid "The key could not be made. The system is installed. Try again."
@@ -428,6 +554,18 @@ msgstr ""
 msgid "The passwords do not match."
 msgstr ""
 
+msgid "The system of this computer changed during the copy."
+msgstr ""
+
+msgid "The system of this computer changed during the copy. Try again when no update runs."
+msgstr ""
+
+msgid "The system of this computer is for a different architecture. Choose to download the image."
+msgstr ""
+
+msgid "The system that this computer runs cannot be copied. Choose to download the image."
+msgstr ""
+
 msgid "The terms could not be loaded."
 msgstr ""
 
@@ -440,19 +578,40 @@ msgstr ""
 msgid "This computer did not start in UEFI mode. Turn it on in the firmware settings."
 msgstr ""
 
+msgid "This computer does not have enough free space for the copy."
+msgstr ""
+
+msgid "This computer does not have enough free space for the copy. Free space in /var, or choose to download the image."
+msgstr ""
+
+msgid "This computer does not run a bootc image. Choose to download the image."
+msgstr ""
+
 msgid "This computer has a single processor core, so {name} may run slowly."
 msgstr ""
 
 msgid "This computer has less than 4 GB of memory, so {name} may run slowly."
 msgstr ""
 
+msgid "This computer no longer has that system. Choose to download the image."
+msgstr ""
+
+msgid "This computer runs from installation media. Choose to download the image."
+msgstr ""
+
 msgid "This computer unlocks the disk by itself."
+msgstr ""
+
+msgid "This computer's installed system (experimental)"
 msgstr ""
 
 msgid "This disk is in use"
 msgstr ""
 
 msgid "This installer can't install the image that the recipe names."
+msgstr ""
+
+msgid "This system image cannot install from this computer's system. Choose to download the image."
 msgstr ""
 
 msgid "This takes a few minutes. Keep the computer turned on."
@@ -507,6 +666,9 @@ msgid "Welcome to {name}"
 msgstr ""
 
 msgid "Whoever starts this computer can use it."
+msgstr ""
+
+msgid "Works offline. The first update downloads the full image."
 msgstr ""
 
 msgid "You are using it now. Take the USB stick or disc out before the next restart."

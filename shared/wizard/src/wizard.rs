@@ -9,7 +9,7 @@ use std::time::Duration;
 use bootc_shared::hardware::{self, GateKind};
 use bootc_shared::image_catalog::ImageLeaf;
 use bootc_shared::rules::{self, InstallMode, Outcome};
-use bootc_shared::{fishermand, model, offline, preflight, readiness, validate};
+use bootc_shared::{fishermand, model, offline, preflight, readiness, source_check, validate};
 use serde_json::Value;
 
 use crate::check::Asked;
@@ -17,7 +17,7 @@ use crate::companion::{self, Submission};
 use crate::disks::{self, Disk};
 use crate::install::{Handoff, RecoveryKey, Run};
 use crate::keyboard::Layout;
-use crate::recipe::{Account, Choices, Image};
+use crate::recipe::{Account, Choices, Image, Refusal};
 use crate::region::Region;
 use crate::screen::{Block, Kind, Screen};
 use crate::system::{self, System};
@@ -193,6 +193,10 @@ pub struct Wizard {
     pub(crate) on_battery: bool,
     /// Why this can't be installed.
     pub(crate) refused: Vec<String>,
+    /// The item of this computer's bootc storage that was picked instead of a download.
+    reuse: Option<Value>,
+    /// Why that copy would be refused.
+    pub(crate) reuse_problems: Vec<String>,
     /// What the deprecated command said it will do. The install is bound to it.
     pub(crate) plan: Option<Value>,
     pub(crate) run: Run,
@@ -247,6 +251,8 @@ impl Wizard {
             checking: false,
             on_battery: false,
             refused: Vec::new(),
+            reuse: None,
+            reuse_problems: Vec::new(),
             plan: None,
             run: Run::default(),
             key: RecoveryKey::default(),
@@ -406,6 +412,37 @@ impl Wizard {
         }
     }
 
+    /// The system of this computer, when the command can copy it instead of a download. The
+    /// daemon takes no source, so it offers nothing.
+    pub(crate) fn reuse_offer(&self) -> Option<Value> {
+        if self.system.daemon {
+            return None;
+        }
+        let update_ref = self.system.source(&self.choices()).track;
+        source_check::reuse_source(Some(&self.system.facts.raw), &update_ref)
+    }
+
+    /// What was picked, as long as it is still what is offered.
+    pub(crate) fn reused(&self) -> Option<Value> {
+        let picked = self.reuse.as_ref()?;
+        (self.reuse_offer().as_ref() == Some(picked)).then(|| picked.clone())
+    }
+
+    /// Forgets a pick that no longer qualifies.
+    pub(crate) fn drop_stale_reuse(&mut self) {
+        self.reuse = self.reused();
+        self.reuse_problems.clear();
+    }
+
+    /// The recipe of the deprecated command: what is checked, planned and installed.
+    pub(crate) fn recipe(&self) -> Result<Value, Refusal> {
+        let recipe = self.system.build(&self.choices())?;
+        Ok(match self.reused() {
+            Some(source) => source_check::apply_reuse(&recipe, &source),
+            None => recipe,
+        })
+    }
+
     /// The choices for the daemon. It installs the system that runs.
     pub(crate) fn config(&self) -> model::Recipe {
         let choices = self.choices();
@@ -492,7 +529,10 @@ impl Wizard {
                 Image::Custom(imgref) => !imgref.is_empty(),
                 Image::Listed(_) => true,
             },
-            Page::Network => self.network == Network::Online,
+            Page::Network => {
+                let copies = || source_check::offers_reuse(Some(&self.system.facts.raw));
+                self.network == Network::Online || !self.system.daemon && copies()
+            }
             Page::Disk => !self.scanning && self.disk().is_some_and(|disk| disk.needs.is_none()),
             Page::Encryption => {
                 let same = self.field("passphrase") == self.field("passphrase-again");
@@ -505,7 +545,10 @@ impl Wizard {
                 let account = fine("username") && long("password") && same;
                 fine("hostname") && (account || !self.needs_account())
             }
-            Page::Confirm => self.refused.is_empty() && !self.checking && self.disk.is_some(),
+            Page::Confirm => {
+                let refused = !self.refused.is_empty() || !self.reuse_problems.is_empty();
+                !refused && !self.checking && self.disk.is_some()
+            }
             Page::Progress => false,
             // The deprecated command may have made none. Nobody can save that one.
             Page::Recovery if !self.system.daemon && self.key.key.is_empty() => true,
@@ -693,6 +736,10 @@ impl Wizard {
                 }
             }
             "disk" => self.pick_disk(id.into()),
+            "source" => {
+                self.reuse = self.reuse_offer().filter(|_| id == "local");
+                self.check_all();
+            }
             "filesystem" => self.filesystem = Some(id.into()),
             "existing" => {
                 self.mode = match id {
