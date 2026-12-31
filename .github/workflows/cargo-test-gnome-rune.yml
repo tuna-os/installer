@@ -118,6 +118,11 @@ jobs:
           ../shared/wizard/scripts/capture.sh "$BINARY" pictures
           /usr/bin/python3 ../shared/wizard/scripts/audit.py "$BINARY" pictures
 
+      - name: picture every page in German
+        run: |
+          LANG_TO_SHOW=de_DE.UTF-8 ../shared/wizard/scripts/capture.sh "$BINARY" pictures-de
+          /usr/bin/python3 ../shared/wizard/scripts/audit.py "$BINARY" pictures-de
+
       - name: read every page as a screen reader does
         run: |
           export XDG_RUNTIME_DIR="$(mktemp -d)"
@@ -131,6 +136,7 @@ jobs:
           name: ${{ matrix.desktop }}-rune-pages
           path: |
             ${{ matrix.desktop }}-rune/pictures/
+            ${{ matrix.desktop }}-rune/pictures-de/
             ${{ matrix.desktop }}-rune/atspi/
           if-no-files-found: warn
 
