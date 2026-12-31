@@ -18,6 +18,15 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: a Japanese input method check for the frontends on Rune (#825)
+
+- Added: `wizard/scripts/input-method.py`, which types Japanese into the name
+  fields of a `<name>-rune/` with Fcitx 5 and Anthy. No frontend in
+  `frontends/` uses it, and no reader has anything to do.
+
+Contracts version: `2.23.2`
+Contracts sha256: `9a3476ff0303ee966a954e9e3d262aae1cd8974975d9dcb66a24289a2c46fa12`
+
 ## 2026-12-31: a keyboard walk for the frontends on Rune (#825)
 
 - Added: `wizard/testing/keyboard_walk.rs`, a test that the `tests.rs` of each
