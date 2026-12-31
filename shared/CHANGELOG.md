@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: pictures of the frontends on Rune in other settings (#825)
+
+- Added: `wizard/scripts/variants.sh` pictures every page small, at scale 2,
+  dark and in high contrast, and fails when a setting changes nothing.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.21.1`
+Contracts sha256: `43d5a5de82bdfc398950a3a2b978bc55300248be40d3473071f0becae5f10652`
+
 ## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
 
 - Added: `wizard/` offers to install from the bootc storage of this computer
