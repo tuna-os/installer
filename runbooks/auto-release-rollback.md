@@ -1,14 +1,13 @@
 # Runbook: rolling back a bad release
 
-> **Since the promote/release flow** (`docs/RELEASE.md`), releases are cut by
-> `.github/workflows/release.yml` from `prod`, which `promote.yml` only moves
-> once every check on the commit is green. The gap this runbook was written
-> for (a `dev` push becoming `latest` with no validation) is closed. The
-> recovery steps below still apply to a release that passed CI and is bad
-> anyway.
+> **Since the release gate** (`docs/RELEASE.md`), `release-gate.yml` tags a
+> `dev` commit only once every check on it is green, and `release.yml`
+> publishes the tag. The gap this runbook was written for (a `dev` push
+> becoming `latest` with no validation) is closed. The recovery steps below
+> still apply to a release that passed CI and is bad anyway.
 
-`release.yml` cuts a real, non-prerelease GitHub release on every promotion
-to `prod` and marks it `--latest`, so a promoted commit that is broken at
+`release.yml` cuts a real, non-prerelease GitHub release for every green
+commit and marks it `--latest`, so a released commit that is broken at
 runtime becomes the release served at
 `releases/latest/download/org.bootcinstaller.Installer.flatpak`.
 
@@ -38,7 +37,7 @@ gh release list --repo tuna-os/bootc-installer --limit 15 \
 Auto-release tags are `v<date>-<short-sha>` (e.g. `v2026.08.22-623f61f4`),
 one per `dev` push — so the previous entry in this list is the previous
 `dev` push, not necessarily a vetted release. Verify it works (or at
-minimum that its commit predates the regression) before promoting it.
+minimum that its commit predates the regression) before marking it latest.
 
 ## 3. Re-point `latest`
 
@@ -46,7 +45,7 @@ minimum that its commit predates the regression) before promoting it.
 # Demote the bad release
 gh release edit <bad-tag> --repo tuna-os/bootc-installer --latest=false
 
-# Promote the last known-good release
+# Mark the last known-good release latest
 gh release edit <good-tag> --repo tuna-os/bootc-installer --latest
 ```
 
@@ -71,14 +70,14 @@ just that a file is reachable — a stale-but-present asset would pass the
 
 Re-pointing `latest` only stops new pulls of the bad build — it does not
 fix `dev`. File/confirm the regression against the bad commit, land the
-fix, and let the next promotion cut a new release. Do not delete
+fix, and let the next release replace it. Do not delete
 the bad release/tag (`gh release delete`); leaving it demoted but intact
 preserves the audit trail and any artifact already cached by a consumer
 that pinned the tag directly instead of `latest`.
 
 ## Prevention
 
-Promotion is gated on every check on the commit plus a soak window
+A release is gated on every check on the commit
 (`docs/RELEASE.md`). If a bad build still got through, the check that would
 have caught it is missing: add it to `dev`'s validation and, if it is
-path-filtered, to `REQUIRED_CHECKS` in `promote.yml`.
+path-filtered, to `REQUIRED_CHECKS` in `release-gate.yml`.

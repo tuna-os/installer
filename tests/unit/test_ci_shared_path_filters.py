@@ -8,7 +8,7 @@ The rule is now uniform: each per-frontend test workflow runs on
 `shared/**`.
 
 The workflows keep their path filters. A workflow with no filter must be in
-REQUIRED_CHECKS (tests/unit/test_promote_gate.py), and none of these is a
+REQUIRED_CHECKS (tests/unit/test_release_gate.py), and none of these is a
 required check.
 
 Pull requests run these checks on GitHub with the workflow's push filter

@@ -132,6 +132,5 @@ Refer to [the GNOME walkthrough](../gui-walkthrough.md) for what the capture che
 
 ## Release
 
-A change goes from `dev` to `prod` when all checks pass and 30 minutes go by.
-Then CI makes the release.
+When all checks of a `dev` commit pass, CI tags it and makes the release.
 Refer to [the release flow](../RELEASE.md).

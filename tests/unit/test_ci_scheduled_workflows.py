@@ -10,7 +10,7 @@ SCHEDULED = {
     "nightly.yml": "13 19 * * 0",
     "walkthrough.yml": "41 11 * * *",
     "published-freshness.yml": "23 22 * * *",
-    "promote.yml": "17 */6 * * *",
+    "release-gate.yml": "17 */6 * * *",
 }
 SCHEDULE_GATE = (
     "tuna-os/ci/.github/workflows/reusable-schedule-gate.yml"
@@ -79,9 +79,9 @@ def test_workflow_concurrency_serializes_without_cancelling_runs():
         }
 
 
-def test_promote_keeps_six_hour_catchup_without_a_sha_gate():
-    promote = load("promote.yml")
-    assert promote["on"]["schedule"] == [{"cron": SCHEDULED["promote.yml"]}]
-    assert "concurrency" not in promote
-    assert all(job.get("uses") != SCHEDULE_GATE for job in promote["jobs"].values())
+def test_release_gate_keeps_six_hour_catchup_without_a_sha_gate():
+    gate = load("release-gate.yml")
+    assert gate["on"]["schedule"] == [{"cron": SCHEDULED["release-gate.yml"]}]
+    assert "concurrency" not in gate
+    assert all(job.get("uses") != SCHEDULE_GATE for job in gate["jobs"].values())
 
