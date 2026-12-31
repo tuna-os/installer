@@ -30,8 +30,10 @@ python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
 sed -i 's/"dest-filename": "config"$/"dest-filename": "config.toml"/' flatpak/cargo-sources.json
 ```
 
-It doesn't draw the GTK frontend's `.blp` files and doesn't look the same: the page order, the
-words and the icons are those of every frontend on Rune. There is no tour during the install
+The layout follows [GNOME Setup](https://gitlab.gnome.org/Teams/STF/setup): a large picture
+over the title, a round button at each side to go back and on, a check mark on the row that is
+picked, and a tap on a disk that goes on. Under 700 px the buttons move to the header bar and
+under the page. The page order, the words and the icons are those of every frontend on Rune. There is no tour during the install
 and no virtual disk.
 
 Dead keys work. Nobody has tried an input method such as IBus, or Orca itself, on a desktop.

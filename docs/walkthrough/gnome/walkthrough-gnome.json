@@ -35,7 +35,8 @@
     "encryption": {
       "required": false,
       "evidence": [
-        "encryption"
+        "encryption",
+        "confirm"
       ],
       "outcome": "passed"
     },
@@ -90,10 +91,12 @@
       "required": false,
       "reached": true,
       "on_pages": [
-        "encryption"
+        "encryption",
+        "confirm"
       ],
       "matched_keywords": [
-        "disk encryption"
+        "disk encryption",
+        "encryption passphrase"
       ]
     },
     "summary": {
@@ -192,8 +195,8 @@
       "colours": 289,
       "flat": 0.854558629776021,
       "ink": 0.03666666666666667,
-      "stddev": 0.15314606798978342,
-      "sha256": "42d168e86d3cd69956ea6884be9121dccc0803e1cc4e48b421a516458f8c0edd",
+      "stddev": 0.15314002401228982,
+      "sha256": "30e3cce767d52d4eccacbb88a03bb51cd05212e9ccb011695fdd2b0b0ac6d1ba",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -211,22 +214,22 @@
       "name": "encryption",
       "png": "docs/screenshots/08-encryption.png",
       "rendered": true,
-      "colours": 241,
-      "flat": 0.6593017127799736,
-      "ink": 0.018353096179183136,
-      "stddev": 0.10092919112853292,
-      "sha256": "12a304522762f1e078b85dde5563ac830bc6a7e8323082507d89937f0250aa1c",
+      "colours": 244,
+      "flat": 0.6592885375494071,
+      "ink": 0.01841897233201581,
+      "stddev": 0.10127188400300767,
+      "sha256": "307b19a4fccfbe41162274a4390efe0af3f8dea67fc2c3b48266c07edaed4246",
       "text_excerpt": "Disk Encryption Choose how to protect the data on your disk. No encryption Anyone with the disk can read your files. No encryption Anyone with the disk can read your files. Passphrase You'll type it at every boot. Passphrase You'll type it "
     },
     {
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 325,
+      "colours": 323,
       "flat": 0.6898155467720685,
-      "ink": 0.013544137022397892,
-      "stddev": 0.06993381536708947,
-      "sha256": "9420c29c5dd22b3ecc14369e653360ddfac013eed635d33b08e2f78b7d2dc441",
+      "ink": 0.01764163372859025,
+      "stddev": 0.07405075297996758,
+      "sha256": "74300f5c128340ac7bd8c05648e0f55a1cd9c3f53a12fb74cc4cb92d90413ec2",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
@@ -234,10 +237,10 @@
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
       "colours": 391,
-      "flat": 0.6097364953886693,
-      "ink": 0.015401844532279316,
-      "stddev": 0.08267388381580514,
-      "sha256": "3f57090963be857a6bc48b64ff22e68f605f7014244dcd70322ddaf3c0fd26fa",
+      "flat": 0.6097496706192358,
+      "ink": 0.01544137022397892,
+      "stddev": 0.08263072826000711,
+      "sha256": "dd4cf7fa8634c9bf285fe81eedd9fdf474b33f9e6254c575be983eac9c485944",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -279,12 +282,12 @@
     39503,
     29442,
     25157,
-    71224,
-    64563,
-    44507,
-    45154,
-    47195,
-    40996,
+    71220,
+    64566,
+    45631,
+    46455,
+    47109,
+    40900,
     40796,
     44061
   ],

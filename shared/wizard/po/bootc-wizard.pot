@@ -77,6 +77,9 @@ msgstr ""
 msgid "Basics"
 msgstr ""
 
+msgid "Begin installation?"
+msgstr ""
+
 msgid "Cancel"
 msgstr ""
 
@@ -87,9 +90,6 @@ msgid "Cancel the installation?"
 msgstr ""
 
 msgid "Cannot restart right now. Try again."
-msgstr ""
-
-msgid "Check your choices. Nothing changes until you press Install."
 msgstr ""
 
 msgid "Checking the connection…"
@@ -347,6 +347,9 @@ msgstr ""
 msgid "Leave anyway"
 msgstr ""
 
+msgid "Leave without a passphrase?"
+msgstr ""
+
 msgid "Leave without the key?"
 msgstr ""
 
@@ -395,6 +398,9 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
+msgid "Nothing can open the new disk then. You have to install again."
+msgstr ""
+
 msgid "Nothing matches your search."
 msgstr ""
 
@@ -440,9 +446,6 @@ msgstr ""
 msgid "Read and accept the terms to continue."
 msgstr ""
 
-msgid "Ready to install"
-msgstr ""
-
 msgid "Reason"
 msgstr ""
 
@@ -464,9 +467,6 @@ msgstr ""
 msgid "Restart now"
 msgstr ""
 
-msgid "Review"
-msgstr ""
-
 msgid "Save your open work, then restart into the new system."
 msgstr ""
 
@@ -474,6 +474,9 @@ msgid "Save your recovery key"
 msgstr ""
 
 msgid "Saving the key on the disk…"
+msgstr ""
+
+msgid "Saving the passphrase…"
 msgstr ""
 
 msgid "Scan the code, fill in the form and send it. It appears here."
@@ -495,6 +498,9 @@ msgid "Securing your drive…"
 msgstr ""
 
 msgid "Serial number"
+msgstr ""
+
+msgid "Set a disk passphrase"
 msgstr ""
 
 msgid "Setting up auto-unlock…"
@@ -525,6 +531,15 @@ msgid "Stays on the disk"
 msgstr ""
 
 msgid "Step {step} of {total}"
+msgstr ""
+
+msgid "Strength: fair"
+msgstr ""
+
+msgid "Strength: strong"
+msgstr ""
+
+msgid "Strength: weak"
 msgstr ""
 
 msgid "Submission failed, please try again."
@@ -693,6 +708,9 @@ msgid "The new system's mount settings could not be written."
 msgstr ""
 
 msgid "The new system's partition could not be marked for start-up."
+msgstr ""
+
+msgid "The passphrase could not be saved. Try again."
 msgstr ""
 
 msgid "The passphrases do not match."
@@ -1014,6 +1032,9 @@ msgid "{name} is downloaded during the installation."
 msgstr ""
 
 msgid "{name} is installed"
+msgstr ""
+
+msgid "{name} is installed beside what is on {disk}."
 msgstr ""
 
 msgid "{name} is ready"

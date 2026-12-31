@@ -49,6 +49,17 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
 }
 
 #[test]
+fn a_tall_confirm_dialog_keeps_its_buttons_on_screen() {
+    add_icons();
+    let wizard = preview::open("confirm-erase", Desktop::default()).unwrap();
+    // Low enough that the open details do not fit.
+    let mut t = Tester::new(Installer(wizard), (800.0, 440.0));
+    t.click("details");
+    t.click("erase");
+    assert_eq!(page(&t), Page::Passphrase);
+}
+
+#[test]
 fn no_picture_is_missing() {
     add_icons();
     for icon in bootc_wizard::icon::Icon::all() {
@@ -76,12 +87,6 @@ fn from_the_first_page_into_the_install() {
     t.click("next");
     t.click("existing-erase");
     t.click("next");
-    for field in ["passphrase", "passphrase-again"] {
-        t.click(field);
-        t.type_text("correct horse");
-    }
-    t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Account, "a field lets Enter go on");
     t.click("fullname");
     t.type_text("Jo Fisher");
     for field in ["password", "password-again"] {
@@ -89,24 +94,27 @@ fn from_the_first_page_into_the_install() {
         t.type_text("correct horse");
     }
     t.click("next");
-    assert_eq!(page(&t), Page::Confirm);
+    assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Confirm, "Enter doesn't install");
+    assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
     t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
-    t.click("install");
-    t.press(Key::Enter);
-    assert_eq!(
-        page(&t),
-        Page::Confirm,
-        "the button that has the focus is the safe one"
-    );
-    t.click("install");
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
-    t.click("install");
+    t.click("next");
     t.click("erase");
-    assert_eq!(page(&t), Page::Recovery);
+    assert_eq!(page(&t), Page::Passphrase);
+    for field in ["passphrase", "passphrase-again"] {
+        t.click(field);
+        t.type_text("correct horse");
+    }
+    t.press(Key::Enter);
+    assert_eq!(page(&t), Page::Recovery, "a field lets Enter go on");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Recovery);
     t.click("key-saved");
@@ -128,6 +136,23 @@ fn the_progress_bar_has_no_number_over_it() {
     let bar = t.runtime().elements();
     let bar = bar.iter().find(|e| e.key.as_deref() == Some("progress"));
     assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
+}
+
+/// The strength line splits the fields into two blocks. The rows must not show it.
+#[test]
+fn the_computer_name_stands_as_the_other_fields_do() {
+    let mut t = open("account");
+    let place = |t: &mut Tester<Installer>, id: &str| {
+        let all = t.runtime().elements();
+        let one = all.iter().find(|e| e.key.as_deref() == Some(id));
+        let rect = one.unwrap_or_else(|| panic!("no {id}")).rect;
+        (rect[0], rect[2])
+    };
+    for typed in ["", "correct horse"] {
+        t.act(|app, _| app.0.write("password", typed));
+        let (name, computer) = (place(&mut t, "username"), place(&mut t, "hostname"));
+        assert_eq!(computer, name, "{typed:?}");
+    }
 }
 
 #[test]

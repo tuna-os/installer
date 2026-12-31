@@ -76,12 +76,6 @@ fn from_the_first_page_into_the_install() {
     t.click("next");
     t.click("existing-erase");
     t.click("next");
-    for field in ["passphrase", "passphrase-again"] {
-        t.click(field);
-        t.type_text("correct horse");
-    }
-    t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Account, "a field lets Enter go on");
     t.click("fullname");
     t.type_text("Jo Fisher");
     for field in ["password", "password-again"] {
@@ -89,24 +83,27 @@ fn from_the_first_page_into_the_install() {
         t.type_text("correct horse");
     }
     t.click("next");
-    assert_eq!(page(&t), Page::Confirm);
+    assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Confirm, "Enter doesn't install");
+    assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
     t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
-    t.click("install");
-    t.press(Key::Enter);
-    assert_eq!(
-        page(&t),
-        Page::Confirm,
-        "the button that has the focus is the safe one"
-    );
-    t.click("install");
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
-    t.click("install");
+    t.click("next");
     t.click("erase");
-    assert_eq!(page(&t), Page::Recovery);
+    assert_eq!(page(&t), Page::Passphrase);
+    for field in ["passphrase", "passphrase-again"] {
+        t.click(field);
+        t.type_text("correct horse");
+    }
+    t.press(Key::Enter);
+    assert_eq!(page(&t), Page::Recovery, "a field lets Enter go on");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Recovery);
     t.click("key-saved");
@@ -120,4 +117,23 @@ fn the_window_asks_before_it_closes() {
     t.act(|app, _| assert!(!Wizard::may_close(&mut app.0)));
     t.click("dialog-back");
     assert_eq!(page(&t), Page::Progress);
+}
+
+/// The strength line appears while one types. The head must not change its size then.
+#[test]
+fn the_head_keeps_its_size_as_a_secret_is_typed() {
+    add_icons();
+    for (name, field) in [("account", "password"), ("passphrase", "passphrase")] {
+        for height in (600..=1000).step_by(4) {
+            let wizard = preview::open(name, Desktop::default()).unwrap();
+            let mut t = Tester::new(Installer(wizard), (1280.0, height as f32));
+            let mut large = |typed: &str| {
+                t.act(|app, _| app.0.write(field, typed));
+                let all = t.runtime().elements();
+                all.iter().any(|e| e.rect[2..] == [112.0, 112.0])
+            };
+            let short = large("abcdefg");
+            assert_eq!(large("abcdefgh"), short, "{name} at {height}");
+        }
+    }
 }
