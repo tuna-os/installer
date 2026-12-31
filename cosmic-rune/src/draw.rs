@@ -237,7 +237,15 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     }
     if !screen.blocks.is_empty() {
         // Open details can be taller than the window. The title and the buttons stay.
-        let content = blocks(b, &screen.blocks, col().w_full().gap(space::M));
+        let content = match screen.blocks.as_slice() {
+            // A long text scrolls in its own room, and the answers stay under it.
+            [one @ Block::Text(_)] => {
+                let drawn = block(b, one, false);
+                let place = col().w_full().h(text_height(b.height));
+                place.child(scrollable(b, "text", drawn))
+            }
+            all => blocks(b, all, col().w_full().gap(space::M)),
+        };
         let room = (b.height - 12.0 * space::M).max(space::L);
         let body = col().w_full().max_h(room);
         over = over.control(body.child(scrollable(b, "dialog-body", content)));
@@ -249,6 +257,11 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     });
     let answers: Vec<_> = answers.collect();
     over.answers(answers).build(b);
+}
+
+/// How high a text in a dialog is, in a window this high.
+fn text_height(window: f32) -> f32 {
+    (window - 260.0).clamp(120.0, 360.0)
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], to: El) -> El {
