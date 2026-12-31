@@ -28,7 +28,7 @@ inputs:
     description: What to `git add`, relative to working-directory. Separate several paths with spaces.
     required: true
   message:
-    description: The commit message. Keep `[skip ci]` in it; promote.yml skips such commits as candidates.
+    description: The commit message. Keep `[skip ci]` in it; release-gate.yml skips such commits as candidates.
     required: true
   working-directory:
     description: Where to run, from the repository root. A step of a composite action does not take the caller's `defaults.run`.
