@@ -291,6 +291,18 @@ fn typing_a_password_does_not_move_fields_to_another_block() {
 }
 
 #[test]
+fn only_a_desktop_that_has_the_phone_form_offers_it() {
+    for phone in [false, true] {
+        let desktop = Desktop {
+            phone,
+            ..Desktop::default()
+        };
+        let screen = preview::open("account", desktop).unwrap().screen();
+        assert_eq!(has(&screen, "use-phone"), phone);
+    }
+}
+
+#[test]
 fn from_the_first_page_to_the_last() {
     let mut w = legacy();
     judge(&w.screen());

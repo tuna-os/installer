@@ -17,6 +17,8 @@ const DESKTOP: Desktop = Desktop {
     app_id: "org.tunaos.InstallerNiri",
     // niri follows it, unless its configuration names a layout.
     keyboard: &["localectl", "set-x11-keymap", "{layout}", "", "{variant}"],
+    network_settings: &["nm-connection-editor"],
+    phone: false,
 };
 
 fn main() {
