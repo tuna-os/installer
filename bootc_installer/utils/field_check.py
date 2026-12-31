@@ -66,6 +66,11 @@ class FieldCheck:
     def problem(self):
         return self._problem
 
+    @property
+    def pending(self) -> bool:
+        """fisherman has not yet answered for the current text."""
+        return getattr(self._check, "pending", False)
+
     def submit(self):
         self._check.submit(self._partial(self._entry.get_text()))
 
