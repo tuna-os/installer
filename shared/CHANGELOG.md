@@ -28,13 +28,16 @@ schema only.
   `io.systemd.CryptEnroll.Enroll`. It needs a fishermand that accepts an empty
   passphrase in `Install`.
 - The deprecated `fisherman` command asks before the install, as before.
+- `wizard/`, `rust/`: with fishermand and Secure Boot off, the disk is not
+  sealed to the TPM. The person sets a passphrase, as with no TPM. The wizard
+  reads the firmware's variable, because the daemon's probe does not say.
 - `probe/`, `e2e/`: the fisherman pin moves, and its probe reports
   `system.secure_boot`. The fixtures carry it, and the preselection of 2.14.0
   takes effect.
 - Used by the six frontends on Rune. The shipped frontends do not change.
 
 Contracts version: `2.15.0`
-Contracts sha256: `4a7f7c809375d63e2294142b63d9bd1c9a20deb892e01764210c2369400526a1`
+Contracts sha256: `64116f7b831fedf4716626739b7cf69a7f607cc18095b9edb45238ca437412bb`
 
 ## 2026-12-31: the probe reader says when Secure Boot is off
 

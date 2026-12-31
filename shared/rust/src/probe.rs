@@ -29,6 +29,9 @@ pub struct Facts {
     /// Eligible disks only, in fisherman's order.
     pub disks: Vec<DiskInfo>,
     pub tpm_usable: bool,
+    /// The firmware does not enforce Secure Boot. A TPM key then opens the disk for anything
+    /// that starts on the machine, so the disk is not sealed to the TPM (tuna-os/ohio#590).
+    pub secure_boot_off: bool,
     /// fisherman's `system.unmet`: "ram", "cpu", "uefi".
     pub unmet: Vec<String>,
     /// `live.is_live`: the host booted from live media. Only then may the
@@ -147,6 +150,10 @@ pub fn parse(json: &str) -> Result<Facts, String> {
     Ok(Facts {
         disks,
         tpm_usable,
+        secure_boot_off: root
+            .pointer("/system/secure_boot")
+            .and_then(|v| v.as_bool())
+            == Some(false),
         unmet,
         is_live,
         live_image,
@@ -160,6 +167,16 @@ pub fn parse(json: &str) -> Result<Facts, String> {
         handoff_reason: String::new(),
         raw: json.to_string(),
     })
+}
+
+/// The firmware's SecureBoot variable: four bytes of attributes, then 1 when it is enforced.
+pub const SECURE_BOOT_VAR: &str =
+    "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c";
+
+/// Whether the variable at `path` says Secure Boot is off, for a backend whose probe does not
+/// say (fishermand). A variable that can't be read, as in a Flatpak sandbox, is not "off".
+pub fn secure_boot_off_at(path: &std::path::Path) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| bytes.len() == 5 && bytes[4] == 0)
 }
 
 /// Runs the probe, or reads `BOOTC_INSTALLER_FAKE_PROBE`. Blocking: call it
@@ -346,5 +363,16 @@ mod tests {
         // A fresh disk goes straight to confirm.
         let fresh = DiskData::default();
         assert!(!fresh.data_detected());
+    }
+
+    #[test]
+    fn only_a_variable_that_says_off_turns_secure_boot_off() {
+        let file = std::env::temp_dir().join(format!("secureboot-{}", std::process::id()));
+        for (bytes, off) in [(&[6, 0, 0, 0, 0][..], true), (&[6, 0, 0, 0, 1], false), (&[0], false)] {
+            std::fs::write(&file, bytes).unwrap();
+            assert_eq!(secure_boot_off_at(&file), off, "{bytes:?}");
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert!(!secure_boot_off_at(&file));
     }
 }

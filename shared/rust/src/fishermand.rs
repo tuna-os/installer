@@ -848,6 +848,8 @@ pub fn daemon_probe_to_facts(probe: &Value, gates: &Value) -> Result<crate::prob
             .pointer("/tpm/usable")
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        // The daemon's Probe doesn't report it: the caller reads the firmware.
+        secure_boot_off: false,
         unmet,
         is_live: probe
             .pointer("/live/isLive")

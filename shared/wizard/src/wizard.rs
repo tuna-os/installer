@@ -373,10 +373,11 @@ impl Wizard {
         rules::encryption_choices_for(self.system.facts.tpm_usable, self.system.daemon)
     }
 
-    fn choose_encryption(&mut self) {
+    pub(crate) fn choose_encryption(&mut self) {
         let facts = &self.system.facts;
         self.encryption = match self.system.daemon {
-            true if facts.tpm_usable => "tpm2-luks",
+            // With Secure Boot off the TPM would open the disk for anything that starts.
+            true if facts.tpm_usable && !facts.secure_boot_off => "tpm2-luks",
             true => "luks-passphrase",
             false => "none",
         }

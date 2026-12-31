@@ -1503,3 +1503,15 @@ fn in_german() {
     let titles: Vec<_> = rows.iter().map(|row| row.title.as_str()).collect();
     assert_eq!(titles, ["xfs", "ZFS (experimentell)"]);
 }
+
+#[test]
+fn with_secure_boot_off_the_disk_is_not_sealed_to_the_tpm() {
+    let Some(daemon) = Daemon::mock("happy") else {
+        return;
+    };
+    let mut w = daemon.wizard();
+    w.system.facts.secure_boot_off = true;
+    w.choose_encryption();
+    install(&mut w);
+    assert_eq!(w.page, Page::Passphrase, "{}", w.run.text);
+}
