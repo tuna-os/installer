@@ -92,13 +92,63 @@ def test_its_lock_has_the_toolkit_pin(frontend):
     assert sources == {f"git+{TOOLKIT}?rev={pin}#{pin}"}, f"{name} disagrees with {pin}"
 
 
-def test_the_flatpak_sources_have_the_toolkit_pin():
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_the_flatpak_sources_have_the_toolkit_pin(frontend):
     pin = toolkit_pin()
-    name = "gnome-rune/flatpak/cargo-sources.json"
+    name = f"{frontend}/flatpak/cargo-sources.json"
     sources = json.loads((ROOT / name).read_text(encoding="utf-8"))
     commits = {s["commit"] for s in sources
                if s["type"] == "git" and s["url"] == TOOLKIT}
     assert commits == {pin}, f"{name} disagrees with {pin}: {commits}"
+
+
+def flatpak_manifest(frontend):
+    [path] = (ROOT / frontend / "flatpak").glob("*Rune.json")
+    return path, json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_is_its_own(frontend):
+    path, manifest = flatpak_manifest(frontend)
+    app_id = manifest["app-id"]
+    package = tomllib.loads((ROOT / frontend / "Cargo.toml").read_text(encoding="utf-8"))
+    assert path.name == f"{app_id}.json"
+    assert manifest["command"] == package["package"]["name"]
+    assert f"--env=BOOTC_APP_ID={app_id}" in manifest["finish-args"]
+    assert (path.parent / f"{app_id}.desktop").is_file()
+
+
+def test_no_two_flatpaks_share_an_id():
+    ids = [flatpak_manifest(f)[1]["app-id"] for f in FRONTENDS]
+    shipped = {json.loads(p.read_text(encoding="utf-8")).get("app-id")
+               for p in ROOT.glob("frontends/*/flatpak/org.*.json")}
+    assert len(set(ids)) == len(ids) and not shipped & set(ids)
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_looks_in_the_themes_of_the_host(frontend):
+    # The toolkit finds icons through XDG_DATA_DIRS, which in a sandbox lacks the host's.
+    finish = flatpak_manifest(frontend)[1]["finish-args"]
+    [dirs] = [a.split("=", 2)[2] for a in finish if a.startswith("--env=XDG_DATA_DIRS=")]
+    dirs = dirs.split(":")
+    assert dirs.index("/run/host/usr/share") < dirs.index("/usr/share")
+
+
+def permissions(frontend):
+    """The finish-args, with the app id of this port taken out."""
+    manifest = flatpak_manifest(frontend)[1]
+    return [a.replace(manifest["app-id"], "APP_ID") for a in manifest["finish-args"]]
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_reaches_the_socket_of_fishermand(frontend):
+    # --filesystem=host leaves out /run.
+    assert "--filesystem=/run/fisherman" in permissions(frontend)
+
+
+@pytest.mark.parametrize("frontend", FRONTENDS)
+def test_its_flatpak_has_the_permissions_of_the_others(frontend):
+    assert permissions(frontend) == permissions("gnome-rune")
 
 
 def e2e_jobs():
@@ -118,3 +168,32 @@ def test_the_vm_install_test_has_it(frontend):
         assert matrix, "the job is not a matrix over the desktops"
         assert frontend.removesuffix("-rune") in matrix.group(1).split(", ")
         assert "fail-fast: false" in job
+
+
+def flatpak_workflow():
+    return (ROOT / ".github/workflows/flatpak-gnome-rune.yml").read_text(encoding="utf-8")
+
+
+def test_the_flatpak_pictures_do_not_ask_the_bundle_for_snap():
+    # A release build has no --snap: Rune ignores it and opens a window, so the
+    # window is what gets pictured, on a virtual X server.
+    script = (ROOT / "shared/wizard/scripts/flatpak-pictures.sh").read_text(encoding="utf-8")
+    code = re.sub(r"(?m)^\s*#.*", "", script)
+    assert "--snap" not in code and "capture.sh" not in code
+    assert "window-pictures.py" in code
+    assert "xvfb-run" in flatpak_workflow()
+
+
+def test_the_flatpak_pictures_have_the_whole_cosmic_theme():
+    # COSMIC installs both trees into one theme; some icons are only in extra/.
+    for tree in ("freedesktop/scalable", "extra/scalable"):
+        assert f"cosmic-icons/{tree}" in flatpak_workflow()
+
+
+def test_the_flatpak_build_images_are_pinned():
+    images = re.findall(r"image: (\S*flatpak-github-actions\S*|[a-z]+-[\d.]+@\S*)",
+                        flatpak_workflow())
+    assert len(images) == len(FRONTENDS)
+    for image in images:
+        assert re.fullmatch(r"ghcr\.io/flathub-infra/flatpak-github-actions:"
+                            r"[\w.-]+@sha256:[0-9a-f]{64}", image), image

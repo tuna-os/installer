@@ -1,0 +1,63 @@
+{
+  "app-id": "org.tunaos.InstallerNiriRune",
+  "runtime": "org.kde.Platform",
+  "runtime-version": "6.11",
+  "sdk": "org.kde.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "bootc-installer-niri",
+  "finish-args": [
+    "--share=network",
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--filesystem=host",
+    "--filesystem=/run/fisherman",
+    "--talk-name=org.freedesktop.Flatpak",
+    "--talk-name=org.a11y.Bus",
+    "--system-talk-name=org.freedesktop.login1",
+    "--system-talk-name=org.freedesktop.PolicyKit1",
+    "--env=BOOTC_APP_ID=org.tunaos.InstallerNiriRune",
+    "--env=XDG_DATA_DIRS=/app/share:/run/host/usr/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share"
+  ],
+  "cleanup": [
+    "/go"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/bootc-installer-niri/cargo",
+      "GOPATH": "/run/build/go-path",
+      "GOCACHE": "/run/build/go-cache",
+      "GOPROXY": "off"
+    }
+  },
+  "modules": [
+    "../../shared/flatpak/go.json",
+    "../../shared/flatpak/fisherman.json",
+    {
+      "name": "bootc-installer-niri",
+      "buildsystem": "simple",
+      "subdir": "niri-rune",
+      "build-commands": [
+        "cargo --offline build --locked --release",
+        "install -Dm755 target/release/bootc-installer-niri /app/bin/bootc-installer-niri",
+        "install -Dm644 ../recipe.json /app/share/bootc-installer/recipe.json",
+        "install -Dm644 flatpak/org.tunaos.InstallerNiriRune.desktop /app/share/applications/org.tunaos.InstallerNiriRune.desktop",
+        "install -Dm644 ../frontends/niri/data/icons/hicolor/scalable/apps/org.tunaos.InstallerNiri.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.InstallerNiriRune.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            "niri-rune/target"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}
