@@ -22,8 +22,6 @@ on:
       - "bootc_installer/utils/phone_companion.py"
       - "data/icons/**"
       - "fisherman"
-      - "flatpak/fisherman.json"
-      - "flatpak/go.json"
       - "frontends/*/data/icons/**"
       - "frontends/pantheon/po/**"
       - "frontends/xfce/po/**"
