@@ -65,7 +65,8 @@ sets `FISHERMAND_REQUIRED=1`, which makes a walk that would be skipped fail. A f
 running system is not a scenario of the pinned daemon, so a fake in `tests.rs` answers that
 install.
 
-To picture the pages of a frontend, check that none is blank, and read what a screen reader gets:
+To picture the pages of a frontend, check that none is blank and that Japanese has a font, and read
+what a screen reader gets:
 
 ```bash
 shared/wizard/scripts/capture.sh BINARY DIR
