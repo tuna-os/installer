@@ -29,8 +29,8 @@ name: End to end
 #  so no secret passes between jobs. vm-install.sh keeps the recipe and the
 #  logs private and stages only the allowlisted, redacted files.
 #
-# Every job here is listed in promote.yml's REQUIRED_CHECKS, so nothing
-# reaches prod without all five frontends having installed something that
+# Every job here is listed in release-gate.yml's REQUIRED_CHECKS, so nothing
+# is released without all five frontends having installed something that
 # booted. No path filter on purpose: a required check must exist on every
 # dev commit.
 
@@ -332,7 +332,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       # Pull requests only: on a dev push each install result is a separate
-      # required promotion check, so one failure must not cancel the others.
+      # required release check, so one failure must not cancel the others.
       fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 6
       matrix:

@@ -410,7 +410,7 @@ impl Wizard {
         let leaf = self.leaf().filter(|leaf| leaf.filesystems.len() > 1)?;
         let current = self.system.filesystem(&self.choices()).ok();
         let name = |id: &String| {
-            let own = copy(&self.system.brand, &format!("filesystem_{id}_label"), "");
+            let own = words::line(&self.system.brand, &format!("filesystem_{id}_label"));
             if own.is_empty() { id.clone() } else { own }
         };
         let rows = leaf
@@ -551,7 +551,7 @@ impl Wizard {
     }
 
     fn disk_name(&self) -> String {
-        let named = self.disk().map(|disk| disk.name().to_owned());
+        let named = self.disk().map(|disk| disk.name().into_owned());
         named.or_else(|| self.disk.clone()).unwrap_or_default()
     }
 
@@ -634,7 +634,7 @@ impl Wizard {
         if let Some(disk) = self.disk() {
             let icon = Icon::of_disk(&disk.info.transport_label, disk.info.removable);
             let values = [
-                ("disk", disk.name()),
+                ("disk", &*disk.name()),
                 ("size", disk.info.size_label.as_str()),
             ];
             let value = say_with(words::DISK_AND_SIZE, &values);
@@ -746,7 +746,7 @@ impl Wizard {
 
     fn progress(&self) -> Screen {
         let state = &self.run.progress;
-        let step = match state.step_label(&self.system.brand) {
+        let step = match words::step(&self.system.brand, state) {
             step if step.is_empty() => say(words::STARTING),
             step => step,
         };
@@ -770,7 +770,7 @@ impl Wizard {
         })];
         let lines = source_check::source_reuse_lines(state.source_reuse.as_ref());
         let lines = lines.iter().filter_map(|(key, value)| {
-            words::line(&self.system.brand, &words::REUSE_PROGRESS, key, value)
+            words::table_line(&self.system.brand, &words::REUSE_PROGRESS, key, value)
         });
         // A product hides a line by leaving it empty.
         let lines: Vec<_> = lines.filter(|line| !line.is_empty()).collect();
@@ -895,7 +895,7 @@ impl Wizard {
                 code: error.code.clone(),
                 message: error.message.clone(),
             };
-            let why = sentence(&problem.render());
+            let why = sentence(&words::problem(brand, &problem));
             if !why.is_empty() {
                 blocks.push(Block::Notice(Tone::Error, why));
             }
@@ -966,8 +966,9 @@ impl Wizard {
                     &words::STOP
                 };
                 let key = "progress_reuse_cancel";
-                let words_of_copy = copying
-                    .then(|| words::line(&self.system.brand, &words::REUSE_PROGRESS, key, ""));
+                let words_of_copy = copying.then(|| {
+                    words::table_line(&self.system.brand, &words::REUSE_PROGRESS, key, "")
+                });
                 let blocks = words_of_copy.flatten().filter(|line| !line.is_empty());
                 let blocks = blocks.map(|line| Block::Notice(Tone::Info, line));
                 let mut screen = self.head(Icon::Stopped, head, blocks.into_iter().collect());
@@ -1038,7 +1039,7 @@ fn disk_row(disk: &Disk) -> Choice {
     let row = Choice::new(
         &info.path,
         Some(Icon::of_disk(&info.transport_label, info.removable)),
-        disk.name(),
+        disk.name().into_owned(),
     );
     if let Some(minimum) = &disk.needs {
         let values = [
@@ -1053,10 +1054,11 @@ fn disk_row(disk: &Disk) -> Choice {
         };
     }
     // Two disks of one model differ in their path.
+    let name = disk.name();
     let parts = [&info.size_label, &info.transport_label, &info.path];
     let parts = parts
         .into_iter()
-        .filter(|part| !part.is_empty() && *part != disk.name());
+        .filter(|part| !part.is_empty() && *part != &name);
     Choice {
         detail: parts.cloned().collect::<Vec<_>>().join(" · "),
         badge: if info.removable {

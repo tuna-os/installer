@@ -271,13 +271,12 @@ CI uses `submodules: recursive` — always push both before opening a PR.
 | Trigger | Job | Output |
 |---------|-----|--------|
 | Push to `dev` | `devel` | `org.bootcinstaller.Installer.Devel.flatpak` → `continuous-dev` release |
-| Push to `prod` | `production` | `org.bootcinstaller.Installer.flatpak` → `continuous` release |
 | `v*` tag | both | Flatpak attached to tagged GitHub release |
 | Any push | `python-test.yml` | Unit (cov gate 51%) + UI (Xvfb) tests |
 
-Branch strategy: `feature/xyz → dev → prod`. Never open PRs directly against `prod`.
+Branch strategy: `feature/xyz → dev`. A release is a `v*` tag on a green `dev` commit (`docs/RELEASE.md`).
 
-**Note:** Some PRs (e.g. doc/config overhauls from maintainers) may target `main` directly. When merging PRs that target `main`, check CI manually — `python-test.yml` only triggers on `dev`/`prod`/merge queues, not `main`. Use `gh pr checks <N>` to verify.
+**Note:** Some PRs (e.g. doc/config overhauls from maintainers) may target `main` directly. When merging PRs that target `main`, check CI manually — `python-test.yml` only triggers on `dev`/merge queues, not `main`. Use `gh pr checks <N>` to verify.
 
 ---
 

@@ -198,7 +198,8 @@ impl Wizard {
                 let job = move || told(check::ask_daemon(&recipe, false));
                 self.checked(job, |wizard, found| {
                     let problems = found.unwrap_or_default();
-                    wizard.refused = problems.iter().map(Problem::render).collect();
+                    let say = |p| words::problem(&wizard.system.brand, p);
+                    wizard.refused = problems.iter().map(say).collect();
                 });
             }
             return;
@@ -233,8 +234,8 @@ impl Wizard {
         let brand = &self.system.brand;
         let said = |problem: &Problem| {
             let key = format!("validate_{}", problem.code);
-            let own = words::line(brand, &words::REUSE_PROBLEMS, &key, "");
-            own.unwrap_or_else(|| problem.render())
+            let own = words::table_line(brand, &words::REUSE_PROBLEMS, &key, "");
+            own.unwrap_or_else(|| words::problem(brand, problem))
         };
         self.reuse_problems = problems.iter().map(said).collect();
     }
@@ -287,7 +288,8 @@ impl Wizard {
             if problems.is_empty() {
                 return wizard.show(Page::Progress);
             }
-            let lines: Vec<_> = problems.iter().map(Problem::render).collect();
+            let say = |p| words::problem(&wizard.system.brand, p);
+            let lines: Vec<_> = problems.iter().map(say).collect();
             wizard.run = Run::new(&wizard.system.brand.name);
             wizard.run.on = true;
             wizard.fail(&lines.join("\n"));
@@ -703,7 +705,10 @@ impl Wizard {
     pub(crate) fn plan_rows(&self) -> Vec<(String, String)> {
         let brand = self.system.brand.clone();
         plan::rows(self.plan.as_ref(), &move |key, values| {
-            brand.text_with(key, values)
+            let line = words::line(&brand, key);
+            values.iter().fold(line, |line, (name, value)| {
+                line.replace(&format!("{{{name}}}"), value)
+            })
         })
     }
 }

@@ -164,7 +164,7 @@ pub struct Wizard {
     /// What is typed, by the id of its field. Passwords too, so this is never printed.
     fields: BTreeMap<&'static str, String>,
     /// What is wrong with a field or a page.
-    pub(crate) problems: BTreeMap<&'static str, String>,
+    pub(crate) problems: BTreeMap<&'static str, validate::Problem>,
     /// The details that are open.
     open: BTreeSet<&'static str>,
 
@@ -331,7 +331,8 @@ impl Wizard {
     }
 
     pub(crate) fn problem(&self, id: &str) -> String {
-        self.problems.get(id).cloned().unwrap_or_default()
+        let found = self.problems.get(id);
+        found.map_or_else(String::new, |p| words::problem(&self.system.brand, p))
     }
 
     // What is chosen.

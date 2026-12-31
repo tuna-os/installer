@@ -80,9 +80,9 @@ End to end and Flatpak lanes, which run when a maintainer comments
 `/pilot-e2e`, `/pilot-flatpak`, `/pilot-flatpak-frontends` or `/pilot-all`
 on a PR.
 
-`CI Tests` checks `prod` and `dev`, not the PR head. It runs on PRs only when
+`CI Tests` checks `dev`, not the PR head. It runs on PRs only when
 `.github/workflows/nightly.yml` changes. The Sunday 06:00 UTC schedule and
-manual runs still check both branches. Do not require this path-filtered
+manual runs still check `dev`. Do not require this path-filtered
 workflow: GitHub leaves skipped PR workflows pending.
 
 ## Branch workflow

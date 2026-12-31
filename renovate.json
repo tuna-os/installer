@@ -52,7 +52,7 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "fisherman: the submodule gitlink is the only pin; every Flatpak builds fisherman from the submodule (shared/flatpak/fisherman.json, TestFishermanPin). It tracks fisherman's prod branch, which only advances after fisherman's promote gate (its E2E matrix green plus a soak), so only released fisherman commits are pinned. Merge on green.",
+      "description": "fisherman: the submodule gitlink is the only pin; every Flatpak builds fisherman from the submodule (shared/flatpak/fisherman.json, TestFishermanPin). It tracks fisherman's dev branch, its only branch: a commit reaches it only with fisherman's required E2E checks green, and fisherman tags a release from it. Merge on green.",
       "matchPackageNames": [
         "/^https://github\\.com/tuna-os/fisherman(\\.git)?$/"
       ],
