@@ -66,17 +66,27 @@ def needs_passphrase_for(enc_type):
     return fisherman_validate.needs_passphrase(enc_type, ENCRYPTION_CHOICES)
 
 
-def default_encryption_type(offered):
+def needs_tpm2(enc_type):
+    """Whether `enc_type` unlocks with the TPM (needs_tpm2 in the file)."""
+    return bool((fisherman_validate.choice(enc_type, ENCRYPTION_CHOICES) or {}).get("needs_tpm2"))
+
+
+def default_encryption_type(offered, secure_boot_off=False):
     """The choice selected when the page opens: the last offered one that
     encrypts and keeps a passphrase. That is the TPM choice with a
     passphrase fallback on a machine with a TPM 2.0 and plain passphrase
     encryption on one without, as the two switches defaulted before. "none"
     when no offered choice qualifies, else the first offered choice, or
     None when nothing is offered.
+
+    With Secure Boot off the TPM hands the key to anything started on the
+    computer, so the choices that use it are not preselected
+    (tuna-os/ohio#590).
     """
     fit = [t for t in offered
            if (fisherman_validate.choice(t, ENCRYPTION_CHOICES) or {}).get("encrypted")
-           and needs_passphrase_for(t)]
+           and needs_passphrase_for(t)
+           and not (secure_boot_off and needs_tpm2(t))]
     if fit:
         return fit[-1]
     if "none" in offered:
@@ -102,6 +112,8 @@ class BootcDefaultEncryption(Adw.Bin):
     # Whether this machine has a TPM 2.0 (shared/tpm/README.md). Set once in
     # __init__; False until then so a half-built page never offers TPM.
     has_tpm2 = False
+    # Whether the probe says Secure Boot is off.
+    secure_boot_off = False
     _choices_error_row = None
 
     def __init__(self, window, distro_info, key, step, **kwargs):
@@ -137,12 +149,14 @@ class BootcDefaultEncryption(Adw.Bin):
         from bootc_installer.core.system import Systeminfo
         self.has_tpm2 = Systeminfo.has_tpm2()
         self.offered_types = offered_encryption_types(self.has_tpm2)
+        self.secure_boot_off = Systeminfo.secure_boot_off()
         if self.offered_types:
             self.__build_choice_rows(window)
         else:
             self.__build_choices_error_row()
 
-        default = default_encryption_type(self.offered_types)
+        default = default_encryption_type(self.offered_types,
+                                          self.secure_boot_off)
         if default is not None:
             self.select_type(default)
         else:
@@ -201,9 +215,13 @@ class BootcDefaultEncryption(Adw.Bin):
     def __build_choice_rows(self, window):
         anchor = None
         for enc_type in self.offered_types:
+            subtitle = copy_text.encryption_text(window, enc_type, "_description")
+            if self.secure_boot_off and needs_tpm2(enc_type):
+                subtitle = _("Secure Boot is off, so anyone who has this "
+                             "computer can open the disk.")
             row = Adw.ActionRow(
                 title=copy_text.encryption_text(window, enc_type, "_label") or enc_type,
-                subtitle=copy_text.encryption_text(window, enc_type, "_description"),
+                subtitle=subtitle,
             )
             check = Gtk.CheckButton()
             if anchor is None:

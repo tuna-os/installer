@@ -60,7 +60,7 @@ jobs:
             app: org.tunaos.InstallerNiriRune
             image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3
           - desktop: xfce
-            app: org.tunaos.InstallerXfceRune
+            app: org.tunaos.InstallerXfce
             image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c
           - desktop: pantheon
             app: org.tunaos.InstallerPantheonRune
@@ -124,7 +124,7 @@ jobs:
             theme: Adwaita
             packages: adwaita-icon-theme
           - desktop: xfce
-            app: org.tunaos.InstallerXfceRune
+            app: org.tunaos.InstallerXfce
             runtime: org.gnome.Platform//51
             theme: elementary-xfce
             packages: adwaita-icon-theme elementary-xfce-icon-theme

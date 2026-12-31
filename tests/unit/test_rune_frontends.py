@@ -17,6 +17,9 @@ FRONTENDS = [
     "xfce-rune",
 ]
 TOOLKIT = "https://github.com/hanthor/rune-adwaita"
+# The ports whose Flatpak already takes the place of the shipped one: the same app id and
+# command (docs/decisions/rune-frontends.md, gate 1). It is not published until the switch.
+DROP_IN = {"xfce-rune": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json"}
 
 
 def code(frontend):
@@ -103,7 +106,7 @@ def test_the_flatpak_sources_have_the_toolkit_pin(frontend):
 
 
 def flatpak_manifest(frontend):
-    [path] = (ROOT / frontend / "flatpak").glob("*Rune.json")
+    [path] = (ROOT / frontend / "flatpak").glob("org.*.json")
     return path, json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -113,16 +116,34 @@ def test_its_flatpak_is_its_own(frontend):
     app_id = manifest["app-id"]
     package = tomllib.loads((ROOT / frontend / "Cargo.toml").read_text(encoding="utf-8"))
     assert path.name == f"{app_id}.json"
-    assert manifest["command"] == package["package"]["name"]
+    if frontend not in DROP_IN:
+        assert app_id.endswith("Rune")
+        assert manifest["command"] == package["package"]["name"]
     assert f"--env=BOOTC_APP_ID={app_id}" in manifest["finish-args"]
-    assert (path.parent / f"{app_id}.desktop").is_file()
+    beside = path.parent.parent / "data" if frontend in DROP_IN else path.parent
+    assert (beside / f"{app_id}.desktop").is_file()
 
 
 def test_no_two_flatpaks_share_an_id():
-    ids = [flatpak_manifest(f)[1]["app-id"] for f in FRONTENDS]
+    ids = [flatpak_manifest(f)[1]["app-id"] for f in FRONTENDS if f not in DROP_IN]
     shipped = {json.loads(p.read_text(encoding="utf-8")).get("app-id")
                for p in ROOT.glob("frontends/*/flatpak/org.*.json")}
     assert len(set(ids)) == len(ids) and not shipped & set(ids)
+
+
+@pytest.mark.parametrize("frontend", sorted(DROP_IN))
+def test_its_flatpak_takes_the_place_of_the_shipped_one(frontend):
+    old = json.loads((ROOT / DROP_IN[frontend]).read_text(encoding="utf-8"))
+    new = flatpak_manifest(frontend)[1]
+    assert (new["app-id"], new["command"]) == (old["app-id"], old["command"])
+    assert set(old["finish-args"]) <= set(new["finish-args"])
+    assert "../../shared/flatpak/fisherman.json" in new["modules"]
+    built = "\n".join(new["modules"][-1]["build-commands"])
+    for path in (f"/app/bin/{old['command']}",
+                 f"/app/share/applications/{old['app-id']}.desktop",
+                 f"/app/share/metainfo/{old['app-id']}.metainfo.xml",
+                 f"/app/share/icons/hicolor/scalable/apps/{old['app-id']}.svg"):
+        assert path in built
 
 
 @pytest.mark.parametrize("frontend", FRONTENDS)

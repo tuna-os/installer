@@ -28,8 +28,20 @@ schema only.
 - The six frontends in `frontends/` and the GTK frontend have nothing to do.
   Recipes do not change.
 
-Contracts version: `2.13.1`
-Contracts sha256: `18c621256e909d5d6f9c8efabe98ea17524a196ed44173b5771ab2ae43cce673`
+Contracts version: `2.14.1`
+Contracts sha256: `1c26640256f6fb03d994a7c289125d700dd7be94fc19e10953c272c028a56737`
+
+## 2026-12-31: the probe reader says when Secure Boot is off
+
+- Added: `secure_boot_off(result)` in `python/bootc_shared/probe.py`, true
+  only when `fisherman probe --json` reports `system.secure_boot` as false
+  (tuna-os/ohio#590). GNOME then preselects a passphrase without the TPM and
+  says on the TPM choices that anyone who has the computer can open the
+  disk. KDE, COSMIC, Niri, XFCE and Pantheon do not use it yet. The field
+  needs a newer fisherman pin; until then nothing changes.
+
+Contracts version: `2.14.0`
+Contracts sha256: `fec033d6c939b21ee67dc82aa6f060b2e7031312530ad5542c58dfd20de961ae`
 
 ## 2026-12-31: the wizard has a German catalog
 
