@@ -1,0 +1,562 @@
+# French words that the wizard shows. Those that the GTK frontends already had are
+# theirs; the others are machine-written and not reviewed by a native speaker.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A few questions, then {name} is installed on this computer."
+msgstr "Quelques questions, puis {name} est installé sur cet ordinateur."
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Advanced"
+msgstr "Avancé"
+
+msgid "All files on it are deleted."
+msgstr "Tous les fichiers qu’il contient sont supprimés."
+
+msgid "Another image"
+msgstr "Autre image"
+
+msgid "Another installation is running. Let it finish first."
+msgstr "Une autre installation est en cours. Attendez qu’elle se termine."
+
+msgid "Anyone with the disk can read your files."
+msgstr "Toute personne ayant le disque peut lire vos fichiers."
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Automatic, with a passphrase"
+msgstr "Automatique, avec une phrase secrète"
+
+msgid "Available offline"
+msgstr "Disponible hors ligne"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Basics"
+msgstr "Bases"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Cancel installation"
+msgstr "Annuler l’installation"
+
+msgid "Cancel the installation?"
+msgstr "Annuler l’installation ?"
+
+msgid "Cannot restart right now. Try again."
+msgstr "Impossible de redémarrer pour le moment. Réessayez."
+
+msgid "Check your choices. Nothing changes until you press Install."
+msgstr "Vérifiez vos choix. Rien ne change avant d’appuyer sur Installer."
+
+msgid "Checking the connection…"
+msgstr "Vérification de la connexion…"
+
+msgid "Checking your choices…"
+msgstr "Vérification de vos choix…"
+
+msgid "Choose a disk"
+msgstr "Choisir un disque"
+
+msgid "Choose a system"
+msgstr "Choisir un système"
+
+msgid "Choose the closest city to set the clock."
+msgstr "Choisissez la ville la plus proche pour régler l’horloge."
+
+msgid "Choose the keyboard you type on."
+msgstr "Choisissez le clavier que vous utilisez."
+
+msgid "Choose the language of the new system."
+msgstr "Choisissez la langue du nouveau système."
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Computer name"
+msgstr "Nom de l’ordinateur"
+
+msgid "Confirm passphrase"
+msgstr "Confirmer la phrase secrète"
+
+msgid "Confirm password"
+msgstr "Confirmer le mot de passe"
+
+msgid "Connect a disk of at least {minimum}, then look again."
+msgstr "Branchez un disque d’au moins {minimum}, puis recherchez à nouveau."
+
+msgid "Connect to the internet"
+msgstr "Se connecter à Internet"
+
+msgid "Continue"
+msgstr "Continuer"
+
+msgid "Continue anyway"
+msgstr "Continuer malgré tout"
+
+msgid "Continue installing"
+msgstr "Poursuivre l’installation"
+
+msgid "Copied"
+msgstr "Copié"
+
+msgid "Copy link"
+msgstr "Copier le lien"
+
+msgid "Copy to clipboard"
+msgstr "Copier dans le presse-papiers"
+
+msgid "Could not detect disks: {error}"
+msgstr "Impossible de détecter les disques : {error}"
+
+msgid "Create your account"
+msgstr "Créez votre compte"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Disk"
+msgstr "Disque"
+
+msgid "Disk encryption"
+msgstr "Chiffrement du disque"
+
+msgid "Done"
+msgstr "Terminé"
+
+msgid "Encryption"
+msgstr "Chiffrement"
+
+msgid "Encryption keeps your files private if the disk is lost or stolen."
+msgstr "Le chiffrement protège vos fichiers en cas de perte ou de vol du disque."
+
+msgid "Erase everything"
+msgstr "Tout effacer"
+
+msgid "Erase everything ({left})"
+msgstr "Tout effacer ({left})"
+
+msgid "Erase the disk"
+msgstr "Effacer le disque"
+
+msgid "Erase the whole disk?"
+msgstr "Effacer tout le disque ?"
+
+msgid "Everything on {disk} is deleted. This cannot be undone."
+msgstr "Tout le contenu de {disk} est supprimé. C’est irréversible."
+
+msgid "Existing data"
+msgstr "Données existantes"
+
+msgid "Filesystem"
+msgstr "Système de fichiers"
+
+msgid "Full name"
+msgstr "Nom complet"
+
+msgid "Get started"
+msgstr "Commencer"
+
+msgid "Hide passwords"
+msgstr "Masquer les mots de passe"
+
+msgid "I have read and accept the Terms of Use"
+msgstr "J’ai lu et j’accepte les conditions d’utilisation"
+
+msgid "I have saved my recovery key"
+msgstr "J’ai enregistré ma clé de récupération"
+
+msgid "Image reference"
+msgstr "Référence de l’image"
+
+msgid "Install"
+msgstr "Installer"
+
+msgid "Install beside it"
+msgstr "Installer à côté"
+
+msgid "Install log"
+msgstr "Journal d’installation"
+
+msgid "Installation cancelled"
+msgstr "Installation annulée"
+
+msgid "Installation failed"
+msgstr "Échec de l’installation"
+
+msgid "Installation progress"
+msgstr "Progression de l’installation"
+
+msgid "Installing {name}"
+msgstr "Installation de {name}"
+
+msgid "Installs"
+msgstr "Installe"
+
+msgid "Intel RST can hide disks. If one is missing, switch storage to AHCI in the firmware settings."
+msgstr "Intel RST peut masquer des disques. S’il en manque un, passez le stockage en AHCI dans le micrologiciel."
+
+msgid "It can break and lose data. Don't use it on a computer that matters."
+msgstr "Il peut tomber en panne et perdre des données. Ne l’utilisez pas sur un ordinateur important."
+
+msgid "It can no longer be stopped. Wait until it is done."
+msgstr "Elle ne peut plus être arrêtée. Attendez qu’elle se termine."
+
+msgid "It is not saved on the disk yet, and it cannot be shown again."
+msgstr "Elle n’est pas encore enregistrée sur le disque et ne pourra plus être affichée."
+
+msgid "It opens the disk when nothing else does. Keep it somewhere safe."
+msgstr "Elle ouvre le disque quand rien d’autre ne le peut. Gardez-la en lieu sûr."
+
+msgid "Keep the image's setting"
+msgstr "Garder le réglage de l’image"
+
+msgid "Keep what is on it, or erase it to use the whole disk."
+msgstr "Gardez son contenu, ou effacez-le pour utiliser tout le disque."
+
+msgid "Keyboard"
+msgstr "Clavier"
+
+msgid "Keyboard layout"
+msgstr "Disposition du clavier"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Leave anyway"
+msgstr "Quitter malgré tout"
+
+msgid "Leave without the key?"
+msgstr "Quitter sans la clé ?"
+
+msgid "Let apps know where you are"
+msgstr "Laisser les applications connaître votre position"
+
+msgid "Log file"
+msgstr "Fichier journal"
+
+msgid "Look again"
+msgstr "Rechercher à nouveau"
+
+msgid "Looking for disks…"
+msgstr "Recherche de disques…"
+
+msgid "Making the key…"
+msgstr "Création de la clé…"
+
+msgid "Name this computer"
+msgstr "Nommez cet ordinateur"
+
+msgid "Network settings"
+msgstr "Paramètres réseau"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "No disk found"
+msgstr "Aucun disque trouvé"
+
+msgid "No encryption"
+msgstr "Sans chiffrement"
+
+msgid "No network settings were found. Connect from the desktop's panel instead."
+msgstr "Réglages réseau introuvables. Connectez-vous depuis le tableau de bord du bureau."
+
+msgid "Not enough memory"
+msgstr "Mémoire insuffisante"
+
+msgid "Not enough processing power"
+msgstr "Processeur insuffisant"
+
+msgid "Not now"
+msgstr "Pas maintenant"
+
+msgid "Nothing matches your search."
+msgstr "Aucun résultat."
+
+msgid "Other devices on your network see this name."
+msgstr "Les autres appareils de votre réseau voient ce nom."
+
+msgid "Passphrase"
+msgstr "Phrase secrète"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Path"
+msgstr "Chemin"
+
+msgid "Pick what to install on this computer."
+msgstr "Choisissez quoi installer sur cet ordinateur."
+
+msgid "Plug in the computer. The installation must not lose power."
+msgstr "Branchez l’ordinateur. L’installation ne doit pas être privée de courant."
+
+msgid "Power off"
+msgstr "Éteindre"
+
+msgid "Pre-release software"
+msgstr "Logiciel en préversion"
+
+msgid "QR code for the phone setup page"
+msgstr "Code QR de la page de configuration sur téléphone"
+
+msgid "Read and accept the terms to continue."
+msgstr "Lisez et acceptez les conditions pour continuer."
+
+msgid "Ready to install"
+msgstr "Prêt à installer"
+
+msgid "Reason"
+msgstr "Raison"
+
+msgid "Receipt"
+msgstr "Reçu"
+
+msgid "Recheck"
+msgstr "Revérifier"
+
+msgid "Recovery key QR code"
+msgstr "Code QR de la clé de récupération"
+
+msgid "Removable"
+msgstr "Amovible"
+
+msgid "Remove the installation media and restart the computer."
+msgstr "Retirez le support d’installation et redémarrez l’ordinateur."
+
+msgid "Restart now"
+msgstr "Redémarrer maintenant"
+
+msgid "Review"
+msgstr "Récapitulatif"
+
+msgid "Save your open work, then restart into the new system."
+msgstr "Enregistrez votre travail, puis redémarrez sur le nouveau système."
+
+msgid "Save your recovery key"
+msgstr "Enregistrez votre clé de récupération"
+
+msgid "Saving the key on the disk…"
+msgstr "Enregistrement de la clé sur le disque…"
+
+msgid "Scan the code, fill in the form and send it. It appears here."
+msgstr "Scannez le code, remplissez le formulaire et envoyez-le. Il apparaît ici."
+
+msgid "Search images"
+msgstr "Rechercher une image"
+
+msgid "Search keyboards"
+msgstr "Rechercher un clavier"
+
+msgid "Search languages"
+msgstr "Rechercher une langue"
+
+msgid "Search time zones"
+msgstr "Rechercher un fuseau horaire"
+
+msgid "Serial number"
+msgstr "Numéro de série"
+
+msgid "Show passwords"
+msgstr "Afficher les mots de passe"
+
+msgid "Sign in automatically"
+msgstr "Se connecter automatiquement"
+
+msgid "Start"
+msgstr "Démarrer"
+
+msgid "Starting…"
+msgstr "Démarrage…"
+
+msgid "Stays on the disk"
+msgstr "Reste sur le disque"
+
+msgid "Step {step} of {total}"
+msgstr "Étape {step} sur {total}"
+
+msgid "Switching to the new system…"
+msgstr "Passage au nouveau système…"
+
+msgid "System"
+msgstr "Système"
+
+msgid "Terms of use"
+msgstr "Conditions d’utilisation"
+
+msgid "That did not work. Restart the computer instead."
+msgstr "Cela n’a pas fonctionné. Redémarrez plutôt l’ordinateur."
+
+msgid "The USB stick or disc is unchanged. Restart the computer and start from it again."
+msgstr "La clé USB ou le disque est intact. Redémarrez l’ordinateur et démarrez à nouveau dessus."
+
+msgid "The disk holds an unfinished system. Install again to use it."
+msgstr "Le disque contient un système incomplet. Réinstallez pour l’utiliser."
+
+msgid "The disk is left unfinished. You can start again afterwards."
+msgstr "Le disque reste incomplet. Vous pourrez recommencer ensuite."
+
+msgid "The disk is still in use. Restart the computer, then try again."
+msgstr "Le disque est encore utilisé. Redémarrez l’ordinateur, puis réessayez."
+
+msgid "The disk may have been changed. Install again to use it."
+msgstr "Le disque a peut-être été modifié. Réinstallez pour l’utiliser."
+
+msgid "The installer did not accept these settings."
+msgstr "L’installateur a refusé ces réglages."
+
+msgid "The installer stopped answering."
+msgstr "L’installateur ne répond plus."
+
+msgid "The key could not be made. The system is installed. Try again."
+msgstr "La clé n’a pas pu être créée. Le système est installé. Réessayez."
+
+msgid "The key could not be saved on the disk. Press Done to try again."
+msgstr "La clé n’a pas pu être enregistrée. Appuyez sur Terminé pour réessayer."
+
+msgid "The new system uses it. This session stays as it is."
+msgstr "Le nouveau système l’utilise. Cette session ne change pas."
+
+msgid "The passphrases do not match."
+msgstr "Les phrases secrètes ne correspondent pas."
+
+msgid "The passwords do not match."
+msgstr "Les mots de passe ne correspondent pas."
+
+msgid "The terms could not be loaded."
+msgstr "Impossible de charger les conditions."
+
+msgid "There is no internet connection."
+msgstr "Aucune connexion à Internet."
+
+msgid "There is no list of images. Check that images.json is installed."
+msgstr "Aucune liste d’images. Vérifiez que images.json est installé."
+
+msgid "This computer did not start in UEFI mode. Turn it on in the firmware settings."
+msgstr "Cet ordinateur n’a pas démarré en mode UEFI. Activez-le dans le micrologiciel."
+
+msgid "This computer has a single processor core, so {name} may run slowly."
+msgstr "Cet ordinateur n’a qu’un cœur de processeur ; {name} risque d’être lent."
+
+msgid "This computer has less than 4 GB of memory, so {name} may run slowly."
+msgstr "Cet ordinateur a moins de 4 Go de mémoire ; {name} risque d’être lent."
+
+msgid "This computer unlocks the disk by itself."
+msgstr "Cet ordinateur déverrouille le disque tout seul."
+
+msgid "This disk is in use"
+msgstr "Ce disque est utilisé"
+
+msgid "This installer can't install the image that the recipe names."
+msgstr "Cet installateur ne peut pas installer l’image nommée par la recette."
+
+msgid "This takes a few minutes. Keep the computer turned on."
+msgstr "Cela prend quelques minutes. Laissez l’ordinateur allumé."
+
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+msgid "Too small"
+msgstr "Trop petit"
+
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "Try {product}"
+msgstr "Essayer {product}"
+
+msgid "Type here to test the layout"
+msgstr "Tapez ici pour tester la disposition"
+
+msgid "Unlocks by itself, or with your passphrase."
+msgstr "Se déverrouille tout seul, ou avec votre phrase secrète."
+
+msgid "Unsupported firmware"
+msgstr "Micrologiciel non pris en charge"
+
+msgid "Updates from"
+msgstr "Mises à jour depuis"
+
+msgid "Use at least 8 characters."
+msgstr "Utilisez au moins 8 caractères."
+
+msgid "Use your phone"
+msgstr "Utiliser votre téléphone"
+
+msgid "User"
+msgstr "Utilisateur"
+
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+msgid "Uses {size} of free space. The rest stays."
+msgstr "Utilise {size} d’espace libre. Le reste est conservé."
+
+msgid "Uses {size} of free space. {found} stays."
+msgstr "Utilise {size} d’espace libre. {found} est conservé."
+
+msgid "Waiting for your phone…"
+msgstr "En attente de votre téléphone…"
+
+msgid "Welcome to {name}"
+msgstr "Bienvenue dans {name}"
+
+msgid "Whoever starts this computer can use it."
+msgstr "Quiconque démarre cet ordinateur peut l’utiliser."
+
+msgid "You are using it now. Take the USB stick or disc out before the next restart."
+msgstr "Vous l’utilisez maintenant. Retirez la clé USB ou le disque avant le prochain redémarrage."
+
+msgid "You can change this later in the settings."
+msgstr "Vous pourrez changer cela plus tard dans les réglages."
+
+msgid "You type it each time the computer starts."
+msgstr "Vous la saisissez à chaque démarrage de l’ordinateur."
+
+msgid "You use it to sign in and to manage this computer."
+msgstr "Il sert à ouvrir une session et à gérer cet ordinateur."
+
+msgid "Your disk has not been changed yet."
+msgstr "Votre disque n’a pas encore été modifié."
+
+msgid "Your disk was not changed. You can try again."
+msgstr "Votre disque n’a pas été modifié. Vous pouvez réessayer."
+
+msgid "Your phone can't reach this computer. Type your details instead."
+msgstr "Votre téléphone ne peut pas joindre cet ordinateur. Saisissez vos informations ici."
+
+msgid "{disk} is a removable drive. Make sure it is the right one."
+msgstr "{disk} est un disque amovible. Vérifiez que c’est le bon."
+
+msgid "{disk}, {size}"
+msgstr "{disk}, {size}"
+
+msgid "{found} and all files are deleted."
+msgstr "{found} et tous les fichiers sont supprimés."
+
+msgid "{name} goes here. Nothing changes until you confirm."
+msgstr "{name} sera installé ici. Rien ne change avant votre confirmation."
+
+msgid "{name} is downloaded during the installation."
+msgstr "{name} est téléchargé pendant l’installation."
+
+msgid "{name} is installed"
+msgstr "{name} est installé"
+
+msgid "{name} is ready"
+msgstr "{name} est prêt"
+
+msgid "{product} Installer"
+msgstr "Installateur {product}"
+
+msgid "{size}, needs at least {minimum}"
+msgstr "{size}, il faut au moins {minimum}"
+
+msgid "{step} of {total}"
+msgstr "{step} sur {total}"
