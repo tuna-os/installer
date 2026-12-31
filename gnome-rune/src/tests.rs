@@ -39,6 +39,8 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
             let key = match button.id {
                 // It is the arrow of the header bar.
                 "back" => continue,
+                // A tap on a disk goes on.
+                "next" if screen.id == "disk" => continue,
                 id if asks => format!("response-{id}"),
                 id => id.into(),
             };
@@ -84,18 +86,11 @@ fn from_the_first_page_into_the_install() {
     t.click("next");
     t.click("next");
     t.click("disk-/dev/mmcblk0");
-    t.click("next");
     assert_eq!(page(&t), Page::Disk, "it is too small");
     t.click("disk-/dev/nvme0n1");
-    t.click("next");
+    assert_ne!(page(&t), Page::Disk, "a tap on a disk goes on");
     t.click("existing-erase");
     t.click("next");
-    for field in ["passphrase", "passphrase-again"] {
-        t.click(&format!("{field}-entry"));
-        t.type_text("correct horse");
-    }
-    t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Account, "a field lets Enter go on");
     t.click("fullname-entry");
     t.type_text("Jo Fisher");
     for field in ["password", "password-again"] {
@@ -103,25 +98,28 @@ fn from_the_first_page_into_the_install() {
         t.type_text("correct horse");
     }
     t.click("next");
-    assert_eq!(page(&t), Page::Confirm);
+    assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Confirm, "Enter doesn't install");
+    assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
     t.act(|_, ev| ev.tx.scroll_into_view("details"));
     t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
-    t.click("install");
-    t.press(Key::Enter);
-    assert_eq!(
-        page(&t),
-        Page::Confirm,
-        "the button that has the focus is the safe one"
-    );
-    t.click("install");
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
-    t.click("install");
-    t.click("response-erase");
-    assert_eq!(page(&t), Page::Recovery);
+    t.click("next");
+    t.click("erase");
+    assert_eq!(page(&t), Page::Passphrase);
+    for field in ["passphrase", "passphrase-again"] {
+        t.click(&format!("{field}-entry"));
+        t.type_text("correct horse");
+    }
+    t.press(Key::Enter);
+    assert_eq!(page(&t), Page::Recovery, "a field lets Enter go on");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Recovery);
     t.click("key-saved");
@@ -158,11 +156,11 @@ fn fades(t: &mut Tester<Installer>, key: &str) -> bool {
 
 #[test]
 fn what_does_not_fit_scrolls_under_a_faded_edge() {
-    let mut t = open("confirm");
-    let offset = |t: &mut Tester<Installer>| t.runtime().scroll_offset_f64("body-confirm");
+    let mut t = open("timezone");
+    let offset = |t: &mut Tester<Installer>| t.runtime().scroll_offset_f64("body-timezone");
     assert_eq!(offset(&mut t).map(|at| at.1), Some(0.0));
-    assert!(fades(&mut t, "body-confirm"), "there is more below");
-    t.act(|_, ev| ev.tx.scroll_into_view("fact-Time zone"));
+    assert!(fades(&mut t, "body-timezone"), "there is more below");
+    t.act(|_, ev| ev.tx.scroll_into_view("timezone-UTC"));
     assert!(offset(&mut t).unwrap().1 > 0.0, "the last row is below");
 }
 

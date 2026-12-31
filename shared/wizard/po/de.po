@@ -1036,3 +1036,24 @@ msgstr "Eine andere Installation läuft bereits. Lassen Sie diese zuerst abschli
 
 msgid "This installer can't install the image that the recipe names."
 msgstr "Dieses Installationsprogramm kann das im Rezept genannte Abbild nicht installieren."
+
+msgid "Begin installation?"
+msgstr "Installation beginnen?"
+
+msgid "Leave without a passphrase?"
+msgstr "Ohne Passphrase beenden?"
+
+msgid "Nothing can open the new disk then. You have to install again."
+msgstr "Dann kann nichts den neuen Datenträger entsperren. Sie müssen erneut installieren."
+
+msgid "Saving the passphrase…"
+msgstr "Passphrase wird gespeichert …"
+
+msgid "Set a disk passphrase"
+msgstr "Passphrase für den Datenträger festlegen"
+
+msgid "The passphrase could not be saved. Try again."
+msgstr "Die Passphrase konnte nicht gespeichert werden. Versuchen Sie es erneut."
+
+msgid "{name} is installed beside what is on {disk}."
+msgstr "{name} wird neben den vorhandenen Daten auf {disk} installiert."

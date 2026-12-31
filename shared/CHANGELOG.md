@@ -21,8 +21,8 @@ schema only.
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 
 - Added: `wizard/` shows "Strength: weak", "fair" or "strong" under a password
-  or passphrase of at least 8 characters. It is advice and never blocks Next.
-  The three sentences are in `wizard/po/bootc-wizard.pot`, with German in
+  or passphrase of at least 8 characters, also on the new
+  screen `passphrase`. It is advice and never blocks Next. The three sentences are in `wizard/po/bootc-wizard.pot`, with German in
   `wizard/po/de.po`. The six frontends on Rune use it. The six shipped
   frontends do not.
 - The account page of `wizard/` has the computer name in a block of fields of
@@ -31,8 +31,29 @@ schema only.
   COSMIC on Rune choose the size of the head of a page by them, so that the
   line does not change it while someone types.
 
+Contracts version: `2.16.0`
+Contracts sha256: `93dceb2e459f117cc4e3eb3dac2d8ae7022d11e0cb7309132f22ae171077a5c1`
+
+## 2026-12-31: the Rune installers follow GNOME Setup's steps
+
+- `wizard/`: the page `confirm` is gone. The last page before the install asks
+  in a dialog, with the facts under Details. The dialog keeps the screen id
+  `confirm`.
+- `wizard/`, `rust/`: with fishermand, a disk passphrase is asked after the
+  install, on the new screen `passphrase`, and enrolled with
+  `io.systemd.CryptEnroll.Enroll`. It needs a fishermand that accepts an empty
+  passphrase in `Install`.
+- The deprecated `fisherman` command asks before the install, as before.
+- `wizard/`, `rust/`: with fishermand and Secure Boot off, the disk is not
+  sealed to the TPM. The person sets a passphrase, as with no TPM. The wizard
+  reads the firmware's variable, because the daemon's probe does not say.
+- `probe/`, `e2e/`: the fisherman pin moves, and its probe reports
+  `system.secure_boot`. The fixtures carry it, and the preselection of 2.14.0
+  takes effect.
+- Used by the six frontends on Rune. The shipped frontends do not change.
+
 Contracts version: `2.15.0`
-Contracts sha256: `50c1b022e5066cb9fc70212156a4e0a5b0f7775121ba5693d39084d2207382c1`
+Contracts sha256: `07dea31492173c54d2d5992b5fbbefa60d75bd320d049e7a3a50209eaee5549a`
 
 ## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
 
