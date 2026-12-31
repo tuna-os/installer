@@ -27,11 +27,24 @@ schema only.
   never on live media, and exists only with the fisherman command, not with the
   daemon. The six Rune frontends draw it. The six shipped frontends already
   offer it and have to do nothing.
-  The new messages have entries in `wizard/po/de.po`, machine-written like the
-  rest of that catalog.
+  The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
+  machine-written and not reviewed by a native speaker.
+
+Contracts version: `2.18.0`
+Contracts sha256: `2fc999cb74270ec65f0b88c2badefda585b830cbe94c4b3485803cbd2e5a6da3`
+
+## 2026-12-31: the wizard has a full French catalog
+
+- Added: `wizard/po/fr.po`, French for every message in
+  `wizard/po/bootc-wizard.pot`. The frontends on Rune had French only for the
+  messages that the GTK frontends share word for word, so a switch to them
+  would have lost the French that XFCE and Pantheon ship. A test now holds the
+  French and German catalogs to the template. The new messages are
+  machine-written and have had no native speaker's review. The
+  six shipped frontends have to do nothing.
 
 Contracts version: `2.17.0`
-Contracts sha256: `ca37994ee682d0e5a35860ab7ac61c159a82ef25bff22246605fc6b678aefa94`
+Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad80b`
 
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 
