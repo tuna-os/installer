@@ -23,7 +23,6 @@ selected the recipe has no `timezone`, and the image keeps its own."""
 import json
 import logging
 import pathlib
-import re
 import threading
 import unicodedata
 from gettext import gettext as _
@@ -55,6 +54,24 @@ def _load_dinosaurs():
 
 
 _DINOSAURS = _load_dinosaurs()
+
+# Names people search for that are not in the country's own name.
+_COUNTRY_ALIASES = {"United States": ("USA",)}
+
+
+def _country_regions(zones):
+    """country -> its regions, sorted by country. A country can be in
+    several: the United States is in America and in Pacific (#818)."""
+    countries = {}
+    for region, by_country in zones.items():
+        for country in by_country:
+            countries.setdefault(country, []).append(region)
+    return dict(sorted(countries.items()))
+
+
+def _fold(text):
+    """Lower case without accents, for search."""
+    return unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode("utf-8").lower()
 
 
 @Gtk.Template(resource_path="/org/bootcinstaller/Installer/gtk/widget-timezone.ui")
@@ -104,15 +121,7 @@ class BootcDefaultTimezone(Adw.Bin):
     __guess_done = False
     __populating = False
 
-    expanders_list = dict(
-        sorted(
-            {
-                country: region
-                for region, countries in all_timezones.items()
-                for country in countries.keys()
-            }.items()
-        )
-    )
+    expanders_list = _country_regions(all_timezones)
 
     def __init__(self, window, distro_info, key, step, **kwargs):
         super().__init__(**kwargs)
@@ -240,12 +249,7 @@ class BootcDefaultTimezone(Adw.Bin):
         self.btn_next.set_sensitive(ok)
 
     def __on_search_key_pressed(self, *args):
-        def remove_accents(msg: str):
-            out = unicodedata.normalize("NFD", msg).encode("ascii", "ignore").decode("utf-8")
-            return str(out)
-
-        search_entry = self.entry_search_timezone.get_text().lower()
-        keywords = remove_accents(search_entry)
+        keywords = _fold(self.entry_search_timezone.get_text())
 
         if len(keywords) == 0:
             for entry in self.__tz_entries:
@@ -259,8 +263,9 @@ class BootcDefaultTimezone(Adw.Bin):
         current_country = self.__tz_entries[0].subtitle
         visible_entries = 0
         for entry in self.__tz_entries:
-            row_title = remove_accents(entry.get_title().lower())
-            match = re.search(keywords, row_title, re.IGNORECASE) is not None
+            names = (entry.get_title(), entry.subtitle, entry.tz_name,
+                     *_COUNTRY_ALIASES.get(entry.subtitle, ()))
+            match = any(keywords in _fold(name) for name in names)
             entry.set_visible(match)
             if entry.subtitle != current_country:
                 self.__expanders[current_expander].set_expanded(True)
@@ -297,8 +302,11 @@ class BootcDefaultTimezone(Adw.Bin):
         self.__update_next()
 
     def __generate_timezone_list_widgets(self):
-        def __populate_expander(expander, region, country, *args):
-            for city, tzname in all_timezones[region][country].items():
+        def __populate_expander(expander, regions, country, *args):
+            # Pairs, not a merged dict: two regions can share a city name.
+            cities = [item for region in regions
+                      for item in all_timezones[region][country].items()]
+            for city, tzname in cities:
                 timezone_row = TimezoneRow(city, country, tzname, self.__on_row_toggle, expander)
                 self.__tz_entries.append(timezone_row)
                 if len(self.__tz_entries) > 1:
@@ -310,16 +318,16 @@ class BootcDefaultTimezone(Adw.Bin):
 
         expanders = self.__expanders
         pending = []
-        for country, region in self.expanders_list.items():
-            if len(all_timezones[region][country]) > 0:
+        for country, regions in self.expanders_list.items():
+            if any(all_timezones[region][country] for region in regions):
                 expander = Adw.ExpanderRow.new()
                 # Plain text: "Turks & Caicos Is" is not markup.
                 expander.set_use_markup(False)
                 expander.set_title(country)
-                expander.set_subtitle(region)
+                expander.set_subtitle(", ".join(regions))
                 self.all_timezones_group.add(expander)
                 self.__expanders.append(expander)
-                pending.append((expander, region, country))
+                pending.append((expander, regions, country))
 
         def __populate_some(*args):
             # Some countries at each idle, in order: the page draws at once,
