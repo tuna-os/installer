@@ -154,6 +154,32 @@ impl Wizard {
         way
     }
 
+    /// Goes on until the question about the install is there.
+    fn go_to_question(&mut self) -> Vec<Page> {
+        let mut way = vec![self.page];
+        while !self.begins_next() {
+            let next = self.way().into_iter().find(|page| *page > self.page);
+            way = [way, self.go_to(next.unwrap()).split_off(1)].concat();
+        }
+        if self.page == Page::Disk && self.disk().is_none() {
+            self.pick("disk", NVME);
+        }
+        if self.page == Page::Account {
+            self.write("fullname", "Jo Fisher");
+            self.type_twice("password", "correct horse");
+        }
+        self.go("next");
+        assert!(self.dialog().is_some(), "nothing is asked");
+        way
+    }
+
+    /// Answers the question about the install with yes.
+    fn say_yes(&mut self) {
+        let dialog = self.dialog().expect("a question");
+        let erases = has(&dialog, "erase");
+        self.go(if erases { "erase" } else { "install" });
+    }
+
     fn type_twice(&mut self, field: &str, text: &str) {
         self.write(field, text);
         self.write(&format!("{field}-again"), text);
@@ -280,22 +306,16 @@ fn from_the_first_page_to_the_last() {
     assert!(recipe.get("additionalImageStores").is_none());
 
     // Nobody knows what is on the disk, so it is asked.
+    assert!(w.dialog().is_some(), "nothing is asked");
     w.enter();
-    assert_eq!(
-        (w.page, w.dialog().is_none()),
-        (Page::Confirm, true),
-        "Enter erases nothing"
-    );
-    w.go("install");
-    w.enter();
-    assert_eq!(w.page, Page::Confirm);
+    assert_eq!(w.page, Page::Account, "Enter erases nothing");
     assert!(w.dialog().unwrap().line.contains("WD_BLACK"));
     w.go("dialog-back");
-    assert_eq!(w.page, Page::Confirm);
-    w.go("install");
+    assert_eq!(w.page, Page::Account);
+    w.go("next");
     w.escape();
-    assert_eq!(w.page, Page::Confirm);
-    w.go("install");
+    assert!(w.dialog().is_none() && w.page == Page::Account);
+    w.go("next");
     w.effects();
     w.go("erase");
     // The demo is over at once here. A passphrase has no key from this backend.
@@ -325,8 +345,7 @@ fn only_a_tpm_alone_has_a_key_from_the_command() {
     w.system.facts.tpm_usable = true;
     w.go_to(Page::Encryption);
     w.pick("encryption", "tpm2-luks");
-    w.go_to(Page::Confirm);
-    w.go("install");
+    w.go_to_question();
     w.go("erase");
     assert_eq!(w.page, Page::Recovery);
     w.try_all_ways_past(Page::Recovery);
@@ -430,9 +449,14 @@ fn a_product_says_it_its_own_way() {
     let mut w = legacy();
     w.system.brand = branding::from_sources(file.as_object(), None, "");
     assert_eq!(w.screen().buttons.last().unwrap().words, "Start");
-    w.go_to(Page::Confirm);
+    while !w.begins_next() {
+        let next = w.way().into_iter().find(|page| *page > w.page);
+        w.go_to(next.unwrap());
+    }
+    w.write("fullname", "Jo Fisher");
+    w.type_twice("password", "correct horse");
     assert_eq!(w.screen().buttons.last().unwrap().words, "Go");
-    w.go("install");
+    w.go("next");
     w.go("erase");
     assert_eq!(w.screen().title, "Hat on!");
 }
@@ -527,11 +551,8 @@ fn until(what: &str, mut done: impl FnMut() -> bool) {
 
 /// Goes from the first page through the install.
 fn install(w: &mut Wizard) -> Vec<Page> {
-    let way = w.go_to(Page::Confirm);
-    w.go("install");
-    if w.dialog().is_some() {
-        w.go("erase");
-    }
+    let way = w.go_to_question();
+    w.say_yes();
     way
 }
 
@@ -557,7 +578,6 @@ fn the_daemon_installs() {
         Page::Timezone,
         Page::Disk,
         Page::Account,
-        Page::Confirm,
     ];
     assert_eq!(
         way, want,
@@ -571,18 +591,21 @@ fn the_daemon_installs() {
 }
 
 #[test]
-fn without_a_tpm_there_is_a_passphrase() {
+fn without_a_tpm_the_passphrase_comes_after_the_install() {
     let Some(daemon) = Daemon::mock("no-tpm") else {
         return;
     };
     let mut w = daemon.wizard();
-    w.go_to(Page::Encryption);
-    assert!(
-        choices(&w.screen(), "encryption").is_none(),
-        "there is one way only"
-    );
-    w.try_all_ways_past(Page::Encryption);
-    install(&mut w);
+    let way = install(&mut w);
+    assert!(!way.contains(&Page::Encryption));
+    assert_eq!(w.page, Page::Passphrase, "{}", w.run.text);
+    w.try_all_ways_past(Page::Passphrase);
+    w.type_twice("passphrase", "short");
+    w.try_all_ways_past(Page::Passphrase);
+    assert!(!w.may_close(), "nothing would open the disk");
+    w.go("dialog-back");
+    w.type_twice("passphrase", "correct horse");
+    w.go("next");
     save_key(&mut w);
     assert_eq!(w.page, Page::Done);
 }
@@ -601,23 +624,20 @@ fn what_is_on_the_disk_stays_unless_someone_says_so() {
         ("keep", Some("keep"))
     );
     assert!(rows.rows[0].detail.contains("Windows"));
-    w.go_to(Page::Confirm);
+    w.go_to_question();
     assert_eq!(w.mode, InstallMode::FreeSpace);
-    assert!(
-        !notices(&w.screen()).contains("deleted"),
-        "{}",
-        notices(&w.screen())
-    );
+    let asked = w.dialog().unwrap();
+    assert!(!asked.line.contains("deleted"), "{}", asked.line);
+    assert!(has(&asked, "install") && !has(&asked, "erase"));
     w.enter();
-    assert_eq!(w.page, Page::Confirm);
+    assert!(w.dialog().is_some(), "Enter installs nothing");
+    w.go("dialog-back");
     while w.page != Page::Existing {
         w.go("back");
     }
     w.pick("existing", "erase");
-    w.go_to(Page::Confirm);
-    assert!(notices(&w.screen()).contains("deleted"));
-    w.go("install");
-    assert!(w.dialog().is_some() && w.page == Page::Confirm);
+    w.go_to_question();
+    assert!(w.dialog().unwrap().line.contains("deleted"));
     w.go("dialog-back");
     // Another disk, and back: the answer was about the one before.
     w.go("back");
@@ -645,10 +665,8 @@ fn a_full_disk_is_only_erased_on_purpose() {
         return;
     };
     let mut w = daemon.wizard();
-    let way = w.go_to(Page::Confirm);
+    let way = w.go_to_question();
     assert!(!way.contains(&Page::Existing));
-    w.go("install");
-    assert_eq!(w.page, Page::Confirm);
     assert!(w.dialog().unwrap().title.contains("Erase"));
 }
 
@@ -835,10 +853,8 @@ fn wait(w: &mut Wizard, jobs: &Receiver<Job>, what: &str, done: impl Fn(&Wizard)
 }
 
 fn start_with_window(w: &mut Wizard, jobs: &Receiver<Job>) {
-    w.go_to(Page::Confirm);
-    wait(w, jobs, "the choices are checked", Wizard::can_continue);
-    w.go("install");
-    wait(w, jobs, "it counts down", |w| {
+    w.go_to_question();
+    wait(w, jobs, "it is checked and counts down", |w| {
         w.dialog().is_some_and(|d| d.buttons[1].enabled)
     });
     w.go("erase");
@@ -874,16 +890,9 @@ fn the_erase_button_works_after_a_while() {
         return;
     };
     let (mut w, jobs) = with_window(&daemon);
-    w.go_to(Page::Confirm);
-    wait(
-        &mut w,
-        &jobs,
-        "the choices are checked",
-        Wizard::can_continue,
-    );
-    w.go("install");
+    w.go_to_question();
     w.press("erase");
-    assert_eq!(w.page, Page::Confirm, "it doesn't work yet");
+    assert_eq!(w.page, Page::Account, "it doesn't work yet");
     wait(&mut w, &jobs, "it counts down", |w| {
         w.dialog().is_some_and(|d| d.buttons[1].enabled)
     });
@@ -953,7 +962,10 @@ fn an_install_that_can_not_be_stopped_goes_on() {
     w.connect(Arc::new(move |job| {
         let _ = send.lock().unwrap().send(job);
     }));
-    w.go("install");
+    wait(&mut w, &jobs, "it is checked", |w| {
+        w.dialog().is_some_and(|d| d.buttons[1].enabled)
+    });
+    w.say_yes();
     wait(&mut w, &jobs, "it moves", |w| {
         w.run.progress.step_id == "install_os"
     });
@@ -1002,15 +1014,9 @@ fn the_parts_of_the_install_are_the_ones_of_its_pages() {
     use std::cmp::Ordering::{Equal, Greater, Less};
     let phases = |page| preview::open(page, Desktop::default()).unwrap().phases();
     let at = |page| phases(page).iter().map(|p| p.at).collect::<Vec<_>>();
-    assert_eq!(
-        at("welcome"),
-        [Equal, Greater, Greater, Greater, Greater, Greater]
-    );
-    assert_eq!(
-        at("encryption"),
-        [Less, Less, Equal, Greater, Greater, Greater]
-    );
-    assert_eq!(at("failed"), [Less, Less, Less, Less, Less, Equal]);
+    assert_eq!(at("welcome"), [Equal, Greater, Greater, Greater, Greater]);
+    assert_eq!(at("encryption"), [Less, Less, Equal, Greater, Greater]);
+    assert_eq!(at("failed"), [Less, Less, Less, Less, Equal]);
     assert_eq!(phases("disk")[2].name, "Disk");
     assert!(phases("requirements-ram").is_empty());
 }
@@ -1092,13 +1098,11 @@ fn a_disk_that_looks_empty_is_only_erased_on_purpose() {
     let daemon = Daemon::new();
     let asked = daemon_that(&daemon, probe_of(&[disk("/dev/sda", false)]), |_, _| false);
     let mut w = daemon.wizard();
-    w.go_to(Page::Confirm);
-    let screen = w.screen();
-    assert!(notices(&screen).contains("deleted"), "{}", notices(&screen));
+    w.go_to_question();
+    let screen = w.dialog().unwrap();
+    assert!(screen.line.contains("deleted"), "{}", screen.line);
     assert_eq!(screen.buttons.last().unwrap().kind, Kind::Destructive);
-    w.go("install");
-    assert_eq!(w.page, Page::Confirm);
-    assert!(w.dialog().unwrap().title.contains("Erase"));
+    assert!(screen.title.contains("Erase"));
     assert_eq!(times(&asked, "Install"), 0);
 }
 
@@ -1356,9 +1360,8 @@ fn refused_choices_stop_the_install() {
         },
     );
     let mut w = daemon.wizard();
-    w.go_to(Page::Confirm);
+    w.go_to_question();
     refuse.store(true, std::sync::atomic::Ordering::SeqCst);
-    w.go("install");
     w.go("erase");
     assert_eq!(times(&asked, "Install"), 0);
     assert_eq!(w.outcome(), Some(Outcome::Failed));
@@ -1452,15 +1455,16 @@ fn in_german() {
         "VirtIO-Datenträger"
     );
     w.pick("disk", "/dev/sda");
-    w.show(Page::Confirm);
-    let shown = format!("{:?}", w.screen());
+    w.check_all();
+    w.dialog = Some(crate::wizard::Dialog::Begin { left: 0 });
+    let shown = format!("{:?}", w.dialog().unwrap());
     assert!(
         shown.contains("VirtIO-Datenträger") && !shown.contains("VirtIO disk"),
         "{shown}"
     );
 
-    // What the daemon refuses, on the last page.
-    let screen = w.screen();
+    // What the daemon refuses, in the last question.
+    let screen = w.dialog().unwrap();
     assert!(notices(&screen).contains(NO_NAME), "{}", notices(&screen));
 
     // The same for a finished recipe.

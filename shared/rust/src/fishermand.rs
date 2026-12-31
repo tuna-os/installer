@@ -406,6 +406,24 @@ mod transport {
             .ok_or_else(|| Error::Transport("MakeRecoveryKey missed recoveryKey".into()))
     }
 
+    /// Enrol the passphrase of a volume that was installed with an empty one.
+    /// The daemon opens it with its own key for that.
+    pub fn enroll_passphrase(
+        conn: &mut Connection,
+        node: &str,
+        passphrase: &str,
+    ) -> Result<Value, Error> {
+        conn.call(
+            &format!("{CRYPTENROLL}.Enroll"),
+            json!({
+                "node": node,
+                "mechanism": "password",
+                "password": passphrase,
+                "unlockPassword": "",
+            }),
+        )
+    }
+
     /// Enrol a recovery key into the installed volume (screens.yaml
     /// `recovery-key`): the key made when the page opened, unlocked with
     /// the install passphrase (empty when the disk sealed to PCR 7).
@@ -500,6 +518,7 @@ pub mod stub {
         cancel(_conn: &mut Connection) -> Value;
         list_candidate_devices(_conn: &mut Connection) -> Vec<Value>;
         make_recovery_key(_conn: &mut Connection) -> String;
+        enroll_passphrase(_conn: &mut Connection, _node: &str, _passphrase: &str) -> Value;
         reboot(_conn: &mut Connection, _skip: bool) -> ();
         power_off(_conn: &mut Connection, _skip: bool) -> ();
         soft_reboot(_conn: &mut Connection, _skip: bool) -> ();

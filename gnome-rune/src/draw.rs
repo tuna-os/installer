@@ -325,10 +325,22 @@ fn panel(s: &Style, screen: &Screen) -> Dialog<Installer> {
         .blocks
         .iter()
         .fold(content, |all, one| all.child(draw(s, one)));
-    let buttons = screen.buttons.iter().map(|one| button(one).pill());
-    let content = content.child(hbox(GAP).centered().children(buttons));
-    Dialog::new(&screen.title, content)
-        .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))
+    let dialog = |content| {
+        Dialog::new(&screen.title, content)
+            .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))
+    };
+    // Two answers go in the header bar, where what is open below can't push them away.
+    match screen.buttons.as_slice() {
+        // Wide enough for the title between them.
+        [start, end] => {
+            let wide = dialog(content).size(540.0, 0.0);
+            wide.answers(button(start), button(end))
+        }
+        all => {
+            let buttons = all.iter().map(|one| button(one).pill());
+            dialog(content.child(hbox(GAP).centered().children(buttons)))
+        }
+    }
 }
 
 /// A part of a page.

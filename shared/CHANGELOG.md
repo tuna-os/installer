@@ -18,6 +18,21 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the Rune installers follow GNOME Setup's steps
+
+- `wizard/`: the page `confirm` is gone. The last page before the install asks
+  in a dialog, with the facts under Details. The dialog keeps the screen id
+  `confirm`.
+- `wizard/`, `rust/`: with fishermand, a disk passphrase is asked after the
+  install, on the new screen `passphrase`, and enrolled with
+  `io.systemd.CryptEnroll.Enroll`. It needs a fishermand that accepts an empty
+  passphrase in `Install`.
+- The deprecated `fisherman` command asks before the install, as before.
+- Used by the six frontends on Rune. The shipped frontends do not change.
+
+Contracts version: `2.14.0`
+Contracts sha256: `47e1453caa619ebe4c1e90701ec91559f19bfa91c7c9538e6408a6105baf106c`
+
 ## 2026-12-31: the wizard has a German catalog
 
 - Added: `wizard/po/de.po`, a German translation of the messages of the
