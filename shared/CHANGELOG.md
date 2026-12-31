@@ -25,7 +25,7 @@ schema only.
   `frontends/` uses it, and no reader has anything to do.
 
 Contracts version: `2.23.2`
-Contracts sha256: `9a3476ff0303ee966a954e9e3d262aae1cd8974975d9dcb66a24289a2c46fa12`
+Contracts sha256: `6eed2cb126a4d2dacf59d67135eb63a193a00f89045d43bbab38af2ddbaeaa3f`
 
 ## 2026-12-31: a keyboard walk for the frontends on Rune (#825)
 

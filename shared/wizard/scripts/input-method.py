@@ -196,11 +196,23 @@ def start_input_method(home, log):
         stdout=log, stderr=subprocess.STDOUT,
     )
 
+    def owned():
+        if process.poll() is not None:
+            sys.exit("FAIL: Fcitx 5 exited while it started")
+        done = subprocess.run(
+            ["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus",
+             "/org/freedesktop/DBus", "org.freedesktop.DBus.NameHasOwner",
+             "string:org.fcitx.Fcitx5"],
+            capture_output=True, text=True, timeout=WAIT)
+        return "boolean true" in done.stdout
+
     def current():
         done = subprocess.run(["fcitx5-remote", "-n"], capture_output=True, text=True, timeout=WAIT)
         return done.stdout.strip()
 
-    if wait_for(current, "anthy") != "anthy":
+    # fcitx5-remote makes D-Bus start a second Fcitx 5, without this config, when
+    # the name has no owner yet. So wait for this one to take it first.
+    if not wait_for(owned, True) or wait_for(current, "anthy") != "anthy":
         process.kill()
         sys.exit("FAIL: Fcitx 5 did not start with Anthy")
     time.sleep(2)  # Its XIM server comes up beside its D-Bus name.
