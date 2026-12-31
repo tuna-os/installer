@@ -18,6 +18,20 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the Flatpaks of the frontends on Rune are pictured (#776)
+
+- Added: `wizard/scripts/flatpak-pictures.sh` and
+  `wizard/scripts/window-pictures.py`. CI installs the Flatpak of each
+  frontend on Rune and pictures its windows on a virtual X server, with a
+  test product and the desktop's icon theme on the host. What a frontend
+  shows and what it writes to the recipe do not change. The five frontends
+  in `frontends/` have nothing to do.
+- Added: `audit.py --no-snap` for these release builds. It leaves out the
+  Japanese font check, which needs `--snap`.
+
+Contracts version: `2.12.4`
+Contracts sha256: `12b2b1fa64a1b4ee702c317f4d8ad26c844971f6590dc91b8fc777d7b31ef5c0`
+
 ## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
 
 - Fixed: `wizard/scripts/audit.py` fails when the language page draws Japanese

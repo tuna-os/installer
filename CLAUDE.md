@@ -24,7 +24,7 @@ Workflows live only in the root `.github/workflows/`; per-frontend ones are name
 
 ## Release flow (read docs/RELEASE.md before touching CI)
 
-`dev` → every check green → `release-gate.yml` tags the commit → `release.yml` cuts the GitHub release and publishes all six Flatpaks to the one package `ghcr.io/tuna-os/bootc-installer:<frontend>` (`publish-oci.yml`). Nothing on `dev` reaches `/releases/latest/` or the Flatpak remote. A writer can still push `prod` by hand (the ruleset work in #529 blocks only deletion and non-fast-forward moves). The checks include `e2e.yml` (`shared/e2e/`): every frontend drives its real backend path and the recipe it produced is installed and booted in a VM.
+`dev` → every check green → `release-gate.yml` tags the commit → `release.yml` cuts the GitHub release and publishes all six Flatpaks to the one package `ghcr.io/tuna-os/bootc-installer:<frontend>` (`publish-oci.yml`). An untagged `dev` commit never reaches `/releases/latest/` or the Flatpak remote. A writer can still push a `v*` tag by hand (the ruleset in #529 blocks only moving or deleting one). The checks include `e2e.yml` (`shared/e2e/`): every frontend drives its real backend path and the recipe it produced is installed and booted in a VM.
 
 ## Build commands
 
