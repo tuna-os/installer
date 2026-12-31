@@ -18,6 +18,21 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
+
+- Added: `wizard/` offers to install from the bootc storage of this computer
+  (#267), with the copy keys of `probe/` and `progress/` in
+  `wizard/po/bootc-wizard.pot`. The download row names the image it downloads
+  (`source_reuse_download_detail`). The choice is experimental, never the default,
+  never on live media, and exists only with the fisherman command, not with the
+  daemon. The six Rune frontends draw it. The six shipped frontends already
+  offer it and have to do nothing.
+  The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
+  machine-written and not reviewed by a native speaker.
+
+Contracts version: `2.21.0`
+Contracts sha256: `176cdd301dc6a3f28d9856d56fced42fe360c750f567f6dbd5faf8aaaf1056c9`
+
 ## 2026-12-31: the app icon moved to `shared/icons/` (#807)
 
 - Added: `icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg`,

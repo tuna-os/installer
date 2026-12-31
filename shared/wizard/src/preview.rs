@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 use crate::companion;
 use crate::gate;
 use crate::install;
+use crate::recipe::Image;
 use crate::region::Regions;
 use crate::run;
 use crate::screen::Paragraph;
@@ -16,7 +17,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 35] = [
+pub const NAMES: [&str; 36] = [
     "welcome",
     "language",
     "keyboard",
@@ -34,6 +35,7 @@ pub const NAMES: [&str; 35] = [
     "phone",
     "confirm",
     "confirm-erase",
+    "confirm-source",
     "install",
     "install-log",
     "cannot-stop",
@@ -184,6 +186,18 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             }] })
             .to_string();
         }
+        // Only the deprecated command can copy the system that runs.
+        "confirm-source" => {
+            system.daemon = false;
+            system.facts.is_live = false;
+            system.recipe.remove("imgref");
+            let store = include_str!("../../probe/fixtures/bootc-store/store-inaccessible.json");
+            let store: Value = serde_json::from_str(store).expect("CI has it");
+            let probe = json!({
+                "protocol_version": 1, "live": { "is_live": false }, "bootc_store": store,
+            });
+            system.facts.raw = probe.to_string();
+        }
         "rst" => system.facts.intel_rst = true,
         "credits" => system.credits = credits(),
         "prerelease" => system.disclaimer = Some(String::new()),
@@ -211,7 +225,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
     let page = page.unwrap_or(match name {
         "no-disk" | "rst" => Page::Disk,
         "phone" => Page::Account,
-        "confirm" | "confirm-erase" => Page::Account,
+        "confirm" | "confirm-erase" | "confirm-source" => Page::Account,
         "install-log" | "cannot-stop" | "stop" => Page::Progress,
         "leave" => Page::Recovery,
         name if name.starts_with("requirements") => Page::Welcome,
@@ -219,6 +233,10 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         _ => Page::Done,
     });
     wizard.gate = gate::find(name);
+    if name == "confirm-source" {
+        // The image that the store above runs.
+        wizard.image = Image::Custom("ghcr.io/example/os:stable".into());
+    }
     // What comes before the page.
     if page >= Page::Disk && name != "no-disk" {
         wizard.show(Page::Disk);
@@ -257,7 +275,7 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             wizard.page = page;
             wizard.toggle("accept", true);
         }
-        "confirm" | "confirm-erase" => {
+        "confirm" | "confirm-erase" | "confirm-source" => {
             wizard.show(page);
             wizard.ask_to_begin();
         }

@@ -14,6 +14,7 @@ use bootc_shared::fishermand::test_seam;
 use bootc_shared::hardware::GateKind;
 use bootc_shared::probe::Facts;
 use bootc_shared::rules::{InstallMode, Outcome};
+use bootc_shared::validate::Problem;
 use bootc_shared::{branding, image_catalog, probe};
 use serde_json::{Map, Value, json};
 
@@ -22,7 +23,7 @@ use crate::recipe::Image;
 use crate::region::Regions;
 use crate::screen::{Block, Choices, Kind, Paragraph, Picture, Screen, Slide};
 use crate::system::{self, System};
-use crate::wizard::{Desktop, Effect, Job, Page, Wizard};
+use crate::wizard::{Desktop, Effect, Job, Network, Page, Wizard};
 use crate::words::{self, MOST_DETAIL, MOST_LINE, MOST_TITLE};
 
 const NVME: &str = "/dev/nvme0n1";
@@ -62,8 +63,10 @@ fn judge(screen: &Screen) {
                 assert!(!choices.name.is_empty(), "{id}");
                 for row in &choices.rows {
                     assert!(!row.title.is_empty(), "{id}");
+                    // The download's names the image, and a reference has no limit.
+                    let reference = choices.id == "source" && row.id == "download";
                     assert!(
-                        row.detail.chars().count() <= MOST_DETAIL,
+                        reference || row.detail.chars().count() <= MOST_DETAIL,
                         "{id}: {}",
                         row.detail
                     );
@@ -1516,6 +1519,287 @@ fn a_computer_restarts_after_the_daemon_died() {
     assert_eq!(after, before + 1);
     assert!(!notices(&w.screen()).contains("could not"));
     drop(daemon);
+}
+
+// The copy of this computer's system instead of a download (#267).
+
+fn shared_cases(file: &str) -> Vec<Value> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(file);
+    let text = std::fs::read_to_string(path).unwrap();
+    let cases = serde_json::from_str::<Value>(&text).unwrap()["cases"].take();
+    let Value::Array(cases) = cases else {
+        panic!("{file} has no cases");
+    };
+    assert!(!cases.is_empty(), "{file} has no cases");
+    cases
+}
+
+/// The plain probe that a case of `shared/probe/source-reuse-cases.json` describes.
+fn store_probe(case: &Value) -> String {
+    if case["probe_failed"] == true {
+        return String::new();
+    }
+    let mut probe = json!({ "protocol_version": 1 });
+    if let Some(fixture) = case["fixture"].as_str() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../probe/fixtures/bootc-store");
+        let text = std::fs::read_to_string(folder.join(fixture)).unwrap();
+        probe["bootc_store"] = serde_json::from_str(&text).unwrap();
+        if !case["live"].is_null() {
+            probe["live"] = json!({ "is_live": case["live"] });
+        }
+    }
+    probe.to_string()
+}
+
+const BOOTED: &str = "ghcr.io/example/os:stable";
+
+/// A wizard with the command on a computer that can copy its own system.
+fn can_copy() -> Wizard {
+    let cases = shared_cases("probe/source-reuse-cases.json");
+    let case = cases
+        .iter()
+        .find(|c| c["name"] == "booted-on-an-installed-host")
+        .unwrap();
+    let mut w = legacy();
+    w.system.facts.raw = store_probe(case);
+    w.image = Image::Custom(BOOTED.into());
+    w.pick_disk(NVME.into());
+    ask(&mut w);
+    w
+}
+
+/// Asks the question about the install, again where it was open.
+fn ask(w: &mut Wizard) {
+    w.show(Page::Account);
+    w.ask_to_begin();
+}
+
+/// The question, when it is open.
+fn front(w: &Wizard) -> Screen {
+    w.dialog().unwrap_or_else(|| w.screen())
+}
+
+fn source(w: &Wizard) -> Option<String> {
+    choices(&front(w), "source").and_then(|c| c.current.clone())
+}
+
+fn summary(screen: &Screen) -> Vec<(String, String)> {
+    let blocks = screen.all_blocks().into_iter();
+    let facts = blocks.filter_map(|block| match block {
+        Block::Summary(facts) => Some(facts),
+        _ => None,
+    });
+    facts
+        .flatten()
+        .map(|fact| (fact.name.clone(), fact.value.clone()))
+        .collect()
+}
+
+#[test]
+fn the_shared_source_reuse_cases_on_the_confirm_page() {
+    for case in shared_cases("probe/source-reuse-cases.json") {
+        let name = case["name"].as_str().unwrap().to_owned();
+        let update_ref = case["update_ref"].as_str().unwrap();
+        let mut w = legacy();
+        w.system.facts.raw = store_probe(&case);
+        w.image = Image::Custom(update_ref.into());
+        w.pick_disk(NVME.into());
+        ask(&mut w);
+        judge(&front(&w));
+        let offered = choices(&front(&w), "source").cloned();
+        assert_eq!(offered.is_some(), !case["expected"].is_null(), "{name}");
+        let Some(offered) = offered else { continue };
+        let rows: Vec<_> = offered.rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(rows, ["download", "local"], "{name}");
+        assert_eq!(offered.current.as_deref(), Some("download"), "{name}");
+        // A registry reference, without its transport.
+        let reference = update_ref.trim_start_matches("docker://");
+        let downloads = format!("The installer downloads {reference}.");
+        assert_eq!(offered.rows[0].detail, downloads, "{name}");
+        assert!(w.recipe().unwrap().get("sourceReuse").is_none(), "{name}");
+
+        w.pick("source", "local");
+        judge(&front(&w));
+        assert_eq!(source(&w).as_deref(), Some("local"), "{name}");
+        let recipe = w.recipe().unwrap();
+        for key in ["sourceReuse", "image", "targetImgref", "experimental"] {
+            assert_eq!(recipe[key], case["recipe"][key], "{name}: {key}");
+        }
+        let facts = summary(&front(&w));
+        let from = (
+            "Install from this computer's bootc storage".to_owned(),
+            case["expected"]["ref"].as_str().unwrap().to_owned(),
+        );
+        assert!(facts.contains(&from), "{name}: {facts:?}");
+        let updates = ("Updates from".to_owned(), update_ref.to_owned());
+        assert!(facts.contains(&updates), "{name}: {facts:?}");
+
+        w.pick("source", "download");
+        assert!(w.recipe().unwrap().get("sourceReuse").is_none(), "{name}");
+    }
+}
+
+#[test]
+fn a_long_reference_is_named_in_full_under_the_download() {
+    let long = "registry.example.com/organisation/example-os-desktop-nvidia:stable-daily";
+    let mut w = can_copy();
+    w.system.facts.raw = w.system.facts.raw.replace(BOOTED, long);
+    w.image = Image::Custom(long.into());
+    let screen = front(&w);
+    judge(&screen);
+    let download = &choices(&screen, "source").unwrap().rows[0];
+    let downloads = format!("The installer downloads {long}.");
+    assert_eq!(download.detail, downloads);
+}
+
+#[test]
+fn the_shared_source_reuse_progress_cases_on_the_progress_page() {
+    let brand = brand();
+    for case in shared_cases("progress/source-reuse-cases.json") {
+        let name = case["name"].as_str().unwrap().to_owned();
+        let mut w = legacy();
+        w.page = Page::Progress;
+        w.run = crate::install::Run::new("Example OS");
+        w.run.preview_on();
+        for event in case["events"].as_array().unwrap() {
+            w.run.hear(&event.to_string());
+        }
+        let lines = case["lines"].as_array().unwrap().iter().map(|line| {
+            let value = line["value"].as_str().unwrap();
+            let text = brand.text(line["key"].as_str().unwrap());
+            text.replace("{value}", value)
+        });
+        let lines = lines.collect::<Vec<_>>().join("\n");
+        assert_eq!(notices(&w.screen()), lines, "{name}");
+
+        w.go("cancel");
+        let asks = notices(&w.dialog().unwrap());
+        let cancel = brand.text("progress_reuse_cancel");
+        assert_eq!(
+            asks == cancel,
+            case["copy_cancel"].as_bool().unwrap(),
+            "{name}: {asks}"
+        );
+    }
+}
+
+#[test]
+fn the_daemon_and_live_media_offer_no_copy() {
+    let mut w = can_copy();
+    assert!(source(&w).is_some());
+    w.pick("source", "local");
+    w.system.daemon = true;
+    ask(&mut w);
+    assert_eq!(source(&w), None);
+    w.system.daemon = false;
+    let mut probe: Value = serde_json::from_str(&w.system.facts.raw).unwrap();
+    probe["live"]["is_live"] = json!(true);
+    w.system.facts.raw = probe.to_string();
+    ask(&mut w);
+    assert_eq!(source(&w), None);
+    assert!(w.recipe().unwrap().get("sourceReuse").is_none());
+}
+
+#[test]
+fn a_pick_that_no_longer_qualifies_goes_back_to_the_download() {
+    let mut w = can_copy();
+    w.pick("source", "local");
+    w.image = Image::Custom("example.org/other:1".into());
+    ask(&mut w);
+    assert_eq!(source(&w), None);
+    assert!(w.recipe().unwrap().get("sourceReuse").is_none());
+    w.image = Image::Custom(BOOTED.into());
+    ask(&mut w);
+    assert_eq!(source(&w).as_deref(), Some("download"));
+
+    // Another item under the same name.
+    w.pick("source", "local");
+    w.system.facts.raw = w.system.facts.raw.replace("sha256:1111", "sha256:2222");
+    ask(&mut w);
+    assert_eq!(source(&w).as_deref(), Some("download"));
+}
+
+#[test]
+fn a_copy_that_is_refused_holds_install() {
+    let mut w = can_copy();
+    let install = |w: &Wizard| {
+        let screen = front(w);
+        screen.buttons.iter().any(|b| b.id == "erase" && b.enabled)
+    };
+    assert!(install(&w));
+    w.pick("source", "local");
+    w.refuse_reuse(&[Problem {
+        field: "sourceReuse".into(),
+        code: "source_reuse_source_moved".into(),
+        message: "moved".into(),
+    }]);
+    let why = brand().text("validate_source_reuse_source_moved");
+    assert!(
+        notices(&front(&w)).contains(&why),
+        "{}",
+        notices(&front(&w))
+    );
+    assert!(!install(&w));
+    w.pick("source", "download");
+    assert!(install(&w), "the download is fine");
+}
+
+#[test]
+fn a_refusal_whose_line_a_product_hides_is_still_said() {
+    let mut w = can_copy();
+    let file =
+        json!({ "name": "Example OS", "copy": { "validate_source_reuse_source_moved": "" } });
+    w.system.brand = branding::from_sources(file.as_object(), None, "");
+    w.pick("source", "local");
+    w.refuse_reuse(&[Problem {
+        field: "sourceReuse".into(),
+        code: "source_reuse_source_moved".into(),
+        message: "the system moved".into(),
+    }]);
+    let said = notices(&front(&w));
+    assert!(said.contains("the system moved"), "{said}");
+}
+
+#[test]
+fn a_computer_that_can_copy_itself_goes_on_without_a_network() {
+    let mut w = can_copy();
+    w.escape();
+    w.page = Page::Network;
+    w.network = Network::Offline;
+    assert!(has(&w.screen(), "next") && w.can_continue());
+    // Another image than the one that runs can only be downloaded.
+    w.image = Image::Custom("example.org/other:1".into());
+    assert!(!w.can_continue());
+    w.image = Image::Custom(BOOTED.into());
+    w.system.daemon = true;
+    assert!(!w.can_continue());
+    w.system.daemon = false;
+    w.system.facts.raw.clear();
+    assert!(!w.can_continue());
+}
+
+#[test]
+fn a_pick_does_not_stop_the_count_of_the_erase_button() {
+    let mut w = can_copy();
+    let (send, jobs) = channel::<Job>();
+    let send = Mutex::new(send);
+    w.connect(Arc::new(move |job| {
+        let _ = send.lock().unwrap().send(job);
+    }));
+    ask(&mut w);
+    w.pick("source", "local");
+    wait(&mut w, &jobs, "it counts down", |w| {
+        front(w)
+            .buttons
+            .iter()
+            .any(|b| b.id == "erase" && b.enabled)
+    });
+}
+
+#[test]
+fn a_picture_shows_the_choice_of_the_source() {
+    let w = preview::open("confirm-source", Desktop::default()).unwrap();
+    assert_eq!(source(&w).as_deref(), Some("download"));
 }
 
 /// The progress page with these slides in the branding file and these in the catalog.
