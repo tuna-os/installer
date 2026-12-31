@@ -18,6 +18,19 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the wizard has a full French catalog
+
+- Added: `wizard/po/fr.po`, French for every message in
+  `wizard/po/bootc-wizard.pot`. The frontends on Rune had French only for the
+  messages that the GTK frontends share word for word, so a switch to them
+  would have lost the French that XFCE and Pantheon ship. A test now holds the
+  French and German catalogs to the template. The new messages are
+  machine-written and have had no native speaker's review. The
+  six shipped frontends have to do nothing.
+
+Contracts version: `2.17.0`
+Contracts sha256: `3cb1c4f1235d42e7b3fb1eeb20501803a880fb22d69dcfaeb9218bc34d4ad80b`
+
 ## 2026-12-31: password and passphrase strength in the wizard on Rune (#789)
 
 - Added: `wizard/` shows "Strength: weak", "fair" or "strong" under a password
