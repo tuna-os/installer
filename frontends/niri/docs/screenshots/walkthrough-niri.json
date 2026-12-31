@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11963561917385698,
-      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
+      "stddev": 0.11962846478068354,
+      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -207,11 +207,11 @@
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 581,
+      "colours": 580,
       "flat": 0.4952666666666667,
       "ink": 0.046066666666666665,
-      "stddev": 0.11806920227794218,
-      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
+      "stddev": 0.11807641824326244,
+      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783",
       "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
@@ -361,11 +361,11 @@
       "name": "21-qr",
       "png": "docs/screenshots/21-qr.png",
       "rendered": true,
-      "colours": 105,
+      "colours": 106,
       "flat": 0.6106,
       "ink": 0.1617,
-      "stddev": 0.33578992756787435,
-      "sha256": "dc02de602973ec67536cbaeb3b8af150eb31ef2345498748cdcf5dc2b766572a",
+      "stddev": 0.3357900395521927,
+      "sha256": "910fb08ea241aad782538f8076748a84a42578da4631b54523d9de687806c614",
       "text_excerpt": "Step 13 of 15 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
