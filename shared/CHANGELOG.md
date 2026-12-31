@@ -18,6 +18,37 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the Rune installers follow GNOME Setup's steps
+
+- `wizard/`: the page `confirm` is gone. The last page before the install asks
+  in a dialog, with the facts under Details. The dialog keeps the screen id
+  `confirm`.
+- `wizard/`, `rust/`: with fishermand, a disk passphrase is asked after the
+  install, on the new screen `passphrase`, and enrolled with
+  `io.systemd.CryptEnroll.Enroll`. It needs a fishermand that accepts an empty
+  passphrase in `Install`.
+- The deprecated `fisherman` command asks before the install, as before.
+- `wizard/`, `rust/`: with fishermand and Secure Boot off, the disk is not
+  sealed to the TPM. The person sets a passphrase, as with no TPM. The wizard
+  reads the firmware's variable, because the daemon's probe does not say.
+- `probe/`, `e2e/`: the fisherman pin moves, and its probe reports
+  `system.secure_boot`. The fixtures carry it, and the preselection of 2.14.0
+  takes effect.
+- Used by the six frontends on Rune. The shipped frontends do not change.
+
+Contracts version: `2.15.0`
+Contracts sha256: `07dea31492173c54d2d5992b5fbbefa60d75bd320d049e7a3a50209eaee5549a`
+
+## 2026-12-31: a search on the frontends on Rune shows what it found (#774)
+
+- Changed: typing in a search scrolls its list to the first row found, and
+  clearing it scrolls back to the pick. The list kept its old place before,
+  which hid the first matches above it.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.14.2`
+Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
+
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 
 - Changed: the frontends on Rune offer the phone form only on GNOME. The shipped

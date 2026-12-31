@@ -21,8 +21,11 @@ wizard's built-in ones stand in for those that it hasn't.
 
 ## Flatpak
 
-`flatpak/org.tunaos.InstallerCosmicRune.json`, built and pictured by
-[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml); not published. It takes the
+`flatpak/org.tunaos.InstallerCosmic.json`, built and pictured by
+[`flatpak-gnome-rune.yml`](../.github/workflows/flatpak-gnome-rune.yml). It takes the place of
+the shipped one: the same app id, command, desktop entry, metainfo and icon (`data/`), with
+`fisherman` in `/app/bin`. It is not published. The switch points `shared/ci/frontends.json`
+here, after KDE's and the gates of [the decision](../docs/decisions/rune-frontends.md). It takes the
 icon theme from the host (`XDG_DATA_DIRS`). The build has no network: make
 `flatpak/cargo-sources.json` anew when `Cargo.lock` changes, as
 [`gnome-rune`](../gnome-rune/README.md) says.

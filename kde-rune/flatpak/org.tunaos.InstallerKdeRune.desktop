@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=bootc Installer (KDE, Rune)
-Exec=bootc-installer-kde
-Icon=org.tunaos.InstallerKdeRune
-Terminal=false
-Type=Application
-Categories=KDE;System;Settings;
-StartupNotify=true

@@ -235,8 +235,12 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     if screen.buttons.iter().any(|b| b.kind == Kind::Destructive) {
         over = over.urgent();
     }
-    for one in &screen.blocks {
-        over = over.control(block(b, one));
+    if !screen.blocks.is_empty() {
+        // Open details can be taller than the window. The title and the buttons stay.
+        let content = blocks(b, &screen.blocks, col().w_full().gap(space::M));
+        let room = (b.height - 12.0 * space::M).max(space::L);
+        let body = col().w_full().max_h(room);
+        over = over.control(body.child(scrollable(b, "dialog-body", content)));
     }
     let answers = screen.buttons.iter().enumerate().map(|(at, one)| {
         // The first keeps things as they are.
