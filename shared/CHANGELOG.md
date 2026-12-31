@@ -27,8 +27,8 @@ schema only.
   and Pantheon builds install the file beside the package.
 - `shared/wizard/` embeds the same file. Recipes do not change.
 
-Contracts version: `2.22.0`
-Contracts sha256: `4feae5895a15d98d417b05d01913587dc4ad2d614e612e55c90e7b8435df8f97`
+Contracts version: `2.23.0`
+Contracts sha256: `9054c4ee41abad251c9d0799e36e69e8401be8636a24f1aa2441b342ba1774d5`
 
 ## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
 
