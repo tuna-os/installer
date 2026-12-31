@@ -10,7 +10,7 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_plasma::rune::edit::{Key, KeyEvent};
-use rune_plasma::rune::{Align, Color, El, Shape, canvas, col, el, row, text};
+use rune_plasma::rune::{Align, Color, El, ScrollSpec, Shape, canvas, col, el, row, text};
 use rune_plasma::{
     App, Build, Button, Dialog, Event, FormCard, InlineMessage, MessageKind, PickerList, RadioRow,
     Style, TextField, center_row, centered_page, check_row, expander_row, growing_view, heading,
@@ -230,7 +230,11 @@ fn dialog(b: &mut B<'_>, screen: &Screen) {
         let head = row().w_full().items_center().gap(GAP);
         let head = head.child(picture).child(words);
         let content = col().w(380.0).px(units::LARGE_SPACING).gap(GAP);
-        dialog.content(blocks(b, &screen.blocks, content.child(head)))
+        let content = blocks(b, &screen.blocks, content.child(head));
+        // Open details can be taller than the window. The buttons stay.
+        let room = (b.height - 10.0 * units::GRID_UNIT).max(0.0);
+        let body = col().key("dialog-body").max_h(room);
+        dialog.content(body.scroll(ScrollSpec::default()).child(content))
     };
     let buttons = screen.buttons.iter().rev();
     let dialog = buttons.fold(dialog, |dialog, one| dialog.button(button(b, one)));
