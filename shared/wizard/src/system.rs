@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use bootc_shared::branding::{self, Branding, LogoSource, logo_source};
 use bootc_shared::image_catalog::{self, Catalog, ImageLeaf};
 use bootc_shared::model::Machine;
-use bootc_shared::probe::Facts;
+use bootc_shared::probe::{Facts, SECURE_BOOT_VAR, secure_boot_off_at};
 use bootc_shared::{fishermand, hardware, offline};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -363,7 +363,11 @@ pub fn probe_daemon() -> Result<Facts, String> {
         Ok::<_, fishermand::Error>((fishermand::probe(&mut conn)?, gates))
     };
     let (probe, gates) = ask().map_err(|e| e.to_string())?;
-    fishermand::daemon_probe_to_facts(&probe, &gates)
+    let mut facts = fishermand::daemon_probe_to_facts(&probe, &gates)?;
+    // Not under test: what the machine that runs the tests has is not what they are about.
+    let var = Path::new(SECURE_BOOT_VAR);
+    facts.secure_boot_off = !cfg!(test) && secure_boot_off_at(var);
+    Ok(facts)
 }
 
 /// Runs a command of the host and says whether it worked. A demo changes nothing.

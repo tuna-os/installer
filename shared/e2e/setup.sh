@@ -90,7 +90,7 @@ print(json.dumps({
     }],
     "tpm": {"present": False, "version": "", "usable": False},
     "system": {"ram_bytes": 8 * 1024 ** 3, "cpu_threads": 4, "cpu_cores": 4,
-               "uefi": True, "meets_requirements": True, "unmet": []},
+               "uefi": True, "secure_boot": False, "meets_requirements": True, "unmet": []},
     "live": {"is_live": False, "live_image": ""},
     "offline": {"stores": [], "images": []},
     # The runner has no bootc (fake-bin/bootc fails), no GPU and no DMI name.
