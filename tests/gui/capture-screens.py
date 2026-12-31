@@ -80,9 +80,11 @@ os.environ.setdefault(
     os.path.join(REPO, "shared", "walkthrough", "capture-catalog.json"))
 # That branding names the app's own icon, which meson installs into the icon
 # theme but a from-source run has never seen -- it would render as the broken
-# -image glyph. data/ is laid out as a datadir (icons/hicolor/...), so putting
-# it on XDG_DATA_DIRS makes the theme find it without installing anything.
+# -image glyph. shared/ and data/ are laid out as datadirs (icons/hicolor/...),
+# so putting them on XDG_DATA_DIRS makes the theme find it, and the other
+# icons, without installing anything.
 os.environ["XDG_DATA_DIRS"] = os.pathsep.join([
+    os.path.join(REPO, "shared"),
     os.path.join(REPO, "data"),
     os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share",
 ])

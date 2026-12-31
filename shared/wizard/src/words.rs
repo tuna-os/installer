@@ -46,6 +46,7 @@ pub const PRERELEASE: Head = head(
     "Pre-release software",
     "It can break and lose data. Don't use it on a computer that matters.",
 );
+pub const CREDITS: Head = head("Credits", "The people who made {name}.");
 pub const TERMS: Head = head("Terms of use", "Read and accept the terms to continue.");
 pub const IMAGE: Head = head("Choose a system", "Pick what to install on this computer.");
 pub const DISK: Head = head(
@@ -372,6 +373,109 @@ pub const QR_KEY: &str = "Recovery key QR code";
 pub const QR_PHONE: &str = "QR code for the phone setup page";
 pub const PROGRESS_NAME: &str = "Installation progress";
 
+// This computer's system instead of a download. The keys are those of `copy-defaults.json`.
+pub const REUSE_TITLE: &str = "Install source";
+pub const REUSE_DOWNLOAD: &str = "Download the image";
+pub const REUSE_DOWNLOAD_DETAIL: &str = "The installer downloads {value}.";
+pub const REUSE_LOCAL: &str = "This computer's installed system (experimental)";
+pub const REUSE_LOCAL_DETAIL: &str = "Works offline. The first update downloads the full image.";
+pub const REUSE_INSTALL_FROM: &str = "Install from this computer's bootc storage: {value}";
+/// What the copy does, and the question before it is cancelled.
+pub const REUSE_PROGRESS: [(&str, &str); 23] = [
+    (
+        "progress_reuse_planned",
+        "The copy of this computer's system needs {value} GiB of free space.",
+    ),
+    (
+        "progress_reuse_planned_unknown",
+        "The installer does not know how much space the copy needs.",
+    ),
+    (
+        "progress_reuse_copying",
+        "The installer copies this computer's system. The disk does not change until the copy is complete.",
+    ),
+    (
+        "progress_reuse_verified",
+        "The installer copied this computer's system and checked the copy.",
+    ),
+    (
+        "progress_reuse_verified_digest",
+        "Digest of the copy: {value}",
+    ),
+    (
+        "progress_reuse_measured_time",
+        "The copy took {value} seconds.",
+    ),
+    (
+        "progress_reuse_measured_space",
+        "The copy used up to {value} GiB of free space.",
+    ),
+    (
+        "progress_reuse_failed_command_unsupported",
+        "The bootc of this computer cannot copy its system.",
+    ),
+    (
+        "progress_reuse_failed_source_unavailable",
+        "The installer cannot read the system of this computer.",
+    ),
+    (
+        "progress_reuse_failed_source_moved",
+        "An update changed the system of this computer, so the installer did not copy it.",
+    ),
+    (
+        "progress_reuse_failed_estimate_failed",
+        "The installer could not calculate the space for the copy.",
+    ),
+    (
+        "progress_reuse_failed_insufficient_space",
+        "This computer does not have enough free space for the copy.",
+    ),
+    (
+        "progress_reuse_failed_destination_exists",
+        "An earlier copy is still on this computer.",
+    ),
+    (
+        "progress_reuse_failed_transfer_failed",
+        "The copy of this computer's system stopped before the end.",
+    ),
+    (
+        "progress_reuse_failed_disk_exhausted",
+        "The disk of this computer became full during the copy.",
+    ),
+    (
+        "progress_reuse_failed_verify_failed",
+        "The installer could not check the copy.",
+    ),
+    (
+        "progress_reuse_failed_identity_mismatch",
+        "The system of this computer changed during the copy.",
+    ),
+    (
+        "progress_reuse_failed_unknown",
+        "The copy of this computer's system failed.",
+    ),
+    (
+        "progress_reuse_released_removed",
+        "The installer removed the copy.",
+    ),
+    (
+        "progress_reuse_released_remove_failed",
+        "The installer could not remove the copy. To remove it, run: podman rmi {value}",
+    ),
+    (
+        "progress_reuse_released_unknown",
+        "The installer released the copy.",
+    ),
+    (
+        "progress_reuse_unreadable",
+        "The copy was reported in a format that this installer cannot read.",
+    ),
+    (
+        "progress_reuse_cancel",
+        "The installer stops the copy of this computer's system and removes the copy. The disk does not change.",
+    ),
+];
+
 /// A message in the user's language.
 pub fn say(message: &str) -> String {
     tr(message)
@@ -445,6 +549,18 @@ fn defaults() -> &'static Branding {
     NEUTRAL.get_or_init(|| branding::from_sources(None, None, ""))
 }
 
+/// The line of a table for `key`, as [`copy`] says it, with `value` filled in; none when the
+/// table has no such key.
+pub fn table_line(
+    brand: &Branding,
+    table: &[(&str, &str)],
+    key: &str,
+    value: &str,
+) -> Option<String> {
+    let (_, message) = table.iter().find(|(own, _)| *own == key)?;
+    Some(copy_with(brand, key, message, &[("value", value)]))
+}
+
 /// What a way to encrypt is called, and its detail.
 pub fn encryption(brand: &Branding, kind: &str) -> (String, String) {
     let ours = ENCRYPTION_KINDS.iter().find(|(own, ..)| *own == kind);
@@ -510,6 +626,31 @@ mod tests {
         for detail in kinds.chain(details) {
             assert!(filled(detail) <= MOST_DETAIL, "{detail}");
         }
+    }
+
+    fn is_copy_key(part: &str) -> bool {
+        REUSE_PROGRESS.iter().any(|(key, _)| *key == part)
+    }
+
+    #[test]
+    fn the_copy_of_this_system_says_what_the_other_frontends_say() {
+        let brand = defaults();
+        let one = [
+            ("source_reuse_title", REUSE_TITLE),
+            ("source_reuse_download", REUSE_DOWNLOAD),
+            ("source_reuse_download_detail", REUSE_DOWNLOAD_DETAIL),
+            ("source_reuse_local", REUSE_LOCAL),
+            ("source_reuse_local_detail", REUSE_LOCAL_DETAIL),
+            ("source_reuse_install_from", REUSE_INSTALL_FROM),
+        ];
+        for (key, message) in one.iter().chain(&REUSE_PROGRESS) {
+            assert_eq!(*message, brand.copy[*key], "{key}");
+        }
+        // Each line the shared contract has is here.
+        let ours = |key: &&String| key.starts_with("progress_reuse_");
+        let theirs = brand.copy.keys().filter(ours).count();
+        assert_eq!(theirs, REUSE_PROGRESS.len());
+        assert!(REUSE_LOCAL_DETAIL.chars().count() <= MOST_DETAIL);
     }
 
     #[test]
@@ -661,6 +802,7 @@ mod tests {
                 if n % 2 == 1
                     && !part.is_empty()
                     && !kind
+                    && !is_copy_key(part)
                     && part != "/catalogs.rs"
                     && part != "OUT_DIR"
                 {

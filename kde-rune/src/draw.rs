@@ -230,7 +230,16 @@ fn dialog(b: &mut B<'_>, screen: &Screen) {
         let head = row().w_full().items_center().gap(GAP);
         let head = head.child(picture).child(words);
         let content = col().w(380.0).px(units::LARGE_SPACING).gap(GAP);
-        let content = blocks(b, &screen.blocks, content.child(head));
+        let content = content.child(head);
+        let content = match screen.blocks.as_slice() {
+            // A long text scrolls in its own room, and the buttons stay under it.
+            [one @ Block::Text(_)] => {
+                let high = (b.height - 260.0).clamp(120.0, 360.0);
+                let drawn = block(b, one);
+                content.child(col().w_full().h(high).child(drawn))
+            }
+            all => blocks(b, all, content),
+        };
         // Open details can be taller than the window. The buttons stay.
         let room = (b.height - 10.0 * units::GRID_UNIT).max(0.0);
         let body = col().key("dialog-body").max_h(room);
@@ -260,6 +269,16 @@ fn block(b: &mut B<'_>, block: &Block) -> El {
             let words = row().w_full().gap(GAP).child(step).child(count);
             let bar = progress_bar(b, &progress.step, progress.fraction);
             col().w_full().child(words).child(bar)
+        }
+        Block::Slide(slide) => {
+            let picture = slide.image.as_deref();
+            let picture = picture.and_then(|path| icon::file(path, 128.0));
+            let title = (!slide.title.is_empty()).then(|| heading(b, 2, &slide.title));
+            let line = (!slide.description.is_empty()).then(|| label(b, &slide.description));
+            let words = [title, line].into_iter().flatten();
+            let all = col().w_full().items_center().gap(GAP);
+            all.children(picture)
+                .children(words.map(|e| e.w_full().align(Align::Center)))
         }
         Block::Code(code, words) => {
             let s = Style::of(&b.look);

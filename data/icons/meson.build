@@ -7,7 +7,8 @@ actions_dir = join_paths(symbolic_dir, 'actions')
 
 
 install_data(
-  join_paths(scalable_dir, 'org.bootcinstaller.Installer.svg'),
+  # In shared/: gnome-rune/ and the KDE and COSMIC captures use it too.
+  join_paths('..', '..', 'shared', 'icons', scalable_dir, 'org.bootcinstaller.Installer.svg'),
   install_dir: join_paths(get_option('datadir'), 'icons', scalable_dir),
   rename: application_id + '.svg'
 )

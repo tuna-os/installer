@@ -44,6 +44,9 @@ msgstr ""
 msgid "Almost ready…"
 msgstr ""
 
+msgid "An earlier copy is still on this computer."
+msgstr ""
+
 msgid "An earlier copy is still on this computer. Remove the localhost/fisherman-reuse image, or choose to download the image."
 msgstr ""
 
@@ -51,6 +54,9 @@ msgid "An install from this computer's system cannot also name an image. Choose 
 msgstr ""
 
 msgid "An install from this computer's system needs an image for updates. Choose to download the image."
+msgstr ""
+
+msgid "An update changed the system of this computer, so the installer did not copy it."
 msgstr ""
 
 msgid "An update changed the system of this computer. Restart the computer, or choose to download the image."
@@ -200,7 +206,13 @@ msgstr ""
 msgid "Create your account"
 msgstr ""
 
+msgid "Credits"
+msgstr ""
+
 msgid "Details"
+msgstr ""
+
+msgid "Digest of the copy: {value}"
 msgstr ""
 
 msgid "Disk"
@@ -213,6 +225,9 @@ msgid "Disk for /var"
 msgstr ""
 
 msgid "Done"
+msgstr ""
+
+msgid "Download the image"
 msgstr ""
 
 msgid "Each part of the computer name between dots must be 63 characters or fewer."
@@ -296,7 +311,13 @@ msgstr ""
 msgid "Install beside it"
 msgstr ""
 
+msgid "Install from this computer's bootc storage: {value}"
+msgstr ""
+
 msgid "Install log"
+msgstr ""
+
+msgid "Install source"
 msgstr ""
 
 msgid "Installation cancelled"
@@ -584,6 +605,9 @@ msgstr ""
 msgid "The architecture of this computer's system is not valid. Choose to download the image."
 msgstr ""
 
+msgid "The bootc of this computer cannot copy its system."
+msgstr ""
+
 msgid "The bootc of this computer cannot copy its system. Update bootc, or choose to download the image."
 msgstr ""
 
@@ -593,7 +617,25 @@ msgstr ""
 msgid "The computer name could not be written to the new system."
 msgstr ""
 
+msgid "The copy of this computer's system failed."
+msgstr ""
+
 msgid "The copy of this computer's system failed. Choose to download the image."
+msgstr ""
+
+msgid "The copy of this computer's system needs {value} GiB of free space."
+msgstr ""
+
+msgid "The copy of this computer's system stopped before the end."
+msgstr ""
+
+msgid "The copy took {value} seconds."
+msgstr ""
+
+msgid "The copy used up to {value} GiB of free space."
+msgstr ""
+
+msgid "The copy was reported in a format that this installer cannot read."
 msgstr ""
 
 msgid "The disk could not be partitioned."
@@ -612,6 +654,9 @@ msgid "The disk is still in use. Restart the computer, then try again."
 msgstr ""
 
 msgid "The disk may have been changed. Install again to use it."
+msgstr ""
+
+msgid "The disk of this computer became full during the copy."
 msgstr ""
 
 msgid "The disk of this computer became full during the copy. Free space in /var, or choose to download the image."
@@ -656,10 +701,25 @@ msgstr ""
 msgid "The installer cannot install from this storage. Choose to download the image."
 msgstr ""
 
+msgid "The installer cannot read the system of this computer."
+msgstr ""
+
 msgid "The installer cannot read the system of this computer. Choose to download the image."
 msgstr ""
 
+msgid "The installer copied this computer's system and checked the copy."
+msgstr ""
+
+msgid "The installer copies this computer's system. The disk does not change until the copy is complete."
+msgstr ""
+
+msgid "The installer could not calculate the space for the copy."
+msgstr ""
+
 msgid "The installer could not calculate the space for the copy. Choose to download the image."
+msgstr ""
+
+msgid "The installer could not check the copy."
 msgstr ""
 
 msgid "The installer could not check the copy. Choose to download the image."
@@ -689,6 +749,9 @@ msgstr ""
 msgid "The installer could not read the system image on this computer."
 msgstr ""
 
+msgid "The installer could not remove the copy. To remove it, run: podman rmi {value}"
+msgstr ""
+
 msgid "The installer could not write the root mount options into the boot entries."
 msgstr ""
 
@@ -698,13 +761,28 @@ msgstr ""
 msgid "The installer did not accept these settings."
 msgstr ""
 
+msgid "The installer does not know how much space the copy needs."
+msgstr ""
+
+msgid "The installer downloads {value}."
+msgstr ""
+
 msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
+msgstr ""
+
+msgid "The installer released the copy."
+msgstr ""
+
+msgid "The installer removed the copy."
 msgstr ""
 
 msgid "The installer settings are not valid."
 msgstr ""
 
 msgid "The installer stopped answering."
+msgstr ""
+
+msgid "The installer stops the copy of this computer's system and removes the copy. The disk does not change."
 msgstr ""
 
 msgid "The key could not be made. The system is installed. Try again."
@@ -729,6 +807,9 @@ msgid "The passphrases do not match."
 msgstr ""
 
 msgid "The passwords do not match."
+msgstr ""
+
+msgid "The people who made {name}."
 msgstr ""
 
 msgid "The recipe file {path} cannot be read: {error}"
@@ -776,6 +857,9 @@ msgstr ""
 msgid "The system image could not be downloaded. Check the network connection and try again."
 msgstr ""
 
+msgid "The system of this computer changed during the copy."
+msgstr ""
+
 msgid "The system of this computer changed during the copy. Try again when no update runs."
 msgstr ""
 
@@ -806,6 +890,9 @@ msgstr ""
 msgid "This computer did not start in UEFI mode. Turn it on in the firmware settings."
 msgstr ""
 
+msgid "This computer does not have enough free space for the copy."
+msgstr ""
+
 msgid "This computer does not have enough free space for the copy. Free space in /var, or choose to download the image."
 msgstr ""
 
@@ -828,6 +915,9 @@ msgid "This computer runs from installation media. Choose to download the image.
 msgstr ""
 
 msgid "This computer unlocks the disk by itself."
+msgstr ""
+
+msgid "This computer's installed system (experimental)"
 msgstr ""
 
 msgid "This disk is in use"
@@ -966,6 +1056,9 @@ msgid "What the install changes"
 msgstr ""
 
 msgid "Whoever starts this computer can use it."
+msgstr ""
+
+msgid "Works offline. The first update downloads the full image."
 msgstr ""
 
 msgid "Write the Homebrew tap as owner/name, with no spaces or symbols."

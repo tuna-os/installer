@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::region::Regions;
 use crate::screen::Paragraph;
-use crate::{eula, legacy};
+use crate::{credits, eula, legacy};
 
 /// The name of the app's own icon, shown when a product has no logo.
 pub const APP_ICON: &str = "org.bootcinstaller.Installer";
@@ -52,6 +52,8 @@ pub struct System {
     pub agreement: Option<Vec<Paragraph>>,
     /// Whether a disk has a filesystem; nothing when the host can't tell.
     pub has_filesystem: fn(&str) -> Option<bool>,
+    /// Who the product names; empty when it has no credits to show.
+    pub credits: Vec<Paragraph>,
 }
 
 fn recipe_paths() -> Vec<String> {
@@ -254,7 +256,9 @@ impl System {
                 recipe.insert("imgref".into(), json!(facts.live_image));
             }
         }
+        let credits = credits::load(&brand, offline::in_flatpak());
         Self {
+            credits,
             welcome_title: title,
             welcome_subtitle: subtitle,
             machine: Machine {

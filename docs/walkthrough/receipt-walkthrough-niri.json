@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52934311629",
+    "run_id": "52966133279",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
-    "harness_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
+    "source_revision": "1e433dfd7b7ae097583cb35537c6fd7a9e7235dc",
+    "harness_revision": "1e433dfd7b7ae097583cb35537c6fd7a9e7235dc",
     "image": {}
   },
   "observation": {
@@ -92,7 +92,7 @@
     {
       "name": "04-disk.png",
       "mandatory": true,
-      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0"
+      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58"
     },
     {
       "name": "05-encryption.png",
@@ -102,7 +102,7 @@
     {
       "name": "06-account.png",
       "mandatory": true,
-      "sha256": "c7cabca4083993b67a9c44aaacc671cee445415f79b78072f9595034911449f3"
+      "sha256": "30544113ef8bb870536388b07d55ad815c773e69f78fd5902474f451b8edfca1"
     },
     {
       "name": "07-confirm.png",
@@ -132,7 +132,7 @@
     {
       "name": "12-cancel-confirm.png",
       "mandatory": true,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c"
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73"
     },
     {
       "name": "13-cancelled.png",
@@ -157,12 +157,12 @@
     {
       "name": "17-prerelease.png",
       "mandatory": true,
-      "sha256": "b3a0fba27347679d562d3b5123c5ed199190603a40bab3696e40af226a694875"
+      "sha256": "77a19cdc3c459079a09ac7a1f27f2760e8cfd49c2f75f7141c0f10e2cf9670d6"
     },
     {
       "name": "18-eula.png",
       "mandatory": true,
-      "sha256": "0278482908e76502a937f71800c56c2a311e8353981ed35a673a031ea984780f"
+      "sha256": "a4b068e430a3658db85cb3eee42719d2a8e7a7acf0108106e288a1579e9e8288"
     },
     {
       "name": "19-recovery.png",
@@ -177,7 +177,7 @@
     {
       "name": "21-qr.png",
       "mandatory": true,
-      "sha256": "910fb08ea241aad782538f8076748a84a42578da4631b54523d9de687806c614"
+      "sha256": "dc02de602973ec67536cbaeb3b8af150eb31ef2345498748cdcf5dc2b766572a"
     },
     {
       "name": "22-failed.png",

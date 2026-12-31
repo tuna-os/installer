@@ -9,7 +9,7 @@ use std::time::Duration;
 use bootc_shared::hardware::{self, GateKind};
 use bootc_shared::image_catalog::ImageLeaf;
 use bootc_shared::rules::{self, InstallMode, Outcome};
-use bootc_shared::{fishermand, model, offline, preflight, readiness, validate};
+use bootc_shared::{fishermand, model, offline, preflight, readiness, source_check, validate};
 use serde_json::Value;
 
 use crate::check::Asked;
@@ -17,7 +17,7 @@ use crate::companion::{self, Submission};
 use crate::disks::{self, Disk};
 use crate::install::{Handoff, RecoveryKey, Run};
 use crate::keyboard::Layout;
-use crate::recipe::{Account, Choices, Image};
+use crate::recipe::{Account, Choices, Image, Refusal};
 use crate::region::Region;
 use crate::screen::{Block, Kind, Screen};
 use crate::system::{self, System};
@@ -28,6 +28,8 @@ use crate::{gate, legacy, words};
 pub const MIN_PASSWORD: usize = 8;
 /// How long a copied key stays in the clipboard.
 pub const SECRET_STAYS: Duration = Duration::from_secs(120);
+/// How long a slide shows before the next one.
+const SLIDE_STAYS: Duration = Duration::from_millis(if cfg!(test) { 100 } else { 8000 });
 
 /// Something to do in the wizard, from another thread.
 pub type Job = Box<dyn FnOnce(&mut Wizard) + Send>;
@@ -145,6 +147,8 @@ pub(crate) enum Dialog {
     Stop,
     /// Goes on without the recovery key.
     Leave,
+    /// Who the product names.
+    Credits,
     /// The form on a phone. There is no server when no phone could reach it.
     Phone(Option<companion::Server>),
 }
@@ -202,9 +206,17 @@ pub struct Wizard {
     pub(crate) on_battery: bool,
     /// Why this can't be installed.
     pub(crate) refused: Vec<String>,
+    /// The item of this computer's bootc storage that was picked instead of a download.
+    reuse: Option<Value>,
+    /// Why that copy would be refused.
+    pub(crate) reuse_problems: Vec<String>,
     /// What the deprecated command said it will do. The install is bound to it.
     pub(crate) plan: Option<Value>,
     pub(crate) run: Run,
+    /// How many times the slides turned since the progress page was entered.
+    pub(crate) slide: usize,
+    /// Counts the timers of the slides, so that only the last one goes on.
+    slide_timer: u64,
     pub(crate) key: RecoveryKey,
     pub(crate) copied: bool,
     pub(crate) handoff: Handoff,
@@ -257,8 +269,12 @@ impl Wizard {
             checking: false,
             on_battery: false,
             refused: Vec::new(),
+            reuse: None,
+            reuse_problems: Vec::new(),
             plan: None,
             run: Run::default(),
+            slide: 0,
+            slide_timer: 0,
             key: RecoveryKey::default(),
             copied: false,
             handoff: Handoff::default(),
@@ -429,6 +445,37 @@ impl Wizard {
         }
     }
 
+    /// The system of this computer, when the command can copy it instead of a download. The
+    /// daemon takes no source, so it offers nothing.
+    pub(crate) fn reuse_offer(&self) -> Option<Value> {
+        if self.system.daemon {
+            return None;
+        }
+        let update_ref = self.system.source(&self.choices()).track;
+        source_check::reuse_source(Some(&self.system.facts.raw), &update_ref)
+    }
+
+    /// What was picked, as long as it is still what is offered.
+    pub(crate) fn reused(&self) -> Option<Value> {
+        let picked = self.reuse.as_ref()?;
+        (self.reuse_offer().as_ref() == Some(picked)).then(|| picked.clone())
+    }
+
+    /// Forgets a pick that no longer qualifies.
+    pub(crate) fn drop_stale_reuse(&mut self) {
+        self.reuse = self.reused();
+        self.reuse_problems.clear();
+    }
+
+    /// The recipe of the deprecated command: what is checked, planned and installed.
+    pub(crate) fn recipe(&self) -> Result<Value, Refusal> {
+        let recipe = self.system.build(&self.choices())?;
+        Ok(match self.reused() {
+            Some(source) => source_check::apply_reuse(&recipe, &source),
+            None => recipe,
+        })
+    }
+
     /// The choices for the daemon. It installs the system that runs.
     pub(crate) fn config(&self) -> model::Recipe {
         let choices = self.choices();
@@ -532,7 +579,10 @@ impl Wizard {
                 Image::Custom(imgref) => !imgref.is_empty(),
                 Image::Listed(_) => true,
             },
-            Page::Network => self.network == Network::Online,
+            Page::Network => {
+                // The image is chosen by now: only its own copy needs no network.
+                self.network == Network::Online || self.reuse_offer().is_some()
+            }
             Page::Disk => {
                 let system = self.disk().is_some_and(|disk| disk.needs.is_none());
                 // Switched on, it needs a disk, and to know what is on that.
@@ -617,7 +667,10 @@ impl Wizard {
                 self.key = RecoveryKey::default();
                 self.effect(Effect::Focus("passphrase".into()));
             }
-            Page::Progress => self.start_install(),
+            Page::Progress => {
+                self.start_install();
+                self.start_slides();
+            }
             Page::Recovery => self.make_key(),
             Page::Done => self.enter_done(),
             _ => {}
@@ -686,6 +739,7 @@ impl Wizard {
             "recheck" => self.check_network(),
             "network-settings" => self.open_network_settings(),
             "use-phone" => self.open_phone(),
+            "credits" => self.dialog = Some(Dialog::Credits),
             "copy-link" => {
                 if let Some(Dialog::Phone(Some(server))) = &self.dialog {
                     let link = server.link.clone();
@@ -755,6 +809,12 @@ impl Wizard {
             }
             "disk" => self.pick_disk(id.into()),
             "var-target" => self.pick_var_disk(id),
+            "source" => {
+                self.reuse = self.reuse_offer().filter(|_| id == "local");
+                self.check_all();
+                // The checks are new, and the count of the erase button is one of them.
+                self.count_down(self.visit);
+            }
             "filesystem" => self.filesystem = Some(id.into()),
             "existing" => {
                 self.mode = match id {
@@ -1113,6 +1173,25 @@ impl Wizard {
             {
                 *left = left.saturating_sub(1);
                 wizard.count_down(visit);
+            }
+        });
+    }
+
+    fn start_slides(&mut self) {
+        self.slide = 0;
+        self.slide_timer += 1;
+        // Without a window nothing waits, and the first slide stays.
+        if self.remote.is_some() && self.slides().len() > 1 {
+            self.turn_slides(self.slide_timer);
+        }
+    }
+
+    fn turn_slides(&mut self, timer: u64) {
+        let wait = || std::thread::sleep(SLIDE_STAYS);
+        self.background(wait, move |wizard, ()| {
+            if wizard.slide_timer == timer && wizard.page == Page::Progress {
+                wizard.slide += 1;
+                wizard.turn_slides(timer);
             }
         });
     }

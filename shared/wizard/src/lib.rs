@@ -8,6 +8,7 @@
 pub mod autoinstall;
 pub mod check;
 pub mod companion;
+mod credits;
 pub mod disks;
 #[cfg(feature = "e2e")]
 pub mod drive;
