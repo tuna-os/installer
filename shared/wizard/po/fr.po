@@ -102,6 +102,11 @@ msgstr "Vérification du contenu du disque…"
 msgid "Checking your choices…"
 msgstr "Vérification de vos choix…"
 
+msgid ""
+"These settings ask for a feature that the image cannot use. Change the settings to install."
+msgstr ""
+"Ces réglages demandent une fonction que l’image ne permet pas. Modifiez les réglages pour installer."
+
 msgid "Checking your drive…"
 msgstr "Vérification de votre disque…"
 

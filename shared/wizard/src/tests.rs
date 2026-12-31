@@ -2382,3 +2382,46 @@ fn with_secure_boot_off_the_disk_is_not_sealed_to_the_tpm() {
     install(&mut w);
     assert_eq!(w.page, Page::Passphrase, "{}", w.run.text);
 }
+
+#[test]
+fn only_a_source_that_lacks_an_asked_feature_holds_the_install() {
+    use crate::install::source_blocked;
+    use bootc_shared::source_check::Request;
+    let cases = include_str!("../../probe/capabilities-cases.json");
+    let cases: serde_json::Value = serde_json::from_str(cases).unwrap();
+    let fixtures = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../probe/fixtures/capabilities"
+    );
+    let mut held = 0;
+    for case in cases["cases"].as_array().unwrap() {
+        let selection = &case["request"];
+        let text = |key: &str| selection[key].as_str().unwrap_or("").to_owned();
+        let features = selection["features"].as_array().into_iter().flatten();
+        let request = Request {
+            source: text("source"),
+            live_root: selection["live_root"] == true,
+            target: text("target"),
+            features: features
+                .filter_map(|f| f.as_str().map(str::to_owned))
+                .collect(),
+        };
+        let blocked = case["blocks_install"] == true;
+        // A case without a fixture is a probe that fails, or one without capabilities.
+        let answer = match case["fixture"].as_str() {
+            _ if case["probe_failed"] == true => Err("failed".to_owned()),
+            None => Ok(r#"{"protocol_version": 1}"#.to_owned()),
+            Some(name) => {
+                let path = format!("{fixtures}/{name}");
+                let caps = std::fs::read_to_string(path).unwrap();
+                Ok(format!(
+                    r#"{{"protocol_version": 1, "capabilities": {caps}}}"#
+                ))
+            }
+        };
+        let got = source_blocked(&request, |_| answer);
+        assert_eq!(got, blocked, "{}", case["name"]);
+        held += usize::from(blocked);
+    }
+    assert!(held > 0);
+}

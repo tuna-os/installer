@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the frontends on Rune hold Install for a blocked source (#774)
+
+- Changed: without the daemon, when the recipe asks for a feature that the
+  image's bootc lacks (`unifiedStorage`), the question before the install says
+  so and the install cannot be started. The shipped frontends already did this.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+
+Contracts version: `2.24.2`
+Contracts sha256: `62ebeff66422f9b1ac46f166d9dcedee4b8276b752879ea2d4fba3cfa726a241`
+
 ## 2026-12-31: a missing SecureBoot variable means Secure Boot is off
 
 - Fixed: `secure_boot_off_at` (Rust) reads a firmware with no `SecureBoot`

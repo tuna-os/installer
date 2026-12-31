@@ -101,6 +101,11 @@ msgstr "Inhalt des Laufwerks wird geprüft …"
 msgid "Checking your choices…"
 msgstr "Ihre Auswahl wird geprüft …"
 
+msgid ""
+"These settings ask for a feature that the image cannot use. Change the settings to install."
+msgstr ""
+"Diese Einstellungen verlangen eine Funktion, die das Abbild nicht unterstützt. Ändern Sie die Einstellungen, um zu installieren."
+
 msgid "Checking your drive…"
 msgstr "Laufwerk wird geprüft …"
 
