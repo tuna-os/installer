@@ -13,7 +13,7 @@ use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{
-    Align, Color, El, GridTrack, KeyEvent, LineCap, Shape, canvas, col, el, row,
+    Align, Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
 };
 use rune_xfce::{
     App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style,
@@ -297,6 +297,10 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
         .py(6.0)
         .child(logo(b, &screen.picture, 48.0))
         .child(words);
+    // Open details can be taller than the window. The title and the buttons stay.
+    let room = (b.height - 200.0).max(80.0);
+    let body = col().key("dialog-body").w_full().max_h(room);
+    let top = body.scroll(ScrollSpec::default()).child(top);
     let mut bar = row().w_full().justify_end().gap(8.0);
     for (at, one) in screen.buttons.iter().enumerate() {
         let one = button(one);
@@ -313,13 +317,23 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], centred: bool, to: El) -> El {
+    // The fields may be in more than one block. Their names are one column all the same.
+    let names: Vec<&str> = all
+        .iter()
+        .filter_map(|one| match one {
+            Block::Fields(fields) => Some(fields),
+            _ => None,
+        })
+        .flatten()
+        .map(|field| field.name.as_str())
+        .collect();
     all.iter().fold(to, |to, one| {
-        let drawn = block(b, one, centred);
+        let drawn = block(b, one, centred, &names);
         to.child(drawn)
     })
 }
 
-fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
+fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool, names: &[&str]) -> El {
     match block {
         Block::Choices(choices) => framed(b, list(choices, b).fits().build(b)),
         Block::List { search, choices } => {
@@ -342,7 +356,7 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool) -> El {
             let all = col().w_full().gap(GAP).grow(1.0).shrink().min_h(0.0);
             all.child(entry).child(rows)
         }
-        Block::Fields(all) => fields(b, all),
+        Block::Fields(all) => fields(b, all, names),
         Block::Switch(switch) => check(b, switch),
         Block::Notice(tone, words) => notice(b, *tone, words),
         Block::Summary(facts) => summary(b, facts),
@@ -454,7 +468,7 @@ fn list(choices: &Choices, b: &Build<'_, Installer>) -> ListBox<Installer> {
     }
 }
 
-fn fields(b: &mut Build<'_, Installer>, all: &[Field]) -> El {
+fn fields(b: &mut Build<'_, Installer>, all: &[Field], names: &[&str]) -> El {
     const SHOWN: &str = "passwords-shown";
     let shown = b.is_expanded(SHOWN);
     let mut rows = Vec::new();
@@ -485,7 +499,13 @@ fn fields(b: &mut Build<'_, Installer>, all: &[Field]) -> El {
         }
         // In the middle of the line of its field.
         let name = label(b, &field.name).a11y_hidden();
-        rows.push((row().h(34.0).items_center().child(name), value));
+        let mut name = col().child(row().h(34.0).items_center().child(name));
+        // The names of the other blocks, without height: they only make the column as wide.
+        if rows.is_empty() && names.len() > all.len() {
+            let others = names.iter().map(|one| label(b, *one).a11y_hidden());
+            name = name.child(col().h(0.0).clip_rounded(0.0).children(others));
+        }
+        rows.push((name, value));
     }
     grid(GAP, 8.0, rows)
 }

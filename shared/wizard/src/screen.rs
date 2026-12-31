@@ -297,6 +297,13 @@ impl Code {
     }
 }
 
+impl Block {
+    /// Whether something secret is typed into it.
+    pub fn is_secret(&self) -> bool {
+        matches!(self, Block::Fields(fields) if fields.iter().any(|field| field.secret))
+    }
+}
+
 impl Screen {
     /// Every button there is, also the ones between and behind other things.
     pub fn all_buttons(&self) -> Vec<&Button> {
@@ -307,6 +314,19 @@ impl Screen {
             }
         }
         found
+    }
+
+    /// The blocks but the line of advice under a secret, which comes and goes while one types.
+    /// A layout that depends on how much is on a page goes by these, so that it doesn't change
+    /// under someone who types.
+    pub fn blocks_without_advice(&self) -> impl Iterator<Item = &Block> {
+        let before = std::iter::once(None).chain(self.blocks.iter().map(Some));
+        let both = before.zip(&self.blocks);
+        both.filter_map(|(before, block)| {
+            let advice = matches!(block, Block::Notice(Tone::Info, _))
+                && before.is_some_and(Block::is_secret);
+            (!advice).then_some(block)
+        })
     }
 
     /// Every block, also the ones in details.

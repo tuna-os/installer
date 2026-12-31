@@ -29,14 +29,13 @@ name: End to end
 #  so no secret passes between jobs. vm-install.sh keeps the recipe and the
 #  logs private and stages only the allowlisted, redacted files.
 #
-# Every job here is listed in release-gate.yml's REQUIRED_CHECKS, so nothing
-# is released without all five frontends having installed something that
-# booted. No path filter on purpose: a required check must exist on every
-# dev commit.
+# release-gate.yml calls this workflow for each dev push, so nothing is
+# released without all five frontends having installed something that booted.
+# No path filter on purpose.
 
 on:
-  push:
-    branches: [dev]
+  # A push to dev runs this through release-gate.yml.
+  workflow_call:
   pull_request:
     branches: [dev]
   workflow_dispatch:

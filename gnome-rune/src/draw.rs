@@ -1,5 +1,5 @@
-//! The wizard's screens with the widgets of GNOME: a large picture over the title, boxed lists,
-//! round buttons under the page, and dots for the pages in the header bar.
+//! The wizard's screens the way GNOME Setup lays them out: a large picture over the title,
+//! boxed lists, a round button at each side to go back and on, and rows that are tapped.
 
 use adw::prelude::*;
 use adw::rune::edit::{Key, KeyEvent};
@@ -7,7 +7,7 @@ use adw::rune::{Align, Color, El, OverscrollBehavior, ScrollSpec, Shape, canvas,
 use adw::{Build, Raw, Style, icon};
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
-    self, Block, Choices, Code, Fact, Field, Kind, Paragraph as Words, Picture, Screen, Step,
+    self, Block, Choices, Code, Fact, Field, Kind, Paragraph as Words, Picture, Screen,
     Switch as Setting, Tone,
 };
 use bootc_wizard::wizard::{Effect, Wizard};
@@ -19,6 +19,10 @@ const GAP: f32 = 12.0;
 const FADE: f32 = 32.0;
 /// The field to type in has another key than its row.
 const FIELD: &str = "-entry";
+/// Below this width the buttons at the sides move under the page, as in GNOME Setup.
+const NARROW: f32 = 700.0;
+/// How far from the edge the buttons at the sides are.
+const SIDE: f32 = 18.0;
 
 pub struct Installer(pub Wizard);
 
@@ -64,16 +68,6 @@ impl App for Installer {
     }
 }
 
-/// What it holds in the middle of a page this high, or from the top where it is higher.
-struct Middle(f32, Container<Installer>);
-
-impl Widget<Installer> for Middle {
-    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
-        let place = col().w_full().min_h(self.0).justify_center();
-        place.child(Box::new(self.1).build(b))
-    }
-}
-
 /// What scrolls under the bars, with an edge that fades while something is hidden under it. The
 /// page's own scroll has nothing that shows that there is more.
 struct Faded(String, Box<dyn Widget<Installer>>);
@@ -103,7 +97,15 @@ fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
     let s = &cx.style;
     let is_list = |block: &Block| matches!(block, Block::List { .. });
     let long = screen.blocks.iter().any(is_list);
-    let mut top = vbox(GAP).child(head(s, screen, is_full(screen)));
+    // The first page asks which of two ways to go, so both are under it, as in GNOME Setup.
+    let wide = cx.width >= NARROW && screen.id != "welcome";
+    let taps = screen.blocks.iter().any(is_taps);
+    let size = match screen.id {
+        _ if is_full(screen) => 48.0,
+        "welcome" | "install" | "done" => 160.0,
+        _ => 96.0,
+    };
+    let mut top = vbox(GAP).child(head(s, screen, size));
     let mut middle = vbox(18.0).margin(0.0, if long { 6.0 } else { 0.0 });
     let mut bottom = vbox(GAP).margin(0.0, 18.0);
     for block in &screen.blocks {
@@ -112,46 +114,151 @@ fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
             Block::List { search, choices } => {
                 top = top.child(find(search));
                 middle = middle.child(match search.problem.is_empty() {
-                    true => list(choices),
+                    true => checked(s, choices),
                     false => PreferencesGroup::new().placeholder(&search.problem),
                 });
             }
             _ if long => bottom = bottom.child(draw(s, block)),
+            Block::Choices(choices) if taps && is_taps(block) => {
+                middle = middle.child(tapped(s, choices))
+            }
             _ => middle = middle.child(draw(s, block)),
         }
     }
-    let buttons = screen.buttons.iter().filter(|button| button.id != "back");
+    // "Next" is the round button at the side, and a tapped row does without it.
+    let on = screen.buttons.iter().find(|one| one.id == "next");
+    let aside = |one: &&screen::Button| one.id == "back" || (one.id == "next" && (wide || taps));
+    let buttons = screen.buttons.iter().filter(|one| !aside(one));
     let buttons = buttons.map(|one| button(one).pill());
     bottom = bottom.child(hbox(GAP).centered().children(buttons));
+    let back = screen.buttons.iter().find(|one| one.id == "back");
+    let sides = Sides {
+        height: (cx.height - 130.0).max(0.0),
+        back: back
+            .filter(|_| wide)
+            .map(|one| round(one, "go-previous-symbolic").style(ButtonStyle::Regular)),
+        on: on
+            .filter(|_| wide && !taps)
+            .map(|one| round(one, "go-next-symbolic").style(ButtonStyle::Suggested)),
+    };
     // The title is the place it is scrolled to, and is not shown.
     let title = format!("{} {}", screen.id, screen.title);
     let content = Clamp::new(middle).max_width(WIDTH);
     let body = format!("body-{}", screen.id);
     let page = if long {
-        let content = Faded(body, Box::new(content));
+        let content = Faded(body, Box::new(sides.around(content)));
         Page::content(title, content).top_bar(Clamp::new(top).max_width(WIDTH))
     } else {
         // In the middle, as far as there is room.
         let head = Clamp::new(top).max_width(WIDTH);
         let all = vbox(24.0).margin(0.0, 18.0).child(head).child(content);
-        let all = Middle((cx.height - 130.0).max(0.0), all);
-        Page::content(title, Faded(body, Box::new(all)))
+        Page::content(title, Faded(body, Box::new(sides.around(all))))
     };
     let page = page.bottom_bar(Clamp::new(bottom).max_width(WIDTH));
-    let page = page.title_widget(Raw(screen.step.map_or(row(), |step| dots(s, step))));
-    match screen.buttons.iter().any(|button| button.id == "back") {
+    let page = page.title_widget(Raw(row()));
+    match back.is_some() && !wide {
         true => page.back(|app: &mut Installer, ev| ask(app, ev, |w| w.press("back"))),
         false => page,
     }
 }
 
-fn head(s: &Style, screen: &Screen, small: bool) -> Raw {
-    let size = if small { 48.0 } else { 96.0 };
+/// A button of the page as a round one with only an icon.
+fn round(of: &screen::Button, icon: &str) -> Button<Installer> {
+    let id = of.id;
+    Button::icon(id, icon, &of.words)
+        .circular()
+        .enabled(of.enabled)
+        .on_press(move |app: &mut Installer, ev| ask(app, ev, |w| w.press(id)))
+}
+
+/// What is at the left and the right of a page, half way down.
+struct Sides {
+    height: f32,
+    back: Option<Button<Installer>>,
+    on: Option<Button<Installer>>,
+}
+
+impl Sides {
+    fn around(self, content: impl Widget<Installer> + 'static) -> Around {
+        Around(self, Box::new(content))
+    }
+}
+
+struct Around(Sides, Box<dyn Widget<Installer>>);
+
+impl Widget<Installer> for Around {
+    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
+        let Around(sides, content) = *self;
+        let mut side = |one: Option<Button<Installer>>| {
+            let place = col().w(34.0 + 2.0 * SIDE).items_center().justify_center();
+            match one {
+                Some(one) => place.child(Box::new(one).build(b)),
+                None => place,
+            }
+        };
+        let (back, on) = (side(sides.back), side(sides.on));
+        let middle = col().grow(1.0).shrink().min_w(0.0).justify_center();
+        let middle = middle.child(content.build(b));
+        let all = row().w_full().min_h(sides.height);
+        all.child(back).child(middle).child(on)
+    }
+}
+
+/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk.
+fn is_taps(block: &Block) -> bool {
+    matches!(block, Block::Choices(choices) if choices.id == "disk")
+}
+
+/// Rows with an arrow. A tap picks one and goes on.
+fn tapped(s: &Style, choices: &Choices) -> Container<Installer> {
+    let list = choices.id;
+    let rows = choices.rows.iter().map(|choice| {
+        let id = choice.id.clone();
+        let row = NavigationRow::new(format!("{list}-{id}"), &choice.title)
+            .subtitle(&choice.detail)
+            .enabled(choice.enabled)
+            .on_activated(move |app: &mut Installer, ev| {
+                ask(app, ev, |w| {
+                    w.pick(list, &id);
+                    w.press("next");
+                });
+            });
+        let row = match choice.icon {
+            Some(of) => row.prefix(Raw(icon::symbolic(&name(of), 16.0, s.fg))),
+            None => row,
+        };
+        match choice.badge.is_empty() {
+            true => row,
+            false => row.value(&choice.badge),
+        }
+    });
+    vbox(0.0).child(PreferencesGroup::new().rows(rows))
+}
+
+/// A long list, where the row that is picked has a check mark at its end.
+fn checked(s: &Style, choices: &Choices) -> PreferencesGroup<Installer> {
+    let list = choices.id;
+    let rows = choices.rows.iter().map(|choice| {
+        let id = choice.id.clone();
+        let on = choices.current.as_ref() == Some(&id);
+        let row = ActionRow::new(format!("{list}-{id}"), &choice.title)
+            .subtitle(&choice.detail)
+            .enabled(choice.enabled)
+            .on_activated(move |app: &mut Installer, ev| ask(app, ev, |w| w.pick(list, &id)));
+        match on {
+            true => row.suffix(Raw(icon::any("object-select-symbolic", 16.0, s.fg))),
+            false => row,
+        }
+    });
+    PreferencesGroup::new().rows(rows)
+}
+
+fn head(s: &Style, screen: &Screen, size: f32) -> Raw {
     let words = |words: &str| text(words.to_owned()).wrap().align(Align::Center).w_full();
     let title = words(&screen.title).role("heading").font(s.title_1());
     let line = words(&screen.line).font(s.label(LabelStyle::Paragraph));
     let words = col().w_full().gap(6.0).child(title).child(line);
-    let gap = if small { GAP } else { 24.0 };
+    let gap = if size < 96.0 { GAP } else { 24.0 };
     let head = col().w_full().items_center().gap(gap);
     Raw(head.child(picture(s, screen, size)).child(words))
 }
@@ -218,26 +325,22 @@ fn panel(s: &Style, screen: &Screen) -> Dialog<Installer> {
         .blocks
         .iter()
         .fold(content, |all, one| all.child(draw(s, one)));
-    let buttons = screen.buttons.iter().map(|one| button(one).pill());
-    let content = content.child(hbox(GAP).centered().children(buttons));
-    Dialog::new(&screen.title, content)
-        .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))
-}
-
-/// Dots for the pages, the one that is shown the widest (`AdwCarouselIndicatorDots`).
-fn dots(s: &Style, step: Step) -> El {
-    let dots = row()
-        .items_center()
-        .gap(6.0)
-        .role("img")
-        .label(step.words());
-    (0..step.of).fold(dots, |dots, at| {
-        let (width, color) = match at == step.at {
-            true => (18.0, s.accent),
-            false => (6.0, s.tint(if at < step.at { 0.45 } else { 0.2 })),
-        };
-        dots.child(row().size(width, 6.0).radius(3.0).fill(color))
-    })
+    let dialog = |content| {
+        Dialog::new(&screen.title, content)
+            .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))
+    };
+    // Two answers go in the header bar, where what is open below can't push them away.
+    match screen.buttons.as_slice() {
+        // Wide enough for the title between them.
+        [start, end] => {
+            let wide = dialog(content).size(540.0, 0.0);
+            wide.answers(button(start), button(end))
+        }
+        all => {
+            let buttons = all.iter().map(|one| button(one).pill());
+            dialog(content.child(hbox(GAP).centered().children(buttons)))
+        }
+    }
 }
 
 /// A part of a page.

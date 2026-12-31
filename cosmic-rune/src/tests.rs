@@ -76,12 +76,6 @@ fn from_the_first_page_into_the_install() {
     t.click("next");
     t.click("existing-erase");
     t.click("next");
-    for field in ["passphrase", "passphrase-again"] {
-        t.click(field);
-        t.type_text("correct horse");
-    }
-    t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Account, "a field lets Enter go on");
     t.click("fullname");
     t.type_text("Jo Fisher");
     for field in ["password", "password-again"] {
@@ -89,24 +83,27 @@ fn from_the_first_page_into_the_install() {
         t.type_text("correct horse");
     }
     t.click("next");
-    assert_eq!(page(&t), Page::Confirm);
+    assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Confirm, "Enter doesn't install");
+    assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
     t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
-    t.click("install");
-    t.press(Key::Enter);
-    assert_eq!(
-        page(&t),
-        Page::Confirm,
-        "the button that has the focus is the safe one"
-    );
-    t.click("install");
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
-    t.click("install");
+    t.click("next");
     t.click("erase");
-    assert_eq!(page(&t), Page::Recovery);
+    assert_eq!(page(&t), Page::Passphrase);
+    for field in ["passphrase", "passphrase-again"] {
+        t.click(field);
+        t.type_text("correct horse");
+    }
+    t.press(Key::Enter);
+    assert_eq!(page(&t), Page::Recovery, "a field lets Enter go on");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Recovery);
     t.click("key-saved");
@@ -178,5 +175,37 @@ fn a_slide_draws_nothing_for_the_words_it_has_not() {
         show_slide(&mut t, title, description);
         assert!(t.reads(title) || t.reads(description));
         assert_eq!(empty(&mut t), before, "{title}{description}");
+    }
+}
+
+/// The strength line splits the fields into two blocks. The rows must not show it.
+#[test]
+fn the_computer_name_stands_as_the_other_fields_do() {
+    let mut t = open("account");
+    let place = |t: &mut Tester<Installer>, id: &str| {
+        let all = t.runtime().elements();
+        let one = all.iter().find(|e| e.key.as_deref() == Some(id));
+        let rect = one.unwrap_or_else(|| panic!("no {id}")).rect;
+        (rect[0], rect[2])
+    };
+    for typed in ["", "correct horse"] {
+        t.act(|app, _| app.0.write("password", typed));
+        let (name, computer) = (place(&mut t, "username"), place(&mut t, "hostname"));
+        assert_eq!(computer, name, "{typed:?}");
+    }
+}
+
+/// The strength line appears while one types. The head must not change its size then.
+#[test]
+fn the_head_keeps_its_size_as_a_secret_is_typed() {
+    for (name, field) in [("account", "password"), ("passphrase", "passphrase")] {
+        let mut t = open(name);
+        let mut large = |typed: &str| {
+            t.act(|app, _| app.0.write(field, typed));
+            let all = t.runtime().elements();
+            all.iter().any(|e| e.rect[2..] == [96.0, 96.0])
+        };
+        let short = large("abcdefg");
+        assert_eq!(large("abcdefgh"), short, "{name}");
     }
 }

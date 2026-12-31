@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "52904206770",
+    "run_id": "52934311786",
     "attempt": 1,
     "session": "screenshots-gnome",
-    "source_revision": "9514ad4dc033eced371374f725d37b8598a0a4ed",
-    "harness_revision": "9514ad4dc033eced371374f725d37b8598a0a4ed",
+    "source_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
+    "harness_revision": "f56900ac0d6e9ba0b2f00ddfaac8ce47c54e2493",
     "image": {}
   },
   "observation": {
@@ -82,7 +82,7 @@
     {
       "name": "02-language.png",
       "mandatory": true,
-      "sha256": "18a09f7ef937122fb79ff308a3167eb9352edeba1b1a7fa4ec2b1a103f3f0e4d"
+      "sha256": "e1be880b5577fbf058e05cbe86dc437e79100a98e372296aa35bda46b920fbc7"
     },
     {
       "name": "03-keyboard.png",
@@ -102,7 +102,7 @@
     {
       "name": "06-qr_companion.png",
       "mandatory": true,
-      "sha256": "2940c6ed2a84fbd087a2444e36ae50dfb73e6ac4c09567df9d4a84fef8f9ed18"
+      "sha256": "30e3cce767d52d4eccacbb88a03bb51cd05212e9ccb011695fdd2b0b0ac6d1ba"
     },
     {
       "name": "07-disk.png",
@@ -112,17 +112,17 @@
     {
       "name": "08-encryption.png",
       "mandatory": true,
-      "sha256": "12a304522762f1e078b85dde5563ac830bc6a7e8323082507d89937f0250aa1c"
+      "sha256": "307b19a4fccfbe41162274a4390efe0af3f8dea67fc2c3b48266c07edaed4246"
     },
     {
       "name": "09-user.png",
       "mandatory": true,
-      "sha256": "e3b623c199841f9f00f17477253f378ad8f7cb63e15144baa22ceeb9c358ee57"
+      "sha256": "74300f5c128340ac7bd8c05648e0f55a1cd9c3f53a12fb74cc4cb92d90413ec2"
     },
     {
       "name": "10-confirm.png",
       "mandatory": true,
-      "sha256": "28b22d680c5485fed3c1eba2d09dc3b8e60b84d3aab2f6c190b527d31efc2bf7"
+      "sha256": "dd4cf7fa8634c9bf285fe81eedd9fdf474b33f9e6254c575be983eac9c485944"
     },
     {
       "name": "11-progress.png",
@@ -132,7 +132,7 @@
     {
       "name": "12-recovery-key.png",
       "mandatory": true,
-      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147"
+      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907"
     },
     {
       "name": "13-done.png",
