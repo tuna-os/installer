@@ -106,7 +106,7 @@ fn strip(s: &Style, screen: &Screen, phases: &[screen::Phase]) -> El {
 
 /// Whether so much is on a page that its picture stands beside the title.
 fn is_full(screen: &Screen) -> bool {
-    let high = screen.blocks.iter().map(|block| match block {
+    let high = screen.blocks_without_advice().map(|block| match block {
         Block::Choices(choices) => choices.rows.len(),
         Block::Fields(fields) => fields.len() + 1,
         Block::Summary(_) | Block::Text(_) | Block::List { .. } | Block::Key { .. } => 9,
@@ -235,16 +235,20 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     if screen.buttons.iter().any(|b| b.kind == Kind::Destructive) {
         over = over.urgent();
     }
-    for one in &screen.blocks {
-        let drawn = block(b, one);
-        over = over.control(match one {
-            // A long text scrolls, and the answers stay under it.
-            Block::Text(_) => {
+    if !screen.blocks.is_empty() {
+        // Open details can be taller than the window. The title and the buttons stay.
+        let content = match screen.blocks.as_slice() {
+            // A long text scrolls in its own room, and the answers stay under it.
+            [one @ Block::Text(_)] => {
+                let drawn = block(b, one, false);
                 let place = col().w_full().h(text_height(b.height));
                 place.child(scrollable(b, "text", drawn))
             }
-            _ => drawn,
-        });
+            all => blocks(b, all, col().w_full().gap(space::M)),
+        };
+        let room = (b.height - 12.0 * space::M).max(space::L);
+        let body = col().w_full().max_h(room);
+        over = over.control(body.child(scrollable(b, "dialog-body", content)));
     }
     let answers = screen.buttons.iter().enumerate().map(|(at, one)| {
         // The first keeps things as they are.
@@ -261,10 +265,18 @@ fn text_height(window: f32) -> f32 {
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], to: El) -> El {
-    all.iter().fold(to, |to, one| to.child(block(b, one)))
+    // A field that is alone on a page has a wide name. One that only has a block of its own
+    // has its name as wide as the others, to line up with them.
+    let fields = all.iter().filter_map(|one| match one {
+        Block::Fields(fields) => Some(fields.len()),
+        _ => None,
+    });
+    let alone = fields.sum::<usize>() == 1;
+    all.iter()
+        .fold(to, |to, one| to.child(block(b, one, alone)))
 }
 
-fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
+fn block(b: &mut Build<'_, Installer>, block: &Block, alone: bool) -> El {
     let s = Style::of(b.look);
     let middle = || row().w_full().justify_center().gap(space::XXS);
     match block {
@@ -288,7 +300,7 @@ fn block(b: &mut Build<'_, Installer>, block: &Block) -> El {
             let all = col().w_full().gap(space::XS).grow(1.0).shrink().min_h(0.0);
             all.child(field).child(rows)
         }
-        Block::Fields(all) => fields(b, all),
+        Block::Fields(all) => fields(b, all, alone),
         Block::Switch(switch) => toggle(b, switch),
         Block::Notice(tone, words) => notice(&s, *tone, words),
         Block::Summary(facts) => summary(b, facts),
@@ -391,7 +403,7 @@ fn field(of: &Field) -> TextField<Installer> {
         .on_enter(|app, ev| ask(app, ev, Wizard::enter))
 }
 
-fn fields(b: &Build<'_, Installer>, all: &[Field]) -> El {
+fn fields(b: &Build<'_, Installer>, all: &[Field], alone: bool) -> El {
     const SHOWN: &str = "passwords-shown";
     let s = Style::of(b.look);
     let shown = b.is_expanded(SHOWN);
@@ -410,7 +422,7 @@ fn fields(b: &Build<'_, Installer>, all: &[Field]) -> El {
             value = value.child(wrong.role("alert"));
         }
         let name = s.text(&of.name, s.body()).a11y_hidden();
-        let wide = if all.len() == 1 { 210.0 } else { 150.0 };
+        let wide = if alone { 210.0 } else { 150.0 };
         rows.push(row_item(col().w(wide).child(name)).child(value));
     }
     if all.iter().any(|of| of.secret) {

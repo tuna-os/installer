@@ -9,7 +9,7 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_dux::rune::edit::{Key, KeyEvent};
-use rune_dux::rune::{Align, Color, El, TextStyle, col, row, text};
+use rune_dux::rune::{Align, Color, El, ScrollSpec, TextStyle, col, row, text};
 use rune_dux::rune_desktop::{App, Build, Event, icon};
 use rune_dux::{
     Button, ButtonKind, ListItem, Overlay, RADIUS_L, RadioList, SPACE_L, SPACE_M, SPACE_S,
@@ -107,7 +107,15 @@ fn columns(fields: usize) -> usize {
 /// there is room for one; a list or a long text takes all the room there is.
 fn middle(b: &mut Build<'_, Installer>, screen: &Screen) -> El {
     let fills = |block: &Block| matches!(block, Block::List { .. } | Block::Text(_));
-    let high = screen.blocks.iter().map(|block| height(block) + SPACE_L);
+    // Under a secret there is room for the line of advice, also while it isn't there.
+    let high = screen.blocks_without_advice().map(|block| {
+        let advice = if block.is_secret() {
+            60.0 + SPACE_L
+        } else {
+            0.0
+        };
+        height(block) + SPACE_L + advice
+    });
     let high = high.sum::<f32>() * b.look.text_scale;
     let all = col().w_full().gap(SPACE_L);
     if screen.blocks.iter().any(fills) {
@@ -246,7 +254,14 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
         .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape));
     let asks = screen.buttons.iter().any(|b| b.kind == Kind::Destructive);
     let over = if asks { over.alert() } else { over };
-    over.build(b, [content, bar]);
+    // Open details can be taller than the window. The buttons stay.
+    let content = col()
+        .key("dialog-body")
+        .w_full()
+        .shrink()
+        .min_h(0.0)
+        .child(content);
+    over.build(b, [content.scroll(ScrollSpec::default()), bar]);
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], to: El) -> El {

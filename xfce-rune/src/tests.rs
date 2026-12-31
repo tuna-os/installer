@@ -76,12 +76,6 @@ fn from_the_first_page_into_the_install() {
     t.click("next");
     t.click("existing-erase");
     t.click("next");
-    for field in ["passphrase", "passphrase-again"] {
-        t.click(field);
-        t.type_text("correct horse");
-    }
-    t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Account, "a field lets Enter go on");
     t.click("fullname");
     t.type_text("Jo Fisher");
     for field in ["password", "password-again"] {
@@ -89,24 +83,27 @@ fn from_the_first_page_into_the_install() {
         t.type_text("correct horse");
     }
     t.click("next");
-    assert_eq!(page(&t), Page::Confirm);
+    assert!(t.app().0.dialog().is_some(), "the install is asked about");
     t.press(Key::Enter);
-    assert_eq!(page(&t), Page::Confirm, "Enter doesn't install");
+    assert_eq!(page(&t), Page::Account, "Enter doesn't install");
+    assert!(
+        t.app().0.dialog().is_none(),
+        "Enter keeps things as they are"
+    );
+    t.click("next");
     t.click("details");
     assert!(t.reads("S6Z1NJ0W123456"));
-    t.click("install");
-    t.press(Key::Enter);
-    assert_eq!(
-        page(&t),
-        Page::Confirm,
-        "the button that has the focus is the safe one"
-    );
-    t.click("install");
     t.press(Key::Escape);
     assert!(t.app().0.dialog().is_none());
-    t.click("install");
+    t.click("next");
     t.click("erase");
-    assert_eq!(page(&t), Page::Recovery);
+    assert_eq!(page(&t), Page::Passphrase);
+    for field in ["passphrase", "passphrase-again"] {
+        t.click(field);
+        t.type_text("correct horse");
+    }
+    t.press(Key::Enter);
+    assert_eq!(page(&t), Page::Recovery, "a field lets Enter go on");
     t.press(Key::Enter);
     assert_eq!(page(&t), Page::Recovery);
     t.click("key-saved");
@@ -148,6 +145,23 @@ fn long_credits_scroll_and_go_back() {
     assert!(h > 0.0 && y + h <= 600.0, "Back is in the window: {y} {h}");
     t.click("dialog-back");
     assert!(t.app().0.dialog().is_none());
+}
+
+/// The strength line splits the fields into two blocks. The rows must not show it.
+#[test]
+fn the_computer_name_stands_as_the_other_fields_do() {
+    let mut t = open("account");
+    let place = |t: &mut Tester<Installer>, id: &str| {
+        let all = t.runtime().elements();
+        let one = all.iter().find(|e| e.key.as_deref() == Some(id));
+        let rect = one.unwrap_or_else(|| panic!("no {id}")).rect;
+        (rect[0], rect[2])
+    };
+    for typed in ["", "correct horse"] {
+        t.act(|app, _| app.0.write("password", typed));
+        let (name, computer) = (place(&mut t, "username"), place(&mut t, "hostname"));
+        assert_eq!(computer, name, "{typed:?}");
+    }
 }
 
 #[test]

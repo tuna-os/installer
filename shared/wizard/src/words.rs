@@ -73,9 +73,17 @@ pub const COMPUTER: Head = head(
     "Name this computer",
     "Other devices on your network see this name.",
 );
-pub const CONFIRM: Head = head(
-    "Ready to install",
-    "Check your choices. Nothing changes until you press Install.",
+pub const BEGIN: Head = head(
+    "Begin installation?",
+    "{name} is installed beside what is on {disk}.",
+);
+pub const PASSPHRASE_PAGE: Head = head(
+    "Set a disk passphrase",
+    "You type it each time the computer starts.",
+);
+pub const LEAVE_PASSPHRASE: Head = head(
+    "Leave without a passphrase?",
+    "Nothing can open the new disk then. You have to install again.",
 );
 pub const PROGRESS: Head = head(
     "Installing {name}",
@@ -146,7 +154,7 @@ pub const PHONE: Head = head(
 );
 
 /// Every page and dialog, for the tests.
-pub const HEADS: [&Head; 33] = [
+pub const HEADS: [&Head; 35] = [
     &WELCOME,
     &LANGUAGE,
     &KEYBOARD,
@@ -161,8 +169,10 @@ pub const HEADS: [&Head; 33] = [
     &ENCRYPTION,
     &ACCOUNT,
     &COMPUTER,
-    &CONFIRM,
+    &BEGIN,
     &PROGRESS,
+    &PASSPHRASE_PAGE,
+    &LEAVE_PASSPHRASE,
     &RECOVERY,
     &DONE_REBOOT,
     &DONE_SOFT_REBOOT,
@@ -321,6 +331,9 @@ pub const ON_BATTERY: &str = "Plug in the computer. The installation must not lo
 pub const SHORT_PASSWORD: &str = "Use at least 8 characters.";
 pub const PASSWORDS_DIFFER: &str = "The passwords do not match.";
 pub const PASSPHRASES_DIFFER: &str = "The passphrases do not match.";
+pub const STRENGTH_WEAK: &str = "Strength: weak";
+pub const STRENGTH_FAIR: &str = "Strength: fair";
+pub const STRENGTH_STRONG: &str = "Strength: strong";
 pub const TERMS_MISSING: &str = "The terms could not be loaded.";
 pub const NOT_ACCEPTED: &str = "The installer did not accept these settings.";
 pub const ALREADY_INSTALLING: &str = "Another installation is running. Let it finish first.";
@@ -329,10 +342,12 @@ pub const NO_ANSWER: &str = "The installer stopped answering.";
 pub const STARTING: &str = "Starting…";
 pub const STEP_OF: &str = "{step} of {total}";
 /// The parts of the install, in order.
-pub const PHASES: [&str; 6] = ["Start", "Basics", "Disk", "Account", "Review", "Install"];
+pub const PHASES: [&str; 5] = ["Start", "Basics", "Disk", "Account", "Install"];
 pub const WIZARD_STEP: &str = "Step {step} of {total}";
 pub const LANGUAGE_NOT_APPLIED: &str = "The new system uses it. This session stays as it is.";
 pub const MAKING_KEY: &str = "Making the key…";
+pub const SAVING_PASSPHRASE: &str = "Saving the passphrase…";
+pub const PASSPHRASE_NOT_SAVED: &str = "The passphrase could not be saved. Try again.";
 pub const SAVING_KEY: &str = "Saving the key on the disk…";
 pub const NO_KEY: &str = "The key could not be made. The system is installed. Try again.";
 pub const KEY_NOT_SAVED: &str = "The key could not be saved on the disk. Press Done to try again.";
