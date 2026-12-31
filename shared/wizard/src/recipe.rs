@@ -218,6 +218,21 @@ impl System {
         }
     }
 
+    /// Whether the install is a composefs one.
+    pub fn composefs(&self, choices: &Choices) -> Result<bool, Refusal> {
+        let said = self.recipe.get("composeFsBackend");
+        Ok(match (&choices.image, said) {
+            (Image::Listed(leaf), _) => leaf.composefs,
+            (Image::Custom(_), _) => false,
+            (Image::Medium, Some(Value::Bool(said))) => *said,
+            (Image::Medium, None) => {
+                let leaf = self.leaf(&self.source(choices).selected);
+                leaf.is_some_and(|leaf| leaf.composefs)
+            }
+            _ => return Err(Refusal::Medium("composeFsBackend is not a boolean".into())),
+        })
+    }
+
     /// The root filesystem of the new system.
     pub fn filesystem(&self, choices: &Choices) -> Result<String, Refusal> {
         let source = self.source(choices);
@@ -286,13 +301,7 @@ impl System {
                 .or_else(|| said(&leaf))
                 .unwrap_or_default()
         };
-        let composefs = match (&listed, custom, self.recipe.get("composeFsBackend")) {
-            (Some(leaf), ..) => leaf.composefs,
-            (None, true, _) => false,
-            (None, false, Some(Value::Bool(said))) => *said,
-            (None, false, None) => leaf.as_ref().is_some_and(|l| l.composefs),
-            _ => return Err(Refusal::Medium("composeFsBackend is not a boolean".into())),
-        };
+        let composefs = self.composefs(choices)?;
         let image_type = match custom || listed.is_some() {
             true => listed.as_ref().map_or("", |l| &l.image_type).to_owned(),
             false => text(|l| &l.image_type, "imageType"),

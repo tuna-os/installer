@@ -11,7 +11,7 @@ wizard what the user did. It has no words and no logic of its own;
 | `words` | Every word, in English, with the translations of all frontends (`po/`) |
 | `icon` | What an icon means, its names in the icon theme of a desktop, and a built-in one |
 | `wizard`, `pages` | Which pages show, the choices, what is missing, and each page |
-| `disks`, `region`, `check`, `gate`, `eula`, `credits` | The choices and rules of single pages |
+| `disks`, `vardisk`, `region`, `check`, `gate`, `eula`, `credits` | The choices and rules of single pages |
 | `install`, `recipe` | The run through fishermand: Install, Cancel, the recovery key, Handoff |
 | `legacy`, `run` | The deprecated `fisherman` command: `TUNA_INSTALLER_BACKEND=legacy`, or no socket |
 | `autoinstall`, `companion` | A recipe from the command line; the form on a phone |
@@ -98,6 +98,13 @@ shared/wizard/scripts/capture.sh BINARY DIR
 
 ```bash
 shared/wizard/scripts/audit.py BINARY DIR
+```
+
+The same pages in a small window, at scale 2, dark and in high contrast, next to those of
+`capture.sh`:
+
+```bash
+shared/wizard/scripts/variants.sh BINARY DIR OUT
 ```
 
 ```bash

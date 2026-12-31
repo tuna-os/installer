@@ -32,6 +32,7 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
         let asks = wizard
             .dialog()
             .is_some_and(|dialog| dialog.blocks.is_empty());
+        let taps = !wizard.var_possible();
         let screen = wizard.dialog().unwrap_or_else(|| wizard.screen());
         assert!(t.reads(&screen.title), "{name}: {}", screen.title);
         assert!(t.reads(&screen.line), "{name}: {}", screen.line);
@@ -40,7 +41,7 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
                 // It is the arrow of the header bar.
                 "back" => continue,
                 // A tap on a disk goes on.
-                "next" if screen.id == "disk" => continue,
+                "next" if screen.id == "disk" && taps => continue,
                 id if asks => format!("response-{id}"),
                 id => id.into(),
             };
@@ -198,6 +199,34 @@ fn the_chosen_row_stops_clear_of_the_fade() {
         assert!(row[1] >= body[1], "{name}: {row:?} in {body:?}");
         assert!(row[1] + row[3] <= end - 32.0, "{name}: {row:?} in {body:?}");
     }
+}
+
+#[test]
+fn a_tap_on_a_disk_stays_where_a_second_disk_can_be_picked() {
+    let mut t = open("welcome");
+    // The command, which takes a disk for /var, on a system that is not composefs.
+    t.act(|app, _| {
+        app.0.system.daemon = false;
+        let composefs = "composeFsBackend".into();
+        app.0.system.recipe.insert(composefs, false.into());
+    });
+    for _ in 0..8 {
+        if page(&t) == Page::Disk {
+            break;
+        }
+        if page(&t) == Page::Language {
+            t.click("language-de_DE.UTF-8");
+        }
+        t.click("next");
+    }
+    assert_eq!(page(&t), Page::Disk);
+    assert!(!t.has("var-disk"), "no system disk is chosen");
+    t.click("disk-/dev/nvme0n1");
+    assert_eq!(page(&t), Page::Disk, "the second disk is still to be seen");
+    assert!(t.has("var-disk"), "the switch");
+    assert!(t.has("next"), "the way on");
+    t.click("next");
+    assert_ne!(page(&t), Page::Disk);
 }
 
 /// Puts this slide on the progress page.

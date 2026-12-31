@@ -30,6 +30,33 @@ schema only.
 Contracts version: `2.22.0`
 Contracts sha256: `4feae5895a15d98d417b05d01913587dc4ad2d614e612e55c90e7b8435df8f97`
 
+## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
+
+- Added: the disk page of `wizard/` offers a second disk for /var, with a
+  keep-existing-data choice, and writes `varDisk` into the recipe. The
+  frontends on Rune use it, with the deprecated `fisherman` command only:
+  the daemon request has no field for it. It is not offered for composefs or
+  ZFS, never the system disk, and not a disk that is too small. It takes no
+  encryption. Its words have German entries in `wizard/po/de.po` and French ones in
+  `wizard/po/fr.po`.
+- Added: `Wizard::var_possible`. GNOME on Rune, where a tap on a disk goes on,
+  keeps Next on the disk page when a second disk can follow.
+- GNOME has its own /var disk choice. The five frontends in `frontends/` do
+  not use this one and have nothing to do.
+
+Contracts version: `2.22.0`
+Contracts sha256: `c798d7f4558e1d02e78e4ce225f2a7fbdc2b3a97b13eb4fedd0b0ef746d3d121`
+
+## 2026-12-31: pictures of the frontends on Rune in other settings (#825)
+
+- Added: `wizard/scripts/variants.sh` pictures every page small, at scale 2,
+  dark and in high contrast, and fails when a setting changes nothing.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.21.1`
+Contracts sha256: `43d5a5de82bdfc398950a3a2b978bc55300248be40d3473071f0becae5f10652`
+
 ## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
 
 - Added: `wizard/` offers to install from the bootc storage of this computer
