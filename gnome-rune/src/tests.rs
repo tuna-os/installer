@@ -260,6 +260,19 @@ fn a_slide_draws_nothing_for_the_words_it_has_not() {
 }
 
 #[test]
+fn the_phone_dialog_shows_its_whole_close_button_in_a_small_window() {
+    add_icons();
+    let wizard = preview::open("phone", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (640.0, 480.0));
+    let [_, top, _, room] = rect(&mut t, "dialog-content");
+    let [_, y, _, h] = rect(&mut t, "dialog-back");
+    assert!(
+        h > 0.0 && y >= top && y + h <= top + room,
+        "Close is cut off: {y}+{h} in {top}+{room}"
+    );
+}
+
+#[test]
 fn long_credits_scroll_and_go_back() {
     let mut t = open("credits");
     let max = t.runtime().scroll_max_f64("text").expect("it scrolls").1;

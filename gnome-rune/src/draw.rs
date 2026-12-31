@@ -338,6 +338,11 @@ fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
             let text = Faded("text".into(), Box::new(draw(s, one)));
             all.child(High(high, text))
         }
+        // A smaller code in a low window, so the button under it stays in view.
+        Block::Code(code, words) => {
+            let size = (window - 330.0).clamp(120.0, 200.0);
+            all.child(coded(code, words, size))
+        }
         _ => all.child(draw(s, one)),
     });
     let dialog = |content| {
@@ -356,6 +361,13 @@ fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
             dialog(content.child(hbox(GAP).centered().children(buttons)))
         }
     }
+}
+
+/// Something for a phone to scan, of this size, with what is said below it.
+fn coded(code: &Code, words: &str, size: f32) -> Container<Installer> {
+    let words = Label::new(words).style(LabelStyle::Monospace).centered();
+    let code = Raw(squares(code, size).self_center());
+    vbox(GAP).child(code).child(words)
 }
 
 /// A part of a page.
@@ -400,11 +412,7 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
                     .child(key.selectable()),
             )
         }
-        Block::Code(code, words) => {
-            let words = Label::new(words).style(LabelStyle::Monospace).centered();
-            all.child(Raw(squares(code, 200.0).self_center()))
-                .child(words)
-        }
+        Block::Code(code, words) => all.child(coded(code, words, 200.0)),
         Block::Buttons(buttons) => {
             let buttons = buttons.iter().map(|one| button(one).pill());
             all.child(hbox(GAP).centered().children(buttons))
