@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2026-12-31: the page audit of the wizard on Rune checks Japanese (#811)
+
+- Fixed: `wizard/scripts/audit.py` fails when the language page draws Japanese
+  without a Japanese font. It now takes the frontend's binary before the folder
+  of pictures: `audit.py BINARY DIR`. The six shipped frontends have to do
+  nothing.
+
+Contracts version: `2.12.3`
+Contracts sha256: `3c27e1eea150c2bed5cc286e67674f98622a685bfda339f07cf449b5d93de526`
+
 ## 2026-12-30: page defects of the wizard on Rune (#811)
 
 - Fixed: `wizard/` names the minimum size that fishermand reports on the "No
