@@ -152,7 +152,7 @@
       "flat": 0.6473781291172596,
       "ink": 0.024387351778656127,
       "stddev": 0.10654880305274253,
-      "sha256": "18a09f7ef937122fb79ff308a3167eb9352edeba1b1a7fa4ec2b1a103f3f0e4d",
+      "sha256": "ae423e1e827730b061ada612535fbe1451b661c23ee73306d5819d8bb81d6455",
       "text_excerpt": "Language Select your language Search languages Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) Afrikaans (Suid-Afrika) \u2014 Afrikaans (South Africa) af_ZA.UTF-8 Akan (Gaana) \u2014 Akan (Ghana) Akan (Gaana) \u2014 Akan (Ghana) ak_GH.UTF-8 Aragon\u00e9s \u2014 "
     },
     {
@@ -195,8 +195,8 @@
       "colours": 289,
       "flat": 0.854558629776021,
       "ink": 0.03666666666666667,
-      "stddev": 0.15314476341528244,
-      "sha256": "4699dd4047bb74a241651a06549a85600935e9350ae8a9f180e236d5c33c4f00",
+      "stddev": 0.15314282655439565,
+      "sha256": "64e56e5124862ffe8f288d52dd2f31cf5959e1e821b8a645b9564f4e2597582d",
       "text_excerpt": "Set Up From Your Phone Type your account details on your phone instead of this keyboard. Both devices need to be on the same network. No QR code on this system. Copy the link and open it on your phone. 1 Open the camera on your phone 2 Poin"
     },
     {
@@ -225,22 +225,22 @@
       "name": "user",
       "png": "docs/screenshots/09-user.png",
       "rendered": true,
-      "colours": 326,
+      "colours": 325,
       "flat": 0.6898155467720685,
-      "ink": 0.013570487483530961,
-      "stddev": 0.07057564547318526,
-      "sha256": "2b7db56757f225b8f791ce00af5b5b7289100833109762b907e9131d08810caf",
+      "ink": 0.006653491436100132,
+      "stddev": 0.0628797129879132,
+      "sha256": "afa8b68229e90faf72c9fe91656538999aeaa38635c854498c9e7abe63f46544",
       "text_excerpt": "Create User Provide details for your user account Name Name Name Username Username Username Password Password Password Confirm Password Confirm Password Confirm Password"
     },
     {
       "name": "confirm",
       "png": "docs/screenshots/10-confirm.png",
       "rendered": true,
-      "colours": 392,
+      "colours": 393,
       "flat": 0.6097496706192358,
-      "ink": 0.01544137022397892,
-      "stddev": 0.0826644263816514,
-      "sha256": "9f06de0209665f5ffc40c4151f10113f38afc5bde30531bdc19d5d1212d7e389",
+      "ink": 0.01541501976284585,
+      "stddev": 0.08261253686076832,
+      "sha256": "40af93c74f9670e06bdb7615a9aa7fafcd9d829a8214f89d7841f1f652c705fe",
       "text_excerpt": "Confirm installation Everything on /dev/sda will be erased. This cannot be undone. Everything on /dev/sda will be erased. This cannot be undone. Summary Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Target disk Samsung"
     },
     {
@@ -261,8 +261,8 @@
       "colours": 256,
       "flat": 0.8902371541501977,
       "ink": 0.01785243741765481,
-      "stddev": 0.09072446218336834,
-      "sha256": "e4520add90beed299bda89d261eef6a0092d7e07d9d4444e826f6032542d1147",
+      "stddev": 0.09072438481569614,
+      "sha256": "42ff8b1c50526d56f485a3808025436e347daea50806caf7f14233d9f0bad907",
       "text_excerpt": "Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkta-rdcw-nnhu-fnbx-kwnv-oixz-ahhh-uahf I have saved "
     },
     {
@@ -279,15 +279,15 @@
   ],
   "transition_pixels": [
     56571,
-    39503,
+    39516,
     29442,
     25157,
-    71220,
-    64564,
+    71218,
+    64565,
     45631,
-    46455,
-    47082,
-    40877,
+    46450,
+    47080,
+    40878,
     40796,
     44061
   ],
