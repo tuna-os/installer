@@ -237,7 +237,15 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     }
     if !screen.blocks.is_empty() {
         // Open details can be taller than the window. The title and the buttons stay.
-        let content = blocks(b, &screen.blocks, col().w_full().gap(space::M));
+        let content = match screen.blocks.as_slice() {
+            // A long text scrolls in its own room, and the answers stay under it.
+            [one @ Block::Text(_)] => {
+                let drawn = block(b, one, false);
+                let place = col().w_full().h(text_height(b.height));
+                place.child(scrollable(b, "text", drawn))
+            }
+            all => blocks(b, all, col().w_full().gap(space::M)),
+        };
         let room = (b.height - 12.0 * space::M).max(space::L);
         let body = col().w_full().max_h(room);
         over = over.control(body.child(scrollable(b, "dialog-body", content)));
@@ -249,6 +257,11 @@ fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
     });
     let answers: Vec<_> = answers.collect();
     over.answers(answers).build(b);
+}
+
+/// How high a text in a dialog is, in a window this high.
+fn text_height(window: f32) -> f32 {
+    (window - 260.0).clamp(120.0, 360.0)
 }
 
 fn blocks(b: &mut Build<'_, Installer>, all: &[Block], to: El) -> El {
@@ -297,6 +310,21 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, alone: bool) -> El {
             let words = words.child(s.text(&now.count, s.caption()).color(s.fg.alpha(0.75)));
             let bar = progress(b, "progress", &now.step, Some(now.fraction));
             col().w_full().gap(space::XXS).child(words).child(bar)
+        }
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| theme::is_colorful(path));
+            let words = |e: El| e.align(Align::Center).w_full();
+            let all = col().w_full().items_center().gap(space::XXS);
+            let title = (!slide.title.is_empty())
+                .then(|| words(s.text(&slide.title, s.heading()).role("heading")));
+            let line = (!slide.description.is_empty())
+                .then(|| words(s.text(&slide.description, s.body())));
+            all.children(picture.map(|path| theme::any(path, 128.0, s.fg)))
+                .children(title)
+                .children(line)
         }
         Block::Key { key, code } => {
             let key = s.text(key, s.monotext()).selectable(true);

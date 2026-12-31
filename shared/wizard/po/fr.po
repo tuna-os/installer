@@ -693,6 +693,9 @@ msgstr "Les phrases secrètes ne correspondent pas."
 msgid "The passwords do not match."
 msgstr "Les mots de passe ne correspondent pas."
 
+msgid "The people who made {name}."
+msgstr "Les personnes qui ont créé {name}."
+
 msgid "The recipe file {path} cannot be read: {error}"
 msgstr "Impossible de lire le fichier de recette {path} : {error}"
 
