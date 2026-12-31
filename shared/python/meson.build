@@ -17,6 +17,8 @@ install_data('../account/groups.json',
   install_dir: join_paths(shared_moduledir, 'data', 'account'))
 install_data('../branding/copy-defaults.json',
   install_dir: join_paths(shared_moduledir, 'data', 'branding'))
+install_data('../companion/form.html',
+  install_dir: join_paths(shared_moduledir, 'data', 'companion'))
 install_data('../progress/dry-run-transcript.ndjson',
   install_dir: join_paths(shared_moduledir, 'data', 'progress'))
 install_data('../recipe/encryption-choices.json',

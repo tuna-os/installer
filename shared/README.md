@@ -122,6 +122,13 @@ the Python client and the cases. The Go, C++ and Rust tests run with their own
 tools. A new frontend copies the client of its language, and adds a test that
 reads `fixtures/sizes.json`. See [client/README.md](client/README.md).
 
+## `companion/`
+
+`form.html` is the page that the phone companion serves, where the person
+types the first account. The server fills in its `__NAME__` marks. The GTK
+frontend reads it through `bootc_shared/companion.py`, and `wizard/` embeds
+it. `tests/unit/test_shared_companion.py` holds both to it.
+
 ## `completion/`
 
 How the done page tells an installed system from a verified start (#269),
@@ -364,7 +371,7 @@ consumes and what it can ask of the backend:
 
 - `contracts.version`: the version of the contracts that the frontend was
   updated for. The contracts and their fixtures have one version, `VERSION`,
-  now `2.22.0`.
+  now `2.23.0`.
 - `contracts.consumes`: each contract directory that the frontend consumes,
   and the test that runs it for that frontend.
 - `backends`: each backend of `backend/` that the frontend supports, and the
