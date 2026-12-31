@@ -7,7 +7,7 @@ use bootc_shared::plan::format_size;
 use bootc_shared::rules::{InstallMode, Outcome};
 use bootc_shared::validate::{self, Problem};
 
-use crate::disks::Disk;
+use crate::disks::{self, Disk};
 use crate::gate;
 use crate::icon::Icon;
 use crate::recipe::Image;
@@ -395,7 +395,13 @@ impl Wizard {
         } else if let Some(more) = self.disk_details() {
             blocks.push(more);
         }
-        self.head(Icon::Disk, head, blocks)
+        let mut screen = self.head(Icon::Disk, head, blocks);
+        if std::ptr::eq(head, &words::NO_DISK) {
+            let least = disks::least(&self.system.facts);
+            let minimum = [("minimum", least.as_str())];
+            screen.line = say_with(head.line, &minimum);
+        }
+        screen
     }
 
     /// The filesystem, where the image leaves a choice. Few people have an opinion.

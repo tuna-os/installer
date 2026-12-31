@@ -82,6 +82,8 @@ impl Start {
     pub fn open(self, remote: Remote) -> Wizard {
         let mut wizard = self.wizard;
         if self.preview {
+            // Nothing to do, but the renderer then does what the page asked for.
+            remote(Box::new(|_| {}));
             return wizard;
         }
         wizard.connect(remote.clone());

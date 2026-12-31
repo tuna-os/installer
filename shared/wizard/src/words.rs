@@ -54,7 +54,7 @@ pub const DISK: Head = head(
 );
 pub const NO_DISK: Head = head(
     "No disk found",
-    "Connect a disk of at least 50 GiB, then look again.",
+    "Connect a disk of at least {minimum}, then look again.",
 );
 pub const EXISTING: Head = head(
     "This disk is in use",

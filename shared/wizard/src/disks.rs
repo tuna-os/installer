@@ -8,7 +8,7 @@ use bootc_shared::plan::format_size;
 use bootc_shared::probe::{DiskData, Facts};
 use serde_json::Value;
 
-/// What the deprecated command needs, in the words of its page.
+/// What is needed when nothing says so, as the page of the deprecated command has it.
 const LEAST: &str = "50 GiB";
 
 /// A disk of the computer.
@@ -47,6 +47,14 @@ impl Disk {
     }
 }
 
+/// What a disk has to have: what is said of any disk, whether it is listed or not.
+pub(crate) fn least(facts: &Facts) -> String {
+    let raw: Value = serde_json::from_str(&facts.raw).unwrap_or_default();
+    let mut disks = raw["disks"].as_array().into_iter().flatten();
+    let said = disks.find_map(|disk| disk["minimalSizeBytes"].as_u64().filter(|&n| n > 0));
+    said.map_or_else(|| LEAST.into(), format_size)
+}
+
 /// The disks a system can go on, and after them the ones that are too small for it.
 pub fn list(facts: &Facts) -> Vec<Disk> {
     let raw: Value = serde_json::from_str(&facts.raw).unwrap_or_default();
@@ -82,7 +90,7 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
         };
         let path = text(disk, "path");
         let model = text(disk, "model");
-        let least = disk["minimalSizeBytes"].as_u64().map(format_size);
+        let own = disk["minimalSizeBytes"].as_u64().filter(|&n| n > 0);
         found.push(Disk {
             info: DiskInfo {
                 title: match model.as_str() {
@@ -99,7 +107,7 @@ pub fn list(facts: &Facts) -> Vec<Disk> {
             systems: Vec::new(),
             serial: String::new(),
             vendor: None,
-            needs: Some(least.unwrap_or_else(|| LEAST.into())),
+            needs: Some(own.map_or_else(|| least(facts), format_size)),
         });
     }
     found.sort_by_key(|disk| disk.needs.is_some());

@@ -40,7 +40,24 @@ schema only.
   shipped frontends have to do nothing.
 
 Contracts version: `2.13.0`
-Contracts sha256: `b9aa6314e5ec1d17a8090c3e4db83c5298facfd414dd184437439e229e082bb2`
+Contracts sha256: `32e97e3145cb37a66d41ab29069e07cedec1d8834c858b17da66510f1dc24701`
+
+## 2026-12-30: page defects of the wizard on Rune (#811)
+
+- Fixed: `wizard/` names the minimum size that fishermand reports on the "No
+  disk found" page. Before, the page always said 50 GiB. The sentence in
+  `wizard/po/bootc-wizard.pot` now has `{minimum}`, so a translation of it has to
+  keep that name.
+- Fixed: `Icon::Welcome` without an icon theme is a computer. Before, it
+  looked like a download.
+- Fixed: a preview of a page scrolls to the row that is chosen. The six
+  shipped frontends have to do nothing.
+- Changed: the preview of a failed install has a log that is longer than its
+  box, so that a picture and a test can show that it scrolls. Only the pictures
+  and tests of the Rune frontends see it.
+
+Contracts version: `2.12.2`
+Contracts sha256: `09e9a125e94c178335163f708d0b97fc9dc28df91f7dec1e196dab5dcb817aa6`
 
 ## 2026-12-30: the wizard on Rune says what it left out or could not do
 

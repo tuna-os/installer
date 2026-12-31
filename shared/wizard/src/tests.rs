@@ -1262,6 +1262,57 @@ fn what_only_looks_again_has_not_the_picture_of_a_restart() {
     }
 }
 
+/// The disk page of a computer whose disks are these, as fishermand reports them.
+fn disk_page(disks: Value) -> Screen {
+    let probe = json!({ "protocolVersion": 1, "disks": disks });
+    let mut system = preview::system(brand());
+    system.facts = bootc_shared::fishermand::daemon_probe_to_facts(&probe, &Value::Null).unwrap();
+    let mut wizard = Wizard::new(system, Desktop::default());
+    wizard.show(Page::Disk);
+    let screen = wizard.screen();
+    judge(&screen);
+    screen
+}
+
+#[test]
+fn no_disk_found_names_the_smallest_size_that_the_daemon_has() {
+    for reason in ["live_medium", "read_only", "too_small"] {
+        let screen = disk_page(json!([{
+            "path": "/dev/sda", "sizeBytes": 8_u64 << 30, "eligible": false,
+            "excludedReason": reason, "minimalSizeBytes": 20_u64 << 30,
+        }]));
+        assert_eq!(screen.title, "No disk found", "{reason}");
+        assert!(screen.line.contains("at least 20"), "{}", screen.line);
+        assert!(!screen.line.contains("50"), "{}", screen.line);
+    }
+    assert!(disk_page(json!([])).line.contains("at least 50 GiB"));
+}
+
+#[test]
+fn a_disk_without_a_size_of_its_own_needs_what_the_others_need() {
+    let screen = disk_page(json!([
+        { "path": "/dev/sda", "eligible": false, "excludedReason": "live_medium",
+          "minimalSizeBytes": 20_u64 << 30 },
+        { "path": "/dev/sdb", "eligible": false, "excludedReason": "too_small" },
+    ]));
+    assert!(screen.line.contains("at least 20"), "{}", screen.line);
+    let rows = format!("{:?}", screen.blocks);
+    assert!(rows.contains("needs at least 20"), "{rows}");
+}
+
+#[test]
+fn a_picture_of_a_list_is_scrolled_to_what_is_chosen() {
+    let cases = [
+        ("language", "language-en_US.UTF-8"),
+        ("keyboard", "keyboard-us"),
+        ("timezone", "timezone-Europe/London"),
+    ];
+    for (name, row) in cases {
+        let mut wizard = preview::open(name, Desktop::default()).unwrap();
+        assert_eq!(wizard.effects(), [Effect::Scroll(row.into())], "{name}");
+    }
+}
+
 #[test]
 fn another_install_leaves_the_disk_unknown() {
     let daemon = Daemon::new();

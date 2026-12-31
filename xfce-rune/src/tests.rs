@@ -121,3 +121,11 @@ fn the_window_asks_before_it_closes() {
     t.click("dialog-back");
     assert_eq!(page(&t), Page::Progress);
 }
+
+#[test]
+fn the_progress_bar_has_no_number_over_it() {
+    let mut t = open("install");
+    let bar = t.runtime().elements();
+    let bar = bar.iter().find(|e| e.key.as_deref() == Some("progress"));
+    assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
+}
