@@ -3,7 +3,8 @@
 Draws the pages of [`shared/wizard`](../shared/wizard/README.md) with
 [Rune](https://github.com/anomalyco/rune) and
 [rune-adwaita](https://github.com/hanthor/rune-adwaita). What a page says and does is there,
-not here. It isn't shipped: the Python frontend is.
+not here. It isn't shipped: the Python frontend is. Its Flatpak has the app id and command of the shipped one
+(`org.bootcinstaller.Installer`, `bootc-installer`), so the two can't be installed side by side.
 
 ```bash
 cd gnome-rune
@@ -30,10 +31,15 @@ python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
 sed -i 's/"dest-filename": "config"$/"dest-filename": "config.toml"/' flatpak/cargo-sources.json
 ```
 
+`flatpak/org.bootcinstaller.Installer.Devel.json` is generated: edit the other manifest, then run
+`python3 flatpak/generate-devel.py` here. `data/` holds the desktop files, metainfo and polkit action;
+what the shipped frontend also has is a copy, held to it by a test.
+
 The layout follows [GNOME Setup](https://gitlab.gnome.org/Teams/STF/setup): a large picture
 over the title, a round button at each side to go back and on, a check mark on the row that is
 picked, and a tap on a disk that goes on. Under 700 px the buttons move to the header bar and
-under the page. The page order, the words and the icons are those of every frontend on Rune. There is no tour during the install
+under the page. Under 600 px of height, a long list has no picture and its title is in the header bar.
+The page order, the words and the icons are those of every frontend on Rune. There is no tour during the install
 and no virtual disk.
 
 Dead keys work. Nobody has tried an input method such as IBus, or Orca itself, on a desktop.

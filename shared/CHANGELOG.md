@@ -26,8 +26,127 @@ schema only.
   in sight nothing is known, as before. The six shipped frontends have to do
   nothing.
 
-Contracts version: `2.17.1`
-Contracts sha256: `d8785ef0f64c07fa29215ab02aa4a648f4831e1581f4fb0a8d4caba7a10157dd`
+Contracts version: `2.23.4`
+Contracts sha256: `00f734cfb89fcf6c20010706ab348c7fec04d257b88bc0d8d1bd2957b0134376`
+
+## 2026-12-31: the end-to-end driver of the frontends on Rune can encrypt the disk (#804)
+
+- Added: `wizard/src/drive.rs`, the driver of the end-to-end test, encrypts the
+  disk with a passphrase when `BOOTC_TEST_ENCRYPT` is set. Only `kde-rune`
+  uses it. No frontend in `frontends/` uses it, and no reader has anything to
+  do.
+
+Contracts version: `2.23.3`
+Contracts sha256: `647372a11351dbbba0cddec0fc64c1d1dfad31af0e69259e13a97c0287563e1b`
+
+## 2026-12-31: a Japanese input method check for the frontends on Rune (#825)
+
+- Added: `wizard/scripts/input-method.py`, which types Japanese into the name
+  fields of a `<name>-rune/` with Fcitx 5 and Anthy. No frontend in
+  `frontends/` uses it, and no reader has anything to do.
+
+Contracts version: `2.23.2`
+Contracts sha256: `6eed2cb126a4d2dacf59d67135eb63a193a00f89045d43bbab38af2ddbaeaa3f`
+
+## 2026-12-31: a keyboard walk for the frontends on Rune (#825)
+
+- Added: `wizard/testing/keyboard_walk.rs`, a test that the `tests.rs` of each
+  `<name>-rune/` uses. It goes from the first page to the last with the
+  keyboard alone, against `fishermand --mock`. No frontend in `frontends/`
+  uses it, and no reader has anything to do.
+
+Contracts version: `2.23.1`
+Contracts sha256: `e74fdfb6ef1ffa7a7105b818fa6171f29f45b532e677b820a8646224a6b3e113`
+
+## 2026-12-31: the phone's form moved to `shared/companion/` (#807)
+
+- Added: `companion/form.html`, moved from the text in
+  `bootc_installer/utils/phone_companion.py`, which the switch to
+  `gnome-rune/` will delete. The form itself did not change.
+- Added: `python/bootc_shared/companion.py`, which reads it. The GNOME, XFCE
+  and Pantheon builds install the file beside the package.
+- `shared/wizard/` embeds the same file. Recipes do not change.
+
+Contracts version: `2.23.0`
+Contracts sha256: `9054c4ee41abad251c9d0799e36e69e8401be8636a24f1aa2441b342ba1774d5`
+
+## 2026-12-31: the wizard on Rune offers a second disk for /var (#787)
+
+- Added: the disk page of `wizard/` offers a second disk for /var, with a
+  keep-existing-data choice, and writes `varDisk` into the recipe. The
+  frontends on Rune use it, with the deprecated `fisherman` command only:
+  the daemon request has no field for it. It is not offered for composefs or
+  ZFS, never the system disk, and not a disk that is too small. It takes no
+  encryption. Its words have German entries in `wizard/po/de.po` and French ones in
+  `wizard/po/fr.po`.
+- Added: `Wizard::var_possible`. GNOME on Rune, where a tap on a disk goes on,
+  keeps Next on the disk page when a second disk can follow.
+- GNOME has its own /var disk choice. The five frontends in `frontends/` do
+  not use this one and have nothing to do.
+
+Contracts version: `2.22.0`
+Contracts sha256: `c798d7f4558e1d02e78e4ce225f2a7fbdc2b3a97b13eb4fedd0b0ef746d3d121`
+
+## 2026-12-31: pictures of the frontends on Rune in other settings (#825)
+
+- Added: `wizard/scripts/variants.sh` pictures every page small, at scale 2,
+  dark and in high contrast, and fails when a setting changes nothing.
+- The six frontends in `frontends/` and the GTK frontend have nothing to do.
+  Recipes do not change.
+
+Contracts version: `2.21.1`
+Contracts sha256: `43d5a5de82bdfc398950a3a2b978bc55300248be40d3473071f0becae5f10652`
+
+## 2026-12-31: the wizard on Rune can copy this computer's system (#788)
+
+- Added: `wizard/` offers to install from the bootc storage of this computer
+  (#267), with the copy keys of `probe/` and `progress/` in
+  `wizard/po/bootc-wizard.pot`. The download row names the image it downloads
+  (`source_reuse_download_detail`). The choice is experimental, never the default,
+  never on live media, and exists only with the fisherman command, not with the
+  daemon. The six Rune frontends draw it. The six shipped frontends already
+  offer it and have to do nothing.
+  The new messages have entries in `wizard/po/de.po` and `wizard/po/fr.po`,
+  machine-written and not reviewed by a native speaker.
+
+Contracts version: `2.21.0`
+Contracts sha256: `176cdd301dc6a3f28d9856d56fced42fe360c750f567f6dbd5faf8aaaf1056c9`
+
+## 2026-12-31: the app icon moved to `shared/icons/` (#807)
+
+- Added: `icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg`,
+  moved from the root `data/icons/`, which the switch to `gnome-rune/` will
+  delete. GNOME and `gnome-rune/` install it. The KDE and COSMIC screenshot
+  captures read it. The icon itself did not change.
+- The Niri, XFCE and Pantheon frontends do not use it. Recipes do not change.
+
+Contracts version: `2.20.0`
+Contracts sha256: `2d24046be1400bee1ca95515f5deb9db90ca9f3272f2d3c0dc8ab09ababb07f8`
+
+## 2026-12-31: still slides during the install (#785)
+
+- Added: `branding.json` may have a top-level `slides` list
+  (`branding/README.md`, "Progress slides"). `rust/` reads it, and `wizard/`
+  shows those slides on the progress page, or else the `carousel` of the image
+  that is installed. The six frontends on Rune use it. GNOME, KDE, COSMIC,
+  Niri, XFCE and Pantheon as they ship do not show the slides yet.
+
+Contracts version: `2.19.0`
+Contracts sha256: `1246990606ea262736e8590de0b085d38bf944d63a3a45780d0120789d429041`
+
+## 2026-12-31: credits in the wizard on Rune (#786)
+
+- Added: `wizard/` has a credits dialog, opened from a button on the Welcome
+  page. The button shows only when the credits file is set and names at least
+  one person.
+- Added: the wizard on Rune, on every desktop, now reads
+  `extensions.gnome.credits` from the branding file, the key that GNOME reads.
+  There is no new key. The six shipped frontends have to do nothing.
+- Added: `wizard/po/de.po` has the German line of the credits dialog, and
+  `wizard/po/fr.po` the French one.
+
+Contracts version: `2.18.0`
+Contracts sha256: `1b1dd3c2d207868f306e69504039995050020215ad8fc14e566d2a4db7f22862`
 
 ## 2026-12-31: the wizard has a full French catalog
 
@@ -88,6 +207,7 @@ Contracts sha256: `07dea31492173c54d2d5992b5fbbefa60d75bd320d049e7a3a50209eaee55
 
 Contracts version: `2.14.2`
 Contracts sha256: `44467288bd0cb6f6eb15bc15164823c6dc2074a4753a205013ae8178a8b02c5a`
+
 
 ## 2026-12-31: what each desktop of the frontends on Rune has of its own (#774)
 

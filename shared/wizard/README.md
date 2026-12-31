@@ -11,12 +11,19 @@ wizard what the user did. It has no words and no logic of its own;
 | `words` | Every word, in English, with the translations of all frontends (`po/`) |
 | `icon` | What an icon means, its names in the icon theme of a desktop, and a built-in one |
 | `wizard`, `pages` | Which pages show, the choices, what is missing, and each page |
-| `disks`, `region`, `check`, `gate`, `eula` | The choices and rules of single pages |
+| `disks`, `vardisk`, `region`, `check`, `gate`, `eula`, `credits` | The choices and rules of single pages |
 | `install`, `recipe` | The run through fishermand: Install, Cancel, the recovery key, Handoff |
 | `legacy`, `run` | The deprecated `fisherman` command: `TUNA_INSTALLER_BACKEND=legacy`, or no socket |
 | `autoinstall`, `companion` | A recipe from the command line; the form on a phone |
 | `preview` | Every page, filled for a picture: `--page NAME`, `--list-pages` |
 | `drive` | Goes through it by itself, with the feature `e2e` |
+
+## This computer's system instead of a download
+
+The question before the install offers to copy the system that the computer runs
+(`shared/probe/README.md`, "Install from the bootc storage of this computer"). The choice
+exists only with the `fisherman` command (`legacy`): fishermand's `Install` takes no source,
+and its probe does not report the storage of bootc, so with the daemon nothing is offered.
 
 ## A frontend
 
@@ -66,6 +73,8 @@ The limits of 30, 90 and 60 characters hold for English only. A translation may 
 its text must wrap and never be cut.
 
 `branding.json` replaces the lines that have a `copy` key (`shared/branding/README.md`).
+The progress page shows its `slides`, or else the `carousel` of the image
+that is installed ("Progress slides" there).
 
 ## Tests
 
@@ -80,6 +89,12 @@ sets `FISHERMAND_REQUIRED=1`, which makes a walk that would be skipped fail. A f
 running system is not a scenario of the pinned daemon, so a fake in `tests.rs` answers that
 install.
 
+The `tests.rs` of each frontend also has one walk from the first page to the last with the
+keyboard alone (`testing/keyboard_walk.rs`): Tab, Shift+Tab, the arrows, Space, Enter and
+Escape, against the `no-tpm` mock, under the same rule. It asks Rune which control has the
+focus, so an unreachable one fails with its key. It does not cover whether the focus is visible
+or its order makes sense (a person does that), or the pages and controls off that way.
+
 To picture the pages of a frontend, check that none is blank and that Japanese has a font, and read
 what a screen reader gets:
 
@@ -91,8 +106,22 @@ shared/wizard/scripts/capture.sh BINARY DIR
 shared/wizard/scripts/audit.py BINARY DIR
 ```
 
+The same pages in a small window, at scale 2, dark and in high contrast, next to those of
+`capture.sh`:
+
+```bash
+shared/wizard/scripts/variants.sh BINARY DIR OUT
+```
+
 ```bash
 xvfb-run -a dbus-run-session -- shared/wizard/scripts/screen-reader.py BINARY
+```
+
+To type Japanese into the name fields with Fcitx 5 and Anthy, over XIM, and keep pictures of the
+composition and the candidates in `OUT`:
+
+```bash
+xvfb-run -a dbus-run-session -- shared/wizard/scripts/input-method.py BINARY OUT
 ```
 
 `--snap`, which `capture.sh` uses, is only in a debug build. A release build, as in a Flatpak,

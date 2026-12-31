@@ -1,5 +1,5 @@
 <div align="center">
-    <img src="data/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg" height="64">
+    <img src="shared/icons/hicolor/scalable/apps/org.bootcinstaller.Installer.svg" height="64">
     <h1>bootc-installer</h1>
     <p>Graphical installers that put a <a href="https://bootc-dev.github.io/bootc/">bootc</a> container image on a disk.<br>One backend, five desktop frontends, your brand.</p>
     <hr />

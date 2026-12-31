@@ -218,21 +218,32 @@ fn button(b: &B<'_>, of: &screen::Button) -> Button<Installer> {
     }
 }
 
-/// The one that changes nothing is the last, where Plasma has its Cancel.
+/// The one that changes nothing is the last, where Plasma has its Cancel, and it has the
+/// keyboard at first. The dialog of `rune_plasma` does that only for one with words of its
+/// own, so the line is those words and never part of the content.
 fn dialog(b: &mut B<'_>, screen: &Screen) {
     let picture = page_picture(b, &screen.picture, 48.0);
     let dialog = Dialog::new("dialog", &screen.title)
-        .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape));
+        .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))
+        .picture(picture)
+        .text(&screen.line);
     let dialog = if screen.blocks.is_empty() {
-        dialog.picture(picture).text(&screen.line)
+        dialog
     } else {
-        let words = label(b, &screen.line).grow(1.0).shrink().min_w(0.0);
-        let head = row().w_full().items_center().gap(GAP);
-        let head = head.child(picture).child(words);
-        let content = col().w(380.0).px(units::LARGE_SPACING).gap(GAP);
-        let content = blocks(b, &screen.blocks, content.child(head));
+        // As wide as the toolkit makes the line beside the picture, so both end at one margin.
+        let wide = 400.0_f32.min(b.width - 4.0 * units::GRID_UNIT);
+        let content = col().w(wide).px(units::LARGE_SPACING).gap(GAP);
+        let content = match screen.blocks.as_slice() {
+            // A long text scrolls in its own room, and the buttons stay under it.
+            [one @ Block::Text(_)] => {
+                let high = (b.height - 260.0).clamp(120.0, 360.0);
+                let drawn = block(b, one);
+                content.child(col().w_full().h(high).child(drawn))
+            }
+            all => blocks(b, all, content),
+        };
         // Open details can be taller than the window. The buttons stay.
-        let room = (b.height - 10.0 * units::GRID_UNIT).max(0.0);
+        let room = (b.height - 14.0 * units::GRID_UNIT).max(0.0);
         let body = col().key("dialog-body").max_h(room);
         dialog.content(body.scroll(ScrollSpec::default()).child(content))
     };
@@ -260,6 +271,16 @@ fn block(b: &mut B<'_>, block: &Block) -> El {
             let words = row().w_full().gap(GAP).child(step).child(count);
             let bar = progress_bar(b, &progress.step, progress.fraction);
             col().w_full().child(words).child(bar)
+        }
+        Block::Slide(slide) => {
+            let picture = slide.image.as_deref();
+            let picture = picture.and_then(|path| icon::file(path, 128.0));
+            let title = (!slide.title.is_empty()).then(|| heading(b, 2, &slide.title));
+            let line = (!slide.description.is_empty()).then(|| label(b, &slide.description));
+            let words = [title, line].into_iter().flatten();
+            let all = col().w_full().items_center().gap(GAP);
+            all.children(picture)
+                .children(words.map(|e| e.w_full().align(Align::Center)))
         }
         Block::Code(code, words) => {
             let s = Style::of(&b.look);

@@ -207,11 +207,11 @@
       "name": "07-confirm",
       "png": "docs/screenshots/07-confirm.png",
       "rendered": true,
-      "colours": 581,
+      "colours": 580,
       "flat": 0.4952666666666667,
       "ink": 0.046066666666666665,
-      "stddev": 0.11806920227794218,
-      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609",
+      "stddev": 0.11807641824326244,
+      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783",
       "text_excerpt": "Step 7 of 9 \u00b7 Confirm Confirm installation \u26a0  Everything on /dev/sda will be erased. This cannot be undone. Summary Target disk Samsung SSD 870 EVO 500GB (/dev/sda, 465.8 GiB) Image Capture Desktop Stable  (ghcr.io/example/os:stable) Filesy"
     },
     {
@@ -251,11 +251,11 @@
       "name": "11-tour",
       "png": "docs/screenshots/11-tour.png",
       "rendered": true,
-      "colours": 165,
-      "flat": 0.7545666666666667,
+      "colours": 167,
+      "flat": 0.7545,
       "ink": 0.011333333333333334,
-      "stddev": 0.04719223713179814,
-      "sha256": "4696022d1a668f784fed100292327f936ccd29e1d2dffbe7fcdda407d4f66f7a",
+      "stddev": 0.047190417491389754,
+      "sha256": "eeb6b17392b79dc139e7d45a92537327d8f635b2d047ac08679fdb9e7ce0e799",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -354,7 +354,7 @@
       "flat": 0.9629666666666666,
       "ink": 0.019966666666666667,
       "stddev": 0.08818876523664856,
-      "sha256": "dfdb36e66968a37c11473fa83708eeb8da9988e5179239ce0fd614b8231e691b",
+      "sha256": "a01380864a4c854e572926e301de354488600b9df092faa7495ffa34ef8e0e2d",
       "text_excerpt": "Step 14 of 15 \u00b7 Handoff Welcome to your new system The live session has become the installed system. Data from this session carries over. Continue Continue Enter Continue Shift+Enter Back Tab Next field"
     },
     {
@@ -391,7 +391,7 @@
     267556,
     56729,
     92030,
-    55222,
+    55226,
     86143,
     151254,
     189944,

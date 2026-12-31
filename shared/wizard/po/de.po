@@ -2,6 +2,9 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "A disk for /var can't be used with encryption."
+msgstr "Ein Laufwerk für /var kann nicht mit Verschlüsselung verwendet werden."
+
 msgid "A few questions, then {name} is installed on this computer."
 msgstr "Ein paar Fragen, dann wird {name} auf diesem Computer installiert."
 
@@ -91,6 +94,9 @@ msgstr "Prüfen Sie Ihre Auswahl. Erst mit „Installieren“ wird etwas geände
 
 msgid "Checking the connection…"
 msgstr "Verbindung wird geprüft …"
+
+msgid "Checking what is on the disk…"
+msgstr "Inhalt des Laufwerks wird geprüft …"
 
 msgid "Checking your choices…"
 msgstr "Ihre Auswahl wird geprüft …"
@@ -199,6 +205,9 @@ msgstr "Festplatte"
 
 msgid "Disk encryption"
 msgstr "Festplattenverschlüsselung"
+
+msgid "Disk for /var"
+msgstr "Laufwerk für /var"
 
 msgid "Done"
 msgstr "Fertig"
@@ -677,6 +686,9 @@ msgstr "Die experimentelle Installation aus dem System dieses Computers wurde ni
 msgid "The installer did not accept these settings."
 msgstr "Das Installationsprogramm hat diese Einstellungen nicht angenommen."
 
+msgid "The installer downloads {value}."
+msgstr "Das Installationsprogramm lädt {value} herunter."
+
 msgid "The installer must run on this computer, not in a sandbox, to copy its system. Choose to download the image."
 msgstr "Zum Kopieren des Systems muss das Installationsprogramm direkt auf diesem Computer laufen, nicht in einer Sandbox. Wählen Sie, das Abbild herunterzuladen."
 
@@ -706,6 +718,9 @@ msgstr "Die Passphrasen stimmen nicht überein."
 
 msgid "The passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
+
+msgid "The people who made {name}."
+msgstr "Die Menschen hinter {name}."
 
 msgid "The recipe file {path} cannot be read: {error}"
 msgstr "Die Rezeptdatei {path} kann nicht gelesen werden: {error}"
@@ -872,6 +887,9 @@ msgstr "Erneut versuchen"
 msgid "Try {product}"
 msgstr "{product} ausprobieren"
 
+msgid "Turn this off to erase the disk."
+msgstr "Ausschalten, um das Laufwerk zu löschen."
+
 msgid "Two partitions have the same mount point. Give each partition its own mount point."
 msgstr "Zwei Partitionen haben denselben Einhängepunkt. Geben Sie jeder einen eigenen."
 
@@ -895,6 +913,9 @@ msgstr "Der Benutzername darf höchstens 32 Zeichen haben."
 
 msgid "Use 64 characters or fewer for the computer name."
 msgstr "Der Computername darf höchstens 64 Zeichen haben."
+
+msgid "Use a second disk for /var"
+msgstr "Zweites Laufwerk für /var verwenden"
 
 msgid "Use at least 8 characters."
 msgstr "Verwenden Sie mindestens 8 Zeichen."
@@ -959,6 +980,9 @@ msgstr "Ihre Festplatte wurde noch nicht verändert."
 msgid "Your disk was not changed. You can try again."
 msgstr "Ihre Festplatte wurde nicht verändert. Sie können es erneut versuchen."
 
+msgid "Your files and apps are stored on it."
+msgstr "Ihre Dateien und Apps werden darauf gespeichert."
+
 msgid "Your phone can't reach this computer. Type your details instead."
 msgstr "Ihr Telefon erreicht diesen Computer nicht. Geben Sie Ihre Daten hier ein."
 
@@ -992,8 +1016,20 @@ msgstr "{disk} wird Auslagerungsspeicher. Die Daten darauf werden gelöscht."
 msgid "{disk} is a removable drive. Make sure it is the right one."
 msgstr "{disk} ist ein Wechseldatenträger. Prüfen Sie, ob es der richtige ist."
 
+msgid "{disk} is erased and used for /var."
+msgstr "{disk} wird gelöscht und für /var verwendet."
+
 msgid "{disk} is formatted. Its data is erased."
 msgstr "{disk} wird formatiert. Die Daten darauf werden gelöscht."
+
+msgid "{disk} is used for /var. Its data is kept."
+msgstr "{disk} wird für /var verwendet. Die Daten darauf bleiben erhalten."
+
+msgid "{disk}, data kept"
+msgstr "{disk}, Daten bleiben erhalten"
+
+msgid "{disk}, erased"
+msgstr "{disk}, wird gelöscht"
 
 msgid "{disk}, {size}"
 msgstr "{disk}, {size}"
@@ -1036,6 +1072,90 @@ msgstr "Eine andere Installation läuft bereits. Lassen Sie diese zuerst abschli
 
 msgid "This installer can't install the image that the recipe names."
 msgstr "Dieses Installationsprogramm kann das im Rezept genannte Abbild nicht installieren."
+
+msgid "An earlier copy is still on this computer."
+msgstr "Eine frühere Kopie ist noch auf diesem Computer."
+
+msgid "An update changed the system of this computer, so the installer did not copy it."
+msgstr "Eine Aktualisierung hat das System dieses Computers geändert, deshalb hat das Installationsprogramm es nicht kopiert."
+
+msgid "Digest of the copy: {value}"
+msgstr "Prüfsumme der Kopie: {value}"
+
+msgid "Download the image"
+msgstr "Abbild herunterladen"
+
+msgid "Install from this computer's bootc storage: {value}"
+msgstr "Aus dem bootc-Speicher dieses Computers installieren: {value}"
+
+msgid "Install source"
+msgstr "Installationsquelle"
+
+msgid "The bootc of this computer cannot copy its system."
+msgstr "Das bootc dieses Computers kann sein System nicht kopieren."
+
+msgid "The copy of this computer's system failed."
+msgstr "Das Kopieren des Systems dieses Computers ist fehlgeschlagen."
+
+msgid "The copy of this computer's system needs {value} GiB of free space."
+msgstr "Die Kopie des Systems dieses Computers braucht {value} GiB freien Platz."
+
+msgid "The copy of this computer's system stopped before the end."
+msgstr "Das Kopieren des Systems dieses Computers wurde vorzeitig abgebrochen."
+
+msgid "The copy took {value} seconds."
+msgstr "Das Kopieren dauerte {value} Sekunden."
+
+msgid "The copy used up to {value} GiB of free space."
+msgstr "Die Kopie belegte bis zu {value} GiB freien Platz."
+
+msgid "The copy was reported in a format that this installer cannot read."
+msgstr "Die Kopie wurde in einem Format gemeldet, das dieses Installationsprogramm nicht lesen kann."
+
+msgid "The disk of this computer became full during the copy."
+msgstr "Die Festplatte dieses Computers wurde beim Kopieren voll."
+
+msgid "The installer cannot read the system of this computer."
+msgstr "Das Installationsprogramm kann das System dieses Computers nicht lesen."
+
+msgid "The installer copied this computer's system and checked the copy."
+msgstr "Das Installationsprogramm hat das System dieses Computers kopiert und die Kopie geprüft."
+
+msgid "The installer copies this computer's system. The disk does not change until the copy is complete."
+msgstr "Das Installationsprogramm kopiert das System dieses Computers. Die Festplatte bleibt unverändert, bis die Kopie vollständig ist."
+
+msgid "The installer could not calculate the space for the copy."
+msgstr "Das Installationsprogramm konnte den Platz für die Kopie nicht berechnen."
+
+msgid "The installer could not check the copy."
+msgstr "Das Installationsprogramm konnte die Kopie nicht prüfen."
+
+msgid "The installer could not remove the copy. To remove it, run: podman rmi {value}"
+msgstr "Das Installationsprogramm konnte die Kopie nicht entfernen. Zum Entfernen führen Sie aus: podman rmi {value}"
+
+msgid "The installer does not know how much space the copy needs."
+msgstr "Das Installationsprogramm weiß nicht, wie viel Platz die Kopie braucht."
+
+msgid "The installer released the copy."
+msgstr "Das Installationsprogramm hat die Kopie freigegeben."
+
+msgid "The installer removed the copy."
+msgstr "Das Installationsprogramm hat die Kopie entfernt."
+
+msgid "The installer stops the copy of this computer's system and removes the copy. The disk does not change."
+msgstr "Das Installationsprogramm bricht das Kopieren des Systems dieses Computers ab und entfernt die Kopie. Die Festplatte bleibt unverändert."
+
+msgid "The system of this computer changed during the copy."
+msgstr "Das System dieses Computers hat sich beim Kopieren geändert."
+
+msgid "This computer does not have enough free space for the copy."
+msgstr "Dieser Computer hat nicht genug freien Platz für die Kopie."
+
+msgid "This computer's installed system (experimental)"
+msgstr "Das installierte System dieses Computers (experimentell)"
+
+msgid "Works offline. The first update downloads the full image."
+msgstr "Geht ohne Netzwerk. Das erste Update lädt das ganze Abbild."
 
 msgid "Begin installation?"
 msgstr "Installation beginnen?"

@@ -1,6 +1,7 @@
 //! The recipe fisherman gets, from what the user picked, the medium's recipe and the catalog.
 //! The rules are those of the GTK frontend's `utils/processor.py`.
 
+use crate::autoinstall::bare;
 use bootc_shared::image_catalog::{self, ImageLeaf};
 use bootc_shared::model;
 use serde_json::{Map, Value, json};
@@ -166,16 +167,41 @@ impl System {
         })
     }
 
+    /// What is said about the image that is chosen.
+    pub(crate) fn leaf_of(&self, image: &Image) -> Option<ImageLeaf> {
+        match image {
+            Image::Listed(leaf) => Some(leaf.as_ref().clone()),
+            Image::Custom(imgref) => self.leaf(imgref),
+            Image::Medium => self.leaf(self.image()),
+        }
+    }
+
+    /// What is said about the image that a finished recipe installs.
+    pub(crate) fn leaf_in(&self, recipe: &Value) -> Option<ImageLeaf> {
+        let named = |key: &str| recipe[key].as_str().map(bare).filter(|v| !v.is_empty());
+        // Without an image it installs the system that runs.
+        let installed = named("image").unwrap_or(self.image());
+        // The image that updates follow says more than a local source or a variant.
+        let mut names = named("targetImgref").into_iter().chain([installed]);
+        names.find_map(|name| {
+            if name == self.image() {
+                return self.leaf(name);
+            }
+            let all = || self.recipe_leaves.iter().chain(&self.catalog.leaves);
+            let exact = all().find(|leaf| leaf.imgref == name);
+            exact
+                .or_else(|| all().find(|leaf| leaf.nvidia_imgref == name))
+                .cloned()
+        })
+    }
+
     pub fn source(&self, choices: &Choices) -> Source {
         let selected = match &choices.image {
             Image::Listed(leaf) => leaf.imgref.clone(),
             Image::Custom(imgref) => imgref.clone(),
             Image::Medium => self.image().into(),
         };
-        let leaf = match &choices.image {
-            Image::Listed(leaf) => Some(leaf.as_ref().clone()),
-            _ => self.leaf(&selected),
-        };
+        let leaf = self.leaf_of(&choices.image);
         let (install, track) = match &leaf {
             Some(leaf) => image_catalog::source_and_target(
                 leaf,
@@ -190,6 +216,21 @@ impl System {
             install,
             track,
         }
+    }
+
+    /// Whether the install is a composefs one.
+    pub fn composefs(&self, choices: &Choices) -> Result<bool, Refusal> {
+        let said = self.recipe.get("composeFsBackend");
+        Ok(match (&choices.image, said) {
+            (Image::Listed(leaf), _) => leaf.composefs,
+            (Image::Custom(_), _) => false,
+            (Image::Medium, Some(Value::Bool(said))) => *said,
+            (Image::Medium, None) => {
+                let leaf = self.leaf(&self.source(choices).selected);
+                leaf.is_some_and(|leaf| leaf.composefs)
+            }
+            _ => return Err(Refusal::Medium("composeFsBackend is not a boolean".into())),
+        })
     }
 
     /// The root filesystem of the new system.
@@ -260,13 +301,7 @@ impl System {
                 .or_else(|| said(&leaf))
                 .unwrap_or_default()
         };
-        let composefs = match (&listed, custom, self.recipe.get("composeFsBackend")) {
-            (Some(leaf), ..) => leaf.composefs,
-            (None, true, _) => false,
-            (None, false, Some(Value::Bool(said))) => *said,
-            (None, false, None) => leaf.as_ref().is_some_and(|l| l.composefs),
-            _ => return Err(Refusal::Medium("composeFsBackend is not a boolean".into())),
-        };
+        let composefs = self.composefs(choices)?;
         let image_type = match custom || listed.is_some() {
             true => listed.as_ref().map_or("", |l| &l.image_type).to_owned(),
             false => text(|l| &l.image_type, "imageType"),

@@ -13,7 +13,7 @@ use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{
-    Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
+    Align, Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
 };
 use rune_xfce::{
     App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style,
@@ -134,16 +134,19 @@ impl App for Installer {
 fn bar(b: &Build<'_, Installer>, label: &str, fraction: f32) -> El {
     let s = Style::of(b);
     let fraction = fraction.clamp(0.0, 1.0);
-    let (trough, edge) = match s.look.dark {
-        true => (0x282828, 0x030c17),
-        false => (0xe1dedb, 0x185fb4),
+    // The edge is half of the bar. In the dark, GTK's dark blue and darker edge are lost in the
+    // trough, so both take the lighter selection colour.
+    let (trough, color, edge) = match s.look.dark {
+        true => (0x282828, s.focus_border, s.focus_border),
+        false => (0xe1dedb, s.selected, Color::srgb(0x185fb4)),
     };
     let done = el()
+        .key("progress-done")
         .grid_place(0, 1, 0, 1)
         .h(4.0)
         .radius(1.5)
-        .fill(s.selected)
-        .border(1.0, Color::srgb(edge));
+        .fill(color)
+        .border(1.0, edge);
     let all = row()
         .key("progress")
         .w_full()
@@ -166,7 +169,11 @@ fn is_plain(screen: &Screen) -> bool {
     screen.blocks.iter().all(|block| {
         matches!(
             block,
-            Block::Notice(..) | Block::Progress(_) | Block::Buttons(_) | Block::Details { .. }
+            Block::Notice(..)
+                | Block::Progress(_)
+                | Block::Slide(_)
+                | Block::Buttons(_)
+                | Block::Details { .. }
         )
     })
 }
@@ -362,6 +369,20 @@ fn block(b: &mut Build<'_, Installer>, block: &Block, centred: bool, names: &[&s
             let words = words.child(dim(b, &progress.count));
             let bar = bar(b, &progress.step, progress.fraction);
             col().w_full().gap(6.0).child(words).child(bar)
+        }
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| icon::any(path, 128.0, Style::of(b).fg));
+            let heading = (!slide.title.is_empty()).then(|| title(b, &slide.title));
+            let line = (!slide.description.is_empty()).then(|| label(b, &slide.description));
+            // Not `center`, which keeps the text on one line.
+            let words = [heading, line].into_iter().flatten();
+            let all = col().w_full().items_center().gap(6.0);
+            all.children(picture)
+                .children(words.map(|e| e.w_full().align(Align::Center)))
         }
         Block::Key { key, code } => {
             // A line has half of it.

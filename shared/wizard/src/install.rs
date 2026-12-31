@@ -6,7 +6,7 @@ use bootc_shared::offline::{self, InstallLog};
 use bootc_shared::progress::{InstallError, Progress};
 use bootc_shared::rules::{self, InstallMode, Outcome};
 use bootc_shared::validate::{self, Problem};
-use bootc_shared::{plan, redact};
+use bootc_shared::{plan, redact, source_check};
 use serde_json::{Value, json};
 
 use crate::legacy::{self, Process};
@@ -19,7 +19,7 @@ const SHOWN: usize = 32 * 1024;
 
 /// An install, from its start to its end.
 pub struct Run {
-    on: bool,
+    pub(crate) on: bool,
     /// The deprecated command's. The daemon has none.
     process: Option<Process>,
     cancelled: bool,
@@ -188,6 +188,7 @@ impl Wizard {
         self.refused.clear();
         self.plan = None;
         self.checking = false;
+        self.drop_stale_reuse();
         self.on_battery = self.is_real() && system::on_battery();
         if self.system.daemon {
             let mut recipe = self.config().for_fisherman();
@@ -206,18 +207,35 @@ impl Wizard {
             }
             return;
         }
-        let recipe = match self.system.build(&self.choices()) {
+        let recipe = match self.recipe() {
             Ok(recipe) => recipe,
             Err(refusal) => return self.refused.push(refusal.message()),
         };
         if !self.system.demo {
             self.checking = true;
+            let copies = self.reused().is_some();
+            let job = move || {
+                let fragment = copies.then(|| source_check::reuse_fragment(&recipe));
+                // No answer is no problem: fisherman checks again when it starts.
+                let problems = fragment.and_then(|fragment| {
+                    let answer = legacy::check(&fragment);
+                    let answer = answer.inspect_err(|error| eprintln!("not checked: {error}"));
+                    answer.ok()
+                });
+                (problems.unwrap_or_default(), legacy::plan(&recipe))
+            };
             // Without a plan the page says less, and the install does its own checks.
-            self.checked(
-                move || legacy::plan(&recipe),
-                |wizard, plan| wizard.plan = plan,
-            );
+            self.checked(job, |wizard, (problems, plan)| {
+                wizard.refuse_reuse(&problems);
+                wizard.plan = plan;
+            });
         }
+    }
+
+    /// Shows why the copy of this computer's system would be refused, which holds Install.
+    pub(crate) fn refuse_reuse(&mut self, problems: &[Problem]) {
+        let said = |problem| words::problem(&self.system.brand, problem);
+        self.reuse_problems = problems.iter().map(said).collect();
     }
 
     fn checked<T: Send + 'static>(
@@ -314,10 +332,7 @@ impl Wizard {
         let remote = self.remote().ok_or("there is no window")?;
         let recipe = match self.finished.clone() {
             Some(recipe) => recipe,
-            None => self
-                .system
-                .build(&self.choices())
-                .map_err(|refusal| refusal.message())?,
+            None => self.recipe().map_err(|refusal| refusal.message())?,
         };
         let header = "=== install started: fisherman (recipe on stdin) ===";
         self.run.log = InstallLog::start(&offline::log_dir(), header);

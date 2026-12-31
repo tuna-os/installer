@@ -5,7 +5,11 @@ use bootc_wizard::screen::Block;
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
 use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
+use rune_xfce::rune::{Color, Env};
 use rune_xfce::testing::Tester;
+
+#[path = "../../shared/wizard/testing/keyboard_walk.rs"]
+mod keyboard_walk;
 
 use crate::draw::{Installer, add_icons, names_dark_theme};
 
@@ -138,6 +142,122 @@ fn the_progress_bar_has_no_number_over_it() {
     assert_eq!(bar.map(|e| e.rect[3]), Some(4.0));
 }
 
+/// The contrast of two opaque colours, as WCAG counts it.
+fn contrast(a: Color, b: Color) -> f32 {
+    let (a, b) = (a.luminance(), b.luminance());
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// The contrast with the trough of the progress bar of what is done: its fill and its edge.
+fn bar_contrast(dark: bool) -> (f32, f32) {
+    let mut t = open("install");
+    t.runtime().env = Env::new(dark, 1.0);
+    t.act(|_, _| {});
+    let all = t.runtime().elements();
+    let of = |key| {
+        let one = all.iter().find(|e| e.key.as_deref() == Some(key));
+        one.unwrap_or_else(|| panic!("no {key}"))
+    };
+    let (trough, done) = (of("progress"), of("progress-done"));
+    let edge = done.border_color.expect("an edge");
+    (
+        contrast(done.fill, trough.fill),
+        contrast(edge, trough.fill),
+    )
+}
+
+/// The bar is 4 points high and the edge is half of it, so both must stand out.
+#[test]
+fn what_is_done_stands_out_from_the_trough_in_the_dark_theme() {
+    let (fill, edge) = bar_contrast(true);
+    assert!(fill >= 3.0 && edge >= 3.0, "fill {fill}, edge {edge}");
+}
+
+#[test]
+fn what_is_done_stands_out_as_before_in_the_light_theme() {
+    let (fill, edge) = bar_contrast(false);
+    assert!(fill >= 2.79 && edge >= 4.68, "fill {fill}, edge {edge}");
+}
+
+/// Puts this slide on the progress page.
+fn show_slide(t: &mut Tester<Installer>, title: &str, description: &str) {
+    let slide = bootc_wizard::bootc_shared::tour::Slide {
+        title: title.into(),
+        description: description.into(),
+        image: String::new(),
+    };
+    t.act(move |app, _| app.0.system.brand.slides = vec![slide]);
+}
+
+#[test]
+fn a_slide_is_drawn_during_the_install() {
+    let mut t = open("install");
+    show_slide(&mut t, "Slide title", "Slide text");
+    assert!(t.reads("Slide title"));
+    assert!(t.reads("Slide text"));
+}
+
+#[test]
+fn long_slide_text_is_not_cut_off() {
+    let title = "A very long title of a slide ".repeat(5).trim().to_owned();
+    let description = "A long sentence about the system that is being installed. "
+        .repeat(4)
+        .trim()
+        .to_owned();
+    let mut t = open("install");
+    show_slide(&mut t, &title, &description);
+    let elements = t.runtime().elements();
+    for words in [&title, &description] {
+        let mut drawn = elements
+            .iter()
+            .filter(|e| e.text.as_deref() == Some(words.as_str()))
+            .peekable();
+        assert!(drawn.peek().is_some(), "{words} is not drawn");
+        for e in drawn {
+            let [x, _, width, _] = e.rect;
+            assert!(x >= 0.0 && x + width <= 800.0, "{:?}: {words}", e.rect);
+        }
+    }
+}
+
+#[test]
+fn a_slide_draws_nothing_for_the_words_it_has_not() {
+    let empty = |t: &mut Tester<Installer>| {
+        let elements = t.runtime().elements();
+        let empty = elements.iter().filter(|e| {
+            e.text.as_deref() == Some("") || (e.role == "heading" && e.label.as_deref() == Some(""))
+        });
+        empty.count()
+    };
+    let mut t = open("install");
+    let before = empty(&mut t);
+    for (title, description) in [("", "Only a description"), ("Only a title", "")] {
+        show_slide(&mut t, title, description);
+        assert!(t.reads(title) || t.reads(description));
+        assert_eq!(empty(&mut t), before, "{title}{description}");
+    }
+}
+
+/// Where the element with this key is: x, y, width and height.
+fn place(t: &mut Tester<Installer>, key: &str) -> [f32; 4] {
+    let all = t.runtime().elements();
+    let one = all.iter().find(|e| e.key.as_deref() == Some(key));
+    one.unwrap_or_else(|| panic!("no {key}")).rect
+}
+
+#[test]
+fn long_credits_scroll_and_go_back() {
+    let mut t = open("credits");
+    let max = t.runtime().scroll_max_f64("text").expect("it scrolls").1;
+    assert!(max > 0.0, "there are more people than fit");
+    let [_, y, _, h] = place(&mut t, "text");
+    assert!(h > 100.0 && y >= 0.0 && y + h <= 600.0, "{y} {h}");
+    let [_, y, _, h] = place(&mut t, "dialog-back");
+    assert!(h > 0.0 && y + h <= 600.0, "Back is in the window: {y} {h}");
+    t.click("dialog-back");
+    assert!(t.app().0.dialog().is_none());
+}
+
 /// The strength line splits the fields into two blocks. The rows must not show it.
 #[test]
 fn the_computer_name_stands_as_the_other_fields_do() {
@@ -163,4 +283,15 @@ fn a_dark_theme_of_xfce_is_read_from_its_settings() {
     assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
     let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
     assert_eq!(names_dark_theme(unset), None);
+}
+
+#[test]
+fn from_the_first_page_to_the_last_with_the_keyboard() {
+    keyboard_walk::run(
+        "tests::from_the_first_page_to_the_last_with_the_keyboard",
+        keyboard_walk::Toolkit {
+            question: "dialog-back",
+            arrows: true,
+        },
+    );
 }

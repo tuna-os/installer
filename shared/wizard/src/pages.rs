@@ -1,10 +1,12 @@
 //! What each page shows.
 
+use bootc_shared::branding::{LogoSource, logo_source};
 use bootc_shared::fishermand::disk_changed_at;
 use bootc_shared::hardware::{self, GateKind};
 use bootc_shared::offline;
 use bootc_shared::plan::format_size;
 use bootc_shared::rules::{InstallMode, Outcome};
+use bootc_shared::source_check;
 use bootc_shared::validate::{self, Problem};
 
 use crate::disks::{self, Disk};
@@ -14,7 +16,7 @@ use crate::recipe::Image;
 use crate::region::Region;
 use crate::screen::{
     Block, Button, Choice, Choices, Code, Fact, Field, Kind, Phase, Picture, Progress, Screen,
-    Step, Switch, Tone,
+    Slide, Step, Switch, Tone,
 };
 use crate::wizard::{Dialog, MIN_PASSWORD, Network, OTHER, Page, Wizard};
 use crate::words::{self, Head, copy, copy_with, say, say_with};
@@ -195,6 +197,10 @@ impl Wizard {
         if system.facts.is_live {
             let words = say_with(words::TRY, &[("product", &system.brand.name)]);
             screen.buttons.push(Button::new("close", words));
+        }
+        if !system.credits.is_empty() {
+            let credits = Button::new("credits", say(words::CREDITS.title));
+            screen.blocks.push(Block::Buttons(vec![credits]));
         }
         screen
     }
@@ -415,8 +421,9 @@ impl Wizard {
                 Button::new("rescan", say(words::RESCAN)).icon(Icon::Refresh),
                 Button::new("power-off", say(words::POWER_OFF)).icon(Icon::Power),
             ]));
-        } else if let Some(more) = self.disk_details() {
-            blocks.push(more);
+        } else {
+            blocks.extend(self.var_blocks());
+            blocks.extend(self.disk_details());
         }
         let mut screen = self.head(Icon::Disk, head, blocks);
         if std::ptr::eq(head, &words::NO_DISK) {
@@ -425,6 +432,79 @@ impl Wizard {
             screen.line = say_with(head.line, &minimum);
         }
         screen
+    }
+
+    /// A second disk for /var: the switch, the disks, and what becomes of its data.
+    fn var_blocks(&self) -> Vec<Block> {
+        if !self.var_offered() {
+            return Vec::new();
+        }
+        let switch = |id, title, detail, on| {
+            Block::Switch(Switch {
+                id,
+                title: say(title),
+                detail: say(detail),
+                on,
+                check: false,
+            })
+        };
+        let (title, detail) = (words::VAR_DISK, words::VAR_DISK_DETAIL);
+        let mut blocks = vec![switch("var-disk", title, detail, self.var.on)];
+        if !self.var.on {
+            return blocks;
+        }
+        blocks.push(Block::Choices(Choices {
+            id: "var-target",
+            name: say(words::VAR_DISK_NAME),
+            rows: self.var_disks().map(disk_row).collect(),
+            current: self.var.disk.clone(),
+        }));
+        if self.var_disk().is_some() {
+            match self.var.found {
+                None => blocks.push(notice(Tone::Busy, words::VAR_CHECKING)),
+                Some(Some(false)) => {}
+                Some(_) => {
+                    let (title, detail) = (words::VAR_KEEP, words::VAR_KEEP_DETAIL);
+                    blocks.push(switch("var-keep", title, detail, self.var.keep));
+                }
+            }
+        }
+        blocks
+    }
+
+    /// The disk for /var by its name and path: two of one model differ only in that.
+    fn var_name(&self) -> Option<String> {
+        let disk = self.var_disk()?;
+        let (name, path) = (disk.name(), &disk.info.path);
+        Some(match name.as_ref() == path.as_str() {
+            true => path.clone(),
+            false => format!("{name} ({path})"),
+        })
+    }
+
+    /// What becomes of the disk for /var: a warning when it is erased, and one more when
+    /// that disk is removable.
+    fn var_notices(&self) -> Vec<Block> {
+        let (Some(disk), Some(name)) = (self.var_disk(), self.var_name()) else {
+            return Vec::new();
+        };
+        let keep = self.keeps_var();
+        let (tone, words) = match keep {
+            true => (Tone::Info, words::VAR_KEPT),
+            false => (Tone::Warning, words::VAR_ERASED),
+        };
+        let name = [("disk", name.as_str())];
+        let mut blocks = vec![Block::Notice(tone, say_with(words, &name))];
+        if !keep && disk.info.removable {
+            blocks.push(self.removable_warning(&name));
+        }
+        blocks
+    }
+
+    fn removable_warning(&self, disk: &[(&str, &str)]) -> Block {
+        let (key, words) = ("confirm_warning_removable", words::REMOVABLE_TARGET);
+        let words = copy_with(&self.system.brand, key, words, disk);
+        Block::Notice(Tone::Warning, words)
     }
 
     /// The filesystem, where the image leaves a choice. Few people have an opinion.
@@ -505,6 +585,11 @@ impl Wizard {
             blocks.extend(self.strength_line("passphrase"));
         } else if !self.problem("passphrase").is_empty() {
             blocks.push(Block::Notice(Tone::Error, self.problem("passphrase")));
+        }
+        if self.var_disk().is_some() {
+            let key = "validate_var_disk_encryption_unsupported";
+            let why = copy(&self.system.brand, key, words::VAR_NO_ENCRYPTION);
+            blocks.push(Block::Notice(Tone::Info, why));
         }
         self.head(Icon::Lock, &words::ENCRYPTION, blocks)
     }
@@ -599,12 +684,17 @@ impl Wizard {
             blocks.push(notice(Tone::Warning, words::ON_BATTERY));
         }
         if self.disk().is_some_and(|disk| disk.info.removable) {
-            let words = words::REMOVABLE_TARGET;
-            let words = copy_with(brand, "confirm_warning_removable", words, &name);
-            blocks.push(Block::Notice(Tone::Warning, words));
+            blocks.push(self.removable_warning(&name));
         }
+        blocks.extend(self.var_notices());
         if self.checking {
             blocks.push(notice(Tone::Busy, words::CHECKING_CHOICES));
+        }
+        for problem in &self.reuse_problems {
+            blocks.push(Block::Notice(Tone::Error, problem.clone()));
+        }
+        if self.reuse_offer().is_some() {
+            blocks.extend(self.source_choice());
         }
         blocks.push(self.confirm_details());
         let erases = self.erases();
@@ -617,7 +707,8 @@ impl Wizard {
             true => copy_with(brand, "confirm_warning", head.line, &name),
             false => say_with(head.line, &name),
         };
-        let ready = self.refused.is_empty() && !self.checking && self.disk.is_some();
+        let refused = !self.refused.is_empty() || !self.reuse_problems.is_empty();
+        let ready = !refused && !self.checking && self.disk.is_some();
         let start = if erases {
             let words = match left {
                 0 => say(words::ERASE_NOW),
@@ -635,6 +726,40 @@ impl Wizard {
         screen
     }
 
+    /// The download, or a copy of the system that this computer runs.
+    fn source_choice(&self) -> [Block; 2] {
+        let brand = &self.system.brand;
+        let title = copy(brand, "source_reuse_title", words::REUSE_TITLE);
+        let download = copy(brand, "source_reuse_download", words::REUSE_DOWNLOAD);
+        let local = copy(brand, "source_reuse_local", words::REUSE_LOCAL);
+        let track = self.system.source(&self.choices()).track;
+        let downloads = copy_with(
+            brand,
+            "source_reuse_download_detail",
+            words::REUSE_DOWNLOAD_DETAIL,
+            &[("value", &source_check::plain_ref(&track))],
+        );
+        let detail = copy(
+            brand,
+            "source_reuse_local_detail",
+            words::REUSE_LOCAL_DETAIL,
+        );
+        let current = match self.reused() {
+            Some(_) => "local",
+            None => "download",
+        };
+        let choices = Choices {
+            id: "source",
+            name: title.clone(),
+            rows: vec![
+                Choice::new("download", Some(Icon::Image), download).detail(downloads),
+                Choice::new("local", Some(Icon::Computer), local).detail(detail),
+            ],
+            current: Some(current.into()),
+        };
+        [Block::Notice(Tone::Info, title), Block::Choices(choices)]
+    }
+
     /// What is installed, and where.
     fn facts(&self) -> Vec<Fact> {
         let brand = &self.system.brand;
@@ -648,6 +773,15 @@ impl Wizard {
             ];
             let value = say_with(words::DISK_AND_SIZE, &values);
             facts.push(fact(icon, words::FACT_DISK, value));
+        }
+        if let (Some(disk), Some(name)) = (self.var_disk(), self.var_name()) {
+            let icon = Icon::of_disk(&disk.info.transport_label, disk.info.removable);
+            let words = match self.keeps_var() {
+                true => words::VAR_FACT_KEPT,
+                false => words::VAR_FACT_ERASED,
+            };
+            let value = say_with(words, &[("disk", &name)]);
+            facts.push(fact(icon, words::VAR_DISK_NAME, value));
         }
         if self.mode == InstallMode::FreeSpace {
             let kept = say(words::DATA_KEPT);
@@ -685,26 +819,49 @@ impl Wizard {
 
     fn confirm_details(&self) -> Block {
         let mut facts = self.facts();
-        let mut add = |icon, name, value: &str| {
+        let mut add = |icon, name: String, value: &str| {
             if !value.is_empty() {
-                facts.push(fact(icon, name, value));
+                facts.push(fact(icon, &name, value));
             }
         };
-        add(Icon::Disk, words::PATH, self.disk.as_deref().unwrap_or(""));
+        add(
+            Icon::Disk,
+            words::PATH.into(),
+            self.disk.as_deref().unwrap_or(""),
+        );
         let serial = self.disk().map_or("", |disk| &disk.serial);
-        add(Icon::Disk, words::SERIAL, serial);
+        add(Icon::Disk, words::SERIAL.into(), serial);
         if !self.system.daemon {
             let source = self.system.source(&self.choices());
-            add(Icon::Image, words::INSTALLS, &source.install);
-            add(Icon::Restart, words::UPDATES, &source.track);
+            match self.reused() {
+                Some(item) => {
+                    let line = copy_with(
+                        &self.system.brand,
+                        "source_reuse_install_from",
+                        words::REUSE_INSTALL_FROM,
+                        &[("value", item["ref"].as_str().unwrap_or(""))],
+                    );
+                    // A summary has a name and a value; the shared line is `name: value`.
+                    let (name, value) = line
+                        .split_once(": ")
+                        .unwrap_or((words::INSTALLS, line.as_str()));
+                    add(Icon::Image, name.to_owned(), value);
+                }
+                None => add(Icon::Image, words::INSTALLS.into(), &source.install),
+            }
+            add(Icon::Restart, words::UPDATES.into(), &source.track);
             let filesystem = self.system.filesystem(&self.choices());
             add(
                 Icon::Disk,
-                words::FILESYSTEM,
+                words::FILESYSTEM.into(),
                 &filesystem.unwrap_or_default(),
             );
         } else {
-            add(Icon::Image, words::INSTALLS, &self.system.facts.live_image);
+            add(
+                Icon::Image,
+                words::INSTALLS.into(),
+                &self.system.facts.live_image,
+            );
         }
         for (title, detail) in self.plan_rows() {
             facts.push(Fact {
@@ -728,6 +885,35 @@ impl Wizard {
     fn log_path(&self) -> Fact {
         let path = offline::log_dir().join("install.log");
         fact(Icon::Terms, words::LOG_FILE, path.display().to_string())
+    }
+
+    /// The product's slides, or those of the image that was picked.
+    pub(crate) fn slides(&self) -> Vec<Slide> {
+        // A finished recipe installs its own image, whatever is picked here.
+        let leaf = match &self.finished {
+            Some(recipe) => self.system.leaf_in(recipe),
+            None => self.system.leaf_of(&self.image),
+        };
+        let carousel = leaf.as_ref().map_or(&[][..], |leaf| &leaf.carousel);
+        let readable = |path: &String| {
+            std::path::Path::new(path).is_file() && std::fs::File::open(path).is_ok()
+        };
+        let slides = self.system.brand.slides_or(carousel).into_iter();
+        let slides = slides.map(|slide| {
+            let image = match logo_source(&slide.image, offline::in_flatpak()) {
+                LogoSource::File(path) => Some(path).filter(readable),
+                _ => None,
+            };
+            Slide {
+                title: slide.title,
+                description: slide.description,
+                image,
+            }
+        });
+        // A picture that is not there can leave a slide with nothing to show.
+        let shows =
+            |s: &Slide| !s.title.is_empty() || !s.description.is_empty() || s.image.is_some();
+        slides.filter(shows).collect()
     }
 
     fn passphrase_page(&self) -> Screen {
@@ -771,6 +957,19 @@ impl Wizard {
             step,
             count,
         })];
+        let slides = self.slides();
+        if let Some(at) = self.slide.checked_rem(slides.len()) {
+            blocks.push(Block::Slide(slides[at].clone()));
+        }
+        let lines = source_check::source_reuse_lines(state.source_reuse.as_ref());
+        let lines = lines.iter().filter_map(|(key, value)| {
+            words::table_line(&self.system.brand, &words::REUSE_PROGRESS, key, value)
+        });
+        // A product hides a line by leaving it empty.
+        let lines: Vec<_> = lines.filter(|line| !line.is_empty()).collect();
+        if !lines.is_empty() {
+            blocks.push(Block::Notice(Tone::Info, lines.join("\n")));
+        }
         if self.run.unstoppable {
             blocks.push(notice(Tone::Info, words::NO_STOP));
         }
@@ -939,12 +1138,22 @@ impl Wizard {
                 let step = &self.run.progress.step_id;
                 // A step that is not known here may be one that writes.
                 let early = self.system.daemon && disk_changed_at(step) == Some(false);
-                let head = if early {
+                let progress = &self.run.progress;
+                // Before the first step the copy is all that a cancel stops.
+                let copying =
+                    source_check::copy_cancel(progress.source_reuse.as_ref(), progress.step);
+                let head = if early || copying {
                     &words::STOP_EARLY
                 } else {
                     &words::STOP
                 };
-                let mut screen = self.head(Icon::Stopped, head, Vec::new());
+                let key = "progress_reuse_cancel";
+                let words_of_copy = copying.then(|| {
+                    words::table_line(&self.system.brand, &words::REUSE_PROGRESS, key, "")
+                });
+                let blocks = words_of_copy.flatten().filter(|line| !line.is_empty());
+                let blocks = blocks.map(|line| Block::Notice(Tone::Info, line));
+                let mut screen = self.head(Icon::Stopped, head, blocks.into_iter().collect());
                 let stop = Button::new("cancel-install", say(words::CANCEL_INSTALL));
                 screen.buttons = vec![back(words::KEEP_INSTALLING), stop.kind(Kind::Destructive)];
                 screen
@@ -957,6 +1166,12 @@ impl Wizard {
                 let mut screen = self.head(Icon::Warning, head, Vec::new());
                 let leave = Button::new("leave", say(words::LEAVE_NOW));
                 screen.buttons = vec![back(words::BACK), leave.kind(Kind::Destructive)];
+                screen
+            }
+            Dialog::Credits => {
+                let text = Block::Text(self.system.credits.clone());
+                let mut screen = self.head(Icon::Info, &words::CREDITS, vec![text]);
+                screen.buttons = vec![back(words::BACK)];
                 screen
             }
             Dialog::Phone(server) => {

@@ -21,6 +21,9 @@ const FADE: f32 = 32.0;
 const FIELD: &str = "-entry";
 /// Below this width the buttons at the sides move under the page, as in GNOME Setup.
 const NARROW: f32 = 700.0;
+/// Below this height a long list has no picture over it and its title is in the header bar,
+/// which leaves the room to its rows.
+const LOW: f32 = 600.0;
 /// How far from the edge the buttons at the sides are.
 const SIDE: f32 = 18.0;
 
@@ -58,12 +61,14 @@ impl App for Installer {
 
     fn view(&self, cx: &ViewCx) -> Window<Self> {
         let s = &cx.style;
-        let window = Window::new(page(cx, &self.0.screen()));
+        // Where a second disk can follow, a tap on a disk only picks it.
+        let goes_on = !self.0.var_possible();
+        let window = Window::new(page(cx, &self.0.screen(), goes_on));
         match self.0.dialog() {
             None => window,
             // With only words in it, it is a question.
             Some(over) if over.blocks.is_empty() => window.alert(Some(question(&over))),
-            Some(over) => window.dialog(Some(panel(s, &over))),
+            Some(over) => window.dialog(Some(panel(s, &over, cx.height))),
         }
     }
 }
@@ -93,19 +98,23 @@ fn is_full(screen: &Screen) -> bool {
     })
 }
 
-fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
+fn page(cx: &ViewCx, screen: &Screen, goes_on: bool) -> Page<Installer> {
     let s = &cx.style;
     let is_list = |block: &Block| matches!(block, Block::List { .. });
     let long = screen.blocks.iter().any(is_list);
     // The first page asks which of two ways to go, so both are under it, as in GNOME Setup.
     let wide = cx.width >= NARROW && screen.id != "welcome";
-    let taps = screen.blocks.iter().any(is_taps);
+    let taps = goes_on && screen.blocks.iter().any(is_taps);
+    let low = long && cx.height < LOW;
     let size = match screen.id {
         _ if is_full(screen) => 48.0,
         "welcome" | "install" | "done" => 160.0,
         _ => 96.0,
     };
-    let mut top = vbox(GAP).child(head(s, screen, size));
+    let mut top = vbox(GAP).child(match low {
+        true => Raw(centered(&screen.line).font(s.label(LabelStyle::Paragraph))),
+        false => head(s, screen, size),
+    });
     let mut middle = vbox(18.0).margin(0.0, if long { 6.0 } else { 0.0 });
     let mut bottom = vbox(GAP).margin(0.0, 18.0);
     for block in &screen.blocks {
@@ -113,10 +122,10 @@ fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
             // Only the rows scroll. What is around them stays.
             Block::List { search, choices } => {
                 top = top.child(find(search));
-                middle = middle.child(match search.problem.is_empty() {
-                    true => checked(s, choices),
-                    false => PreferencesGroup::new().placeholder(&search.problem),
-                });
+                middle = match search.problem.is_empty() {
+                    true => middle.child(checked(s, choices)),
+                    false => middle.child(PreferencesGroup::new().placeholder(&search.problem)),
+                };
             }
             _ if long => bottom = bottom.child(draw(s, block)),
             Block::Choices(choices) if taps && is_taps(block) => {
@@ -141,7 +150,7 @@ fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
             .filter(|_| wide && !taps)
             .map(|one| round(one, "go-next-symbolic").style(ButtonStyle::Suggested)),
     };
-    // The title is the place it is scrolled to, and is not shown.
+    // The title of the page is the place it is scrolled to, and is not shown.
     let title = format!("{} {}", screen.id, screen.title);
     let content = Clamp::new(middle).max_width(WIDTH);
     let body = format!("body-{}", screen.id);
@@ -155,7 +164,12 @@ fn page(cx: &ViewCx, screen: &Screen) -> Page<Installer> {
         Page::content(title, Faded(body, Box::new(sides.around(all))))
     };
     let page = page.bottom_bar(Clamp::new(bottom).max_width(WIDTH));
-    let page = page.title_widget(Raw(row()));
+    let page = page.title_widget(Raw(match low {
+        true => centered(&screen.title)
+            .role("heading")
+            .font(s.label(LabelStyle::Heading)),
+        false => row(),
+    }));
     match back.is_some() && !wide {
         true => page.back(|app: &mut Installer, ev| ask(app, ev, |w| w.press("back"))),
         false => page,
@@ -204,7 +218,8 @@ impl Widget<Installer> for Around {
     }
 }
 
-/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk.
+/// Whether a tap on a row of it goes on: GNOME Setup has no "Next" for the disk. Not where a
+/// disk for /var can be picked after it.
 fn is_taps(block: &Block) -> bool {
     matches!(block, Block::Choices(choices) if choices.id == "disk")
 }
@@ -232,11 +247,11 @@ fn tapped(s: &Style, choices: &Choices) -> Container<Installer> {
             false => row.value(&choice.badge),
         }
     });
-    vbox(0.0).child(PreferencesGroup::new().rows(rows))
+    vbox(0.0).child(arrows("list", choices, PreferencesGroup::new().rows(rows)))
 }
 
 /// A long list, where the row that is picked has a check mark at its end.
-fn checked(s: &Style, choices: &Choices) -> PreferencesGroup<Installer> {
+fn checked(s: &Style, choices: &Choices) -> Arrows {
     let list = choices.id;
     let rows = choices.rows.iter().map(|choice| {
         let id = choice.id.clone();
@@ -250,13 +265,16 @@ fn checked(s: &Style, choices: &Choices) -> PreferencesGroup<Installer> {
             false => row,
         }
     });
-    PreferencesGroup::new().rows(rows)
+    arrows("list", choices, PreferencesGroup::new().rows(rows))
+}
+
+fn centered(words: &str) -> El {
+    text(words.to_owned()).wrap().align(Align::Center).w_full()
 }
 
 fn head(s: &Style, screen: &Screen, size: f32) -> Raw {
-    let words = |words: &str| text(words.to_owned()).wrap().align(Align::Center).w_full();
-    let title = words(&screen.title).role("heading").font(s.title_1());
-    let line = words(&screen.line).font(s.label(LabelStyle::Paragraph));
+    let title = centered(&screen.title).role("heading").font(s.title_1());
+    let line = centered(&screen.line).font(s.label(LabelStyle::Paragraph));
     let words = col().w_full().gap(6.0).child(title).child(line);
     let gap = if size < 96.0 { GAP } else { 24.0 };
     let head = col().w_full().items_center().gap(gap);
@@ -318,13 +336,33 @@ fn question(screen: &Screen) -> AlertDialog<Installer> {
     })
 }
 
-fn panel(s: &Style, screen: &Screen) -> Dialog<Installer> {
+/// What it holds, in a room of this height.
+struct High(f32, Faded);
+
+impl Widget<Installer> for High {
+    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
+        let place = col().w_full().h(self.0);
+        place.child(Box::new(self.1).build(b))
+    }
+}
+
+fn panel(s: &Style, screen: &Screen, window: f32) -> Dialog<Installer> {
+    let high = (window - 260.0).clamp(120.0, 360.0);
     let line = Label::new(&screen.line).centered();
     let content = vbox(18.0).margin(24.0, 12.0).child(line);
-    let content = screen
-        .blocks
-        .iter()
-        .fold(content, |all, one| all.child(draw(s, one)));
+    let content = screen.blocks.iter().fold(content, |all, one| match one {
+        // A long text scrolls in its own room, and the buttons stay under it.
+        Block::Text(_) => {
+            let text = Faded("text".into(), Box::new(draw(s, one)));
+            all.child(High(high, text))
+        }
+        // A smaller code in a low window, so the button under it stays in view.
+        Block::Code(code, words) => {
+            let size = (window - 330.0).clamp(120.0, 200.0);
+            all.child(coded(code, words, size))
+        }
+        _ => all.child(draw(s, one)),
+    });
     let dialog = |content| {
         Dialog::new(&screen.title, content)
             .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape))
@@ -341,6 +379,13 @@ fn panel(s: &Style, screen: &Screen) -> Dialog<Installer> {
             dialog(content.child(hbox(GAP).centered().children(buttons)))
         }
     }
+}
+
+/// Something for a phone to scan, of this size, with what is said below it.
+fn coded(code: &Code, words: &str, size: f32) -> Container<Installer> {
+    let words = Label::new(words).style(LabelStyle::Monospace).centered();
+    let code = Raw(squares(code, size).self_center());
+    vbox(GAP).child(code).child(words)
 }
 
 /// A part of a page.
@@ -361,6 +406,22 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
             let bar = ProgressBar::new(progress.fraction.into()).label(&progress.step);
             all.child(words.child(count)).child(bar)
         }
+        Block::Slide(slide) => {
+            let picture = slide
+                .image
+                .as_deref()
+                .filter(|path| icon::is_colorful(path));
+            let picture = picture.map(|path| Raw(icon::any(path, 128.0, s.fg).self_center()));
+            let mut all = picture.into_iter().fold(all, Container::child);
+            if !slide.title.is_empty() {
+                let title = Label::new(&slide.title).style(LabelStyle::Heading);
+                all = all.child(title.centered());
+            }
+            if !slide.description.is_empty() {
+                all = all.child(Label::new(&slide.description).centered());
+            }
+            all
+        }
         Block::Key { key, code } => {
             let key = Label::new(key).style(LabelStyle::Monospace).centered();
             let card = vbox(GAP).card().margin(18.0, 18.0).centered();
@@ -369,11 +430,7 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
                     .child(key.selectable()),
             )
         }
-        Block::Code(code, words) => {
-            let words = Label::new(words).style(LabelStyle::Monospace).centered();
-            all.child(Raw(squares(code, 200.0).self_center()))
-                .child(words)
-        }
+        Block::Code(code, words) => all.child(coded(code, words, 200.0)),
         Block::Buttons(buttons) => {
             let buttons = buttons.iter().map(|one| button(one).pill());
             all.child(hbox(GAP).centered().children(buttons))
@@ -442,8 +499,50 @@ fn find(search: &Field) -> Entry<Installer> {
         .on_activate(|app, ev| ask(app, ev, Wizard::enter))
 }
 
-fn list(choices: &Choices) -> PreferencesGroup<Installer> {
-    PreferencesGroup::new().rows(rows(choices))
+/// Rows that are one stop of the Tab key, as in a `GtkListBox`: it comes in at the row that
+/// is picked, and the arrow keys move from there. rune-adwaita's group does not do that itself.
+/// The arrows do not pick: a pick can take the focus to a field, or drop what was typed.
+struct Arrows {
+    role: &'static str,
+    name: String,
+    picked: Option<String>,
+    rows: PreferencesGroup<Installer>,
+}
+
+impl Widget<Installer> for Arrows {
+    fn build(self: Box<Self>, b: &mut Build<'_, Installer>) -> El {
+        let all = col()
+            .w_full()
+            .role(self.role)
+            .label(self.name)
+            .focus_group()
+            // Rune would press each radio button that the arrows pass.
+            .no_focus_follows();
+        let all = match self.picked {
+            Some(key) => all.focus_group_active(key),
+            None => all,
+        };
+        all.child(Box::new(self.rows).build(b))
+    }
+}
+
+fn arrows(role: &'static str, of: &Choices, rows: PreferencesGroup<Installer>) -> Arrows {
+    let picked = of.current.as_ref().map(|id| format!("{}-{id}", of.id));
+    Arrows {
+        role,
+        name: of.name.clone(),
+        picked,
+        rows,
+    }
+}
+
+/// Radio buttons, where Space picks the row that has the focus.
+fn list(choices: &Choices) -> Arrows {
+    arrows(
+        "radiogroup",
+        choices,
+        PreferencesGroup::new().rows(rows(choices)),
+    )
 }
 
 fn rows(choices: &Choices) -> impl Iterator<Item = RadioRow<Installer>> + '_ {

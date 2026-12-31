@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 use crate::companion;
 use crate::gate;
 use crate::install;
+use crate::recipe::Image;
 use crate::region::Regions;
 use crate::run;
 use crate::screen::Paragraph;
@@ -16,7 +17,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 34] = [
+pub const NAMES: [&str; 37] = [
     "welcome",
     "language",
     "keyboard",
@@ -27,6 +28,7 @@ pub const NAMES: [&str; 34] = [
     "network",
     "disk",
     "no-disk",
+    "var-disk",
     "wipe-or-free",
     "encryption",
     "passphrase",
@@ -34,6 +36,7 @@ pub const NAMES: [&str; 34] = [
     "phone",
     "confirm",
     "confirm-erase",
+    "confirm-source",
     "install",
     "install-log",
     "cannot-stop",
@@ -51,6 +54,7 @@ pub const NAMES: [&str; 34] = [
     "requirements-cpu",
     "requirements-uefi",
     "rst",
+    "credits",
 ];
 
 /// A laptop with another system on its disk, a second disk and two that can't be used.
@@ -88,6 +92,17 @@ fn probe() -> Value {
     })
 }
 
+/// Made-up people, more than fit in a window.
+fn credits() -> Vec<Paragraph> {
+    let sections = ["Maintainers", "Contributors", "Thanks"];
+    let people = ["Alex", "Kim", "Noor", "Robin", "Sam", "Toni", "Yuki", "Zoe"];
+    let section = |title: &&str| {
+        let names = people.map(|name| Paragraph::Text(format!("{name} · {title}")));
+        std::iter::once(Paragraph::Heading((*title).into())).chain(names)
+    };
+    sections.iter().flat_map(section).collect()
+}
+
 /// The made-up computer, with fishermand on it.
 pub fn system(brand: branding::Branding) -> System {
     let facts = daemon_probe_to_facts(&probe(), &Value::Null).expect("the probe above is one");
@@ -102,6 +117,8 @@ pub fn system(brand: branding::Branding) -> System {
     let mut system = System::new(Map::new(), brand, facts, catalog);
     system.daemon = true;
     system.demo = true;
+    // The made-up disks have no answer of their own.
+    system.has_filesystem = |_| Some(true);
     system.regions = Regions {
         lists: [
             list(&[
@@ -172,7 +189,26 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             }] })
             .to_string();
         }
+        // Only the deprecated command can copy the system that runs.
+        "confirm-source" => {
+            system.daemon = false;
+            system.facts.is_live = false;
+            system.recipe.remove("imgref");
+            let store = include_str!("../../probe/fixtures/bootc-store/store-inaccessible.json");
+            let store: Value = serde_json::from_str(store).expect("CI has it");
+            let probe = json!({
+                "protocol_version": 1, "live": { "is_live": false }, "bootc_store": store,
+            });
+            system.facts.raw = probe.to_string();
+        }
         "rst" => system.facts.intel_rst = true,
+        // Only the deprecated command takes a second disk.
+        "var-disk" => {
+            system.daemon = false;
+            let composefs = json!(false);
+            system.recipe.insert("composeFsBackend".into(), composefs);
+        }
+        "credits" => system.credits = credits(),
         "prerelease" => system.disclaimer = Some(String::new()),
         "eula" => {
             let heading = |text: &str| Paragraph::Heading(text.into());
@@ -196,15 +232,20 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
     let mut wizard = Wizard::new(system, desktop);
     let page = PAGES.into_iter().find(|page| page.id() == name);
     let page = page.unwrap_or(match name {
-        "no-disk" | "rst" => Page::Disk,
+        "no-disk" | "rst" | "var-disk" => Page::Disk,
         "phone" => Page::Account,
-        "confirm" | "confirm-erase" => Page::Account,
+        "confirm" | "confirm-erase" | "confirm-source" => Page::Account,
         "install-log" | "cannot-stop" | "stop" => Page::Progress,
         "leave" => Page::Recovery,
         name if name.starts_with("requirements") => Page::Welcome,
+        "credits" => Page::Welcome,
         _ => Page::Done,
     });
     wizard.gate = gate::find(name);
+    if name == "confirm-source" {
+        // The image that the store above runs.
+        wizard.image = Image::Custom("ghcr.io/example/os:stable".into());
+    }
     // What comes before the page.
     if page >= Page::Disk && name != "no-disk" {
         wizard.show(Page::Disk);
@@ -235,6 +276,11 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         wizard.page = page;
     }
     match name {
+        "var-disk" => {
+            wizard.show(page);
+            wizard.toggle("var-disk", true);
+            wizard.pick("var-target", "/dev/sda");
+        }
         "network" => {
             wizard.page = page;
             wizard.network = Network::Offline;
@@ -243,12 +289,13 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
             wizard.page = page;
             wizard.toggle("accept", true);
         }
-        "confirm" | "confirm-erase" => {
+        "confirm" | "confirm-erase" | "confirm-source" => {
             wizard.show(page);
             wizard.ask_to_begin();
         }
         "passphrase" => wizard.page = page,
         "phone" => wizard.dialog = Some(Dialog::Phone(None::<companion::Server>)),
+        "credits" => wizard.dialog = Some(Dialog::Credits),
         "install-log" => wizard.toggle("details", true),
         "cannot-stop" => wizard.run.unstoppable = true,
         "stop" => wizard.dialog = Some(Dialog::Stop),
