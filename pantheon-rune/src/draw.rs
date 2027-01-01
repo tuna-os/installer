@@ -10,7 +10,9 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_pantheon::rune::edit::Key;
-use rune_pantheon::rune::{Color, El, KeyEvent, ScrollSpec, Shape, canvas, col, el, row};
+use rune_pantheon::rune::{
+    Color, El, KeyEvent, LiveRegion, ScrollSpec, Shape, canvas, col, el, row,
+};
 use rune_pantheon::{
     App, Build, Button, ButtonStyle, CheckButton, Entry, Event, HEADER_HEIGHT, HeaderLabel, Label,
     ListBox, ListRow, LogView, MessageDialog, ProgressBar, Style, icon, scrolled, window,
@@ -59,6 +61,7 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
             Effect::CopySecret(text, stays) => {
                 ev.tx.copy_secret(text, stays);
             }
+            Effect::Say(title) => ev.tx.announce(title, LiveRegion::Polite),
             Effect::Close => ev.close(),
         }
     }

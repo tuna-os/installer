@@ -11,7 +11,7 @@ use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_libcosmic::prelude::*;
 use rune_libcosmic::rune::edit::Key;
-use rune_libcosmic::rune::{Align, Color, KeyEvent, ScrollSpec, Shape, canvas};
+use rune_libcosmic::rune::{Align, Color, KeyEvent, LiveRegion, ScrollSpec, Shape, canvas};
 use rune_libcosmic::rune_desktop::icon as theme;
 
 /// The widest that a page gets: one in the middle, and one with much on it.
@@ -36,6 +36,7 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
             Effect::CopySecret(text, stays) => {
                 ev.tx.copy_secret(text, stays);
             }
+            Effect::Say(title) => ev.tx.announce(title, LiveRegion::Polite),
             Effect::Close => ev.close(),
         }
     }

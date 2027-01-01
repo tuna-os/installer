@@ -9,7 +9,7 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_dux::rune::edit::{Key, KeyEvent};
-use rune_dux::rune::{Align, Color, El, ScrollSpec, TextStyle, col, row, text};
+use rune_dux::rune::{Align, Color, El, LiveRegion, ScrollSpec, TextStyle, col, row, text};
 use rune_dux::rune_desktop::{App, Build, Event, icon};
 use rune_dux::{
     Button, ButtonKind, ListItem, Overlay, RADIUS_L, RadioList, SPACE_L, SPACE_M, SPACE_S,
@@ -42,6 +42,7 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
             Effect::CopySecret(text, stays) => {
                 ev.tx.copy_secret(text, stays);
             }
+            Effect::Say(title) => ev.tx.announce(title, LiveRegion::Polite),
             Effect::Close => ev.close(),
         }
     }

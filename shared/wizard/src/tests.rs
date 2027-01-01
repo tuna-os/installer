@@ -436,8 +436,11 @@ fn from_the_first_page_to_the_last() {
     w.go("erase");
     // The demo is over at once here. A passphrase has no key from this backend.
     assert_eq!(w.page, Page::Done);
-    assert_eq!(w.effects()[0], Effect::Blur);
-    assert_eq!(w.screen().title, "Example OS is installed");
+    let effects = w.effects();
+    assert_eq!(effects[0], Effect::Blur);
+    let title = "Example OS is installed";
+    assert_eq!(effects.last(), Some(&Effect::Say(title.into())));
+    assert_eq!(w.screen().title, title);
     assert!(has(&w.screen(), "restart") && !has(&w.screen(), "try-again"));
     assert_eq!(w.field("password"), "", "it is of no use any more");
     w.enter();
@@ -1542,7 +1545,7 @@ fn a_picture_of_a_list_is_scrolled_to_what_is_chosen() {
     ];
     for (name, row) in cases {
         let mut wizard = preview::open(name, Desktop::default()).unwrap();
-        assert_eq!(wizard.effects(), [Effect::Scroll(row.into())], "{name}");
+        assert_eq!(wizard.effects()[0], Effect::Scroll(row.into()), "{name}");
     }
 }
 
@@ -2798,7 +2801,7 @@ fn the_log_of_a_failed_install_can_be_copied() {
 fn live_media_can_be_tried() {
     let mut w = preview::open("welcome", Desktop::default()).unwrap();
     w.go("close");
-    assert_eq!(w.effects(), [Effect::Close]);
+    assert_eq!(w.effects()[0], Effect::Close);
     w.system.facts.is_live = false;
     assert!(!has(&w.screen(), "close"));
 }
