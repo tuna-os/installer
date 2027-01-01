@@ -27,7 +27,7 @@ schema only.
 - PATCH: no reader sees a change in its fields.
 
 Contracts version: `2.26.2`
-Contracts sha256: `33873e146fa6977c68d236e644228e4ea70a64c250bd6a6da8e875d1b589d4b5`
+Contracts sha256: `40510127bdd15e26e07077d56c3a1d152012a3f4262880353414203339abf8f7`
 
 ## 2027-01-01: xfce-rune follows Xfce's window scaling on X11 (#901)
 
