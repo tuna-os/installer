@@ -557,7 +557,9 @@ fn summary(b: &Build<'_, Installer>, facts: &[Fact]) -> El {
             .items_center()
             .gap(GAP)
             .child(picture(b, fact.icon, 24.0));
-        let value = label(b, &fact.value).selectable(true).shrink().min_w(0.0);
+        // An image reference has no space to break at, and a long name beside it takes room.
+        let value = label(b, &fact.value).selectable(true).wrap_anywhere();
+        let value = value.shrink().min_w(0.0);
         let value = row().w_full().min_h(24.0).items_center().child(value);
         (name.child(dim(b, &fact.name)), value)
     });

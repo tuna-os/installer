@@ -5,7 +5,7 @@ use bootc_wizard::bootc_shared::branding::{LogoSource, logo_source};
 use bootc_wizard::bootc_shared::offline::in_flatpak;
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
-    self, Block, Choices, Code, Field, Kind, Paragraph, Picture, Screen, Step, Switch, Tone,
+    self, Block, Choices, Code, Fact, Field, Kind, Paragraph, Picture, Screen, Step, Switch, Tone,
 };
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
@@ -14,8 +14,8 @@ use rune_plasma::rune::{Align, Color, El, ScrollSpec, Shape, canvas, col, el, ro
 use rune_plasma::{
     App, Build, Button, Dialog, Event, FormCard, InlineMessage, MessageKind, PickerList, RadioRow,
     Style, TextField, center_row, centered_page, check_row, expander_row, growing_view, heading,
-    icon, label, progress_bar, radio_group, scroll_view, search_field, switch_row, units,
-    value_row, wide_row, window,
+    icon, label, progress_bar, radio_group, scroll_view, search_field, switch_row, units, wide_row,
+    window,
 };
 
 /// How wide the cards are.
@@ -318,16 +318,34 @@ fn block(b: &mut B<'_>, block: &Block) -> El {
     }
 }
 
+/// A fact: its name, and its value at the end. The kit's `value_row` does not wrap a long
+/// value in a dialog, and draws it over the name.
+fn fact_row(b: &B<'_>, fact: &Fact) -> El {
+    let s = Style::of(&b.look);
+    let name = text(fact.name.clone())
+        .font(s.body())
+        .color(s.disabled_text);
+    let value = text(fact.value.clone()).font(s.body()).color(s.text);
+    let value = value.wrap_anywhere().align(Align::End).selectable(true);
+    row()
+        .w_full()
+        .min_h(34.0)
+        .items_center()
+        .gap(GAP)
+        .px(GAP)
+        .py(units::SMALL_SPACING)
+        .child(picture(b, fact.icon, 24.0))
+        .child(name)
+        .child(value.grow(1.0).shrink().min_w(0.0))
+}
+
 /// What goes in a card, row by row.
 fn rows(b: &mut B<'_>, block: &Block) -> Vec<El> {
     match block {
         Block::Choices(choices) => vec![radios(b, choices)],
         Block::Fields(all) => all.iter().map(|one| field(b, one)).collect(),
         Block::Switch(one) => vec![switch(b, one)],
-        Block::Summary(facts) => facts
-            .iter()
-            .map(|fact| value_row(b, picture(b, fact.icon, 24.0), &fact.name, &fact.value))
-            .collect(),
+        Block::Summary(facts) => facts.iter().map(|fact| fact_row(b, fact)).collect(),
         Block::Key { key, code } => {
             let s = Style::of(&b.look);
             // It is copied or scanned, never read aloud.
