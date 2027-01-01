@@ -145,18 +145,18 @@
       "flat": 0.8088,
       "ink": 0.0222,
       "stddev": 0.09034569338781728,
-      "sha256": "6c8c6ea7685f5cdb6dfd59b7ff9e45ee6d102382220dd95b82e1f54f1ac81244",
+      "sha256": "17f1bfacfb6de9ad82dbe8a4c716f036adc0d98879d4303d12b0604b9d12b96e",
       "text_excerpt": "Step 1 of 9 \u00b7 Welcome \u2b22 Welcome to TunaOS Install this system \u2014 no download required. Try TunaOS Try TunaOS Install now Install now Enter Continue Tab Next field This computer does not meet the minimum requirements It has less than 4 GB of "
     },
     {
       "name": "02-session",
       "png": "docs/screenshots/02-session.png",
       "rendered": true,
-      "colours": 556,
+      "colours": 555,
       "flat": 0.4277666666666667,
       "ink": 0.0418,
       "stddev": 0.10643734614888739,
-      "sha256": "5288d2e1f217f960b2c9dd85c0673e67ebabf98cceba062265d15d3021c643d7",
+      "sha256": "635025264142bc293847511ef315bb2105b620ef82b83de34efbed7ef1cf7c76",
       "text_excerpt": "Step 2 of 9 \u00b7 Session Session Keyboard, language and time zone for this live session and for the installed system, and the network. Keyboard and language Keyboard English (US) Language English (US) Timezone Berlin (Europe) Network Connected"
     },
     {
@@ -177,8 +177,8 @@
       "colours": 484,
       "flat": 0.6199333333333333,
       "ink": 0.11003333333333333,
-      "stddev": 0.10557607011149404,
-      "sha256": "da8e4ee577e2fb8859e8b44607083a81bba39cf9741584ad8160d74c0560dae0",
+      "stddev": 0.10556755838076784,
+      "sha256": "58c7ddd783c2527679e02bf86b0fbfc659ed9bb247ee0b7974e30777eb8dfa58",
       "text_excerpt": "Step 4 of 9 \u00b7 Disk Destination Everything on /dev/sda will be erased. This cannot be undone. Samsung SSD 870 EVO 500GB /dev/sda  \u00b7  465.8 GiB  \u00b7  SATA Extreme SSD /dev/sdc  \u00b7  931.5 GiB  \u00b7  USB Cruzer Blade /dev/sdd  \u00b7  59.6 GiB  \u00b7  USB WD_"
     },
     {
@@ -188,8 +188,8 @@
       "colours": 521,
       "flat": 0.4215333333333333,
       "ink": 0.2012,
-      "stddev": 0.11962846478068354,
-      "sha256": "427d4845e87d359582fcbeb8ea473189dba1cb7d9249376f14b58c08630d9251",
+      "stddev": 0.11963561917385698,
+      "sha256": "55a09312f3353721083d7d22cf240b2b35c01a656957598b3c65edd60703ee0a",
       "text_excerpt": "Step 5 of 9 \u00b7 Encryption Disk encryption Encryption protects your files if the disk is lost or stolen. It cannot be turned on later without reinstalling. No encryption Anyone with the disk can read your files. Passphrase You'll type it at e"
     },
     {
@@ -255,7 +255,7 @@
       "flat": 0.7545,
       "ink": 0.011333333333333334,
       "stddev": 0.047190417491389754,
-      "sha256": "d74c76aad23853b70431f4c31a070195805259e17d5199b8eacbec9abe621e20",
+      "sha256": "eeb6b17392b79dc139e7d45a92537327d8f635b2d047ac08679fdb9e7ce0e799",
       "text_excerpt": "Step 10 of 10 \u00b7 Done \u2713 TunaOS is installed Remove the installation media and restart the computer. The new system has not started yet, so nothing has checked it.\n\nThe installation has no installation receipt. Take a tour Take a tour Close C"
     },
     {
@@ -266,7 +266,7 @@
       "flat": 0.41036666666666666,
       "ink": 0.039066666666666666,
       "stddev": 0.10955738937997742,
-      "sha256": "334e281bca2873347338e121aa45b964cf93c30675e7b05e60daf85da4fee09c",
+      "sha256": "006826fe075b18cbbacdb2fb836256621ccbf0a2354c7f60d9c42cf29547cd73",
       "text_excerpt": "Step 8 of 10 \u00b7 Installing Installing TunaOS\u2026 Step 5 of 8 \u2014 Installing OS [1/8] Partitioning disk\n[2/8] Formatting EFI partition\n[3/8] Formatting root filesystem\n[4/8] Mounting filesystem\n[5/8] Installing OS\n  Pulling image: layer 18/71\n  Pu"
     },
     {
@@ -343,7 +343,7 @@
       "flat": 0.9004666666666666,
       "ink": 0.025,
       "stddev": 0.08965948897511673,
-      "sha256": "e17f83a1f3817ab9d250b7cd5ff193ddb3b5d8e202176c59cbff5568a61edfa4",
+      "sha256": "d0c9a3061df0a551b4eec0ec4cd80ae1ba52d451c95bf606874d399b91079c3c",
       "text_excerpt": "Step 13 of 14 \u00b7 Recovery key Back Up Recovery Key Save your recovery key If your disk fails to unlock automatically, you will need this recovery key to access your data. Save it somewhere safe, like a password manager or a printed copy. mkt"
     },
     {
