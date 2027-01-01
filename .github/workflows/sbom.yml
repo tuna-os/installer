@@ -81,7 +81,7 @@ jobs:
           FRONTEND: ${{ matrix.frontend }}
         run: python3 shared/ci/flatpak_sbom.py stage --frontend "$FRONTEND" --into "sbom-src/$FRONTEND"
 
-      - uses: anchore/sbom-action@v0.24.3
+      - uses: anchore/sbom-action@v0.24.4
         with:
           path: sbom-src/${{ matrix.frontend }}
           format: spdx-json

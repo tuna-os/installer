@@ -6,6 +6,7 @@ import re
 import tomllib
 
 import pytest
+import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FRONTENDS = [
@@ -226,7 +227,7 @@ def e2e_jobs():
 @pytest.mark.parametrize("frontend", FRONTENDS)
 def test_the_vm_install_test_has_it(frontend):
     trigger, drive, install = e2e_jobs()
-    assert f'- "{frontend}/**"' in trigger
+    assert f"            {frontend}/**\n" in drive
     for job in (drive, install):
         matrix = re.search(r"desktop: \[(.*)\]", job)
         assert matrix, "the job is not a matrix over the desktops"
@@ -267,8 +268,8 @@ def test_a_change_to_what_its_flatpak_takes_builds_it(frontend):
     # A manifest with a `subdir` names its own files from there.
     used = {f"{frontend}/{u}" if (ROOT / frontend / u).exists() else u for u in used}
     used = {u for u in used if (ROOT / u).exists() or u.endswith("/x.po")}
-    trigger = flatpak_workflow().split("\njobs:\n")[0]
-    globs = re.findall(r'- "([^"]+)"', trigger)
+    steps = yaml.safe_load(flatpak_workflow())["jobs"]["changes"]["steps"]
+    globs = steps[-1]["env"]["PATHS"].split()
 
     def covered(path):
         return any(re.fullmatch(glob.replace("**", "\0").replace("*", "[^/]*")

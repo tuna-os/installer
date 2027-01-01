@@ -32,7 +32,22 @@ schema only.
 - The six shipped frontends have nothing to do.
 
 Contracts version: `2.26.0`
-Contracts sha256: `d3c9002485c24e43a0b76b3b735fc011c835cb9fef051b4decb6a3d7b595f025`
+Contracts sha256: `c445eee2e7dbec8e6df8e42bc14cefc310ecd2293e555b19efdf12ea952f8355`
+
+## 2027-01-01: the frontends on Rune show the recovery key of the install
+
+- Changed (`wizard/src/install.rs`): the recovery key page shows `recoveryKey` of
+  the `complete` event and does not enrol it again. Without one (an older
+  daemon, or a passphrase set after the install) it makes and enrols a key as
+  before, on `luksNode` when the daemon names it.
+- Clarified (`flow/screens.yaml`, `flow/README.md`): both fields come from
+  tuna-os/fisherman#622 and not from #500.
+- The six shipped frontends have nothing to do: a key that they enrol replaces
+  the one of the install.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.25.2`
+Contracts sha256: `5a783fdae7f422da0ddfe4aba74de69d2a8a439bc075e44c3bdb4963d9ad4e6e`
 
 ## 2027-01-01: long facts of the question before the install (#779)
 

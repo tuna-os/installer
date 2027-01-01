@@ -34,6 +34,8 @@ pub struct Run {
     /// helps.
     pub(crate) needs_medium: bool,
     pub progress: Progress,
+    /// The encrypted partition, as the daemon named it. One before fisherman #622 names none.
+    luks_node: String,
     /// What the backend said, without the recovery key.
     pub text: String,
     log: Option<InstallLog>,
@@ -58,6 +60,7 @@ impl Run {
             unstoppable: false,
             needs_medium: false,
             progress: Progress::new(product),
+            luks_node: String::new(),
             text: String::new(),
             log: None,
             outcome: None,
@@ -446,6 +449,11 @@ impl Wizard {
         for line in said.lines() {
             self.run.say(line);
         }
+        if state == Terminal::Complete {
+            let text = |key: &str| event[key].as_str().unwrap_or("").to_owned();
+            self.run.progress.recovery_key = text("recoveryKey");
+            self.run.luks_node = text("luksNode");
+        }
         let outcome = match state {
             Terminal::Continue => return self.daemon_began(),
             Terminal::Complete => Outcome::Succeeded,
@@ -592,6 +600,14 @@ impl Wizard {
         }
     }
 
+    /// What the daemon is asked to put a key on.
+    fn encrypted(&self) -> String {
+        match self.run.luks_node.as_str() {
+            "" => self.disk.clone().unwrap_or_default(),
+            node => node.to_owned(),
+        }
+    }
+
     // The passphrase that the daemon takes after the install.
 
     pub(crate) fn save_passphrase(&mut self) {
@@ -600,11 +616,11 @@ impl Wizard {
         }
         self.key.busy = words::SAVING_PASSPHRASE;
         self.key.problem = "";
-        let disk = self.disk.clone().unwrap_or_default();
+        let node = self.encrypted();
         let passphrase = self.field("passphrase").to_owned();
         let save = move || {
             let mut conn = fishermand::connect("io.systemd.CryptEnroll")?;
-            fishermand::enroll_passphrase(&mut conn, &disk, &passphrase)
+            fishermand::enroll_passphrase(&mut conn, &node, &passphrase)
         };
         self.background(
             move || told(save()),
@@ -620,7 +636,8 @@ impl Wizard {
 
     // The recovery key.
 
-    /// The command already said the key; the daemon makes it when it is asked.
+    /// The install already said the key. An older daemon, or one that got the passphrase after
+    /// the install, makes it when it is asked.
     pub(crate) fn make_key(&mut self) {
         self.copied = false;
         self.key = RecoveryKey {
@@ -631,7 +648,7 @@ impl Wizard {
             self.key.key = EXAMPLE_KEY.into();
             return;
         }
-        if !self.system.daemon {
+        if !self.system.daemon || self.key_is_on_disk() {
             return;
         }
         self.key.busy = words::MAKING_KEY;
@@ -651,14 +668,19 @@ impl Wizard {
         );
     }
 
-    /// Puts the daemon's key on the disk before the page is left. The command's own is there.
+    /// The install made the key that the page shows, and put it on the disk.
+    fn key_is_on_disk(&self) -> bool {
+        !self.run.progress.recovery_key.is_empty()
+    }
+
+    /// Puts a key that was made here on the disk before the page is left.
     pub(crate) fn save_key(&mut self) {
-        if !self.system.daemon || self.system.demo {
+        if !self.system.daemon || self.system.demo || self.key_is_on_disk() {
             return self.advance();
         }
         self.key.busy = words::SAVING_KEY;
         self.key.problem = "";
-        let disk = self.disk.clone().unwrap_or_default();
+        let node = self.encrypted();
         let key = self.key.key.clone();
         // Sealed to the TPM alone, the disk has an empty passphrase so far.
         let unlock = match validate::needs_passphrase(&self.encryption) {
@@ -667,7 +689,7 @@ impl Wizard {
         };
         let save = move || {
             let mut conn = fishermand::connect("io.systemd.CryptEnroll")?;
-            fishermand::enroll_recovery(&mut conn, &disk, &key, &unlock)
+            fishermand::enroll_recovery(&mut conn, &node, &key, &unlock)
         };
         self.background(
             move || told(save()),

@@ -27,8 +27,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Cheap, and first: a broken manifest, or a pull request that cannot change
-  # the GNOME bundles, must not start three builds (#619).
+  # Cheap, and first: a broken manifest, or a change that cannot alter the
+  # GNOME bundles, must not start three builds (#619). A pull request only
+  # checks the manifests; the merge queue builds.
   gate:
     name: Flatpak gate
     runs-on: ubuntu-24.04
@@ -46,21 +47,24 @@ jobs:
         run: |
           python3 shared/ci/flatpak_manifest.py flatpak/org.bootcinstaller.*.json
           python3 flatpak/generate-devel.py --check
-      # A list of paths to skip, not of paths to build: an unknown path, an
-      # empty diff or a failed diff builds. --no-renames lists the old path of
-      # a moved file too. Every event but a pull request builds, because
-      # the release gate and release need the bundles of that exact commit.
+      # A pull request does not build: the merge queue does. There, the list
+      # is of paths to skip, not of paths to build: an unknown path, an empty
+      # diff or a failed diff builds. --no-renames lists the old path of a
+      # moved file too. Every other event builds, because the release gate and
+      # release need the bundles of that exact commit.
       - name: Decide whether to build
         id: decide
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           build=true
-          if [ "$EVENT_NAME" = "pull_request" ] &&
-            [ -n "$BASE" ] && [ -n "$PR_HEAD" ] &&
-            changed=$(git diff --no-renames --name-only "$BASE...$PR_HEAD") &&
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            build=false
+          elif [ "$EVENT_NAME" = "merge_group" ] &&
+            [ -n "$BASE" ] && [ -n "$HEAD" ] &&
+            changed=$(git diff --no-renames --name-only "$BASE...$HEAD") &&
             [ -n "$changed" ] &&
             ! grep -qvE '^(docs/|frontends/|\.tekton/|[^/]+\.md$)' <<<"$changed"; then
             build=false
