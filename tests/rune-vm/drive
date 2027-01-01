@@ -656,6 +656,9 @@ def main():
                     "org.a11y.Status", "IsEnabled", "b", "true"], check=False)
     Atspi.init()
     keys = Keyboard()
+    time.sleep(2)
+    if desktop in {"gnome", "pantheon"}:
+        keys.press("esc", pause=2)  # GNOME starts with its overview, which keeps the keys.
     scenes = [keyboard, orca, japanese, phone, access, looks]
     for scene in scenes:
         if wanted and scene.__name__ not in wanted:
