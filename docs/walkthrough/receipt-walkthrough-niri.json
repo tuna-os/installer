@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "53127044560",
+    "run_id": "53159351544",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "ba5e369df1d9bd12e14f82f58b271636f2c81778",
-    "harness_revision": "ba5e369df1d9bd12e14f82f58b271636f2c81778",
+    "source_revision": "c24c108230d82ca81844f12a192544935210c1fa",
+    "harness_revision": "c24c108230d82ca81844f12a192544935210c1fa",
     "image": {}
   },
   "observation": {
@@ -107,7 +107,7 @@
     {
       "name": "07-confirm.png",
       "mandatory": true,
-      "sha256": "a34df8b56057815a37b2fa2789106dc6bd960b399513ba6719448dfa04b10783"
+      "sha256": "f4fce564dd1d32b3b111cc5c330f232fd89ef11438394f7eb239770995678609"
     },
     {
       "name": "08-progress.png",
@@ -127,7 +127,7 @@
     {
       "name": "11-tour.png",
       "mandatory": true,
-      "sha256": "eeb6b17392b79dc139e7d45a92537327d8f635b2d047ac08679fdb9e7ce0e799"
+      "sha256": "d74c76aad23853b70431f4c31a070195805259e17d5199b8eacbec9abe621e20"
     },
     {
       "name": "12-cancel-confirm.png",
@@ -162,7 +162,7 @@
     {
       "name": "18-eula.png",
       "mandatory": true,
-      "sha256": "0278482908e76502a937f71800c56c2a311e8353981ed35a673a031ea984780f"
+      "sha256": "a4b068e430a3658db85cb3eee42719d2a8e7a7acf0108106e288a1579e9e8288"
     },
     {
       "name": "19-recovery.png",
@@ -172,7 +172,7 @@
     {
       "name": "20-handoff.png",
       "mandatory": true,
-      "sha256": "a01380864a4c854e572926e301de354488600b9df092faa7495ffa34ef8e0e2d"
+      "sha256": "f061985eb636002072bc200ebc67f36400f4e06b6e8839e83e924c57ec26699f"
     },
     {
       "name": "21-qr.png",
