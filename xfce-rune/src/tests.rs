@@ -1,8 +1,11 @@
 //! That every page can be drawn and used. What the pages do is tested in `shared/wizard`.
 
+use std::time::Duration;
+
 use bootc_wizard::preview;
-use bootc_wizard::screen::Block;
+use bootc_wizard::screen::{Block, Step};
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
+use bootc_wizard::xsettings::{HIGH_CONTRAST, theme_of, watch_theme};
 use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{Color, Env};
@@ -14,7 +17,7 @@ mod long_facts;
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
-use crate::draw::{Installer, add_icons, names_dark_theme};
+use crate::draw::{Installer, THEME, add_icons, trawl_shape};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -280,14 +283,91 @@ fn the_computer_name_stands_as_the_other_fields_do() {
     }
 }
 
+fn settings_of(theme: &str) -> String {
+    format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>")
+}
+
+/// The background of the window and the colour of a line on it.
+fn colors(t: &mut Tester<Installer>) -> Vec<(Color, Option<Color>)> {
+    let all = t.runtime().elements();
+    all.iter().map(|e| (e.fill, e.border_color)).collect()
+}
+
+/// In high contrast the border of a notice is as strong as the text.
+fn assert_faint_lines_are_strong(name: &str) {
+    let mut seen = 0;
+    for page in preview::NAMES {
+        let mut t = open(page);
+        for e in t.runtime().elements() {
+            if matches!(e.role, "alert" | "status") {
+                let border = e.border_color.expect("a notice has a border");
+                assert_eq!(border.a, 1.0, "{name}: {page}");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 0, "no notice in any page");
+}
+
 #[test]
-fn a_dark_theme_of_xfce_is_read_from_its_settings() {
-    let of = |theme| format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>");
-    assert_eq!(names_dark_theme(&of("Greybird-dark")), Some(true));
-    assert_eq!(names_dark_theme(&of("Adwaita-Dark")), Some(true));
-    assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
-    let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
-    assert_eq!(names_dark_theme(unset), None);
+fn an_open_window_follows_a_change_of_the_theme() {
+    let file = std::env::temp_dir().join(format!("xsettings-{}.xml", std::process::id()));
+    // A rename leaves no moment when the file is empty for the watcher to read.
+    let write = |name| {
+        let next = file.with_extension("new");
+        std::fs::write(&next, settings_of(name)).unwrap();
+        std::fs::rename(next, &file).unwrap();
+    };
+    write("Greybird");
+    let (tx, rx) = std::sync::mpsc::channel();
+    watch_theme(
+        vec![file.clone()],
+        Duration::from_millis(10),
+        move |theme| {
+            let _ = tx.send(theme);
+        },
+    );
+    assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(0));
+    let mut t = open("account");
+    let light = colors(&mut t);
+    let mut drawn = vec![light.clone()];
+    for name in ["Adwaita-dark", "HighContrast", "HighContrastInverse"] {
+        write(name);
+        let theme = rx.recv_timeout(Duration::from_secs(10)).expect(name);
+        assert_eq!(Some(theme), theme_of(&settings_of(name)), "{name}");
+        t.act(move |_, _| THEME.set(theme));
+        let now = colors(&mut t);
+        assert!(!drawn.contains(&now), "{name} looks as before");
+        drawn.push(now);
+        if theme & HIGH_CONTRAST != 0 {
+            assert_faint_lines_are_strong(name);
+        }
+    }
+    write("Greybird");
+    let theme = rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("light again");
+    t.act(move |_, _| THEME.set(theme));
+    assert_eq!(colors(&mut t), light);
+    std::fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn the_lines_of_the_step_indicator_are_strong_only_in_high_contrast() {
+    let step = Step { at: 1, of: 4 };
+    let fg = Color::WHITE;
+    let (line, knot) = (
+        format!("{:?}", fg.alpha(0.25)),
+        format!("{:?}", fg.alpha(0.35)),
+    );
+    let light = format!("{:?}", trawl_shape(800.0, step, fg, false));
+    assert!(light.contains(&line) && light.contains(&knot), "light look");
+    let strong = format!("{:?}", trawl_shape(800.0, step, fg, true));
+    assert!(
+        !strong.contains(&line),
+        "the line is faint in high contrast"
+    );
+    assert!(!strong.contains(&knot), "a knot is faint in high contrast");
 }
 
 #[test]

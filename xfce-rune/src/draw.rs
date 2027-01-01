@@ -1,8 +1,8 @@
 //! The wizard's screens with the widgets of Xfce: a heading with a picture on white, as Xfce's
 //! own dialogs have it, the trawl line of this frontend, and the buttons at the bottom right.
 
+use std::cell::Cell;
 use std::f32::consts::TAU;
-use std::sync::OnceLock;
 
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -10,7 +10,7 @@ use bootc_wizard::screen::{
 };
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
-use bootc_wizard::xsettings;
+use bootc_wizard::xsettings::{DARK, HIGH_CONTRAST};
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{
     Align, Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
@@ -57,23 +57,11 @@ fn picture(b: &Build<'_, Installer>, of: Icon, size: f32) -> El {
     icon::any(&of.name("", icon::is_colorful), size, color)
 }
 
-/// Whether `xsettings.xml` names a dark GTK theme, as Xfce's Appearance settings write it.
-/// `None` when the file names no theme.
-pub fn names_dark_theme(xml: &str) -> Option<bool> {
-    let theme = xsettings::setting(xml, "ThemeName")?;
-    Some(theme.to_ascii_lowercase().ends_with("-dark"))
-}
-
-/// Xfce's dark themes don't reach the toolkit: Xfce says nothing to the portal that it asks.
-/// So this reads the user's setting, then the system's.
-fn dark_theme() -> bool {
-    static DARK: OnceLock<bool> = OnceLock::new();
-    *DARK.get_or_init(|| {
-        let mut files = xsettings::files().into_iter();
-        files
-            .find_map(|xml| names_dark_theme(&xml))
-            .unwrap_or(false)
-    })
+thread_local! {
+    /// What the GTK theme of Xfce asks of the window: bit 0 is dark, bit 1 is high contrast. It
+    /// belongs to the thread of the window, which is the only one that sets it and draws with it,
+    /// so the tests, each on a thread of its own, do not see each other's.
+    pub static THEME: Cell<u8> = const { Cell::new(0) };
 }
 
 /// Does something in the wizard and then what it asks for.
@@ -97,7 +85,9 @@ pub struct Installer(pub Wizard);
 
 impl App for Installer {
     fn look(&self, mut system: SystemLook) -> SystemLook {
-        system.dark |= dark_theme();
+        let theme = THEME.get();
+        system.dark |= theme & DARK != 0;
+        system.high_contrast |= theme & HIGH_CONTRAST != 0;
         system
     }
 
@@ -539,7 +529,14 @@ fn notice(b: &Build<'_, Installer>, tone: Tone, words: &str) -> El {
         .py(8.0)
         .radius(3.0)
         .fill(color.alpha(0.12))
-        .border(1.0, color.alpha(0.45))
+        .border(
+            1.0,
+            if b.look.high_contrast {
+                color
+            } else {
+                color.alpha(0.45)
+            },
+        )
         .role(role)
         .child(picture(b, tone.icon(), 24.0))
         .child(words)
@@ -606,19 +603,31 @@ fn squares(code: &Code, size: f32) -> El {
 
 /// The line at the top, a trawl line with a knot for each page: the ones before are tied.
 fn trawl(b: &Build<'_, Installer>, step: Step) -> El {
+    let shape = trawl_shape(b.width, step, Style::of(b).fg, b.look.high_contrast);
+    canvas(shape)
+        .w_full()
+        .h(28.0)
+        .role("img")
+        .label(step.words())
+}
+
+pub(crate) fn trawl_shape(width: f32, step: Step, fg: Color, high_contrast: bool) -> Shape {
     const Y: f32 = 14.0;
-    let fg = Style::of(b).fg;
-    let accent = if b.look.high_contrast {
+    let accent = if high_contrast {
         fg
     } else {
         Color::srgb(SONAR)
     };
-    let span = b.width - 2.0 * SIDE;
+    // Lines that are faint in the light and dark looks are full strength in high contrast.
+    let faint = |alpha: f32| {
+        if high_contrast { fg } else { fg.alpha(alpha) }
+    };
+    let span = width - 2.0 * SIDE;
     let gap = span / (step.of.max(2) - 1) as f32;
     let line = |shape: Shape, to: f32, color: Color| {
         shape.line([SIDE, Y], [SIDE + to, Y], 3.0, LineCap::Butt, color)
     };
-    let shape = line(Shape::new(), span, fg.alpha(0.25));
+    let shape = line(Shape::new(), span, faint(0.25));
     let mut shape = line(shape, step.at as f32 * gap, accent);
     for at in 0..step.of {
         let x = SIDE + at as f32 * gap;
@@ -634,12 +643,8 @@ fn trawl(b: &Build<'_, Installer>, step: Step) -> El {
                 });
                 shape.stroke(points.collect::<Vec<_>>(), 2.5, accent)
             }
-            std::cmp::Ordering::Greater => knot(shape, 3.2, fg.alpha(0.35)),
+            std::cmp::Ordering::Greater => knot(shape, 3.2, faint(0.35)),
         };
     }
-    canvas(shape)
-        .w_full()
-        .h(28.0)
-        .role("img")
-        .label(step.words())
+    shape
 }

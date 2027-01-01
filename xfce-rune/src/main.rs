@@ -6,14 +6,15 @@ mod draw;
 mod tests;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use bootc_wizard::access::ScreenReader;
 use bootc_wizard::start::Start;
 use bootc_wizard::wizard::Desktop;
-use bootc_wizard::xsettings;
+use bootc_wizard::xsettings::{self, theme_files, watch_theme};
 use rune_xfce::Application;
 
-use draw::{Installer, ask};
+use draw::{Installer, THEME, ask};
 
 const DESKTOP: Desktop = Desktop {
     app_id: "org.tunaos.InstallerXfce",
@@ -32,6 +33,10 @@ fn main() {
         .size(800.0, 600.0)
         .run(move |handle| {
             draw::add_icons();
+            let window = handle.clone();
+            watch_theme(theme_files(), Duration::from_secs(1), move |theme| {
+                window.update(move |_, _| THEME.set(theme));
+            });
             Installer(start.open(Arc::new(move |job| {
                 handle.update(move |app: &mut Installer, ev| ask(app, ev, job));
             })))

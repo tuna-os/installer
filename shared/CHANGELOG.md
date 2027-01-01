@@ -18,6 +18,17 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: the xfce frontend on Rune follows the theme while it is open (#902)
+
+- Changed (`wizard/src/xsettings.rs`, `wizard/src/lib.rs`): the Xfce theme name
+  is read again while the window is open; a `-dark` theme gives the dark look,
+  `HighContrast` the high contrast look, and `HighContrastInverse` both.
+  Only `xfce-rune` uses it. The other frontends have nothing to do.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.26.2`
+Contracts sha256: `40510127bdd15e26e07077d56c3a1d152012a3f4262880353414203339abf8f7`
+
 ## 2027-01-01: xfce-rune follows Xfce's window scaling on X11 (#901)
 
 - Added: `wizard/src/xsettings.rs`, which reads `Gdk/WindowScalingFactor` from
