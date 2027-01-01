@@ -114,6 +114,18 @@ elif [ $desktop = pantheon ]; then
     printf '[Desktop Entry]\nType=Application\nName=IBus\nExec=ibus-daemon --daemonize --replace --xim\n' >$home/.config/autostart/ibus.desktop
 fi
 
+# The recipe of the image leaves out the account and other pages, and the phone with them.
+python3 - /etc/bootc-installer/recipe.json <<'EOF'
+import json, os, sys
+path = sys.argv[1]
+recipe = json.load(open(path)) if os.path.exists(path) else {}
+pages = ["welcome", "language", "keyboard", "timezone", "disk", "encryption", "user"]
+recipe["steps"] = {page: {"template": page} for page in pages + ["qr_companion"]}
+recipe["images"] = [{"needs_user_creation": True}]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+json.dump(recipe, open(path, "w"), indent=2)
+EOF
+
 # The phone form.
 if command -v firewall-offline-cmd >/dev/null; then firewall-offline-cmd --add-port=8443/tcp; fi
 

@@ -180,6 +180,16 @@ class App:
                     found = (role, node.get_name())
         return found
 
+    def stop(self):
+        """focused(), with its place: two buttons can have the same name."""
+        now, place = self.focused(), None
+        for node in self.nodes():
+            with contextlib.suppress(Exception):
+                if has(node, "FOCUSED") and (node.get_role_name(), node.get_name()) == now:
+                    at = Atspi.Component.get_extents(node, Atspi.CoordType.WINDOW)
+                    place = (at.x, at.y)
+        return now, place
+
     def value(self, name):
         for node in self.nodes():
             with contextlib.suppress(Exception):
@@ -209,11 +219,11 @@ class App:
         seen = []
         for _ in range(STOPS):
             self.keys.press("tab")
-            now = self.focused()
+            now = self.stop()
             if now in seen[:1]:
                 break
             seen.append(now)
-        return seen
+        return [now for now, _ in seen]
 
     def tab_to(self, *names):
         """The first control whose name begins with one of these."""
@@ -394,12 +404,13 @@ def stops_said(keys, reader, page):
     reader.said()
     with app(keys, "pages", page) as it:
         time.sleep(2)
-        said, seen, rows = reader.said(), [], []
+        said, seen, rows, first = reader.said(), [], [], None
         for _ in range(STOPS):
             keys.press("tab")
-            now = it.focused()
-            if now in seen[:1] or len(seen) > 14:
+            now = it.stop()
+            if now == first or len(seen) > 14:
                 break
+            first, now = first or now, now[0]
             seen.append(now)
             if now[0] == "list box":  # It says the row that is chosen.
                 rows += it.rows(now[1])
@@ -561,9 +572,10 @@ def access(keys, desktop):
         keys.press("space")
         check("access: the switch stops Orca", wait_for(lambda: not runs("orca"), 15))
         if desktop == "cosmic":
-            for size in ("200", "125", "100"):
-                it.tab_to(size)
-                keys.press("space")
+            # The list is one stop of Tab, at 100 % to begin with.
+            for size, way in (("200", ["down"] * 4), ("125", ["up"] * 3), ("100", ["up"])):
+                it.tab_to("100", "125", "150", "175", "200")
+                keys.press(*way, "space", pause=0.6)
                 time.sleep(3)
                 listed = subprocess.run(["cosmic-randr", "list", "--kdl"], capture_output=True,
                                         text=True).stdout
