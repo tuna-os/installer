@@ -17,7 +17,7 @@ e2e = ["bootc-wizard/e2e"]
 bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
 # Without its default `gsettings`, which needs GLib's headers.
-adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "e470056aa8bd860496d026511cd8fc28a1fa7b3f", default-features = false }
+adw = { package = "rune-adwaita", git = "https://github.com/hanthor/rune-adwaita", rev = "d457a5adfee19a47a063acebd48cc24ab8868d1d", default-features = false }
 
 [dev-dependencies]
 # Only for `focused_key()`, which the keyboard walk asks. Same revision as the toolkit pins.
