@@ -18,6 +18,21 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: the frontends on Rune show the recovery key of the install
+
+- Changed (`wizard/src/install.rs`): the recovery key page shows `recoveryKey` of
+  the `complete` event and does not enrol it again. Without one (an older
+  daemon, or a passphrase set after the install) it makes and enrols a key as
+  before, on `luksNode` when the daemon names it.
+- Clarified (`flow/screens.yaml`, `flow/README.md`): both fields come from
+  tuna-os/fisherman#622 and not from #500.
+- The six shipped frontends have nothing to do: a key that they enrol replaces
+  the one of the install.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.25.1`
+Contracts sha256: `72180cdc9978c43e4cd2308a6b6c1b1480aacdf6a2063a4a0a1ffe4721339830`
+
 ## 2026-12-31: the frontends on Rune get what the closed pull requests had
 
 - Added: on a live medium with fishermand the first page can offer
