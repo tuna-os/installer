@@ -1,6 +1,5 @@
 //! That every page can be drawn and used. What the pages do is tested in `shared/wizard`.
 
-use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 
 use bootc_wizard::preview;
@@ -336,7 +335,7 @@ fn an_open_window_follows_a_change_of_the_theme() {
         write(name);
         let theme = rx.recv_timeout(Duration::from_secs(10)).expect(name);
         assert_eq!(Some(theme), theme_of(&settings_of(name)), "{name}");
-        t.act(move |_, _| THEME.store(theme, Relaxed));
+        t.act(move |_, _| THEME.set(theme));
         let now = colors(&mut t);
         assert!(!drawn.contains(&now), "{name} looks as before");
         drawn.push(now);
@@ -348,7 +347,7 @@ fn an_open_window_follows_a_change_of_the_theme() {
     let theme = rx
         .recv_timeout(Duration::from_secs(10))
         .expect("light again");
-    t.act(move |_, _| THEME.store(theme, Relaxed));
+    t.act(move |_, _| THEME.set(theme));
     assert_eq!(colors(&mut t), light);
     std::fs::remove_file(file).unwrap();
 }

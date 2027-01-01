@@ -6,7 +6,6 @@ mod draw;
 mod tests;
 
 use std::sync::Arc;
-use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 
 use bootc_wizard::access::ScreenReader;
@@ -36,7 +35,7 @@ fn main() {
             draw::add_icons();
             let window = handle.clone();
             watch_theme(theme_files(), Duration::from_secs(1), move |theme| {
-                window.update(move |_, _| THEME.store(theme, Relaxed));
+                window.update(move |_, _| THEME.set(theme));
             });
             Installer(start.open(Arc::new(move |job| {
                 handle.update(move |app: &mut Installer, ev| ask(app, ev, job));

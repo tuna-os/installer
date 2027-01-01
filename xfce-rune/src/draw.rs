@@ -1,8 +1,8 @@
 //! The wizard's screens with the widgets of Xfce: a heading with a picture on white, as Xfce's
 //! own dialogs have it, the trawl line of this frontend, and the buttons at the bottom right.
 
+use std::cell::Cell;
 use std::f32::consts::TAU;
-use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
 
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -57,8 +57,12 @@ fn picture(b: &Build<'_, Installer>, of: Icon, size: f32) -> El {
     icon::any(&of.name("", icon::is_colorful), size, color)
 }
 
-/// What the GTK theme of Xfce asks of the window: bit 0 is dark, bit 1 is high contrast.
-pub static THEME: AtomicU8 = AtomicU8::new(0);
+thread_local! {
+    /// What the GTK theme of Xfce asks of the window: bit 0 is dark, bit 1 is high contrast. It
+    /// belongs to the thread of the window, which is the only one that sets it and draws with it,
+    /// so the tests, each on a thread of its own, do not see each other's.
+    pub static THEME: Cell<u8> = const { Cell::new(0) };
+}
 
 /// Does something in the wizard and then what it asks for.
 pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard)) {
@@ -81,7 +85,7 @@ pub struct Installer(pub Wizard);
 
 impl App for Installer {
     fn look(&self, mut system: SystemLook) -> SystemLook {
-        let theme = THEME.load(Relaxed);
+        let theme = THEME.get();
         system.dark |= theme & DARK != 0;
         system.high_contrast |= theme & HIGH_CONTRAST != 0;
         system
