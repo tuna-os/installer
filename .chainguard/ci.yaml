@@ -8,6 +8,10 @@ environment:
 checks:
   go-test:
     advisory: true
+    # The Go code is the fisherman submodule, so only a bump of it (or a change
+    # to these checks) can change the result.
+    when:
+      changed: [fisherman, .gitmodules, .chainguard/**]
     resources: medium-amd64 # 4 vCPU x86_64, the same as the GitHub runner
     timeout: 10m
     network:
@@ -28,7 +32,8 @@ checks:
   # Copies of two jobs in .github/workflows/python-test.yml. Advisory too.
   unit-tests:
     advisory: true
-    resources: medium-amd64 # 4 vCPU x86_64, like the GitHub runner
+    # No `resources`: the 2 vCPU default, not the GitHub runner's 4, to stay
+    # within the Starter allowance.
     timeout: 10m
     network:
       egress: [github.com, raw.githubusercontent.com, pypi.org, files.pythonhosted.org]
