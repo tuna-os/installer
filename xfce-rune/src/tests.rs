@@ -8,6 +8,9 @@ use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{Color, Env};
 use rune_xfce::testing::Tester;
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
@@ -293,5 +296,26 @@ fn from_the_first_page_to_the_last_with_the_keyboard() {
             question: "dialog-back",
             arrows: true,
         },
+    );
+}
+
+/// A value that has no space to break at, as an image reference has none.
+#[test]
+fn a_long_fact_wraps_inside_its_word() {
+    add_icons();
+    let mut wizard = preview::open("account", Desktop::default()).unwrap();
+    let name = "a".repeat(60);
+    wizard.write("hostname", &name);
+    let mut t = Tester::new(Installer(wizard), (860.0, 660.0));
+    t.click("next");
+    t.click("details");
+    let elements = t.runtime().elements();
+    let mut drawn = elements
+        .iter()
+        .filter(|e| e.text.as_deref() == Some(name.as_str()));
+    let [_, _, wide, high] = drawn.next_back().expect("the name is a fact").rect;
+    assert!(
+        high > 30.0,
+        "cut off on one line, {wide} wide and {high} high"
     );
 }

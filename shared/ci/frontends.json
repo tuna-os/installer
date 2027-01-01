@@ -2,42 +2,42 @@
   "gnome": {
     "app-id": "org.bootcinstaller.Installer",
     "manifest-path": "flatpak/org.bootcinstaller.Installer.json",
-    "flatpak-builder-image": "gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c",
+    "flatpak-builder-image": "gnome-51@sha256:edb5c71f983a593263fcd687469061033410f7e2a3be8f3f1a678491e897a42a",
     "checkout-submodules": true,
     "also-latest": true
   },
   "kde": {
     "app-id": "org.tunaos.InstallerKde",
     "manifest-path": "frontends/kde/flatpak/org.tunaos.InstallerKde.json",
-    "flatpak-builder-image": "kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3",
+    "flatpak-builder-image": "kde-6.11@sha256:35c53adc2de2808db013eca8962ea3d7001be57db598a0159870fa0b4931beb6",
     "checkout-submodules": true,
     "also-latest": false
   },
   "cosmic": {
     "app-id": "org.tunaos.InstallerCosmic",
     "manifest-path": "frontends/cosmic/flatpak/org.tunaos.InstallerCosmic.json",
-    "flatpak-builder-image": "freedesktop-25.08@sha256:62ae81e090d6ee0c6a8eea7358e1d59e34ea81f63e9137becdb8939daa09a447",
+    "flatpak-builder-image": "freedesktop-25.08@sha256:91fd24b30a2c8838be7178fbf1a5551fac648d2e449014809f5a9273f0edb1eb",
     "checkout-submodules": true,
     "also-latest": false
   },
   "niri": {
     "app-id": "org.tunaos.InstallerNiri",
     "manifest-path": "frontends/niri/flatpak/org.tunaos.InstallerNiri.json",
-    "flatpak-builder-image": "kde-6.11@sha256:4552f8a14e9d2fe8f2d3c5f8c5c963ae87ed9f0b243140a462010d3693771df3",
+    "flatpak-builder-image": "kde-6.11@sha256:35c53adc2de2808db013eca8962ea3d7001be57db598a0159870fa0b4931beb6",
     "checkout-submodules": true,
     "also-latest": false
   },
   "xfce": {
     "app-id": "org.tunaos.InstallerXfce",
     "manifest-path": "frontends/xfce/flatpak/org.tunaos.InstallerXfce.json",
-    "flatpak-builder-image": "gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c",
+    "flatpak-builder-image": "gnome-51@sha256:edb5c71f983a593263fcd687469061033410f7e2a3be8f3f1a678491e897a42a",
     "checkout-submodules": true,
     "also-latest": false
   },
   "pantheon": {
     "app-id": "org.tunaos.InstallerPantheon",
     "manifest-path": "frontends/pantheon/flatpak/org.tunaos.InstallerPantheon.json",
-    "flatpak-builder-image": "gnome-51@sha256:054452fe719c80961f921376e429917d9134e5068c3e011a0204a7a6f153cc3c",
+    "flatpak-builder-image": "gnome-51@sha256:edb5c71f983a593263fcd687469061033410f7e2a3be8f3f1a678491e897a42a",
     "checkout-submodules": true,
     "also-latest": false
   }

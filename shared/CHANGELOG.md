@@ -30,8 +30,19 @@ schema only.
   the one of the install.
 - PATCH: no reader sees a change in its fields.
 
+Contracts version: `2.25.2`
+Contracts sha256: `5a783fdae7f422da0ddfe4aba74de69d2a8a439bc075e44c3bdb4963d9ad4e6e`
+
+## 2027-01-01: long facts of the question before the install (#779)
+
+- Added: `wizard::preview::long_facts` and `wizard/testing/long_facts.rs`, a
+  test that each frontend on Rune runs: the details of the question before the
+  install are shown whole, also a sentence with no value and an image reference
+  with a digest.
+- The six shipped frontends have nothing to do.
+
 Contracts version: `2.25.1`
-Contracts sha256: `72180cdc9978c43e4cd2308a6b6c1b1480aacdf6a2063a4a0a1ffe4721339830`
+Contracts sha256: `140ac781c2bdc55616b7052894bfdaf52e75b767554c056c686b9ae318b0077d`
 
 ## 2026-12-31: the frontends on Rune get what the closed pull requests had
 

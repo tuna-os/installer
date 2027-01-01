@@ -7,6 +7,9 @@ use rune_libcosmic::rune::edit::Key;
 use rune_libcosmic::rune_desktop::icon;
 use rune_libcosmic::rune_desktop::testing::Tester;
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 

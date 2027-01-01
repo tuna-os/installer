@@ -10,7 +10,7 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_pantheon::rune::edit::Key;
-use rune_pantheon::rune::{Color, El, KeyEvent, Shape, canvas, col, el, row};
+use rune_pantheon::rune::{Color, El, KeyEvent, ScrollSpec, Shape, canvas, col, el, row};
 use rune_pantheon::{
     App, Build, Button, ButtonStyle, CheckButton, Entry, Event, HEADER_HEIGHT, HeaderLabel, Label,
     ListBox, ListRow, LogView, MessageDialog, ProgressBar, Style, icon, scrolled, window,
@@ -201,8 +201,22 @@ fn dots(b: &Build<'_, Installer>, step: Step) -> El {
     })
 }
 
+/// What a question has above and below what it asks about.
+const ASKED_AROUND: f32 = 200.0;
+
 fn dialog(b: &mut Build<'_, Installer>, screen: &Screen) {
-    let content = blocks(b, &screen.blocks, false, col().w_full().gap(GAP).pt(6.0));
+    let all = blocks(b, &screen.blocks, false, col().w_full().gap(GAP).pt(6.0));
+    // The kit's dialog does not scroll. This leaves room for its title and buttons.
+    let high = (b.height - ASKED_AROUND).max(120.0);
+    let content = match screen.blocks.as_slice() {
+        // A text has its own scroll.
+        [Block::Text(_)] => all,
+        // Not `scrolled`, which takes the height it gets and here would get none.
+        _ => {
+            let place = col().key("asked").w_full().max_h(high);
+            place.scroll(ScrollSpec::default()).child(all)
+        }
+    };
     let all = MessageDialog::new("dialog", logo(&screen.picture), &screen.title, &screen.line)
         .on_close(|app: &mut Installer, ev| ask(app, ev, Wizard::escape));
     let all = match screen.blocks.is_empty() {
@@ -405,12 +419,21 @@ fn summary(b: &Build<'_, Installer>, facts: &[Fact]) -> El {
     let s = Style::new(b.look);
     let rows = facts.iter().enumerate().map(|(at, fact)| {
         let name = Label::new(&fact.name).dim().build(b);
-        let value = Label::new(&fact.value).selectable().build(b);
+        // A name can be a whole sentence with no value.
+        let (name, value) = match fact.value.is_empty() {
+            true => (name.grow(1.0).shrink().min_w(0.0), None),
+            false => {
+                // An image reference has no space to break at.
+                let value = Label::new(&fact.value).selectable().build(b);
+                let value = value.wrap_anywhere().grow(1.0).shrink().min_w(0.0);
+                (name.w(104.0 * s.look.text_scale), Some(value))
+            }
+        };
         let line = row().w_full().items_center().gap(GAP).px(GAP).py(6.0);
         let line = line.border_sides([f32::from(at > 0), 0.0, 0.0, 0.0], s.tint(0.08));
         line.child(picture(b, fact.icon, 24.0))
-            .child(name.w(104.0 * s.look.text_scale))
-            .child(value.grow(1.0).shrink().min_w(0.0))
+            .child(name)
+            .children(value)
     });
     s.card(col().w_full().children(rows))
 }
