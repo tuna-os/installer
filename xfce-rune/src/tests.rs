@@ -14,7 +14,7 @@ mod long_facts;
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
-use crate::draw::{Installer, add_icons, names_dark_theme};
+use crate::draw::{Installer, add_icons, names_dark_theme, x11_scale};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -320,4 +320,24 @@ fn a_long_fact_wraps_inside_its_word() {
         high > 30.0,
         "cut off on one line, {wide} wide and {high} high"
     );
+}
+
+#[test]
+fn xfces_window_scaling_is_the_scale_on_x11() {
+    let of = |name, value| format!("<property name=\"{name}\" type=\"int\" value=\"{value}\"/>");
+    let factor = |value| of("WindowScalingFactor", value);
+    let scale = |files: &[String]| x11_scale(files);
+    assert_eq!(scale(&[factor("2")]), Some(2.0));
+    assert_eq!(scale(&[factor("1")]), None);
+    assert_eq!(scale(&[factor("0")]), None);
+    assert_eq!(scale(&[factor("big")]), None);
+    assert_eq!(scale(&[of("DPI", "120")]), None, "the toolkit reads DPI");
+    assert_eq!(scale(&[]), None);
+    // The override replaces the toolkit's own reading of the DPI, so it is in the scale.
+    let both = factor("2") + "\n" + &of("DPI", "120");
+    assert_eq!(scale(&[both]), Some(2.5));
+    assert_eq!(scale(&[factor("2") + "\n" + &of("DPI", "-1")]), Some(2.0));
+    // The user's file first, then the system's, for each setting.
+    assert_eq!(scale(&[factor("1"), factor("2")]), None);
+    assert_eq!(scale(&[factor("2"), of("DPI", "144")]), Some(3.0));
 }

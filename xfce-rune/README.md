@@ -14,7 +14,8 @@ cargo run -- --page disk              # one page, filled for a picture; --list-p
 
 It looks for icons in elementary-xfce, then elementary, then hicolor, whatever theme the user
 has set. It draws dark when Xfce's GTK theme is a `-dark` one, which the toolkit can't see by
-itself: it reads `xsettings.xml`.
+itself: it reads `xsettings.xml`. On X11 it takes Xfce's window scaling (200 %) from there
+too, with the DPI, unless `WINIT_X11_SCALE_FACTOR` is set. It reads both at the start only.
 
 ## Flatpak
 
