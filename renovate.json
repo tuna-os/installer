@@ -72,6 +72,26 @@
       "automerge": false
     },
     {
+      "description": "HELD: the libcosmic pin of the COSMIC wasm build (#887). shared/browser/wasm-patches/CARRIED.md must name each pin (tests/unit/test_wasm_cosmic.py) and Renovate does not write it, so its pull request fails Unit Tests every time. Move the pin by hand as CARRIED.md says. Remove this rule if a bump no longer needs a second file.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "https://github.com/tuna-os/libcosmic"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "HELD: Cargo updates of frontends/cosmic (#887). Renovate locks without --config native/cargo-patch.toml, which drops the local iced_winit patch from Cargo.lock, and it does not regenerate flatpak/cargo-sources.json, so --locked builds and the cargo-sources check fail. Update by hand: cargo update --config native/cargo-patch.toml, then just cargo-sources. Security alerts still open a pull request (vulnerabilityAlerts overrides this rule); finish it by hand. Remove this rule when Renovate can write both files.",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchFileNames": [
+        "frontends/cosmic/**"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Flatpak builder and Fedora images: GHCR and the Fedora registry give a digest no release time, so the 7-day cooldown above would hold each update for ever. Let them through, and have a person merge them instead.",
       "matchDatasources": [
         "docker"

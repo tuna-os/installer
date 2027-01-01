@@ -53,6 +53,9 @@ wasm forks", and does not automerge it: the job is advisory and stays
 green when the check fails. Before you merge a bump, read the step summary
 of the job. It must say `COSMIC wasm check: success`.
 
+The libcosmic pin is held in `renovate.json` (#887): Renovate cannot change
+the table above, so its pull request always failed. Move that pin by hand.
+
 To move a pin by hand, change the `rev` of each entry of that fork in
 `cargo-patch.toml`, and change the table above.
 `tests/unit/test_wasm_cosmic.py` makes sure that each entry of one fork has
