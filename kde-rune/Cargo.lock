@@ -957,7 +957,7 @@ dependencies = [
 [[package]]
 name = "rune-plasma"
 version = "0.1.0"
-source = "git+https://github.com/hanthor/rune-plasma?rev=fae40bbab515aa52fdc9828d8871f662f9fad309#fae40bbab515aa52fdc9828d8871f662f9fad309"
+source = "git+https://github.com/hanthor/rune-plasma?rev=dd452121656473098061921198655c2b1b9826fa#dd452121656473098061921198655c2b1b9826fa"
 dependencies = [
  "rune",
  "rune-desktop",
