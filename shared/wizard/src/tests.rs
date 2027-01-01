@@ -867,12 +867,38 @@ fn what_a_daemon_says_that_is_not_known_here_is_safe() {
 }
 
 #[test]
+fn the_key_of_the_install_is_shown_and_not_made_again() {
+    const KEY: &str = "cbdefghi-jklnrtuv-cbdefghi-jklnrtuv-cbdefghi-jklnrtuv-cbdefghi-jklnrtuv";
+    let mut w = preview::open("install", Desktop::default()).unwrap();
+    w.system.daemon = true;
+    w.system.demo = false;
+    w.encryption = "tpm2-luks".into();
+    w.hear_daemon(&json!({
+        "event": "complete", "overallPct": 100,
+        "recoveryKey": KEY, "luksNode": "/dev/nvme0n1p3",
+    }));
+    assert_eq!(w.page, Page::Recovery);
+    // No daemon runs here: a call to one would leave the page busy or with a problem.
+    assert_eq!(
+        (w.key.key.as_str(), w.key.busy, w.key.problem),
+        (KEY, "", "")
+    );
+    assert!(!w.run.text.contains(KEY), "the key is in the log");
+    w.toggle("key-saved", true);
+    w.press("next");
+    assert_eq!((w.page, w.key.problem), (Page::Done, ""));
+}
+
+#[test]
 fn the_key_page_stays_until_the_key_is_on_the_disk() {
     let Some(daemon) = Daemon::mock("enroll-error") else {
         return;
     };
     let mut w = daemon.wizard();
     install(&mut w);
+    // As with a daemon that leaves the key to the page.
+    w.run.progress.recovery_key.clear();
+    w.make_key();
     save_key(&mut w);
     assert_eq!(w.page, Page::Recovery);
     assert!(notices(&w.screen()).contains("could not be saved"));

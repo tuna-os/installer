@@ -542,8 +542,8 @@ pub enum Terminal {
 ///
 /// Event shape: FISHERMAND.md install table (`event`, `stepId`,
 /// `stepIndex`, `totalSteps`, `overallPct`, `message`, `reason`,
-/// `nextAction`). The recovery key never arrives here: gnome-setup makes it
-/// when the recovery page opens (`CryptEnroll.MakeRecoveryKey`).
+/// `nextAction`). The caller reads `recoveryKey` and `luksNode` of `complete`
+/// itself: the older COSMIC frontend always makes its own key.
 pub fn apply_install_event(
     progress: &mut crate::progress::Progress,
     log: &mut String,

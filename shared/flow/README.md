@@ -34,7 +34,7 @@ itself is in section 1 of `docs/INSTALLER-FRONTENDS.md` in tunaOS.
 | 12 | `account` | No first-boot tool owns the user | `Validate`, `ConfigureTarget` |
 | 13 | `confirm` | Always | `Validate` |
 | 14 | `install` | After confirm | `Install`, `Cancel` |
-| 15 | `recovery-key` | The disk is encrypted (always) | `Install` (`recoveryKey`, proposed #500); fallback `CryptEnroll.MakeRecoveryKey`, `Enroll` |
+| 15 | `recovery-key` | The disk is encrypted (always) | `Install` (`recoveryKey`); fallback `CryptEnroll.MakeRecoveryKey`, `Enroll` |
 | 16 | `handoff` | After the install | `Handoff`, `Shutdown.SoftReboot` |
 | 17 | `done` | The install ended | `Shutdown.Reboot` |
 
@@ -63,7 +63,7 @@ Each comes from the source of gnome-setup.
 - `rst` comes before `disk`, and it does not block. It warns and continues.
   This spec puts `rst` before `disk` and does not block.
 - The disk passphrase comes after the install. gnome-setup enrols it with
-  `CryptEnroll.Enroll`. It unlocks with the empty password that sysinstall set. A native frontend asks before `confirm`. Under `fishermand`, installs are encrypted only for now (`Validate` refuses `encryption.type: none` with `unsupported_config`). When a frontend calls `CryptEnroll.Enroll`, it passes `luksNode` from the `complete` event (proposed, lands with #500; e.g. `/dev/nvme0n1p2`), never the whole-disk path.
+  `CryptEnroll.Enroll`. It unlocks with the empty password that sysinstall set. A native frontend asks before `confirm`. Under `fishermand`, installs are encrypted only for now (`Validate` refuses `encryption.type: none` with `unsupported_config`). When a frontend calls `CryptEnroll.Enroll`, it passes `luksNode` from the `complete` event (tuna-os/fisherman#622; e.g. `/dev/nvme0n1p2`), never the whole-disk path.
 - There is no `confirm` page. A dialog asks, in three kinds. A forced erase
   has a three second countdown on its button.
 - The EULA page has an accept box. It gates Next.
@@ -77,7 +77,8 @@ Each comes from the source of gnome-setup.
   must never be left with only the TPM2 slot, not even until the frontend acts)
   and returns `recoveryKey` (matching `recovery_key_shape`) and `luksNode` (the
   LUKS partition node, e.g. `/dev/nvme0n1p2`) in the `complete` event
-  (proposed, lands with #500). Frontends show `recoveryKey`, call
+  (tuna-os/fisherman#622). An install that gets its passphrase afterwards has no
+  `recoveryKey`. Frontends show `recoveryKey`, call
   `CryptEnroll.MakeRecoveryKey` and `Enroll` (passing `luksNode`, never the
   whole-disk path) only as a fallback when a daemon omits `recoveryKey`, and
   make a missing or failed key a failure state.
