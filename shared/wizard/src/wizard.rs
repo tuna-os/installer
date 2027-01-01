@@ -219,6 +219,8 @@ pub struct Wizard {
     pub(crate) reuse_problems: Vec<String>,
     /// What the deprecated command said it will do. The install is bound to it.
     pub(crate) plan: Option<Value>,
+    /// What the check of the image found, as `source_check::check` says it.
+    pub(crate) source: Option<Value>,
     pub(crate) run: Run,
     /// How many times the slides turned since the progress page was entered.
     pub(crate) slide: usize,
@@ -227,6 +229,8 @@ pub struct Wizard {
     pub(crate) key: RecoveryKey,
     pub(crate) copied: bool,
     pub(crate) handoff: Handoff,
+    /// The store was asked for, and nothing opened it.
+    pub(crate) no_browser: bool,
     pub(crate) access: Access,
     /// A recipe that was given, to install instead of what is chosen here.
     pub(crate) finished: Option<Value>,
@@ -280,12 +284,14 @@ impl Wizard {
             reuse: None,
             reuse_problems: Vec::new(),
             plan: None,
+            source: None,
             run: Run::default(),
             slide: 0,
             slide_timer: 0,
             key: RecoveryKey::default(),
             copied: false,
             handoff: Handoff::default(),
+            no_browser: false,
             access: Access::default(),
             finished: None,
             system,
@@ -768,12 +774,19 @@ impl Wizard {
                 self.copied = true;
                 self.effect(Effect::CopySecret(key, SECRET_STAYS));
             }
+            "copy-log" => {
+                // The key is out of it already.
+                let log = self.run.text.clone();
+                self.copied = true;
+                self.effect(Effect::Copy(log));
+            }
             "make-key" => self.make_key(),
             // There is nothing to go on to without a passphrase.
             "leave" if self.page == Page::Passphrase => self.effect(Effect::Close),
             "leave" => self.show(Page::Done),
             "try-again" => self.try_again(),
             "restart" => self.restart(),
+            "store" => self.open_store(),
             _ => debug_assert!(false, "nothing is done for {id}"),
         }
     }

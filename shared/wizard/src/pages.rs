@@ -8,6 +8,7 @@ use bootc_shared::plan::format_size;
 use bootc_shared::rules::{InstallMode, Outcome};
 use bootc_shared::source_check;
 use bootc_shared::validate::{self, Problem};
+use serde_json::Value;
 
 use crate::access::{SCALES, ScreenReader};
 use crate::disks::{self, Disk};
@@ -76,6 +77,17 @@ pub(crate) fn strength(secret: &str) -> Option<&'static str> {
 }
 
 impl Wizard {
+    /// The product's artwork for a page, when it is there.
+    fn artwork(&self, key: &str, otherwise: Icon) -> Option<Picture> {
+        let image = self.system.brand.assets.get(key)?;
+        let image = match logo_source(image, offline::in_flatpak()) {
+            LogoSource::File(path) => Some(path).filter(|path| is_readable(path)),
+            LogoSource::Theme(name) => Some(name),
+            LogoSource::None => None,
+        };
+        image.map(|image| Picture::Logo(image, otherwise))
+    }
+
     /// What the window shows.
     pub fn screen(&self) -> Screen {
         if let Some(gate) = self.gate {
@@ -178,6 +190,7 @@ impl Wizard {
         };
         let mut screen = self.head(icon, head, Vec::new());
         screen.id = gate::id(gate);
+        screen.title = copy(&self.system.brand, "requirements_title", &screen.title);
         screen.line = copy(&self.system.brand, key, head.line);
         screen.buttons = vec![Button::new("close", say(words::CLOSE))];
         screen.buttons.push(match hardware::gate_overridable(gate) {
@@ -190,7 +203,9 @@ impl Wizard {
     fn welcome(&self) -> Screen {
         let system = &self.system;
         let mut screen = self.head(Icon::Welcome, &words::WELCOME, Vec::new());
-        screen.picture = Picture::Logo(system.brand.logo.clone(), Icon::Welcome);
+        let logo = || Picture::Logo(system.brand.logo.clone(), Icon::Welcome);
+        let artwork = self.artwork("welcome_image", Icon::Welcome);
+        screen.picture = artwork.unwrap_or_else(logo);
         let title = copy(&system.brand, "welcome_title", words::WELCOME.title);
         let line = copy(&system.brand, "welcome_subtitle", words::WELCOME.line);
         screen.title = system.welcome_title.clone().unwrap_or(title);
@@ -720,6 +735,13 @@ impl Wizard {
         let mut blocks = Vec::new();
         let disk = self.disk_name();
         let name = [("disk", disk.as_str()), ("name", brand.name.as_str())];
+        // Only what a product says: both are empty in the contract.
+        for key in ["confirm_subtitle", "confirm_body"] {
+            let own = words::line(brand, key);
+            if !own.is_empty() {
+                blocks.push(Block::Notice(Tone::Info, own));
+            }
+        }
         for refusal in &self.refused {
             blocks.push(Block::Notice(Tone::Error, refusal.clone()));
         }
@@ -746,6 +768,7 @@ impl Wizard {
             false => (Icon::Summary, &words::BEGIN),
         };
         let mut screen = self.head(icon, head, blocks);
+        screen.title = copy(brand, "confirm_title", &screen.title);
         screen.line = match erases {
             true => copy_with(brand, "confirm_warning", head.line, &name),
             false => say_with(head.line, &name),
@@ -910,7 +933,7 @@ impl Wizard {
                 &self.system.facts.live_image,
             );
         }
-        for (title, detail) in self.plan_rows() {
+        for (title, detail) in self.plan_rows().into_iter().chain(self.source_rows()) {
             facts.push(Fact {
                 icon: Icon::Info,
                 name: title,
@@ -918,6 +941,71 @@ impl Wizard {
             });
         }
         self.details(vec![Block::Summary(facts)])
+    }
+
+    /// What the backend found out about the image, and what this computer has in its bootc
+    /// storage. The daemon copies the system that runs, so it has nothing to say here.
+    fn source_rows(&self) -> Vec<(String, String)> {
+        if self.system.daemon {
+            return Vec::new();
+        }
+        let brand = &self.system.brand;
+        let filled = |key: &str, value: &str| {
+            let line = words::line(brand, key).replace("{value}", value);
+            // A summary has a name and a value; the shared line is `name: value`.
+            match line.split_once(": ") {
+                Some((name, value)) => (name.trim_end().to_owned(), value.to_owned()),
+                None => (line, String::new()),
+            }
+        };
+        let text = |value: &Value| value.as_str().unwrap_or("").to_owned();
+        let mut rows = Vec::new();
+        if let Some(check) = &self.source {
+            let here = text(&check["live_host_image"]);
+            if !here.is_empty() {
+                rows.push(filled("source_live_host", &here));
+            }
+            let state = format!("source_check_{}", text(&check["state"]));
+            let why = words::line(brand, &text(&check["reason_key"]));
+            rows.push((words::line(brand, &state), why));
+            for line in check["defaults"].as_array().into_iter().flatten() {
+                rows.push(filled(&text(&line["key"]), &text(&line["value"])));
+            }
+        }
+        let store = source_check::bootc_store(Some(&self.system.facts.raw));
+        if store["state"] == "listed" {
+            rows.push((words::line(brand, "bootc_store_listed"), String::new()));
+            for item in store["items"].as_array().into_iter().flatten() {
+                let kind = format!("bootc_store_kind_{}", text(&item["kind"]));
+                rows.push((text(&item["ref"]), words::line(brand, &kind)));
+            }
+        }
+        // A product hides a line by leaving it empty.
+        rows.retain(|(name, _)| !name.is_empty());
+        rows
+    }
+
+    /// What is known of the new system: nothing has started it yet. Without words of the
+    /// backend there is only that from the daemon, which writes no receipt.
+    fn proof(&self) -> Vec<Fact> {
+        if self.handoff.mode == "migrate" {
+            // It runs already.
+            return Vec::new();
+        }
+        let brand = &self.system.brand;
+        let receipt = self.run.progress.receipt.as_ref();
+        let lines = source_check::receipt_lines(receipt).into_iter();
+        let known = receipt.is_some() || !self.system.daemon;
+        let lines = lines.filter(|(key, _)| known || key == "done_verification");
+        let lines = lines.map(|(key, value)| words::line(brand, &key).replace("{value}", &value));
+        let lines = lines.filter(|line| !line.is_empty());
+        // A whole sentence is a name without a value, as in the plan: every frontend shows it whole.
+        let fact = |name| Fact {
+            icon: Icon::Info,
+            name,
+            value: String::new(),
+        };
+        lines.map(fact).collect()
     }
 
     fn details(&self, blocks: Vec<Block>) -> Block {
@@ -942,13 +1030,10 @@ impl Wizard {
             None => self.system.leaf_of(&self.image),
         };
         let carousel = leaf.as_ref().map_or(&[][..], |leaf| &leaf.carousel);
-        let readable = |path: &String| {
-            std::path::Path::new(path).is_file() && std::fs::File::open(path).is_ok()
-        };
         let slides = self.system.brand.slides_or(carousel).into_iter();
         let slides = slides.map(|slide| {
             let image = match logo_source(&slide.image, offline::in_flatpak()) {
-                LogoSource::File(path) => Some(path).filter(readable),
+                LogoSource::File(path) => Some(path).filter(|path| is_readable(path)),
                 _ => None,
             };
             Slide {
@@ -1022,6 +1107,8 @@ impl Wizard {
         }
         blocks.push(self.details(vec![Block::Log(self.run.text.clone())]));
         let mut screen = self.head(Icon::Install, &words::PROGRESS, blocks);
+        screen.title = copy(&self.system.brand, "progress_title", &screen.title);
+        screen.line = copy(&self.system.brand, "progress_note", &screen.line);
         if self.run.can_cancel() {
             screen
                 .buttons
@@ -1093,11 +1180,22 @@ impl Wizard {
         if !state.problem.is_empty() {
             blocks.push(notice(Tone::Error, state.problem));
         }
+        if let Some(url) = self.store() {
+            let label = copy(brand, "store_label", words::STORE);
+            if !label.is_empty() {
+                blocks.push(Block::Buttons(vec![Button::new("store", label)]));
+            }
+            if self.no_browser {
+                let words = say_with(words::NO_BROWSER, &[("url", url)]);
+                blocks.push(Block::Notice(Tone::Info, words));
+            }
+        }
         let mut more = vec![self.log_path()];
         let receipt = self.run.progress.receipt.as_ref();
         if let Some(id) = receipt.and_then(|receipt| receipt["install_id"].as_str()) {
             more.push(fact(Icon::Info, words::RECEIPT, id));
         }
+        more.extend(self.proof());
         blocks.push(self.details(vec![Block::Summary(more)]));
         let head = match state.mode.as_str() {
             "migrate" => &words::DONE_MIGRATE,
@@ -1105,6 +1203,9 @@ impl Wizard {
             _ => &words::DONE_REBOOT,
         };
         let mut screen = self.head(Icon::Success, head, blocks);
+        if let Some(artwork) = self.artwork("complete_image", Icon::Success) {
+            screen.picture = artwork;
+        }
         if state.mode == "migrate" {
             let done = suggested("close", words::DONE).enabled(!state.busy);
             screen.buttons = vec![done];
@@ -1143,9 +1244,15 @@ impl Wizard {
         if !self.handoff.problem.is_empty() {
             blocks.push(notice(Tone::Error, self.handoff.problem));
         }
+        let copied = match self.copied {
+            true => words::COPIED,
+            false => words::COPY_LOG,
+        };
+        let copy_log = Button::new("copy-log", say(copied));
         blocks.push(self.details(vec![
             Block::Summary(vec![self.log_path()]),
             Block::Log(self.run.text.clone()),
+            Block::Buttons(vec![copy_log.icon(Icon::Copy)]),
         ]));
         if self.run.needs_medium {
             // This session can't install any more, whatever is tried.
@@ -1162,12 +1269,16 @@ impl Wizard {
         };
         screen.title = copy(brand, key, head.title);
         let cleanup = error.and_then(|error| error.cleanup.as_ref());
-        let busy = cleanup.is_some_and(|c| ["failed", "timed_out"].contains(&c.status.as_str()));
-        screen.line = match self.run.disk_changed() {
-            _ if busy => say(words::DISK_BUSY),
-            Some(true) => copy(brand, "done_failed_disk_changed", words::DISK_CHANGED),
-            Some(false) => copy(brand, "done_failed_disk_unchanged", words::DISK_UNCHANGED),
-            None => say(words::DISK_UNKNOWN),
+        let busy = cleanup.and_then(|cleanup| match cleanup.status.as_str() {
+            "failed" => Some("done_failed_cleanup_failed"),
+            "timed_out" => Some("done_failed_cleanup_timed_out"),
+            _ => None,
+        });
+        screen.line = match (busy, self.run.disk_changed()) {
+            (Some(key), _) => copy(brand, key, words::DISK_BUSY),
+            (_, Some(true)) => copy(brand, "done_failed_disk_changed", words::DISK_CHANGED),
+            (_, Some(false)) => copy(brand, "done_failed_disk_unchanged", words::DISK_UNCHANGED),
+            (_, None) => say(words::DISK_UNKNOWN),
         };
         screen.buttons = vec![
             Button::new("close", say(words::CLOSE)),
@@ -1259,6 +1370,10 @@ impl Wizard {
         };
         Some(Screen { id, ..screen })
     }
+}
+
+fn is_readable(path: &str) -> bool {
+    std::path::Path::new(path).is_file() && std::fs::File::open(path).is_ok()
 }
 
 /// The first sentence of a text, as far as a row has room.

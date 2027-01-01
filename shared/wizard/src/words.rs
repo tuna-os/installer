@@ -222,12 +222,14 @@ pub const KEEP_INSTALLING: &str = "Continue installing";
 pub const CANCEL_INSTALL: &str = "Cancel installation";
 pub const COPY_KEY: &str = "Copy to clipboard";
 pub const COPIED: &str = "Copied";
+pub const COPY_LOG: &str = "Copy log";
 pub const COPY_LINK: &str = "Copy link";
 pub const DONE: &str = "Done";
 pub const TRY_AGAIN: &str = "Try again";
 pub const LEAVE_NOW: &str = "Leave anyway";
 pub const NOT_NOW: &str = "Not now";
 pub const RESTART: &str = "Restart now";
+pub const STORE: &str = "Visit the store";
 
 // Lists and fields.
 pub const SEARCH_LANGUAGES: &str = "Search languages";
@@ -386,6 +388,7 @@ pub const NO_KEY: &str = "The key could not be made. The system is installed. Tr
 pub const KEY_NOT_SAVED: &str = "The key could not be saved on the disk. Press Done to try again.";
 pub const NO_STOP: &str = "It can no longer be stopped. Wait until it is done.";
 pub const NO_HANDOFF: &str = "That did not work. Restart the computer instead.";
+pub const NO_BROWSER: &str = "No browser opened. The address is {url}";
 pub const NO_RESTART: &str = "Cannot restart right now. Try again.";
 pub const PHONE_OFFLINE: &str = "Your phone can't reach this computer. Type your details instead.";
 pub const PHONE_WAITING: &str = "Waiting for your phone…";
@@ -780,7 +783,17 @@ mod tests {
 
     /// The lines of `copy-defaults.json` that the wizard shows without words of its own.
     fn lines_of_the_contract() -> Vec<String> {
-        const SHOWN: [&str; 4] = ["step_", "validate_", "confirm_plan_", "filesystem_"];
+        const SHOWN: [&str; 9] = [
+            "step_",
+            "validate_",
+            "confirm_plan_",
+            "filesystem_",
+            "source_live_host",
+            "source_check_",
+            "bootc_store_",
+            "done_verification",
+            "done_receipt_",
+        ];
         let shown = |key: &&String| SHOWN.iter().any(|start| key.starts_with(start));
         let lines = &defaults().copy;
         let escaped = |line: &String| line.replace('\\', "\\\\").replace('"', "\\\"");

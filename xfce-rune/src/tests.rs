@@ -30,6 +30,8 @@ fn page(t: &Tester<Installer>) -> Page {
 fn every_page_is_drawn_with_all_that_is_on_it() {
     for name in preview::NAMES {
         let mut t = open(name);
+        // What is in details is drawn once they are open.
+        t.act(|app, _| app.0.toggle("details", true));
         let wizard = &t.app().0;
         let screen = wizard.dialog().unwrap_or_else(|| wizard.screen());
         assert!(t.reads(&screen.title), "{name}: {}", screen.title);

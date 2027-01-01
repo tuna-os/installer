@@ -1,0 +1,398 @@
+{
+  "$comment": "What the six frontends on Rune do. They share shared/wizard/, so one manifest is for all. Each row of feature-rows.json has a cell and the tests that hold it (file::test). `lost` has what a shipped frontend does and Rune does not: `decision` names the accepted record, and is empty while the maintainer has not ruled. Rendered into docs/PARITY.md by features.py.",
+  "features": {
+    "catalog_choice": {
+      "cell": "yes (flat list, search, another image by its reference)",
+      "tests": [
+        "shared/wizard/src/tests.rs::an_image_that_is_not_listed_is_typed",
+        "shared/rust/src/image_catalog.rs::rows_are_found_by_product_reference_or_description"
+      ]
+    },
+    "default_selection": {
+      "cell": "yes: branding `default_image`, then catalog `default_image`; else you must pick",
+      "tests": [
+        "shared/rust/src/image_catalog.rs::the_default_selection_is_the_shared_one"
+      ]
+    },
+    "catalog_fields": {
+      "cell": "yes: all",
+      "tests": [
+        "shared/wizard/src/recipe.rs::the_recipe_is_the_one_every_frontend_writes",
+        "shared/rust/src/image_catalog.rs::the_shared_fixture_resolves_as_expected"
+      ]
+    },
+    "live_install": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/system.rs::live_media_install_the_image_that_runs",
+        "shared/wizard/src/tests.rs::the_daemon_installs"
+      ]
+    },
+    "offline_stores": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/image_catalog.rs::a_flatpak_list_is_written_only_when_it_resolves_offline",
+        "shared/wizard/src/tests.rs::a_download_needs_the_network"
+      ]
+    },
+    "recipe_on_stdin": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/offline.rs::the_wrapper_passes_stdin_output_and_status_through",
+        "shared/rust/src/plan.rs::the_recipe_goes_on_stdin_never_on_argv"
+      ]
+    },
+    "staged_fisherman": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/offline.rs::staging_copies_to_the_application_cache_and_checks_the_host_hash"
+      ]
+    },
+    "validated_fields": {
+      "cell": "yes: hostname, username, passphrase, filesystem, language, keyboard, time zone",
+      "tests": [
+        "shared/wizard/src/tests.rs::refused_choices_stop_the_install",
+        "shared/rust/src/validate.rs::the_partial_recipe_goes_on_stdin_not_argv"
+      ]
+    },
+    "disk_choice": {
+      "cell": "yes: the last question names the disk and says that it is erased",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_full_disk_is_only_erased_on_purpose",
+        "shared/wizard/src/tests.rs::the_erase_button_works_after_a_while"
+      ]
+    },
+    "disk_list_from_probe": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/probe.rs::probe_fixtures_render_like_every_frontend"
+      ]
+    },
+    "disk_row": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/disks.rs::a_disk_says_what_is_on_it",
+        "shared/rust/src/fishermand.rs::a_disk_is_never_called_by_a_pci_id"
+      ]
+    },
+    "disk_probe_failure": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_disk_page_says_why_there_are_no_disks"
+      ]
+    },
+    "requirements_check": {
+      "cell": "yes: blocks (gate page); override for RAM and CPU",
+      "tests": [
+        "shared/wizard/src/tests.rs::gates_open_in_their_order",
+        "shared/wizard/src/gate.rs::one_gate_after_the_other"
+      ]
+    },
+    "connectivity_check": {
+      "cell": "yes: own page when the install needs a download, not for a copy of this computer's system; probes the image's registry first; Network settings and Recheck",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_download_needs_the_network",
+        "shared/wizard/src/tests.rs::a_computer_that_can_copy_itself_goes_on_without_a_network",
+        "shared/rust/src/preflight.rs::connect_targets_follow_the_shared_fixture"
+      ]
+    },
+    "filesystem_choice": {
+      "cell": "yes (the choices of the image)",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_product_can_say_every_line_its_own_way"
+      ]
+    },
+    "encryption_passphrase": {
+      "cell": "yes; the daemon backend offers no none, and takes the passphrase after the install",
+      "tests": [
+        "shared/wizard/src/tests.rs::another_encryption_forgets_the_passphrase",
+        "shared/wizard/src/tests.rs::without_a_tpm_the_passphrase_comes_after_the_install"
+      ]
+    },
+    "passphrase_confirmation": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::from_the_first_page_to_the_last"
+      ]
+    },
+    "encryption_tpm": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/words.rs::every_encryption_type_has_words",
+        "shared/wizard/src/tests.rs::with_secure_boot_off_the_disk_is_not_sealed_to_the_tpm"
+      ]
+    },
+    "recovery_key": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::only_a_tpm_alone_has_a_key_from_the_command",
+        "shared/wizard/src/tests.rs::the_key_page_stays_until_the_key_is_on_the_disk"
+      ]
+    },
+    "hostname": {
+      "cell": "yes: field, first value from the image or the product",
+      "tests": [
+        "shared/wizard/src/system.rs::a_hostname_is_one_the_network_takes"
+      ]
+    },
+    "user_account": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/system.rs::the_recipes_own_image_says_who_makes_the_account"
+      ]
+    },
+    "needs_user_creation_default": {
+      "cell": "yes: account",
+      "tests": [
+        "shared/rust/src/image_catalog.rs::an_image_the_catalog_does_not_have_needs_an_account"
+      ]
+    },
+    "account_password": {
+      "cell": "yes: twice, reveal, strength",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_strength_is_shown_and_never_holds_up_next"
+      ]
+    },
+    "account_groups": {
+      "cell": "yes: shared list, operator override",
+      "tests": [
+        "shared/rust/src/model.rs::the_shared_group_cases_hold"
+      ]
+    },
+    "phone_companion": {
+      "cell": "yes on GNOME only, as the shipped frontends (#293)",
+      "tests": [
+        "shared/wizard/src/tests.rs::only_a_desktop_that_has_the_phone_form_offers_it"
+      ]
+    },
+    "locale_pages": {
+      "cell": "yes: three pages, each with a search",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_search_scrolls_to_what_it_found",
+        "shared/wizard/src/region.rs::a_layout_comes_with_its_variants"
+      ]
+    },
+    "locale_installed": {
+      "cell": "yes: `locale`, `keyboard.layout` and `keyboard.variant`, `timezone`",
+      "tests": [
+        "shared/wizard/src/recipe.rs::the_recipe_is_the_one_every_frontend_writes",
+        "shared/rust/src/model.rs::the_region_keys_are_left_out_until_a_pick"
+      ]
+    },
+    "try_or_install": {
+      "cell": "yes: a Try button on the first page of live media",
+      "tests": [
+        "shared/wizard/src/tests.rs::live_media_can_be_tried"
+      ]
+    },
+    "network_page": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_download_needs_the_network"
+      ]
+    },
+    "prerelease_page": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/branding.rs::only_prerelease_types_show_the_page"
+      ]
+    },
+    "eula_page": {
+      "cell": "yes: the accept box holds Next",
+      "tests": [
+        "shared/wizard/src/tests.rs::terms_have_to_be_accepted"
+      ]
+    },
+    "rst_page": {
+      "cell": "yes: a warning on the disk page instead of a page of its own",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_disk_page_warns_about_intel_rst"
+      ]
+    },
+    "wipe_or_free": {
+      "cell": "yes: with the daemon backend; an erase counts down",
+      "tests": [
+        "shared/wizard/src/tests.rs::what_is_on_the_disk_stays_unless_someone_says_so"
+      ]
+    },
+    "recovery_key_screen": {
+      "cell": "yes, with a QR code",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_key_page_stays_until_the_key_is_on_the_disk"
+      ]
+    },
+    "handoff_page": {
+      "cell": "yes: on the last page, by the mode of the daemon",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_session_that_moved_goes_on",
+        "shared/wizard/src/tests.rs::when_the_way_over_fails_a_restart_is_left"
+      ]
+    },
+    "done_try_again": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::an_install_that_was_stopped_can_be_tried_again"
+      ]
+    },
+    "cancel_install": {
+      "cell": "yes: Cancel button and window close, each asks first",
+      "tests": [
+        "shared/wizard/src/tests.rs::an_install_can_be_stopped",
+        "shared/wizard/src/tests.rs::an_install_that_can_not_be_stopped_goes_on"
+      ]
+    },
+    "autoinstall": {
+      "cell": "yes (the recipe is validated first)",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_finished_recipe_is_installed_without_a_question"
+      ]
+    },
+    "translatable": {
+      "cell": "yes: one catalog for the six desktops, with the translations of the shipped frontends",
+      "tests": [
+        "shared/wizard/src/words.rs::translations_of_the_frontends_are_used",
+        "shared/wizard/src/words.rs::every_message_is_in_german_and_french"
+      ]
+    },
+    "progress_bar": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/progress.rs::reproduces_the_shared_overall_pct_cases"
+      ]
+    },
+    "source_check": {
+      "cell": "yes: in the details of the last question; a blocked source holds Install",
+      "tests": [
+        "shared/wizard/src/tests.rs::only_a_source_that_lacks_an_asked_feature_holds_the_install",
+        "shared/wizard/src/tests.rs::a_check_for_the_details_alone_does_not_hold_install"
+      ]
+    },
+    "install_plan": {
+      "cell": "yes: in the details of the last question; the install is bound to the disk and the plan",
+      "tests": [
+        "shared/rust/src/plan.rs::the_target_rows_mark_unknown_values",
+        "shared/rust/src/plan.rs::every_golden_binding_is_copied"
+      ]
+    },
+    "bootc_store_view": {
+      "cell": "yes: the list in the details of the last question, the install source on it",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_shared_source_reuse_cases_on_the_confirm_page",
+        "shared/wizard/src/tests.rs::a_product_can_say_every_line_its_own_way"
+      ]
+    },
+    "source_reuse_progress": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_shared_source_reuse_progress_cases_on_the_progress_page"
+      ]
+    },
+    "done_not_verified": {
+      "cell": "yes: in the details",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_last_page_says_that_nothing_checked_the_new_system"
+      ]
+    },
+    "done_receipt": {
+      "cell": "yes: in the details; fishermand writes no receipt",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_last_page_says_that_nothing_checked_the_new_system"
+      ]
+    },
+    "restart_from_done": {
+      "cell": "yes",
+      "tests": [
+        "shared/wizard/src/tests.rs::a_computer_restarts_after_the_daemon_died"
+      ]
+    },
+    "log_after_failure": {
+      "cell": "yes: in the details, with a button to copy it; the page says whether the disk was changed and when the cleanup failed",
+      "tests": [
+        "shared/wizard/src/tests.rs::the_log_of_a_failed_install_can_be_copied",
+        "shared/wizard/src/tests.rs::a_failed_install_says_what_became_of_the_disk"
+      ]
+    },
+    "recovery_key_not_in_log": {
+      "cell": "yes",
+      "tests": [
+        "shared/rust/src/redact.rs::the_key_is_not_in_install_log",
+        "shared/rust/src/redact.rs::the_shared_cases"
+      ]
+    },
+    "walkthrough": {
+      "cell": "yes: every page in CI, in `cargo-test-gnome-rune.yml`",
+      "tests": [
+        "tests/unit/test_rune_page_audit.py"
+      ]
+    },
+    "e2e_gate": {
+      "cell": "yes: `e2e-gnome-rune.yml`",
+      "tests": [
+        "tests/unit/test_rune_frontends.py::test_the_vm_install_test_has_it"
+      ]
+    }
+  },
+  "lost": [
+    {
+      "what": "Video during the install",
+      "had": [
+        "gnome"
+      ],
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. The slides take its place."
+    },
+    {
+      "what": "Virtual disk as the target",
+      "had": [
+        "gnome"
+      ],
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. It is a developer aid."
+    },
+    {
+      "what": "Nested image list",
+      "had": [
+        "gnome",
+        "kde",
+        "cosmic"
+      ],
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. One flat list with search is enough."
+    },
+    {
+      "what": "Row `welcome_install` with `welcome_install_subtitle` on the first page",
+      "had": [
+        "gnome",
+        "niri",
+        "xfce",
+        "pantheon"
+      ],
+      "decision": "",
+      "why": "The first page has one button, and a product names it with `welcome_button`."
+    },
+    {
+      "what": "Random line from `confirm_quotes` on the last question",
+      "had": [
+        "gnome"
+      ],
+      "decision": "",
+      "why": "The page asks before a disk is erased. Only the Bluefin example has such lines."
+    },
+    {
+      "what": "Tour page text from `extensions.gnome`",
+      "had": [
+        "gnome"
+      ],
+      "decision": "",
+      "why": "The slides say the same during the install."
+    },
+    {
+      "what": "`store_qr` artwork beside the store link",
+      "had": [
+        "gnome"
+      ],
+      "decision": "",
+      "why": "The link is there. The artwork was shown only in the US locale."
+    }
+  ]
+}
