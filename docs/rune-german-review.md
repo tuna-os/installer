@@ -42,10 +42,10 @@ German lengths also happen in English:
 | Desktop | Defect | Fix |
 |---|---|---|
 | GNOME | A reference with a digest was cut off or drawn over its name; "Jetzt auf dem Datenträger" wrapped to one word per line | A long value goes under its name, over the width of the row |
-| KDE | The value of "Jetzt auf dem Datenträger" was drawn over its name and past the dialog; with a plan, a sentence was cut at the dialog's edge and the disk's name squeezed its value | `kde-rune` draws the row itself; name and value wrap |
-| COSMIC | A reference with a digest was cut off | The value may break inside a word |
+| KDE | The value of "Jetzt auf dem Datenträger" was drawn over its name and past the dialog; with a plan, a sentence was cut at the dialog's edge and the disk's name squeezed its value | `kde-rune` draws the row itself; name and value wrap, and a sentence with no value has the whole row |
+| COSMIC | A reference with a digest was cut off; with a plan, a sentence wrapped in the narrow column of the names | The value may break inside a word; a sentence with no value has the whole row |
 | XFCE | The end of "ghcr.io/example/os:stable" was cut off; with a plan, every value was gone | The names have a fixed width beside a value, and the whole row without one |
-| Pantheon | A reference with a digest was cut off; details that did not fit the window were drawn under and over the buttons | The value may break inside a word; what the dialog asks about scrolls |
+| Pantheon | A reference with a digest was cut off; with a plan, a sentence wrapped in the narrow column of the names; details that did not fit the window were drawn under and over the buttons | The value may break inside a word; a sentence with no value has the whole row; what the dialog asks about scrolls, except a text that scrolls by itself (the credits) |
 
 No defect was seen on Niri. The test `long_facts_are_shown_whole`
 (`shared/wizard/testing/long_facts.rs`) runs in all six frontends and opens these

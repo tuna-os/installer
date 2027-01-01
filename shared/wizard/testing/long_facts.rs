@@ -47,6 +47,10 @@ fn long_facts_are_shown_whole() {
             wrong.push(format!("{name}: {name_wide} wide, {name_high} high"));
         }
         if value.is_empty() {
+            // A sentence has the row to itself.
+            if name.len() > 70 && name_wide < 250.0 {
+                wrong.push(format!("{name}: only {name_wide} wide, with no value"));
+            }
             continue;
         }
         if !t.reads(value) {

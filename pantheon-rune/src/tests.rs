@@ -221,6 +221,21 @@ fn from_the_first_page_to_the_last_with_the_keyboard() {
     );
 }
 
+/// The credits scroll by themselves. A second scroll around them would cut their card off.
+#[test]
+fn the_credits_scroll_once() {
+    add_icons();
+    let wizard = preview::open("credits", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (860.0, 660.0));
+    let outer = t.runtime().scroll_max_f64("asked");
+    assert!(outer.is_none_or(|max| max.1 == 0.0), "{outer:?}");
+    let screen = Wizard::dialog(&t.app().0).expect("the credits are open");
+    for button in &screen.buttons {
+        let [_, top, _, tall] = place(&mut t, button.id);
+        assert!(top + tall <= 660.0, "{}: at {top}", button.id);
+    }
+}
+
 /// The kit's dialog does not scroll, and what does not fit is drawn over its buttons.
 #[test]
 fn a_tall_question_scrolls_above_its_buttons() {

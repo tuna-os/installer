@@ -335,8 +335,11 @@ fn fact_row(b: &B<'_>, fact: &Fact) -> El {
         true => name.grow(1.0),
         false => name.max_w(NAME),
     };
-    let value = text(fact.value.clone()).font(s.body()).color(s.text);
-    let value = value.wrap_anywhere().align(Align::End).selectable(true);
+    let value = (!fact.value.is_empty()).then(|| {
+        let value = text(fact.value.clone()).font(s.body()).color(s.text);
+        let value = value.wrap_anywhere().align(Align::End).selectable(true);
+        value.grow(1.0).shrink().min_w(0.0)
+    });
     row()
         .w_full()
         .min_h(34.0)
@@ -346,7 +349,7 @@ fn fact_row(b: &B<'_>, fact: &Fact) -> El {
         .py(units::SMALL_SPACING)
         .child(picture(b, fact.icon, 24.0))
         .child(name.shrink().min_w(0.0))
-        .child(value.grow(1.0).shrink().min_w(0.0))
+        .children(value)
 }
 
 /// What goes in a card, row by row.
