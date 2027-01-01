@@ -16,7 +16,7 @@ e2e = ["bootc-wizard/e2e"]
 [dependencies]
 bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-rune-libcosmic = { git = "https://github.com/hanthor/rune-libcosmic", rev = "e8072876a539cb400b1b03cc1622d97da98ae11f" }
+rune-libcosmic = { git = "https://github.com/hanthor/rune-libcosmic", rev = "ace9dcfdb426955f85bdb4ee0e4d8fac1e5ed246" }
 
 [dev-dependencies]
 # Only for `focused_key()`, which the keyboard walk asks. Same revision as the toolkit pins.
