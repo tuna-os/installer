@@ -13,6 +13,9 @@ mod keyboard_walk;
 
 use crate::draw::{Installer, ask};
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 fn add_icons() {
     icon::add(bootc_wizard::icon::Icon::built_in());
 }

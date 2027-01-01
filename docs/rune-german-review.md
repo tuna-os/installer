@@ -22,23 +22,35 @@ not pictures of a VM install.
      and for failed partitioning, and the two errors of the accessibility
      dialog (30, and more at a taller window to see below the scroll).
 
+3. **The same details with a plan.** An install through the deprecated command
+   adds the rows of `fisherman plan` to them, most of them a whole sentence with
+   no value. They were looked at on all six at 860x660 and 860x1100 (GNOME and
+   Niri also at 860x1500, for the rows below the scroll), with an image reference
+   with a digest as the computer name: the longest value with no space to break
+   at. The preview was changed for this and is not committed;
+   `preview::long_facts` holds the plan and the reference.
+
 The screen-reader (`atspi`) dumps of the CI run were only searched for one row
 (see below). They were not reviewed.
 
 ## Result
 
-Two defects, both in the expanded details of the question before the install
-("Jetzt auf dem Datenträger" came with #874). Both are fixed:
+All defects are in the expanded details of the question before the install.
+("Jetzt auf dem Datenträger" came with #874.) All are fixed, and all but the
+German lengths also happen in English:
 
 | Desktop | Defect | Fix |
 |---|---|---|
-| KDE | The value of "Jetzt auf dem Datenträger" was drawn over its name and past the dialog | `kde-rune` draws the row itself, and the value wraps |
-| XFCE | The long name "Jetzt auf dem Datenträger" left too little room beside it for "ghcr.io/example/os:stable", and the end of that was cut off | The value may break inside a word |
+| GNOME | A reference with a digest was cut off or drawn over its name; "Jetzt auf dem Datenträger" wrapped to one word per line | A long value goes under its name, over the width of the row |
+| KDE | The value of "Jetzt auf dem Datenträger" was drawn over its name and past the dialog; with a plan, a sentence was cut at the dialog's edge and the disk's name squeezed its value | `kde-rune` draws the row itself; name and value wrap |
+| COSMIC | A reference with a digest was cut off | The value may break inside a word |
+| XFCE | The end of "ghcr.io/example/os:stable" was cut off; with a plan, every value was gone | The names have a fixed width beside a value, and the whole row without one |
+| Pantheon | A reference with a digest was cut off; details that did not fit the window were drawn under and over the buttons | The value may break inside a word; what the dialog asks about scrolls |
 
-The KDE one also happens in English. Local pictures at a
-taller window show both rows whole after the fix. A test in each frontend fails
-without it. No preview page opens these details, so CI's pictures will not show
-them.
+No defect was seen on Niri. The test `long_facts_are_shown_whole`
+(`shared/wizard/testing/long_facts.rs`) runs in all six frontends and opens these
+details with a plan and the reference. No preview page opens them, so CI's
+pictures will not show them.
 
 No other German title, sentence, row detail or button word that was pictured is
 clipped, overlapping or ellipsized, and none of the wizard's own words is in
@@ -46,18 +58,14 @@ English. The "…" after "Example OS wird installiert" and "Warten auf Ihr
 Telefon" is part of the message. Long texts wrap, for example the passphrase
 title on Pantheon (`14-passphrase.png`).
 
-| Desktop | Pages viewed | German defects found |
+| Desktop | Pages viewed | Defects found |
 |---|---|---|
-| GNOME | 38 | None cut (see below) |
-| KDE | 38 | One, fixed |
-| COSMIC | 38 | None |
+| GNOME | 38 | Fixed |
+| KDE | 38 | Fixed |
+| COSMIC | 38 | Fixed |
 | Niri | 38 | None |
-| XFCE | 38 | One, fixed |
-| Pantheon | 38 | None |
-
-Not changed, because nothing is cut: on GNOME the name "Jetzt auf dem
-Datenträger" wraps to one word per line, which is readable but tall. The GNOME
-row is a widget of the kit.
+| XFCE | 38 | Fixed |
+| Pantheon | 38 | Fixed |
 
 ## The accessibility dialog
 
@@ -84,7 +92,7 @@ None of this is in the wizard's catalog:
 Lists, pages and logs that do not fit scroll. A fade (GNOME), a scroll bar, or
 both a cut row and a scroll bar show it on the pages concerned, such as `11`,
 `15`, `21` and `31`. The expanded details of the question before the install
-also scroll; KDE and XFCE show no scroll bar there, only a cut row.
+also scroll; KDE, XFCE and Pantheon show no scroll bar there, only a cut row.
 
 One preview page shows no such sign: **GNOME `15-account.png`**. The "Automatisch
 anmelden" row is wholly below the visible part of the page, and no fade can be

@@ -171,6 +171,25 @@ pub fn system(brand: branding::Branding) -> System {
     system
 }
 
+/// Gives the question before the install the longest facts it can have, for a test of how they
+/// are drawn: the plan of the deprecated command, whose names are whole sentences, and an image
+/// reference with a digest, which has no space to break at. No page has a picture of it.
+pub fn long_facts(wizard: &mut Wizard) {
+    wizard.plan = Some(json!({
+        "target": {
+            "disk": "/dev/nvme0n1",
+            "identity": {
+                "model": "Samsung SSD 990 PRO",
+                "serial": "S6Z1NJ0W123456",
+                "size_bytes": 1_000_204_886_016_u64,
+            },
+        },
+        "destroys": [{ "device": "/dev/nvme0n1", "effect": "wipe_disk" }],
+    }));
+    let digest = "0123456789abcdef".repeat(4);
+    wizard.set_field("hostname", format!("ghcr.io/example/os@sha256:{digest}"));
+}
+
 /// The page as someone left it, or nothing when there is none of that name.
 pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
     NAMES.contains(&name).then_some(())?;

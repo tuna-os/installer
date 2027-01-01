@@ -18,6 +18,9 @@ use rune_plasma::{
     window,
 };
 
+/// How wide the name of a fact gets beside its value.
+const NAME: f32 = 160.0;
+
 /// How wide the cards are.
 const WIDTH: f32 = 30.0 * units::GRID_UNIT;
 /// Around a page, and between the parts of it.
@@ -319,12 +322,19 @@ fn block(b: &mut B<'_>, block: &Block) -> El {
 }
 
 /// A fact: its name, and its value at the end. The kit's `value_row` does not wrap a long
-/// value in a dialog, and draws it over the name.
+/// value in a dialog, and draws it over the name. A name can be a whole sentence with no
+/// value.
 fn fact_row(b: &B<'_>, fact: &Fact) -> El {
     let s = Style::of(&b.look);
     let name = text(fact.name.clone())
         .font(s.body())
-        .color(s.disabled_text);
+        .color(s.disabled_text)
+        .wrap();
+    // Beside a value it leaves that the larger part.
+    let name = match fact.value.is_empty() {
+        true => name.grow(1.0),
+        false => name.max_w(NAME),
+    };
     let value = text(fact.value.clone()).font(s.body()).color(s.text);
     let value = value.wrap_anywhere().align(Align::End).selectable(true);
     row()
@@ -335,7 +345,7 @@ fn fact_row(b: &B<'_>, fact: &Fact) -> El {
         .px(GAP)
         .py(units::SMALL_SPACING)
         .child(picture(b, fact.icon, 24.0))
-        .child(name)
+        .child(name.shrink().min_w(0.0))
         .child(value.grow(1.0).shrink().min_w(0.0))
 }
 

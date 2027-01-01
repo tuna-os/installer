@@ -7,6 +7,9 @@ use rune_pantheon::icon;
 use rune_pantheon::rune::edit::Key;
 use rune_pantheon::testing::Tester;
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
@@ -216,4 +219,28 @@ fn from_the_first_page_to_the_last_with_the_keyboard() {
             arrows: true,
         },
     );
+}
+
+/// The kit's dialog does not scroll, and what does not fit is drawn over its buttons.
+#[test]
+fn a_tall_question_scrolls_above_its_buttons() {
+    add_icons();
+    let wizard = preview::open("account", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (860.0, 640.0));
+    t.click("next");
+    t.act(|app, _| preview::long_facts(&mut app.0));
+    t.click("details");
+    let max = t.runtime().scroll_max_f64("asked").expect("it scrolls").1;
+    assert!(max > 0.0, "there is more than fits");
+    let [_, y, _, high] = place(&mut t, "asked");
+    let screen = Wizard::dialog(&t.app().0).expect("the question is asked");
+    for button in &screen.buttons {
+        let [_, top, _, tall] = place(&mut t, button.id);
+        assert!(
+            y + high <= top && top + tall <= 640.0,
+            "{}: at {top}, and the facts end at {}",
+            button.id,
+            y + high
+        );
+    }
 }

@@ -486,7 +486,11 @@ fn summary(b: &Build<'_, Installer>, facts: &[Fact]) -> El {
     let s = Style::of(b.look);
     let rows = facts.iter().map(|fact| {
         let title = s.text(&fact.name, s.body()).w(150.0);
-        let value = s.text(&fact.value, s.body()).selectable(true);
+        // An image reference has no space to break at.
+        let value = s
+            .text(&fact.value, s.body())
+            .selectable(true)
+            .wrap_anywhere();
         let value = value.color(s.title).grow(1.0).shrink().min_w(0.0);
         let row = row().w_full().min_h(34.0).items_center().gap(space::S);
         row.px(space::S)
