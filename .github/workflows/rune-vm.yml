@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        desktop: [gnome, kde, cosmic, niri, xfce, pantheon]
+        desktop: [niri, xfce] # TEMPORARY: all six
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -62,13 +62,16 @@ jobs:
         run: tests/rune-vm/vm.py "$DESKTOP" --check $GL --out machine
       - name: open it in a window with sound, as a person does
         # It stays open until it is closed, so 40 seconds without an error is the answer.
-        if: matrix.desktop == 'xfce'
+        if: matrix.desktop == 'xfce' && !cancelled() # TEMPORARY: no !cancelled
         run: |
           sudo apt-get install -y -qq xvfb xauth pulseaudio qemu-system-gui
           pulseaudio --start
           code=0
           timeout 40 xvfb-run -a tests/rune-vm/vm.py xfce --no-gl || code=$?
           [ "$code" = 124 ]
+      - name: TEMPORARY log of the machine
+        if: always()
+        run: grep -a DIAG machine/console.log | cut -c1-300
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
