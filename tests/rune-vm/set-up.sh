@@ -19,7 +19,8 @@ elif command -v pacman >/dev/null; then
     if [ $ime = ibus ]; then packages+=(ibus ibus-anthy); else
         packages+=(fcitx5 fcitx5-anthy fcitx5-gtk fcitx5-qt fcitx5-configtool)
     fi
-    pacman -Syu --noconfirm --needed "${packages[@]}"
+    # Not -u: that would try the newest desktop of Arch, not the one of the image.
+    pacman -Sy --noconfirm --needed "${packages[@]}"
 else
     echo "no known package manager in this image" >&2
     exit 1
@@ -45,7 +46,7 @@ sddm.service | plasmalogin.service)
     mkdir -p "/etc/${unit%.service}.conf.d"
     printf '[Autologin]\nUser=%s\nSession=plasma\n' $user >"/etc/${unit%.service}.conf.d/rune-vm.conf" ;;
 lightdm.service)
-    session=$(find /usr/share/xsessions /usr/share/wayland-sessions -name 'xfce*.desktop' -o -name 'pantheon*.desktop' | head -1)
+    session=$(find /usr/share/xsessions /usr/share/wayland-sessions -name 'xfce*.desktop' -o -name 'pantheon*.desktop' 2>/dev/null | head -1) || true
     mkdir -p /etc/lightdm/lightdm.conf.d
     printf '[Seat:*]\nautologin-user=%s\nautologin-session=%s\n' $user "$(basename "$session" .desktop)" >/etc/lightdm/lightdm.conf.d/90-rune-vm.conf
     groupadd -f autologin

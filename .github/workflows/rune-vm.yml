@@ -47,8 +47,11 @@ jobs:
         # Niri refuses a display with no 3D. tunaOS's image-installer.yml does the same.
         if: matrix.desktop == 'niri'
         run: |
-          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)"
-          sudo modprobe vgem
+          # Some kernels of the runners have no package of extra modules.
+          [ -e /dev/dri/renderD128 ] || sudo modprobe vgem || {
+            sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)"
+            sudo modprobe vgem
+          }
           sudo udevadm settle
           sudo chmod a+rw /dev/dri/renderD*
       - name: build the machine, start it and try the installer

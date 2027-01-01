@@ -160,17 +160,19 @@ def check(command, out):
     until, seen, result = time.monotonic() + CHECK_MINUTES * 60, 0, None
     while process.poll() is None and time.monotonic() < until and result is None:
         time.sleep(1)
-        lines = log.read_text(errors="replace").splitlines() if log.exists() else []
-        for line in lines[seen:-1]:
+        # Only whole lines: the last piece is one that is still being written.
+        lines = log.read_text(errors="replace").split("\n")[:-1] if log.exists() else []
+        for line in lines[seen:]:
             _, found, said = line.partition("rune-vm-check: ")
+            said = said.strip()
             if not found:
                 continue
             print(said, flush=True)
             if said.startswith("screen: "):
                 picture(out / f"{said.split()[1]}.png")
             elif said.startswith("done "):
-                result = said.strip() == "done 0"
-        seen = max(seen, len(lines) - 1)
+                result = said == "done 0"
+        seen = len(lines)
     if result is None and process.poll() is None:
         picture(out / "stuck.png")
     process.terminate()
