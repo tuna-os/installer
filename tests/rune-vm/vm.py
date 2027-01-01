@@ -11,6 +11,7 @@ has what the computer needs, and docs/test-plans/rune-manual-checks-vm.md what t
 do in the machine.
 """
 import argparse
+import array
 import contextlib
 import os
 import shutil
@@ -20,6 +21,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import wave
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -33,7 +35,7 @@ BASES = {
     "pantheon": "ghcr.io/tuna-os/marlin:pantheon",
 }
 PHONE_PORT = 8443
-CHECK_MINUTES = 15
+CHECK_MINUTES = 30
 CHECK_VNC = 7
 # Runs in the user namespace of podman, where the owners of the files are right.
 # The machine starts this disk with the kernel of the image, without a boot loader.
@@ -148,9 +150,11 @@ def machine(folder, wire, check, gl):
         command += ["-display", "egl-headless" if gl else "none"]
     else:
         command += ["-display", f"gtk,gl={'on' if gl else 'off'},zoom-to-fit=off",
-                    "-audiodev", "pa,id=sound", "-device", "intel-hda",
-                    "-device", "hda-duplex,audiodev=sound"]
-    return command + ["-vga", "none", "-device", "virtio-vga-gl" if gl else "virtio-vga"]
+                    "-audiodev", "pa,id=sound"]
+    # At 200 % the desktops need more than the usual 1280x800.
+    size = ",xres=1920,yres=1200" if check else ""
+    return command + ["-device", "intel-hda", "-device", "hda-duplex,audiodev=sound",
+                      "-vga", "none", "-device", ("virtio-vga-gl" if gl else "virtio-vga") + size]
 
 
 def picture(path):
@@ -171,13 +175,37 @@ def port_answers():
     return said == address()
 
 
+def use_phone(out):
+    """Reads the QR code off the machine's screen and sends its form. Whether all went well."""
+    read = subprocess.run(["zbarimg", "--quiet", "--raw", str(out / "phone-code.png")],
+                          check=False, capture_output=True, text=True)
+    link = read.stdout.strip()
+    good = link.startswith(f"https://{address()}:{PHONE_PORT}/")
+    print(f"{'ok' if good else 'FAIL'}: phone: the code can be read off the screen"
+          + ("" if good else f": {link.split('?')[0]!r}"), flush=True)
+    script = Path(__file__).with_name("phone.mjs")
+    return good and subprocess.run(["node", script, link, out], check=False,
+                                   timeout=120).returncode == 0
+
+
+def heard(path):
+    """Whether the machine made a sound. Nobody can tell from this what it was."""
+    with wave.open(str(path)) as sound:
+        loudest = max((abs(sample) for sample in
+                       array.array("h", sound.readframes(sound.getnframes()))), default=0)
+    print(f"{'ok' if loudest > 1000 else 'FAIL'}: the voice makes a sound: {loudest} of 32767")
+    return loudest > 1000
+
+
 def check(command, out):
     """Starts the machine without a window and waits for what its self-check says."""
     out.mkdir(parents=True, exist_ok=True)
     log = out / "console.log"
     process = subprocess.Popen([*map(str, command), "-serial", f"file:{log}",
-                                "-vnc", f"127.0.0.1:{CHECK_VNC}"], close_fds=False)
-    until, seen, result, port = time.monotonic() + CHECK_MINUTES * 60, 0, None, False
+                                "-vnc", f"127.0.0.1:{CHECK_VNC}", "-audiodev",
+                                f"wav,id=sound,path={out / 'sound.wav'},"
+                                "out.frequency=16000,out.channels=1"], close_fds=False)
+    until, seen, result, good = time.monotonic() + CHECK_MINUTES * 60, 0, None, True
     while process.poll() is None and time.monotonic() < until and result is None:
         time.sleep(1)
         # Only whole lines: the last piece is one that is still being written.
@@ -193,6 +221,9 @@ def check(command, out):
             elif said == "port: open":
                 port = port_answers()
                 print(f"{'ok' if port else 'FAIL'}: the port for the phone", flush=True)
+                good = good and port
+            elif said == "phone: scan":
+                good = use_phone(out) and good
             elif said.startswith("done "):
                 result = said == "done 0"
         seen = len(lines)
@@ -200,7 +231,7 @@ def check(command, out):
         picture(out / "stuck.png")
     process.terminate()
     process.wait()
-    return bool(result and port)
+    return bool(heard(out / "sound.wav") and result and good)
 
 
 def main():

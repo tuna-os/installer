@@ -25,7 +25,7 @@ jobs:
   check:
     name: Machine (${{ matrix.desktop }}-rune)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    timeout-minutes: 90 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +40,7 @@ jobs:
       - name: install QEMU and what takes the pictures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 passt e2fsprogs gvncviewer \
+          sudo apt-get install -y -qq qemu-system-x86 passt e2fsprogs gvncviewer zbar-tools \
             libegl1 libegl-mesa0 libgl1-mesa-dri libgbm1
           sudo chmod a+rw /dev/kvm
       - name: give QEMU a render node
@@ -54,8 +54,14 @@ jobs:
           }
           sudo udevadm settle
           sudo chmod a+rw /dev/dri/renderD*
-      - name: build the machine, start it and try the installer
+      - name: install the phone's browser driver
+        if: matrix.desktop == 'gnome'
+        run: | # zizmor: ignore[adhoc-packages] Pinned, as in browser-walkthrough.yml
+          npm install --no-save --prefix "$RUNNER_TEMP/phone" playwright@1.56.1
+      - name: build the machine, start it and do the checks
         env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/phone/node_modules/playwright
+          PHONE_BROWSER: /usr/bin/google-chrome
           DESKTOP: ${{ matrix.desktop }}
           GL: ${{ matrix.desktop == 'niri' && ' ' || '--no-gl' }}
         # shellcheck disable=SC2086 # GL is one switch or none

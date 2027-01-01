@@ -1,0 +1,646 @@
+#!/usr/bin/python3
+"""In the machine, for CI: does the steps of docs/test-plans/rune-manual-checks-vm.md.
+
+    drive DESKTOP [keyboard orca japanese phone access looks]
+
+It types on a keyboard of its own (uinput), so the keys go through the compositor as
+those of a person do. It reads the window over AT-SPI, and what Orca says from Orca's
+log. vm.py takes a picture at each `screen:` line, and is the phone at `phone:`.
+"""
+import contextlib
+import fcntl
+import json
+import os
+import re
+import signal
+import struct
+import subprocess
+import sys
+import time
+import traceback
+
+import gi
+
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi  # noqa: E402
+
+INSTALLER = "bootc-installer-rune"
+TEXT = {"entry", "text", "password text"}
+HEADINGS = {"heading", "dialog", "alert"}
+BUTTONS = {"push button", "button", "check box", "switch", "toggle button", "link"}
+ROWS = {"list item", "radio button", "table row", "option"}
+STOPS = 60  # More than any page has.
+WAIT = 20
+NAME, LOGIN = "Jo Fisher", "correct horse"
+ROMAJI, JAPANESE, KANA = "nihongo", "日本語", "にほんご"
+bad = 0
+
+
+def say(*words):
+    print("rune-vm-check:", *words, flush=True)
+
+
+def check(what, good, why=""):
+    global bad
+    bad += not good
+    say(f"{'ok' if good else 'FAIL'}: {what}" + (f": {why}" if why and not good else ""))
+    return good
+
+
+def picture(name):
+    say(f"screen: {name}")
+    time.sleep(3)  # vm.py looks once a second.
+
+
+def wait_for(read, seconds=WAIT):
+    """What `read` gives once it is true, or its last answer."""
+    until = time.monotonic() + seconds
+    while True:
+        got = read()
+        if got or time.monotonic() > until:
+            return got
+        time.sleep(0.3)
+
+
+class Keyboard:
+    """A keyboard of the kernel, with the US layout."""
+
+    CODES = dict(zip("1234567890-=", range(2, 14)))
+    CODES |= dict(zip("qwertyuiop", range(16, 26))) | dict(zip("asdfghjkl", range(30, 39)))
+    CODES |= dict(zip("zxcvbnm,./", range(44, 54)))
+    CODES |= {" ": 57, "space": 57, "esc": 1, "backspace": 14, "tab": 15, "enter": 28,
+              "ctrl": 29, "shift": 42, "alt": 56, "home": 102, "up": 103, "left": 105,
+              "right": 106, "end": 107, "down": 108, "super": 125}
+
+    def __init__(self):
+        self.device = os.open("/dev/uinput", os.O_WRONLY)
+        fcntl.ioctl(self.device, 0x40045564, 1)  # UI_SET_EVBIT, EV_KEY
+        for code in range(1, 128):
+            fcntl.ioctl(self.device, 0x40045565, code)  # UI_SET_KEYBIT
+        setup = struct.pack("4H80sI", 3, 0x1209, 1, 1, b"rune-vm keyboard", 0)
+        fcntl.ioctl(self.device, 0x405C5503, setup)  # UI_DEV_SETUP
+        fcntl.ioctl(self.device, 0x5501)  # UI_DEV_CREATE
+        time.sleep(3)  # The compositor has to find it.
+
+    def event(self, code, down):
+        for kind, what, value in ((1, code, down), (0, 0, 0)):
+            os.write(self.device, struct.pack("llHHi", 0, 0, kind, what, value))
+        time.sleep(0.02)
+
+    def press(self, *chords, pause=0.35):
+        """Each chord is keys joined by +, such as shift+tab."""
+        for chord in chords:
+            codes = [self.CODES[key] for key in chord.split("+")]
+            for code in codes:
+                self.event(code, 1)
+            for code in reversed(codes):
+                self.event(code, 0)
+            time.sleep(pause)
+
+    def type(self, text):
+        for letter in text:
+            chord = [self.CODES[letter.lower()]]
+            if letter.isupper():
+                chord.insert(0, self.CODES["shift"])
+            for code in chord:
+                self.event(code, 1)
+            for code in reversed(chord):
+                self.event(code, 0)
+            time.sleep(0.05)
+        time.sleep(0.5)
+
+
+def has(node, state):
+    return node.get_state_set().contains(getattr(Atspi.StateType, state))
+
+
+def nodes(root):
+    """The node and all below it. One that goes while it is read is left out."""
+    left = [root]
+    while left:
+        node = left.pop()
+        try:
+            count = node.get_child_count()
+            left += [c for c in (node.get_child_at_index(i) for i in range(count - 1, -1, -1)) if c]
+            yield node
+        except Exception:
+            continue
+
+
+class App:
+    """A run of the installer, as its user sees it."""
+
+    def __init__(self, keys, *run):
+        self.keys = keys
+        self.process = subprocess.Popen(["try", *run], start_new_session=True,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.root = wait_for(self.find, 30)
+        if self.root is None:
+            raise RuntimeError(f"no window of `try {' '.join(run)}` on the AT-SPI bus")
+        wait_for(self.heading)
+        time.sleep(1.5)
+
+    def find(self):
+        desktop = Atspi.get_desktop(0)
+        for index in range(desktop.get_child_count()):
+            with contextlib.suppress(Exception):
+                app = desktop.get_child_at_index(index)
+                group = os.getpgid(app.get_process_id())
+                if group == self.process.pid:
+                    # Else it answers with what it knew before.
+                    app.set_cache_mask(Atspi.Cache.NONE)
+                    return app
+        return None
+
+    def close(self):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(self.process.pid, signal.SIGTERM)
+        self.process.wait(timeout=WAIT)
+        time.sleep(1)
+
+    def nodes(self):
+        return nodes(self.root)
+
+    def heading(self):
+        """Of the dialog, if one is open, else of the page."""
+        found = [(n.get_role_name(), n.get_name()) for n in self.nodes()]
+        found = [(role, name) for role, name in found if role in HEADINGS and name.strip()]
+        dialogs = [name for role, name in found if role != "heading"]
+        return (dialogs or [name for _, name in found] or [""])[-1]
+
+    def focused(self):
+        """(role, name) of what has the keyboard, the innermost one."""
+        found = ("", "")
+        for node in self.nodes():
+            with contextlib.suppress(Exception):
+                role = node.get_role_name()
+                if has(node, "FOCUSED") and role not in {"frame", "window", "application"}:
+                    found = (role, node.get_name())
+        return found
+
+    def value(self, name):
+        for node in self.nodes():
+            with contextlib.suppress(Exception):
+                if node.get_name() == name and node.get_role_name() in TEXT:
+                    return Atspi.Text.get_text(node, 0, -1)
+        return None
+
+    def names(self):
+        """Of each control that can be used now."""
+        found = []
+        for node in self.nodes():
+            with contextlib.suppress(Exception):
+                role = node.get_role_name()
+                if has(node, "FOCUSABLE") and has(node, "ENABLED") and has(node, "SHOWING") \
+                        and role not in {"frame", "window", "application", "panel", "dialog"}:
+                    found.append((role, node.get_name()))
+        return found
+
+    def stops(self):
+        """Presses Tab until it is back where it began, and returns where it was."""
+        seen = []
+        for _ in range(STOPS):
+            self.keys.press("tab")
+            now = self.focused()
+            if now in seen[:1]:
+                break
+            seen.append(now)
+        return seen
+
+    def tab_to(self, *names):
+        """The first control whose name begins with one of these."""
+        seen = []
+        for _ in range(STOPS):
+            now = self.focused()
+            if any(now[1].startswith(name) for name in names):
+                return now
+            seen.append(now[1])
+            self.keys.press("tab")
+        raise RuntimeError(f"Tab doesn't reach {' or '.join(names)} on {self.heading()!r}: "
+                           f"{list(dict.fromkeys(seen))}")
+
+    def leave(self, before):
+        """Waits until there is another heading, and returns it."""
+        now = wait_for(lambda: self.heading() not in ("", before) and self.heading())
+        if not now:
+            raise RuntimeError(f"still on {before!r}")
+        time.sleep(0.7)
+        return self.heading()
+
+
+@contextlib.contextmanager
+def app(keys, *run):
+    opened = App(keys, *run)
+    try:
+        yield opened
+    finally:
+        opened.close()
+
+
+def keyboard(keys, _desktop):
+    """Line 3."""
+    walk(keys)
+
+
+def walk(keys, reader=None):
+    """From the first page to the last, with an encrypted disk. With a reader, listens instead
+    of trying each stop."""
+    with app(keys, "rehearsal", "no-tpm") as it:
+        passed, page = [], it.heading()
+        for _ in range(25):
+            passed.append(page)
+            say(f"page: {page}, focus on {it.focused()}")
+            if reader:
+                good, said = reader.says(page, role=False)
+                say(f"said: on arrival: {page}: {' | '.join(said)}")
+                check(f"orca: says that this is {page!r}", good, " | ".join(said))
+            else:
+                picture(f"keys-{len(passed):02}")
+            if page.endswith("is installed"):
+                break
+            if page.startswith("Installing"):
+                time.sleep(1)
+                page = wait_for(lambda: it.heading() not in ("", page) and it.heading(), 120)
+                time.sleep(0.7)
+                if reader:
+                    say(f"said: while it installs: {' | '.join(reader.said())}")
+                continue
+            if page.endswith("?") and reader:
+                wait_for(lambda: any(n.startswith("Erase everything") and "(" not in n
+                                     or n == "Install" for _, n in it.names()))
+                time.sleep(1)
+                say(f"said: at the question: {' | '.join(reader.said())}")
+                it.tab_to("Erase everything", "Install")
+                keys.press("enter")
+                page = it.leave(page)
+                continue
+            if page.endswith("?"):
+                # The question before the install. Enter at once must go back.
+                keys.press("enter")
+                back = it.leave(page)
+                check("Enter at the question goes back", back == passed[-2], back)
+                it.tab_to("Install", "Next")
+                keys.press("enter")
+                it.leave(back)
+                keys.press("esc")
+                back = it.leave(page)
+                check("Escape at the question goes back", back == passed[-2], back)
+                it.tab_to("Install", "Next")
+                keys.press("enter")
+                it.leave(back)
+                wait_for(lambda: any(n.startswith("Erase everything") and "(" not in n
+                                     or n == "Install" for _, n in it.names()))
+                it.tab_to("Erase everything", "Install")
+                keys.press("enter")
+                page = it.leave(page)
+                continue
+            every = {name for _, name in it.names()}
+            reached = [] if reader else it.stops()
+            missing = every - {name for _, name in reached} if not reader else set()
+            say(f"stops: {[name for _, name in reached]}")
+            reader or check(f"{page}: Tab reaches everything", not missing, str(sorted(missing)))
+            only = [n.get_name() for n in it.nodes()
+                    if n.get_role_name() in BUTTONS and has(n, "ENABLED")
+                    and not has(n, "FOCUSABLE")]
+            if only and not reader:
+                say(f"note: {page}: for the mouse only: {sorted(set(only))}")
+            if page == "Create your account":
+                it.tab_to("Full name")
+                keys.type(NAME)
+                for field in ("Password", "Confirm password"):
+                    it.tab_to(field)
+                    keys.type(LOGIN)
+            elif page == "Set a disk passphrase":
+                for field in ("Passphrase", "Confirm passphrase"):
+                    it.tab_to(field)
+                    keys.type(LOGIN)
+            elif page == "Save your recovery key":
+                it.tab_to("I have saved")
+                keys.press("space")
+            elif page == "Choose a disk":
+                pick_disk(it)
+                if it.heading() != page:
+                    page = it.leave(page)
+                    continue
+            it.tab_to("Next", "Get started", "Install", "Continue", "Done")
+            if reader:
+                reader.says("Next")
+            keys.press("enter")
+            page = it.leave(page)
+        check("the keyboard alone gets to the last page", page.endswith("is installed"), page)
+
+
+class Orca:
+    """Orca, and what it says."""
+
+    LOG = "/tmp/orca-says.log"
+    ECHO = {"tab", "return", "space", "left shift", "down", "up", "escape"}  # The keys.
+
+    def __enter__(self):
+        subprocess.run(["pkill", "-x", "orca"], check=False)
+        self.process = subprocess.Popen(["orca", f"--debug-file={self.LOG}"],
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(8)
+        self.at = 0
+        return self
+
+    def __exit__(self, *_):
+        self.process.terminate()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            self.process.wait(timeout=5)
+            return
+        self.process.kill()
+
+    def said(self):
+        """What it said since the last time."""
+        with open(self.LOG, errors="replace") as log:
+            log.seek(self.at)
+            new = log.read()
+            self.at = log.tell()
+        found = (text.strip() for text in re.findall(r"SPEECH OUTPUT: '(.*?)'(?: |$)", new, re.M))
+        return [text for text in found if len(text) > 1 and text not in self.ECHO]
+
+    def says(self, name, role=True):
+        """What it said until it said this name, or for some seconds."""
+        said = []
+
+        def heard():
+            said.extend(self.said())
+            # A list may have the name of its page.
+            return bool(name) and any(name in text and (role or not text.endswith("list box"))
+                                      for text in said)
+
+        return wait_for(heard, 4), said
+
+
+def orca(keys, _desktop):
+    """Line 2: what it says on each page, and at each stop of Tab."""
+    pages = subprocess.run([INSTALLER, "--list-pages"], capture_output=True, text=True).stdout
+    with Orca() as reader:
+        # Opened with --page, a page isn't arrived at: that is what the walk is for.
+        walk(keys, reader)
+        for page in pages.split():
+            reader.said()
+            try:
+                with app(keys, "pages", page) as it:
+                    time.sleep(2)
+                    say(f"said: {page}: {' | '.join(reader.said())}")
+                    seen = []
+                    for _ in range(STOPS):
+                        keys.press("tab")
+                        now = it.focused()
+                        if now in seen[:1] or len(seen) > 14:
+                            break
+                        seen.append(now)
+                        good, said = reader.says(now[1][:20])
+                        say(f"said: {page}, {now}: {' | '.join(said)}")
+                        check(f"orca: {page}: names {now[1]!r}", good)
+            except Exception as error:
+                check(f"orca: {page}", False, str(error))
+        with app(keys, "pages", "account") as it:
+            it.tab_to("Password")
+            time.sleep(1)
+            reader.said()
+            keys.type("zebra")
+            said = " ".join(reader.said()).lower().split()
+            check("orca: a password is not read out",
+                  not {"z", "e", "b", "r", "a", "zebra"} & set(said), " ".join(said))
+
+
+def japanese(keys, desktop):
+    """Line 4, on the run that checks what is typed."""
+    switch = "super+space" if desktop in {"gnome", "pantheon"} else "ctrl+space"
+    with app(keys, "typing") as it:
+        to_account(it)
+        it.tab_to("Full name")
+        keys.press(switch, pause=1.5)
+        keys.type(ROMAJI)
+        picture("japanese-1-composing")
+        say(f"composing: {it.value('Full name')!r}")
+        keys.press("space", pause=1.2)
+        picture("japanese-2-converted")
+        keys.press("enter", pause=1)
+        page, got = it.heading(), it.value("Full name")
+        check("japanese: the accepted word is there once", got == JAPANESE, repr(got))
+        check("japanese: Enter stays on the page", page == "Create your account", page)
+        keys.type("sakura")
+        keys.press("esc", "esc", "esc", pause=0.8)
+        now = it.value("Full name")
+        check("japanese: Escape drops only the composition", now == got, repr(now))
+        it.tab_to("Username")
+        keys.press("ctrl+a", "backspace")
+        keys.type(ROMAJI)
+        if it.value("Username") == ROMAJI:  # Off in this field.
+            keys.press("ctrl+a", "backspace", switch, pause=1)
+            keys.type(ROMAJI)
+        keys.press("space", "enter", pause=1)
+        picture("japanese-3-username")
+        say(f"username: {it.value('Username')!r}")
+        say(f"texts: {texts(it)}")
+        it.tab_to("Password")
+        keys.type(ROMAJI)
+        picture("japanese-4-password")
+        keys.press(switch, pause=1)
+
+
+def texts(it):
+    """The sentences on the page, for the log."""
+    found = []
+    for node in it.nodes():
+        with contextlib.suppress(Exception):
+            if node.get_role_name() in {"label", "static", "paragraph", "alert"}:
+                found.append(node.get_name() or Atspi.Text.get_text(node, 0, -1))
+    return [text for text in found if text]
+
+
+def pick_disk(it):
+    """The first one that can be used. A list is one stop of Tab, or each row is one."""
+    def chosen():
+        return any(has(n, "SELECTED") or has(n, "CHECKED") for n in it.nodes()
+                   if n.get_role_name() in ROWS)
+
+    page = it.heading()
+    it.tab_to("Disk", *[n.get_name() for n in it.nodes()
+                        if n.get_role_name() in ROWS and has(n, "ENABLED")])
+    for key in ("space", "down", "space", "up", "space"):
+        if it.heading() != page or chosen():
+            return
+        it.keys.press(key, pause=0.8)
+
+
+def to_account(it):
+    page = it.heading()
+    for _ in range(10):
+        if page == "Create your account":
+            return
+        if page == "Choose a disk":
+            pick_disk(it)
+            if it.heading() != page:
+                page = it.leave(page)
+                continue
+        it.tab_to("Next", "Get started", "Continue")
+        it.keys.press("enter")
+        page = it.leave(page)
+    raise RuntimeError(f"the account page doesn't come, only {page!r}")
+
+
+def phone(keys, desktop):
+    """Line 5: vm.py reads the code off the picture, and sends the form as a phone does."""
+    if desktop != "gnome":  # The others don't offer it: `phone` in <name>-rune/src/main.rs.
+        return
+    with app(keys, "typing") as it:
+        to_account(it)
+        it.tab_to("Use your phone")
+        keys.press("enter")
+        it.leave("Create your account")
+        time.sleep(2)
+        picture("phone-code")
+        say("phone: scan")
+        got = wait_for(lambda: it.value("Full name") == "Phone Person", 90)
+        check("phone: what it sent is on the computer", got,
+              f"{it.value('Full name')!r}, {it.heading()!r}")
+        picture("phone-after")
+
+
+def runs(name):
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", name],
+                          stdout=subprocess.DEVNULL).returncode == 0
+
+
+def access(keys, desktop):
+    """Line 6."""
+    if desktop not in {"cosmic", "xfce"}:
+        return
+    subprocess.run(["pkill", "-x", "orca"], check=False)
+    time.sleep(2)
+    with app(keys, "access") as it:
+        first = it.heading()
+        it.tab_to("Accessibility")
+        keys.press("enter")
+        it.leave(first)
+        picture("access-page")
+        it.tab_to("Screen reader")
+        keys.press("space")
+        check("access: the switch starts Orca", wait_for(lambda: runs("orca"), 15))
+        time.sleep(4)
+        picture("access-reader-on")
+        it.tab_to("Screen reader")
+        keys.press("space")
+        check("access: the switch stops Orca", wait_for(lambda: not runs("orca"), 15))
+        if desktop == "cosmic":
+            for size in ("200", "125", "100"):
+                it.tab_to(size)
+                keys.press("space")
+                time.sleep(3)
+                listed = subprocess.run(["cosmic-randr", "list", "--kdl"], capture_output=True,
+                                        text=True).stdout
+                scale = re.search(r"scale ([0-9.]+)", listed)
+                now = float(scale[1]) if scale else 0
+                check(f"access: {size} % is the size of the display",
+                      now == int(size) / 100, str(now))
+                picture(f"access-size-{size}")
+
+
+def set_scale(desktop, percent):
+    """The size of the display, set as the settings of the desktop do. Whether it worked."""
+    scale = percent / 100
+    if desktop in {"gnome", "pantheon"}:
+        from gi.repository import Gio, GLib
+
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        where = ("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig",
+                 "org.gnome.Mutter.DisplayConfig")
+        serial, monitors, _, _ = bus.call_sync(*where, "GetCurrentState", None, None, 0, -1,
+                                               None).unpack()
+        monitor = monitors[0]
+        mode = next(mode for mode in monitor[1] if mode[6].get("is-current"))
+        near = min(mode[5], key=lambda one: abs(one - scale))
+        say(f"note: scales on offer: {mode[5]}, taken: {near}")
+        new = GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (
+            serial, 1, [(0, 0, near, 0, True, [(monitor[0][0], mode[0], {})])], {}))
+        bus.call_sync(*where, "ApplyMonitorsConfig", new, None, 0, -1, None)
+        return abs(near - scale) < 0.1
+    if desktop == "xfce":  # It has whole steps only.
+        command = ["xfconf-query", "-c", "xsettings", "-p", "/Gdk/WindowScalingFactor",
+                   "-n", "-t", "int", "-s", str(round(scale))]
+    elif desktop == "kde":
+        command = ["kscreen-doctor", f"output.1.scale.{scale}"]
+    elif desktop == "niri":
+        listed = subprocess.run(["niri", "msg", "--json", "outputs"], capture_output=True,
+                                text=True).stdout
+        command = ["niri", "msg", "output", next(iter(json.loads(listed))), "scale", str(scale)]
+    else:
+        listed = subprocess.run(["cosmic-randr", "list", "--kdl"], capture_output=True,
+                                text=True).stdout
+        name = re.search(r'output "([^"]+)"', listed)[1]
+        width, height = re.search(r"mode (\d+) (\d+) .*current=#true", listed).groups()
+        command = ["cosmic-randr", "mode", "--scale", str(scale), name, width, height]
+    return subprocess.run(command, check=False).returncode == 0
+
+
+def colors(desktop, dark):
+    """Dark or light, as the settings of the desktop do."""
+    if desktop == "xfce":
+        return [["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-s",
+                 "Adwaita-dark" if dark else "Adwaita"]]
+    if desktop == "kde":
+        return [["plasma-apply-colorscheme", "BreezeDark" if dark else "BreezeLight"]]
+    if desktop == "cosmic":
+        file = os.path.expanduser("~/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark")
+        return [["mkdir", "-p", os.path.dirname(file)],
+                ["sh", "-c", f"echo {'true' if dark else 'false'} > {file}"]]
+    told = [["gsettings", "set", "org.gnome.desktop.interface", "color-scheme",
+             "prefer-dark" if dark else "prefer-light"]]
+    if desktop == "pantheon":
+        told.append(["gsettings", "set", "io.elementary.settings-daemon.prefers-color-scheme",
+                     "prefer-dark-schedule", "disabled"])
+    return told
+
+
+def looks(keys, desktop):
+    """Line 1: pictures, for someone to look at."""
+    with app(keys, "pages", "account"):
+        for name, dark in (("light", False), ("dark", True)):
+            for command in colors(desktop, dark):
+                subprocess.run(command, check=False, stderr=subprocess.DEVNULL)
+            time.sleep(3)
+            picture(f"looks-{name}")
+        if desktop in {"gnome", "pantheon", "xfce"}:
+            contrast = (["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName", "-s",
+                         "HighContrast"] if desktop == "xfce" else
+                        ["gsettings", "set", "org.gnome.desktop.a11y.interface", "high-contrast",
+                         "true"])
+            subprocess.run(contrast, check=False)
+            time.sleep(3)
+            picture("looks-contrast")
+    for percent in (200,) if desktop == "xfce" else (125, 200):
+        check(f"looks: the display can be set to {percent} %", set_scale(desktop, percent))
+        time.sleep(3)
+        with app(keys, "pages", "account"):
+            picture(f"looks-scale-{percent}")
+    set_scale(desktop, 100)
+
+
+def main():
+    desktop, wanted = sys.argv[1], sys.argv[2:]
+    subprocess.run(["busctl", "--user", "set-property", "org.a11y.Bus", "/org/a11y/bus",
+                    "org.a11y.Status", "IsEnabled", "b", "true"], check=False)
+    Atspi.init()
+    keys = Keyboard()
+    scenes = [keyboard, orca, japanese, phone, access, looks]
+    for scene in scenes:
+        if wanted and scene.__name__ not in wanted:
+            continue
+        say(f"scene: {scene.__name__}")
+        try:
+            scene(keys, desktop)
+        except Exception as error:
+            traceback.print_exc()
+            check(scene.__name__, False, str(error))
+            picture(f"stuck-{scene.__name__}")
+    say(f"driven {bad}")
+    sys.exit(bool(bad))
+
+
+if __name__ == "__main__":
+    main()

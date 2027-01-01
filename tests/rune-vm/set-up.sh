@@ -139,5 +139,6 @@ StandardError=journal+console
 EOF
 mkdir -p /etc/systemd/system/graphical.target.wants
 ln -s ../rune-vm-self-check.service /etc/systemd/system/graphical.target.wants/
-chmod 0755 /usr/bin/try /usr/libexec/rune-vm-self-check
+chmod 0755 /usr/bin/try /usr/libexec/rune-vm-{self-check,drive}
+ln -s ../libexec/rune-vm-drive /usr/bin/rune-vm-drive
 chown -R $user: $home
