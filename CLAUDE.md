@@ -105,3 +105,12 @@ would take, with the failing build output for COSMIC.
 - `flatpak/org.bootcinstaller.Installer.json` — Flatpak manifest
 - `flatpak/org.bootcinstaller.Installer.Devel.json` — generated: edit the production manifest, then run `python3 flatpak/generate-devel.py`
 - Recipe JSON fields: `disk`, `filesystem`, `encryption`, `image`, `targetImgref`, `hostname`, `flatpaks[]`
+
+# Brain
+
+The `brain/` directory is an Obsidian vault — persistent memory across sessions.
+
+- **Read first.** Start at `brain/index.md` and read the files relevant to your task before acting. A hook prints that index at session start, but only in a trusted folder opened at this repository's root.
+- **Write** after mistakes, corrections, or notable codebase learnings.
+- **Structure:** One topic per file. Directories with `[[wikilink]]` indexes — no inlined content.
+- **Maintain:** Delete outdated notes and stale artifacts.
