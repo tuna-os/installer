@@ -48,10 +48,13 @@ them upstream again. A person can still send one upstream by hand.
 
 Renovate tracks each pin (`customManagers` in `renovate.json`, datasource
 `git-refs`). The libcosmic and rust-atomicwrites pins follow `master`. The
-iced pin follows `cosmic-wasm/5fc4372`. Renovate opens one group, "COSMIC
-wasm forks", and does not automerge it: the job is advisory and stays
-green when the check fails. Before you merge a bump, read the step summary
-of the job. It must say `COSMIC wasm check: success`.
+iced pin follows `cosmic-wasm/5fc4372`. All three are held in
+`renovate.json` (#887), so Renovate opens no pull request for them: it cannot
+change the table above, and a bump without that change fails Unit Tests.
+
+Move the pins by hand. Before you merge a move, read the step summary of the
+job: it is advisory and stays green when the check fails. The summary must say
+`COSMIC wasm check: success`.
 
 To move a pin by hand, change the `rev` of each entry of that fork in
 `cargo-patch.toml`, and change the table above.
