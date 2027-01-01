@@ -24,9 +24,20 @@ schema only.
   is read again while the window is open; a `-dark` theme gives the dark look,
   `HighContrast` the high contrast look, and `HighContrastInverse` both.
   Only `xfce-rune` uses it. The other frontends have nothing to do.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.26.2`
+Contracts sha256: `33873e146fa6977c68d236e644228e4ea70a64c250bd6a6da8e875d1b589d4b5`
+
+## 2027-01-01: xfce-rune follows Xfce's window scaling on X11 (#901)
+
+- Added: `wizard/src/xsettings.rs`, which reads `Gdk/WindowScalingFactor` from
+  Xfce's `xsettings.xml`. xfce-rune uses it; the other frontends on Rune do not yet.
+- The six shipped frontends have nothing to do.
+- PATCH: no reader sees a change in its fields.
 
 Contracts version: `2.26.1`
-Contracts sha256: `56de1b4c49994f04bcbef18cf3f99aba5f1536827740f0fe6ee1c97ba90d800d`
+Contracts sha256: `9b1526f3f754071ab6fd16fe970b2aca2c41e5d6006b234cb7bd1dc74820ee78`
 
 ## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
 
