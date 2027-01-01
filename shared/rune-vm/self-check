@@ -1,0 +1,35 @@
+#!/bin/bash
+# For CI (vm.sh --check): does the desktop come up, and the installer in it?
+# It says nothing about the checks of #780, which need a person.
+bad=0
+say() { echo "rune-vm-check: $*"; }
+ok() { if "${@:2}" >/dev/null 2>&1; then say "ok: $1"; else say "FAIL: $1"; bad=1; fi; }
+as() { systemd-run --quiet --user --machine=tester@ --collect --pipe --wait "$@"; }
+session() { loginctl list-sessions --no-legend | grep -q tester; }
+ready() { as systemctl --user show-environment | grep -qE '^(WAYLAND_DISPLAY|DISPLAY)='; }
+
+for _ in {1..90}; do session && ready && break; sleep 2; done
+ok "tester is logged in" session
+ok "the session has a display" ready
+sleep 25 # the panel and the input method come after the display
+ok "orca is there" command -v orca
+if command -v fcitx5 >/dev/null; then
+    ok "Fcitx 5 runs" pgrep -u tester -x fcitx5
+    ok "Fcitx 5 has Anthy" ls /usr/share/fcitx5/inputmethod/anthy.conf
+else
+    ok "IBus runs" pgrep -u tester -x ibus-daemon
+    ok "IBus has Anthy" ls /usr/share/ibus/component/anthy.xml
+fi
+say "screen: desktop"
+sleep 8
+for run in typing access rehearsal; do
+    systemd-run --quiet --user --machine=tester@ --collect --unit="try-$run" try "$run"
+    sleep 12
+    ok "try $run: the installer stays open" pgrep -u tester -f bootc-installer-rune
+    ok "try $run: the mock runs" pgrep -u tester -f 'fishermand-mock --mock'
+    say "screen: $run"
+    sleep 8
+    as systemctl --user stop "try-$run"
+done
+say "done $bad"
+systemctl poweroff

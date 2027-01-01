@@ -1,0 +1,49 @@
+#!/bin/bash
+# In the virtual machine: starts the installer against a made-up backend.
+set -u
+installer=/usr/bin/bootc-installer-rune
+
+usage() {
+    cat <<'EOF'
+try rehearsal [SCENARIO]  the whole installer; nothing is checked or changed
+                          scenarios: happy (usual), no-tpm, existing-data
+try typing                the whole installer, with its checks and the phone form
+try access                the accessibility button of the first page (COSMIC, XFCE)
+try pages [NAME]          every page in turn, or one; close a window for the next
+try orca                  starts the screen reader; again stops it
+try about                 what to write in a report
+EOF
+}
+
+# mock SCENARIO [NAME=VALUE...]: the made-up backend, and the installer on it.
+mock() {
+    local scenario=$1 sockets
+    shift
+    sockets=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/rune-mock.XXXXXX") || exit 1
+    fishermand-mock --mock --scenario "$scenario" --socket-dir "$sockets" &
+    backend=$!
+    trap 'kill $backend 2>/dev/null' EXIT
+    for _ in {1..50}; do
+        [ -n "$(ls -A "$sockets")" ] && break
+        sleep 0.1
+    done
+    env FISHERMAND_SOCKET_DIR="$sockets" "$@" "$installer" --backend daemon
+}
+
+case ${1:-} in
+rehearsal) mock "${2:-happy}" BOOTC_DEMO=1 ;;
+typing) mock not-live ;;
+access) mock happy ;;
+pages)
+    for page in ${2:-$("$installer" --list-pages)}; do
+        echo "$page"
+        "$installer" --page "$page"
+    done ;;
+orca) pkill -u "$UID" -x orca || setsid -f orca --replace >/dev/null 2>&1 ;;
+about)
+    cat /usr/share/rune-vm
+    grep -h ^PRETTY_NAME= /etc/os-release
+    echo "session: ${XDG_CURRENT_DESKTOP:-?}, ${XDG_SESSION_TYPE:-?}"
+    echo "orca: $(orca --version 2>/dev/null)" ;;
+*) usage ;;
+esac
