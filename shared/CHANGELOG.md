@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: xfce-rune follows Xfce's window scaling on X11 (#901)
+
+- Added: `wizard/src/xsettings.rs`, which reads `Gdk/WindowScalingFactor` from
+  Xfce's `xsettings.xml`. xfce-rune uses it; the other frontends on Rune do not yet.
+- The six shipped frontends have nothing to do.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.26.1`
+Contracts sha256: `9b1526f3f754071ab6fd16fe970b2aca2c41e5d6006b234cb7bd1dc74820ee78`
+
 ## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
 
 - Added: `walkthrough/features-rune.json`, one manifest for the six frontends
