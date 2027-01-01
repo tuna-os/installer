@@ -55,6 +55,8 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
                 }
                 Block::Fields(fields) => assert!(fields.iter().all(|f| t.has(f.id)), "{name}"),
                 Block::Switch(switch) => assert!(t.has(switch.id), "{name}"),
+                // Someone who can't see it has no other way to write it down.
+                Block::Key { key, .. } => assert!(t.reads(key), "{name}"),
                 Block::Notice(_, words) => assert!(t.reads(words), "{name}: {words}"),
                 _ => {}
             }
