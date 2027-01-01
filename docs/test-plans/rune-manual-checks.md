@@ -4,6 +4,10 @@ What automatic checks can't show, tried by a person on each of the six
 [Rune frontends](../../shared/wizard/README.md). The issue is
 [#780](https://github.com/tuna-os/installer/issues/780).
 
+**The short way** is [one command per desktop](rune-manual-checks-vm.md). It opens a
+throwaway machine with everything in it, and has the steps in plain words. This page
+is the full list, and how to do it without that machine.
+
 > [!WARNING]
 > **A full run of an installer can erase a disk.** A run without `--page` uses
 > this computer's fishermand, or else the `fisherman` command. On a computer
@@ -17,14 +21,14 @@ Tick a box only when a person tried that line on that desktop and filed an issue
 for each problem. **A check by CI, an agent or a script never ticks a box.** A VM
 is fine when a person sits in its real desktop session and does the steps.
 
-| Desktop (folder) | 1. Real session | 2. Orca | 3. Keyboard only | 4. Input method | 5. Phone |
-|---|---|---|---|---|---|
-| GNOME (`gnome-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
-| KDE (`kde-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
-| COSMIC (`cosmic-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Niri (`niri-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
-| XFCE (`xfce-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Pantheon (`pantheon-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Desktop (folder) | 1. Real session | 2. Orca | 3. Keyboard only | 4. Input method | 5. Phone | 6. Accessibility button |
+|---|---|---|---|---|---|---|
+| GNOME (`gnome-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
+| KDE (`kde-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
+| COSMIC (`cosmic-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Niri (`niri-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
+| XFCE (`xfce-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Pantheon (`pantheon-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
 
 ## How to run
 
@@ -184,6 +188,18 @@ the medium's recipe lists steps without `qr_companion`.
    its link: it no longer answers.
 6. Then close the window. Don't go on to Install on a computer that matters.
 
+## 6. The accessibility button
+
+COSMIC and XFCE only. Use a throwaway machine: this changes the session. It needs the
+`happy` mock without `BOOTC_DEMO`, because the button is only there on live media.
+
+1. Press **Accessibility** on the first page and turn **Screen reader** on. Orca
+   starts and reads the page. Turn it off: Orca stops.
+2. Turn Orca on or off with the desktop's own shortcut or settings, and start the
+   installer again. The switch shows what is true.
+3. On COSMIC, pick each **Size of the display**. Every screen changes at once, each
+   page can still be used at 200 %, and 100 % brings the first size back.
+
 ## What is covered already
 
 | Line | Automatic checks | Not covered |
@@ -193,6 +209,7 @@ the medium's recipe lists steps without `qr_companion`.
 | 3 | The `tests.rs` of each frontend walk from the first page to the last with keys alone, against `fishermand --mock` with `no-tpm` (`shared/wizard/testing/keyboard_walk.rs`). One gap is asserted: on GNOME the arrows do not move between list rows | A visible focus, the order of the focus, the pages and controls off that way (image, network, `existing-data`, the phone, the stop question and others), a real window and compositor |
 | 4 | `input-method.py` types Japanese with Fcitx 5 and Anthy, over XIM under Xvfb, into Full name, Username and Computer name of all six: it shows in the field while composed, Enter accepts it once and stays on the page, Escape drops a composition and keeps the rest. A GTK 3 entry is its control. It pictures the composition and the candidates, and no gap was found | IBus, Mozc, Wayland (text-input-v3), a real desktop and window manager, Fcitx's default of composing in a box of its own (the script turns on-the-spot on), where the candidate window is (pictured, not checked), Backspace and arrows inside a composition, the message for a name that isn't allowed, the password fields, the language search |
 | 5 | Tests in `shared/wizard/src/companion.rs` talk to the server from the same computer | A real phone and browser, the QR code, the certificate warning, the firewall |
+| 6 | `shared/wizard/src/tests.rs`: when the button shows, and what the new system is told | That Orca starts and stops, that the display changes |
 
 The `Cargo Tests (rune)` workflow runs the cargo tests, `capture.sh`, `audit.py`,
 `screen-reader.py` and `input-method.py`. To run the four scripts yourself, see
@@ -221,7 +238,7 @@ Title: `<desktop>-rune, <page>: <what is wrong>`, for example
 `kde-rune, account: Enter on a candidate goes to the next page`.
 
 ```markdown
-Found by hand for #780, line <1-5>.
+Found by hand for #780, line <1-6>.
 
 - Desktop and version:
 - Commit:

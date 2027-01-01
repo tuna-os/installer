@@ -1,0 +1,77 @@
+name: Machines for the manual checks (rune)
+
+# Builds and starts the machines of tests/rune-vm/, in which a person does the
+# checks of docs/test-plans/rune-manual-checks.md. It shows that each desktop comes
+# up with the installer, Orca and a Japanese input method in it. It ticks no box
+# there. They are not shipped, so they must not hold up a release:
+# release-gate.yml stops at any failed run on dev, and this runs only for pull
+# requests and by hand.
+
+on:
+  pull_request:
+    paths:
+      - "tests/rune-vm/**"
+      - ".github/workflows/rune-vm.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rune-vm-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Machine (${{ matrix.desktop }}-rune)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: [gnome, kde, cosmic, niri, xfce, pantheon]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: free disk space
+        run: bash shared/ci/free_disk.sh 50 --tool-cache
+      - name: install QEMU and what takes the pictures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 passt e2fsprogs gvncviewer \
+            libegl1 libegl-mesa0 libgl1-mesa-dri libgbm1
+          sudo chmod a+rw /dev/kvm
+      - name: give QEMU a render node
+        # Niri refuses a display with no 3D. tunaOS's image-installer.yml does the same.
+        if: matrix.desktop == 'niri'
+        run: |
+          # Some kernels of the runners have no package of extra modules.
+          [ -e /dev/dri/renderD128 ] || sudo modprobe vgem || {
+            sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)"
+            sudo modprobe vgem
+          }
+          sudo udevadm settle
+          sudo chmod a+rw /dev/dri/renderD*
+      - name: build the machine, start it and try the installer
+        env:
+          DESKTOP: ${{ matrix.desktop }}
+          GL: ${{ matrix.desktop == 'niri' && ' ' || '--no-gl' }}
+        # shellcheck disable=SC2086 # GL is one switch or none
+        run: tests/rune-vm/vm.py "$DESKTOP" --check $GL --out machine
+      - name: open it in a window with sound, as a person does
+        # It stays open until it is closed, so 40 seconds without an error is the answer.
+        if: matrix.desktop == 'xfce'
+        run: |
+          sudo apt-get install -y -qq xvfb xauth pulseaudio qemu-system-gui
+          pulseaudio --start
+          code=0
+          timeout 40 xvfb-run -a tests/rune-vm/vm.py xfce --no-gl || code=$?
+          [ "$code" = 124 ]
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: rune-vm-${{ matrix.desktop }}
+          path: machine/
+          if-no-files-found: ignore

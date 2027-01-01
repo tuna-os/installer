@@ -1,0 +1,27 @@
+# A TunaOS desktop with the Rune installer of this checkout in it, for a person
+# to try (#780). vm.sh builds it and boots it; README.md says how. The mock
+# backend writes to no disk.
+
+ARG BASE
+FROM docker.io/library/golang:1.27-bookworm AS fishermand
+COPY fisherman /src
+WORKDIR /src/fisherman
+RUN CGO_ENABLED=0 go build -o /fishermand ./cmd/fishermand
+
+# Debian 12: its glibc is older than that of every TunaOS base.
+FROM docker.io/library/rust:1-bookworm AS installer
+ARG DESKTOP
+RUN apt-get update -qq && apt-get install -y -qq cmake >/dev/null
+COPY . /src
+WORKDIR /src/${DESKTOP}-rune
+RUN cargo build --locked --release && \
+    install -s target/release/bootc-installer-${DESKTOP} /bootc-installer
+
+FROM ${BASE}
+ARG DESKTOP COMMIT
+COPY --from=fishermand /fishermand /usr/bin/fishermand-mock
+COPY --from=installer /bootc-installer /usr/bin/bootc-installer-rune
+COPY tests/rune-vm/try /usr/bin/try
+COPY tests/rune-vm/self-check /usr/libexec/rune-vm-self-check
+COPY tests/rune-vm/set-up.sh /usr/libexec/rune-vm-set-up
+RUN bash /usr/libexec/rune-vm-set-up "${DESKTOP}" "${COMMIT}"
