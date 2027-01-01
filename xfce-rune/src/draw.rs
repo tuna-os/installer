@@ -525,7 +525,14 @@ fn notice(b: &Build<'_, Installer>, tone: Tone, words: &str) -> El {
         .py(8.0)
         .radius(3.0)
         .fill(color.alpha(0.12))
-        .border(1.0, color.alpha(0.45))
+        .border(
+            1.0,
+            if b.look.high_contrast {
+                color
+            } else {
+                color.alpha(0.45)
+            },
+        )
         .role(role)
         .child(picture(b, tone.icon(), 24.0))
         .child(words)
@@ -599,12 +606,20 @@ fn trawl(b: &Build<'_, Installer>, step: Step) -> El {
     } else {
         Color::srgb(SONAR)
     };
+    // Lines that are faint in the light and dark looks are full strength in high contrast.
+    let faint = |alpha: f32| {
+        if b.look.high_contrast {
+            fg
+        } else {
+            fg.alpha(alpha)
+        }
+    };
     let span = b.width - 2.0 * SIDE;
     let gap = span / (step.of.max(2) - 1) as f32;
     let line = |shape: Shape, to: f32, color: Color| {
         shape.line([SIDE, Y], [SIDE + to, Y], 3.0, LineCap::Butt, color)
     };
-    let shape = line(Shape::new(), span, fg.alpha(0.25));
+    let shape = line(Shape::new(), span, faint(0.25));
     let mut shape = line(shape, step.at as f32 * gap, accent);
     for at in 0..step.of {
         let x = SIDE + at as f32 * gap;
@@ -620,7 +635,7 @@ fn trawl(b: &Build<'_, Installer>, step: Step) -> El {
                 });
                 shape.stroke(points.collect::<Vec<_>>(), 2.5, accent)
             }
-            std::cmp::Ordering::Greater => knot(shape, 3.2, fg.alpha(0.35)),
+            std::cmp::Ordering::Greater => knot(shape, 3.2, faint(0.35)),
         };
     }
     canvas(shape)

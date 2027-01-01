@@ -71,4 +71,33 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn a_rewritten_settings_file_is_heard() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("xsettings.xml");
+        // A rename leaves no moment when the file is empty.
+        let write = |name: &str| {
+            let next = dir.path().join("next.xml");
+            let xml = format!("<property name=\"ThemeName\" value=\"{name}\"/>");
+            std::fs::write(&next, xml).unwrap();
+            std::fs::rename(next, &file).unwrap();
+        };
+        write("Greybird");
+        let (tx, rx) = std::sync::mpsc::channel();
+        watch_theme(vec![file.clone()], Duration::from_millis(10), move |theme| {
+            let _ = tx.send(theme);
+        });
+        let next = || rx.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert_eq!(next(), 0);
+        for (name, theme) in [
+            ("Adwaita-dark", DARK),
+            ("HighContrast", HIGH_CONTRAST),
+            ("HighContrastInverse", DARK | HIGH_CONTRAST),
+            ("Greybird", 0),
+        ] {
+            write(name);
+            assert_eq!(next(), theme, "{name}");
+        }
+    }
 }

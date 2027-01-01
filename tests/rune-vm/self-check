@@ -38,5 +38,17 @@ for run in typing access rehearsal; do
     sleep 8
     as systemctl --user stop "try-$run"
 done
+# Xfce's theme changes while the installer is open: it must turn dark, then high contrast.
+if as sh -c 'command -v xfconf-query'; then
+    systemd-run --quiet --user --machine=tester@ --collect --unit="try-looks" try pages account
+    sleep 12
+    for looks in "dark Adwaita-dark" "contrast HighContrast"; do
+        set -- $looks
+        ok "the theme is set to $2" as xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "$2"
+        sleep 8 # the window reads the file once a second
+        say "screen: looks-$1"
+    done
+    as systemctl --user stop "try-looks"
+fi
 say "done $bad"
 systemctl poweroff

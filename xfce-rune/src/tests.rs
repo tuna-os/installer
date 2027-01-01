@@ -6,7 +6,7 @@ use std::time::Duration;
 use bootc_wizard::preview;
 use bootc_wizard::screen::Block;
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
-use bootc_wizard::xsettings::{theme_of, watch_theme};
+use bootc_wizard::xsettings::{HIGH_CONTRAST, theme_of, watch_theme};
 use rune_xfce::icon;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{Color, Env};
@@ -294,10 +294,31 @@ fn colors(t: &mut Tester<Installer>) -> Vec<(Color, Option<Color>)> {
     all.iter().map(|e| (e.fill, e.border_color)).collect()
 }
 
+/// In high contrast the border of a notice is as strong as the text.
+fn assert_faint_lines_are_strong(name: &str) {
+    let mut seen = 0;
+    for page in preview::NAMES {
+        let mut t = open(page);
+        for e in t.runtime().elements() {
+            if matches!(e.role, "alert" | "status") {
+                let border = e.border_color.expect("a notice has a border");
+                assert_eq!(border.a, 1.0, "{name}: {page}");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 0, "no notice in any page");
+}
+
 #[test]
 fn an_open_window_follows_a_change_of_the_theme() {
     let file = std::env::temp_dir().join(format!("xsettings-{}.xml", std::process::id()));
-    let write = |name| std::fs::write(&file, settings_of(name)).unwrap();
+    // A rename leaves no moment when the file is empty for the watcher to read.
+    let write = |name| {
+        let next = file.with_extension("new");
+        std::fs::write(&next, settings_of(name)).unwrap();
+        std::fs::rename(next, &file).unwrap();
+    };
     write("Greybird");
     let (tx, rx) = std::sync::mpsc::channel();
     watch_theme(
@@ -319,6 +340,9 @@ fn an_open_window_follows_a_change_of_the_theme() {
         let now = colors(&mut t);
         assert!(!drawn.contains(&now), "{name} looks as before");
         drawn.push(now);
+        if theme & HIGH_CONTRAST != 0 {
+            assert_faint_lines_are_strong(name);
+        }
     }
     write("Greybird");
     let theme = rx
