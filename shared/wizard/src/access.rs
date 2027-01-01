@@ -64,8 +64,13 @@ impl ScreenReader {
         let done = self.turn(on).is_some_and(|argv| system::run(&argv));
         if done && self == Self::Setting {
             // It runs until it is turned off, so nothing waits for it.
-            let does = if on { "--replace" } else { "--quit" };
-            bootc_shared::preflight::apply_best_effort(&host_command(&["orca", does]));
+            // Orca has no option that stops it.
+            let does: &[&str] = if on {
+                &["orca", "--replace"]
+            } else {
+                &["pkill", "-x", "orca"]
+            };
+            bootc_shared::preflight::apply_best_effort(&host_command(does));
         }
         done
     }
