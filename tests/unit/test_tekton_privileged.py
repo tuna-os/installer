@@ -56,7 +56,7 @@ class E2ETest(unittest.TestCase):
     def test_each_e2e_frontend_job_has_a_task_with_both_layers(self):
         jobs = load(".github", "workflows", "e2e.yml")["jobs"]
         frontends = jobs["install"]["strategy"]["matrix"]["frontend"]
-        self.assertEqual(sorted(j for j in jobs if j not in ("gate", "install")), sorted(frontends))
+        self.assertEqual(sorted(j for j in jobs if j not in ("gate", "install", "result")), sorted(frontends))
         on_cluster = tasks("e2e.yaml")
         self.assertEqual(sorted(on_cluster), sorted(f"e2e-{f}" for f in frontends))
         for f in frontends:
@@ -112,14 +112,13 @@ class E2ETest(unittest.TestCase):
 
 
 class FlatpakTest(unittest.TestCase):
-    def test_github_keeps_every_pull_request_job(self):
+    def test_github_keeps_every_heavy_job(self):
         """A pilot: the cluster runs beside GitHub, never instead of it."""
         for name in ("e2e.yml", "flatpak.yml", "flatpak-frontends.yml"):
             with self.subTest(workflow=name):
-                doc = load(".github", "workflows", name)
-                self.assertIn("pull_request", triggers(doc))
-                for job_name, job in doc["jobs"].items():
-                    self.assertNotIn("pull_request", str(job.get("if", "")), job_name)
+                events = triggers(load(".github", "workflows", name))
+                self.assertIn("pull_request", events)
+                self.assertIn("merge_group", events)
 
     def test_the_cluster_builds_both_x86_64_manifests(self):
         on_cluster = tasks("flatpak.yaml")

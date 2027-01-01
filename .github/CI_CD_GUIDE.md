@@ -12,7 +12,7 @@ flow is [`docs/RELEASE.md`](../docs/RELEASE.md); this page is the index.
 feature/xyz ──PR──▶ dev ──release-gate.yml (tests pass)──▶ v* tag ──▶ release.yml
 ```
 
-- All PRs target `dev`. Merge queue is enabled on `dev`.
+- All PRs target `dev`, and merge through its merge queue (see below).
 - There is no release branch. A release is a `v*` tag on `dev`.
 - Bots push `[skip ci]` commits to `dev` (refreshed screenshots, refreshed
   walkthrough). Those pushes start nothing.
@@ -21,7 +21,27 @@ feature/xyz ──PR──▶ dev ──release-gate.yml (tests pass)──▶ v
 
 ## Workflows
 
-### Validation (run on PRs; most also on pushes to `dev`)
+### Merge queue
+
+A pull request runs the fast checks. The slow ones run once, in the merge
+queue, on the pull request as it would merge: `e2e.yml`, the Flatpak builds
+(`flatpak.yml`, `flatpak-frontends.yml`, `flatpak-gnome-rune.yml`),
+`e2e-gnome-rune.yml` and the per-port tests of `cargo-test-gnome-rune.yml`.
+To run one of them on a branch first, dispatch its workflow on the branch.
+
+The ruleset of `dev` requires these checks, and each reports on `pull_request`
+and `merge_group` (`tests/unit/test_merge_queue.py`):
+
+`Build (production)`, `Flatpak gate`, `E2E`, `Unit Tests`,
+`Shared contract version`, `Unit Tests (no display)`,
+`UI Integration Tests (offscreen GTK)`, `Recipe compliance`,
+`Frontend Flatpaks`, `Rune E2E`, `Rune Flatpaks`, `Rune Cargo Tests`.
+
+`E2E`, `Frontend Flatpaks` and the three `Rune` checks stand for the jobs of
+their workflow. On a pull request they are skipped, which passes, unless a job
+before them failed.
+
+### Validation (run on PRs or in the queue; most also on pushes to `dev`)
 
 `release-gate.yml` calls `python-test.yml`, `go-test.yml`, `e2e.yml`,
 `recipe-compliance.yml` and `validate-flatpak.yml` for a `dev` push.
@@ -30,8 +50,8 @@ feature/xyz ──PR──▶ dev ──release-gate.yml (tests pass)──▶ v
 |---|---|---|
 | `python-test.yml` | `Unit Tests (no display)`, `UI Integration Tests (offscreen GTK)` | GNOME frontend. Coverage gate `--cov-fail-under` is a ratchet; never lower it. |
 | `go-test.yml` | `Unit Tests` | fisherman submodule: vet, tests, 20% coverage floor, race detector. |
-| `flatpak.yml` | `Build (production)`, `Build (production, aarch64)`, `Build (devel)` | GNOME Flatpak bundles, kept as artifacts. On a `dev` push also refreshes the `latest-dev` **pre-release**. Also `workflow_call`, used by `release.yml`. |
-| `flatpak-frontends.yml` | `kde / publish`, `cosmic / publish`, … | Build-only (`publish: false`) Flatpak of each imported frontend whose tree changed, x86_64. |
+| `flatpak.yml` | `Flatpak gate`, `Build (production)`, `Build (production, aarch64)`, `Build (devel)` | GNOME Flatpak bundles, kept as artifacts; a pull request checks only the manifests. On a `dev` push also refreshes the `latest-dev` **pre-release**. Also `workflow_call`, used by `release.yml`. |
+| `flatpak-frontends.yml` | `kde / publish`, `cosmic / publish`, … | Build-only (`publish: false`) Flatpak of each imported frontend whose tree changed, x86_64. In the queue, not on the pull request. |
 | `screenshots-gnome.yml` | `Screenshots (gnome)` | Renders every GNOME page under Xvfb, pixel audit, parity report. Commits to `docs/screenshots/` on `dev`. |
 | `screenshots-kde.yml` | `Screenshots (kde)` | Same for `frontends/kde` (Fedora container, KF6). |
 | `screenshots-cosmic.yml` | `Screenshots (cosmic)` | Same for `frontends/cosmic` (lavapipe). Only job that compiles the crate. |
@@ -41,10 +61,10 @@ feature/xyz ──PR──▶ dev ──release-gate.yml (tests pass)──▶ v
 | `ci-niri.yml` | `Go backend (niri)` | gofmt / vet / build / test for `frontends/niri/installer`. |
 | `cargo-sources-cosmic.yml` | `cargo-sources matches Cargo.lock (cosmic)` | Offline cargo vendoring stays in sync with `Cargo.lock`. |
 | `cargo-test-cosmic.yml` | `Cargo Tests (cosmic)` | `cargo test` for `frontends/cosmic`. The tests open no window; the e2e test is `#[ignore]`d and runs from `e2e.yml`. |
-| `cargo-test-gnome-rune.yml` | `Cargo Tests (shared wizard)`, `Cargo Tests (gnome-rune)`, `Cargo Tests (kde-rune)`, `Cargo Tests (cosmic-rune)`, `Cargo Tests (niri-rune)`, `Cargo Tests (xfce-rune)`, `Cargo Tests (pantheon-rune)`, `cargo-sources matches Cargo.lock (rune)` | The frontends on Rune (not shipped) and the wizard they draw (`shared/wizard/`): format, lint, tests, a picture of every page and what a screen reader gets of it. Pull requests and by hand only, so that it cannot hold up a release. |
-| `flatpak-gnome-rune.yml` | `Flatpak (<frontend>-rune)`, `Flatpak pictures (<frontend>-rune)` | Builds the Flatpak of each of the six ports, x86_64, then pictures its pages from inside the sandbox: fails without the product logo or the desktop's icon theme of the host. Publishes nothing. Pull requests and by hand only. |
-| `e2e-gnome-rune.yml` | `E2E (<name>-rune)`, `E2E (install <name>-rune)` | What `e2e.yml` does, for each of the six ports to Rune, on pull requests and by hand. |
-| `e2e.yml` | `E2E (gnome)`, `E2E (kde)`, `E2E (cosmic)`, `E2E (niri)`, `E2E (xfce)`, `E2E (pantheon)`, `E2E (install <frontend>)` | The gate that proves the installers work: each frontend drives its real backend launch path to Done against the real fisherman's validation, then the recipe it produced is installed onto a loop disk and booted in QEMU. See `shared/e2e/README.md`. |
+| `cargo-test-gnome-rune.yml` | `Cargo Tests (shared wizard)`, `Cargo Tests (gnome-rune)`, `Cargo Tests (kde-rune)`, `Cargo Tests (cosmic-rune)`, `Cargo Tests (niri-rune)`, `Cargo Tests (xfce-rune)`, `Cargo Tests (pantheon-rune)`, `cargo-sources matches Cargo.lock (rune)` | The frontends on Rune (not shipped) and the wizard they draw (`shared/wizard/`): format, lint, tests, a picture of every page and what a screen reader gets of it. Not run on `dev` pushes, so that it cannot hold up a release. A pull request runs the shared wizard, the format of every port and `cargo-sources`; the rest runs in the queue. |
+| `flatpak-gnome-rune.yml` | `Flatpak (<frontend>-rune)`, `Flatpak pictures (<frontend>-rune)` | Builds the Flatpak of each of the six ports, x86_64, then pictures its pages from inside the sandbox: fails without the product logo or the desktop's icon theme of the host. Publishes nothing. In the queue and by hand only. |
+| `e2e-gnome-rune.yml` | `E2E (<name>-rune)`, `E2E (install <name>-rune)` | What `e2e.yml` does, for each of the six ports to Rune, in the queue and by hand. |
+| `e2e.yml` | `E2E (gnome)`, `E2E (kde)`, `E2E (cosmic)`, `E2E (niri)`, `E2E (xfce)`, `E2E (pantheon)`, `E2E (install <frontend>)` | The gate that proves the installers work: each frontend drives its real backend launch path to Done against the real fisherman's validation, then the recipe it produced is installed onto a loop disk and booted in QEMU. A pull request runs only `E2E gate`. See `shared/e2e/README.md`. |
 | `recipe-compliance.yml` | `Recipe compliance (gnome)`, `(kde)`, `(cosmic)`, `(niri)`, `(xfce)`, `(pantheon)`, `Recipe compliance` | Drives each case in `shared/recipe/fixtures/compliance.json` through the recipe builder of each frontend and compares the recipes byte for byte. The GNOME job also sends each expected recipe to `fisherman validate --json --partial`. No path filter. See `shared/recipe/README.md`. |
 | `browser-walkthrough.yml` | `Browser walkthrough (gnome)`, `(xfce)`, `(niri)` | Playwright walks every wizard page in a browser: GNOME and XFCE through GTK Broadway, Niri as a WebAssembly build. The `niri` leg is advisory (`continue-on-error`). See `shared/browser/README.md`. |
 | `wasm-kde.yml` | `Build KDE frontend for wasm` | Build check: compiles `frontends/kde` with Qt for WebAssembly and Emscripten. Nothing is served yet. |

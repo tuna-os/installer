@@ -3,7 +3,7 @@ name: Flatpak (rune)
 # Builds the Flatpaks of the ports of the six frontends to Rune, x86_64 only.
 # Nothing is published: the ports are not shipped, so they have no rows in
 # shared/ci/frontends.json, release.yml does not know them, and this runs only
-# for pull requests and by hand. The bundles are artifacts of the run, for
+# in the merge queue and by hand. The bundles are artifacts of the run, for
 # someone who wants to try one.
 #
 # `pictures` installs each bundle and pictures the window of each page on a
@@ -11,22 +11,11 @@ name: Flatpak (rune)
 # desktop's icon theme on the host. It is a job of its own because the build
 # container has no package manager.
 
+# No path filter: a required check must be reported on every pull request, and
+# merge_group takes none. The `changes` job holds the paths.
 on:
   pull_request:
-    paths:
-      - "*-rune/**"
-      - "shared/companion/**"
-      - "shared/flatpak/**"
-      - "shared/icons/**"
-      - "shared/rust/**"
-      - "shared/wizard/**"
-      # What the manifests install and shared/wizard/build.rs reads from elsewhere.
-      - "fisherman"
-      - "frontends/*/data/icons/**"
-      - "frontends/pantheon/po/**"
-      - "frontends/xfce/po/**"
-      - "po/**"
-      - ".github/workflows/flatpak-gnome-rune.yml"
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -37,9 +26,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changed paths (rune)
+    # Skipped on a pull request, and the jobs after it: they run in the queue.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PATHS: |
+            *-rune/**
+            shared/companion/**
+            shared/flatpak/**
+            shared/icons/**
+            shared/rust/**
+            shared/wizard/**
+            fisherman
+            frontends/*/data/icons/**
+            frontends/pantheon/po/**
+            frontends/xfce/po/**
+            po/**
+            .github/workflows/flatpak-gnome-rune.yml
+            shared/ci/paths_changed.py
+        run: python3 shared/ci/paths_changed.py
+
   build:
     timeout-minutes: 60 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Flatpak (${{ matrix.desktop }}-rune)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -94,7 +118,7 @@ jobs:
     name: Flatpak pictures (${{ matrix.desktop }}-rune)
     needs: build
     # One failed build must not skip the pictures of the other five.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -189,3 +213,25 @@ jobs:
           name: ${{ matrix.desktop }}-rune-flatpak-pages
           path: pictures/
           if-no-files-found: warn
+
+  # The one required check of this workflow. A matrix job that is skipped
+  # reports under its unexpanded name, so the ruleset names this job instead.
+  # A skipped job satisfies a required check: on a pull request it runs only
+  # when a job before it failed, and takes no runner otherwise.
+  result:
+    name: Rune Flatpaks
+    needs: [changes, build, pictures]
+    if: >-
+      always() && (github.event_name != 'pull_request' ||
+      contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: No job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

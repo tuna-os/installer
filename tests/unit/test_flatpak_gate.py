@@ -1,8 +1,9 @@
 """flatpak.yml's gate runs before the GNOME builds and decides if they run (#619).
 
 The gate's shell step is taken from the workflow and run in a temporary git
-repository. It may skip the builds only for a pull request whose every path
-is on a short skip list; anything it does not know builds.
+repository. A pull request never builds. The merge queue may skip the builds
+only for a change whose every path is on a short skip list; anything it does
+not know builds.
 """
 
 import os
@@ -48,7 +49,7 @@ def repo(tmp_path):
     return path
 
 
-def decide(repo, base, pr_head, event="pull_request"):
+def decide(repo, base, head, event="merge_group"):
     """Run the step behind the gate's `build` output; return what it wrote."""
     gate = jobs()["gate"]
     step_id = gate["outputs"]["build"].split(".")[1]
@@ -56,14 +57,14 @@ def decide(repo, base, pr_head, event="pull_request"):
     step = next(s for s in gate["steps"] if s.get("id") == step_id)
     assert step["env"] == {
         "EVENT_NAME": "${{ github.event_name }}",
-        "BASE": "${{ github.event.pull_request.base.sha }}",
-        "PR_HEAD": "${{ github.event.pull_request.head.sha }}",
+        "BASE": "${{ github.event.merge_group.base_sha }}",
+        "HEAD": "${{ github.event.merge_group.head_sha }}",
     }
     output = repo.parent / "github-output"
     output.write_text("", encoding="utf-8")
     subprocess.run(
         ["bash", "-e", "-c", step["run"]], cwd=repo, check=True, capture_output=True,
-        env={**os.environ, "EVENT_NAME": event, "BASE": base, "PR_HEAD": pr_head,
+        env={**os.environ, "EVENT_NAME": event, "BASE": base, "HEAD": head,
              "GITHUB_OUTPUT": str(output)},
     )
     return output.read_text(encoding="utf-8").strip()
@@ -97,7 +98,7 @@ def test_the_gate_checks_the_manifests():
     (["a-new-directory/file"], "true"),
     ([], "true"),
 ])
-def test_a_pull_request_skips_only_when_every_path_is_on_the_skip_list(repo, paths, build):
+def test_the_queue_skips_only_when_every_path_is_on_the_skip_list(repo, paths, build):
     base = git(repo, "rev-parse", "HEAD")
     assert decide(repo, base, commit(repo, *paths)) == f"build={build}"
 
@@ -115,29 +116,19 @@ def test_an_unresolvable_base_builds(repo, base):
     assert decide(repo, base, commit(repo, "docs/a.md")) == "build=true"
 
 
-@pytest.mark.parametrize("pr_head", ["0" * 40, ""])
-def test_an_unresolvable_pr_head_builds(repo, pr_head):
+@pytest.mark.parametrize("head", ["0" * 40, ""])
+def test_an_unresolvable_head_builds(repo, head):
     base = git(repo, "rev-parse", "HEAD")
     commit(repo, "docs/a.md")
-    assert decide(repo, base, pr_head) == "build=true"
+    assert decide(repo, base, head) == "build=true"
 
 
-def test_a_stale_base_sha_ignores_unrelated_base_commits(repo):
-    """A PR opened before a base update must skip when only its files are skipped (#713)."""
-    stale_base = git(repo, "rev-parse", "HEAD")
-    git(repo, "checkout", "-q", "-b", "pr")
-    pr_head = commit(repo, "frontends/kde/src/main.cpp")
-
-    # Base branch advances with a GNOME change after the PR opened.
-    git(repo, "checkout", "-q", "-")
-    commit(repo, "bootc_installer/other.py")
-    # GitHub checks out the synthetic merge commit (base + PR) as HEAD.
-    git(repo, "merge", "--no-ff", "-q", "-m", "merge PR", "pr")
-
-    assert decide(repo, stale_base, pr_head) == "build=false"
+def test_a_pull_request_never_builds(repo):
+    base = git(repo, "rev-parse", "HEAD")
+    assert decide(repo, base, commit(repo, "flatpak/x.json"), "pull_request") == "build=false"
 
 
-@pytest.mark.parametrize("event", ["push", "merge_group", "workflow_dispatch"])
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
 def test_every_other_event_builds(repo, event):
     base = git(repo, "rev-parse", "HEAD")
     assert decide(repo, base, commit(repo, "docs/a.md"), event) == "build=true"
