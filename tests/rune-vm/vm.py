@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Opens a throwaway virtual machine: a TunaOS desktop with its Rune installer.
 
-    shared/rune-vm/vm.py DESKTOP            build what is missing, then open it
-    shared/rune-vm/vm.py DESKTOP --fresh    start again from the latest commit here
-    shared/rune-vm/vm.py DESKTOP --check    for CI: no window, pictures in --out
+    tests/rune-vm/vm.py DESKTOP            build what is missing, then open it
+    tests/rune-vm/vm.py DESKTOP --fresh    start again from the latest commit here
+    tests/rune-vm/vm.py DESKTOP --check    for CI: no window, pictures in --out
 
 DESKTOP is gnome, kde, cosmic, niri, xfce or pantheon. It needs no root. What is
 built is the commit that is checked out, without uncommitted changes. README.md
@@ -79,7 +79,7 @@ def build_image(desktop, image, commit):
             if archive.wait():
                 sys.exit("git archive failed")
         run("podman", "build", "--pull=newer", "-t", image,
-            "-f", Path(context) / "shared/rune-vm/Containerfile",
+            "-f", Path(context) / "tests/rune-vm/Containerfile",
             "--build-arg", f"BASE={BASES[desktop]}", "--build-arg", f"DESKTOP={desktop}",
             "--build-arg", f"COMMIT={commit}", context)
 

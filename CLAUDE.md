@@ -15,6 +15,7 @@ bootc-installer is the monorepo for every TunaOS / Bluefin bootc installer front
 | `shared/python/` | `bootc_shared`: the one Python package that GNOME, XFCE and Pantheon import for the probe, validate, progress, readiness, branding and account contracts. Do not copy a module into a frontend; `tests/unit/test_shared_python_package.py` holds the two builds to it |
 | `shared/rust/` | `bootc-shared`: the same contracts for the Rust frontends (COSMIC, and those on Rune through `shared/wizard/`). Do not copy a module into a frontend |
 | `shared/wizard/` | `bootc-wizard`: all that the frontends on Rune do besides drawing, once: pages as data (`screen.rs`), every word (`words.rs`), icons (`icon.rs`), install through fishermand. It knows no toolkit. Read its `README.md` |
+| `tests/rune-vm/` | `vm.py <desktop>`: a throwaway VM with a Rune installer, Orca and Japanese input, for the manual checks of #780 |
 | `shared/branding/` | product identity contract: `branding.json` first, `os-release` second, neutral last; one resolver per language, all tested against `fixtures/` |
 | `shared/walkthrough/` | screen contract + parity report + `aggregate.py` that builds `docs/walkthrough/` |
 | `shared/icons/` | the app icon that GNOME, `gnome-rune/` and the KDE and COSMIC captures read, in the layout of an icon theme |
