@@ -7,6 +7,9 @@ use rune_pantheon::icon;
 use rune_pantheon::rune::edit::Key;
 use rune_pantheon::testing::Tester;
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
@@ -30,6 +33,8 @@ fn page(t: &Tester<Installer>) -> Page {
 fn every_page_is_drawn_with_all_that_is_on_it() {
     for name in preview::NAMES {
         let mut t = open(name);
+        // What is in details is drawn once they are open.
+        t.act(|app, _| app.0.toggle("details", true));
         let wizard = &t.app().0;
         let screen = wizard.dialog().unwrap_or_else(|| wizard.screen());
         assert!(t.reads(&screen.title), "{name}: {}", screen.title);
@@ -216,4 +221,43 @@ fn from_the_first_page_to_the_last_with_the_keyboard() {
             arrows: true,
         },
     );
+}
+
+/// The credits scroll by themselves. A second scroll around them would cut their card off.
+#[test]
+fn the_credits_scroll_once() {
+    add_icons();
+    let wizard = preview::open("credits", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (860.0, 660.0));
+    let outer = t.runtime().scroll_max_f64("asked");
+    assert!(outer.is_none_or(|max| max.1 == 0.0), "{outer:?}");
+    let screen = Wizard::dialog(&t.app().0).expect("the credits are open");
+    for button in &screen.buttons {
+        let [_, top, _, tall] = place(&mut t, button.id);
+        assert!(top + tall <= 660.0, "{}: at {top}", button.id);
+    }
+}
+
+/// The kit's dialog does not scroll, and what does not fit is drawn over its buttons.
+#[test]
+fn a_tall_question_scrolls_above_its_buttons() {
+    add_icons();
+    let wizard = preview::open("account", Desktop::default()).unwrap();
+    let mut t = Tester::new(Installer(wizard), (860.0, 640.0));
+    t.click("next");
+    t.act(|app, _| preview::long_facts(&mut app.0));
+    t.click("details");
+    let max = t.runtime().scroll_max_f64("asked").expect("it scrolls").1;
+    assert!(max > 0.0, "there is more than fits");
+    let [_, y, _, high] = place(&mut t, "asked");
+    let screen = Wizard::dialog(&t.app().0).expect("the question is asked");
+    for button in &screen.buttons {
+        let [_, top, _, tall] = place(&mut t, button.id);
+        assert!(
+            y + high <= top && top + tall <= 640.0,
+            "{}: at {top}, and the facts end at {}",
+            button.id,
+            y + high
+        );
+    }
 }

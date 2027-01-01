@@ -6,7 +6,7 @@ Why this exists
 flatpak-builder runs `cargo --offline build`, so every package in Cargo.lock
 must already be vendored by flatpak/cargo-sources.json. That file is generated
 by flatpak-cargo-generator.py (`just cargo-sources`) and nothing regenerates it
-automatically. Renovate automerges lockfile bumps, so the two files drift
+automatically. A lockfile bump leaves it as it was, so the two files drift
 silently and the only thing that notices is the Flatpak build — which runs on
 push to main, after the merge. That is how main stayed red for 14 consecutive
 runs (2026-08-01 .. 2026-08-08).

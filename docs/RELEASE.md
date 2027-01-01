@@ -25,9 +25,10 @@ PR ──merge──▶ dev ──▶ release-gate.yml ──tag──▶ v* ─
 
 ### 1. Pull request
 
-A PR runs every validation workflow that its paths touch: unit and UI tests,
-Go tests, builds, screenshots, browser walkthroughs and `e2e.yml`. The
-ruleset on `dev` requires the main ones.
+A PR runs the fast checks that its paths touch: unit and UI tests, Go tests,
+recipe compliance, screenshots and browser walkthroughs. The merge queue of
+`dev` then runs the builds and `e2e.yml` on the change as it would merge. The
+ruleset on `dev` requires the main ones; `.github/CI_CD_GUIDE.md` lists them.
 
 ### 2. Test and tag (`release-gate.yml`)
 

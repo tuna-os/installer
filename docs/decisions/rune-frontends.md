@@ -167,6 +167,8 @@ Each desktop must then pass all of these:
    that the shipped frontend of this desktop has, are in the shared/wizard
    folder. The screen contract (`docs/walkthrough/`), the branding copy keys
    and `features.json` show no loss that it did not accept.
+   [`PARITY.md`](../PARITY.md#the-frontends-on-rune) has the comparison for all
+   six, held by tests, and lists what is left out, with the decision.
 4. No language of the shipped frontend is lost (#779).
 5. A person tried it in a real session of the desktop, with the keyboard
    only, Orca, an input method and the phone page (#780).

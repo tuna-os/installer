@@ -1224,3 +1224,138 @@ msgstr "Verschlüsselt"
 
 msgid "Free space"
 msgstr "Freier Platz"
+
+msgid "Boot loader that the image's bootc reports: {value}"
+msgstr "Bootloader laut dem bootc des Abbilds: {value}"
+
+msgid "Checking the selected image…"
+msgstr "Das gewählte Abbild wird geprüft …"
+
+msgid "Disk setups that the image's bootc reports: {value}"
+msgstr "Datenträger-Aufbauten laut dem bootc des Abbilds: {value}"
+
+msgid "No browser opened. The address is {url}"
+msgstr "Es wurde kein Browser geöffnet. Die Adresse ist {url}"
+
+msgid "No further details are available."
+msgstr "Weitere Einzelheiten sind nicht bekannt."
+
+msgid "No image is selected."
+msgstr "Es ist kein Abbild gewählt."
+
+msgid "Root file system that the image's bootc reports: {value}"
+msgstr "Root-Dateisystem laut dem bootc des Abbilds: {value}"
+
+msgid "The check gave a result that the installer cannot read."
+msgstr "Die Prüfung ergab ein Ergebnis, das das Installationsprogramm nicht lesen kann."
+
+msgid "The hardware check did not give a result."
+msgstr "Die Hardwareprüfung ergab kein Ergebnis."
+
+msgid "The identity of the selected image is not known before the installation."
+msgstr "Welches Abbild das gewählte genau ist, ist vor der Installation nicht bekannt."
+
+msgid "The image capabilities have a newer format than this installer can read."
+msgstr "Die Fähigkeiten des Abbilds haben ein neueres Format, als dieses Installationsprogramm lesen kann."
+
+msgid "The image could not be checked before the installation. The installer checks it again when the installation starts."
+msgstr "Das Abbild konnte vor der Installation nicht geprüft werden. Das Installationsprogramm prüft es erneut, wenn die Installation beginnt."
+
+msgid "The image folder on the installation media cannot be read."
+msgstr "Der Ordner mit dem Abbild auf dem Installationsmedium kann nicht gelesen werden."
+
+msgid "The image is in a registry. The check does not connect to the network, so the installer checks the image when it downloads it."
+msgstr "Das Abbild liegt in einer Registry. Die Prüfung verbindet sich nicht mit dem Netzwerk, daher wird das Abbild beim Herunterladen geprüft."
+
+msgid "The image keeps /etc only in memory, so the check cannot stay there. On the new system, the command fisherman verify --json --live compares the running system with the receipt."
+msgstr "Das Abbild hält /etc nur im Arbeitsspeicher, daher kann die Prüfung dort nicht bleiben. Auf dem neuen System vergleicht der Befehl fisherman verify --json --live das laufende System mit dem Beleg."
+
+msgid "The image's own bootc answered the check. Nothing blocks the installation."
+msgstr "Das bootc des Abbilds hat die Prüfung beantwortet. Nichts hindert die Installation."
+
+msgid "The installation copies the system that this computer runs now."
+msgstr "Die Installation kopiert das System, das auf diesem Computer gerade läuft."
+
+msgid "The installation has no installation receipt."
+msgstr "Zu dieser Installation gibt es keinen Installationsbeleg."
+
+msgid "The installation receipt has a format that this installer cannot read."
+msgstr "Der Installationsbeleg hat ein Format, das dieses Installationsprogramm nicht lesen kann."
+
+msgid "The installer could not make the receipt."
+msgstr "Das Installationsprogramm konnte den Beleg nicht erstellen."
+
+msgid "The installer could not set up the check. On the new system, the command fisherman verify --json --live compares the running system with the receipt."
+msgstr "Das Installationsprogramm konnte die Prüfung nicht einrichten. Auf dem neuen System vergleicht der Befehl fisherman verify --json --live das laufende System mit dem Beleg."
+
+msgid "The installer could not write the receipt file."
+msgstr "Das Installationsprogramm konnte die Datei mit dem Beleg nicht schreiben."
+
+msgid "The installer did not find the image on this computer. It looks for the image again when the installation starts."
+msgstr "Das Installationsprogramm hat das Abbild auf diesem Computer nicht gefunden. Es sucht erneut danach, wenn die Installation beginnt."
+
+msgid "The installer did not find the installed system to write the receipt to."
+msgstr "Das Installationsprogramm hat das installierte System nicht gefunden, in das der Beleg gehört."
+
+msgid "The installer did not write an installation receipt. Nothing can check later which image the new system started."
+msgstr "Das Installationsprogramm hat keinen Installationsbeleg geschrieben. Später kann nichts prüfen, welches Abbild das neue System gestartet hat."
+
+msgid "The installer does not support a feature that these settings ask for."
+msgstr "Das Installationsprogramm unterstützt eine Funktion nicht, die diese Einstellungen verlangen."
+
+msgid "The installer wrote an installation receipt, install ID {value}. The first-boot check is not set up."
+msgstr "Das Installationsprogramm hat einen Installationsbeleg geschrieben, Installations-ID {value}. Die Prüfung beim ersten Start ist nicht eingerichtet."
+
+msgid "The installer wrote an installation receipt, install ID {value}. The first-boot check is set up: at its first start, the new system records which image it started. On that system, the command fisherman verify --json compares the record with the receipt. That check covers the image only, not the hardware, the disk unlock or the desktop."
+msgstr "Das Installationsprogramm hat einen Installationsbeleg geschrieben, Installations-ID {value}. Die Prüfung beim ersten Start ist eingerichtet: Das neue System hält bei seinem ersten Start fest, welches Abbild es gestartet hat. Auf diesem System vergleicht der Befehl fisherman verify --json diesen Eintrag mit dem Beleg. Geprüft wird nur das Abbild, nicht die Hardware, das Entsperren des Datenträgers oder der Desktop."
+
+msgid "The new system has not started yet, so nothing has checked it."
+msgstr "Das neue System ist noch nicht gestartet, daher hat es noch nichts geprüft."
+
+msgid "This computer (the system that runs the installer, not the new system) keeps these images in its bootc storage. The list does not make them install sources or offline copies:"
+msgstr "Dieser Computer (das System, auf dem das Installationsprogramm läuft, nicht das neue) hat diese Abbilder in seinem bootc-Speicher. Dadurch werden sie nicht zu Installationsquellen oder Offline-Kopien:"
+
+msgid "This computer does not report the identity of the image that it runs."
+msgstr "Dieser Computer meldet nicht, welches Abbild genau auf ihm läuft."
+
+msgid "This computer does not report which image it runs."
+msgstr "Dieser Computer meldet nicht, welches Abbild auf ihm läuft."
+
+msgid "This computer does not run a bootc image."
+msgstr "Auf diesem Computer läuft kein bootc-Abbild."
+
+msgid "This computer has different images with that name."
+msgstr "Auf diesem Computer gibt es verschiedene Abbilder mit diesem Namen."
+
+msgid "This computer runs a different image, so its bootc cannot answer for the selected image."
+msgstr "Auf diesem Computer läuft ein anderes Abbild, daher kann sein bootc nichts über das gewählte sagen."
+
+msgid "This computer runs now: {value}"
+msgstr "Auf diesem Computer läuft jetzt: {value}"
+
+msgid "This computer runs the selected image, so its bootc answered for the image."
+msgstr "Auf diesem Computer läuft das gewählte Abbild, daher hat sein bootc dafür geantwortet."
+
+msgid "This computer's system cannot check the selected image."
+msgstr "Das System dieses Computers kann das gewählte Abbild nicht prüfen."
+
+msgid "This installer cannot check the image before the installation."
+msgstr "Dieses Installationsprogramm kann das Abbild nicht vor der Installation prüfen."
+
+msgid "This installer does not report image capabilities."
+msgstr "Dieses Installationsprogramm meldet keine Fähigkeiten von Abbildern."
+
+msgid "in bootc storage"
+msgstr "im bootc-Speicher"
+
+msgid "installed on this computer"
+msgstr "auf diesem Computer installiert"
+
+msgid "named by bootc, identity unknown"
+msgstr "von bootc genannt, Identität unbekannt"
+
+msgid "running now"
+msgstr "läuft gerade"
+
+msgid "Copy log"
+msgstr "Protokoll kopieren"

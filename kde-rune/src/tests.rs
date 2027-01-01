@@ -12,6 +12,9 @@ mod keyboard_walk;
 
 use crate::draw::Installer;
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 fn add_icons() {
     icon::add(bootc_wizard::icon::Icon::built_in());
 }
@@ -30,6 +33,8 @@ fn page(t: &Tester<Installer>) -> Page {
 fn every_page_is_drawn_with_all_that_is_on_it() {
     for name in preview::NAMES {
         let mut t = open(name);
+        // What is in details is drawn once they are open.
+        t.act(|app, _| app.0.toggle("details", true));
         let wizard = &t.app().0;
         let screen = wizard.dialog().unwrap_or_else(|| wizard.screen());
         assert!(t.reads(&screen.title), "{name}: {}", screen.title);
@@ -55,6 +60,8 @@ fn every_page_is_drawn_with_all_that_is_on_it() {
                 }
                 Block::Fields(fields) => assert!(fields.iter().all(|f| t.has(f.id)), "{name}"),
                 Block::Switch(switch) => assert!(t.has(switch.id), "{name}"),
+                // Someone who can't see it has no other way to write it down.
+                Block::Key { key, .. } => assert!(t.reads(key), "{name}"),
                 Block::Notice(_, words) => assert!(t.reads(words), "{name}: {words}"),
                 _ => {}
             }
@@ -246,4 +253,48 @@ fn the_blocks_of_a_dialog_are_as_wide_as_its_line() {
         }
     }
     assert!(seen > 0, "no dialog has blocks");
+}
+
+#[test]
+fn a_long_fact_wraps_beside_its_name() {
+    add_icons();
+    let mut wizard = preview::open("account", Desktop::default()).unwrap();
+    // No space to break at, as an image reference has none.
+    wizard.write("hostname", &"a".repeat(60));
+    let mut t = Tester::new(Installer(wizard), (860.0, 660.0));
+    t.click("next");
+    t.click("details");
+    let name = "a".repeat(60);
+    assert!(t.reads(&name), "the long name is on the question");
+    let screen = t.app().0.dialog().expect("the question is asked");
+    let facts: Vec<_> = screen
+        .all_blocks()
+        .into_iter()
+        .filter_map(|block| match block {
+            Block::Summary(facts) => Some(facts.clone()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert!(!facts.is_empty(), "the details have facts");
+    let [left, _, width, _] = place(&mut t, "dialog-dialog");
+    let elements = t.runtime().elements();
+    let drawn = |words: &str| {
+        let mut all = elements.iter().filter(|e| e.text.as_deref() == Some(words));
+        all.next_back()
+            .unwrap_or_else(|| panic!("{words} is not drawn"))
+            .rect
+    };
+    for fact in &facts {
+        let [name_x, _, name_width, _] = drawn(&fact.name);
+        let [x, _, wide, high] = drawn(&fact.value);
+        // The computer name has no space to break at.
+        assert!(fact.value != name || high > 30.0, "cut off on one line");
+        assert!(
+            x >= name_x + name_width && x + wide <= left + width,
+            "{}: {} is at {x}, {wide} wide",
+            fact.name,
+            fact.value
+        );
+    }
 }

@@ -13,6 +13,9 @@ mod keyboard_walk;
 
 use crate::draw::{Installer, ask};
 
+#[path = "../../shared/wizard/testing/long_facts.rs"]
+mod long_facts;
+
 fn add_icons() {
     icon::add(bootc_wizard::icon::Icon::built_in());
 }
@@ -31,6 +34,8 @@ fn page(t: &Tester<Installer>) -> Page {
 fn every_page_is_drawn_with_all_that_is_on_it() {
     for name in preview::NAMES {
         let mut t = open(name);
+        // What is in details is drawn once they are open.
+        t.act(|app, _| app.0.toggle("details", true));
         let wizard = &t.app().0;
         let asks = wizard
             .dialog()

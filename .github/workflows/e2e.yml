@@ -29,6 +29,10 @@ name: End to end
 #  so no secret passes between jobs. vm-install.sh keeps the recipe and the
 #  logs private and stages only the allowlisted, redacted files.
 #
+# A pull request runs only the `E2E gate` job. The drives and the installs run
+# in the merge queue. To run them on a branch before that, dispatch this
+# workflow on it.
+#
 # release-gate.yml calls this workflow for each dev push, so nothing is
 # released without all five frontends having installed something that booted.
 # No path filter on purpose.
@@ -38,6 +42,7 @@ on:
   workflow_call:
   pull_request:
     branches: [dev]
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -75,6 +80,7 @@ jobs:
   gnome:
     name: E2E (gnome)
     needs: gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -115,6 +121,7 @@ jobs:
   xfce:
     name: E2E (xfce)
     needs: gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -151,6 +158,7 @@ jobs:
   pantheon:
     name: E2E (pantheon)
     needs: gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -187,6 +195,7 @@ jobs:
   niri:
     name: E2E (niri)
     needs: gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -231,6 +240,7 @@ jobs:
   cosmic:
     name: E2E (cosmic)
     needs: gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -273,9 +283,10 @@ jobs:
   kde:
     name: E2E (kde)
     needs: gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     container:
-      image: registry.fedoraproject.org/fedora:45@sha256:074216df519cc535eb1e659be3c9a3f9286f5d178c87bc28f2e366de364261aa
+      image: registry.fedoraproject.org/fedora:45@sha256:a9fff024d83be7e39627b060c3cc7884501576eb46d6ac33357b8ebe71dba8a3
       # shared/e2e/setup.sh attaches a loop device as the target disk:
       # fisherman refuses a regular file (disk_not_disk). A container gets
       # the loop devices only when it is privileged.
@@ -327,11 +338,13 @@ jobs:
   install:
     name: E2E (install ${{ matrix.frontend }})
     needs: [gate, gnome, kde, cosmic, niri, xfce, pantheon]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
-      # Pull requests only: on a dev push each install result is a separate
-      # required release check, so one failure must not cancel the others.
+      # This job does not run on a pull request, so this is always false: on a
+      # dev push each install result is a release check, and one failure must
+      # not cancel the others.
       fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 6
       matrix:
@@ -391,3 +404,25 @@ jobs:
           name: e2e-install-${{ matrix.frontend }}
           path: /tmp/tuna-e2e-vm/
           if-no-files-found: ignore
+
+  # The one required check of this workflow. A matrix job that is skipped
+  # reports under its unexpanded name, so the ruleset names this job instead.
+  # A skipped job satisfies a required check: on a pull request it runs only
+  # when a job before it failed, and takes no runner otherwise.
+  result:
+    name: E2E
+    needs: [gate, gnome, kde, cosmic, niri, xfce, pantheon, install]
+    if: >-
+      always() && (github.event_name != 'pull_request' ||
+      contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: No job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

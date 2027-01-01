@@ -18,6 +18,48 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
+
+- Added: `walkthrough/features-rune.json`, one manifest for the six frontends
+  on Rune, with the tests that hold each cell and what they leave out.
+  `walkthrough/features.py` writes it into `docs/PARITY.md`.
+- Added to `wizard/`: the store link, the lines `done_verification` and
+  `done_receipt_*`, the check of the image and the images in the bootc storage
+  of this computer, `assets.welcome_image` and `assets.complete_image`, the
+  copy keys that it did not ask for, and a button that copies the log of a
+  failed install.
+- Added: the picture `done-details` of the wizard.
+- The six shipped frontends have nothing to do.
+
+Contracts version: `2.26.0`
+Contracts sha256: `c445eee2e7dbec8e6df8e42bc14cefc310ecd2293e555b19efdf12ea952f8355`
+
+## 2027-01-01: the frontends on Rune show the recovery key of the install
+
+- Changed (`wizard/src/install.rs`): the recovery key page shows `recoveryKey` of
+  the `complete` event and does not enrol it again. Without one (an older
+  daemon, or a passphrase set after the install) it makes and enrols a key as
+  before, on `luksNode` when the daemon names it.
+- Clarified (`flow/screens.yaml`, `flow/README.md`): both fields come from
+  tuna-os/fisherman#622 and not from #500.
+- The six shipped frontends have nothing to do: a key that they enrol replaces
+  the one of the install.
+- PATCH: no reader sees a change in its fields.
+
+Contracts version: `2.25.2`
+Contracts sha256: `5a783fdae7f422da0ddfe4aba74de69d2a8a439bc075e44c3bdb4963d9ad4e6e`
+
+## 2027-01-01: long facts of the question before the install (#779)
+
+- Added: `wizard::preview::long_facts` and `wizard/testing/long_facts.rs`, a
+  test that each frontend on Rune runs: the details of the question before the
+  install are shown whole, also a sentence with no value and an image reference
+  with a digest.
+- The six shipped frontends have nothing to do.
+
+Contracts version: `2.25.1`
+Contracts sha256: `140ac781c2bdc55616b7052894bfdaf52e75b767554c056c686b9ae318b0077d`
+
 ## 2026-12-31: the frontends on Rune get what the closed pull requests had
 
 - Added: on a live medium with fishermand the first page can offer

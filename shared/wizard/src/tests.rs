@@ -833,7 +833,7 @@ fn a_move_that_broke_off_needs_the_medium_again() {
         screen.line
     );
     let buttons: Vec<_> = screen.all_buttons().iter().map(|b| b.id).collect();
-    assert_eq!(buttons, ["restart"], "trying again can't work");
+    assert_eq!(buttons, ["restart", "copy-log"], "trying again can't work");
     w.enter();
     w.press("try-again");
     assert_eq!(w.page, Page::Done);
@@ -867,12 +867,38 @@ fn what_a_daemon_says_that_is_not_known_here_is_safe() {
 }
 
 #[test]
+fn the_key_of_the_install_is_shown_and_not_made_again() {
+    const KEY: &str = "cbdefghi-jklnrtuv-cbdefghi-jklnrtuv-cbdefghi-jklnrtuv-cbdefghi-jklnrtuv";
+    let mut w = preview::open("install", Desktop::default()).unwrap();
+    w.system.daemon = true;
+    w.system.demo = false;
+    w.encryption = "tpm2-luks".into();
+    w.hear_daemon(&json!({
+        "event": "complete", "overallPct": 100,
+        "recoveryKey": KEY, "luksNode": "/dev/nvme0n1p3",
+    }));
+    assert_eq!(w.page, Page::Recovery);
+    // No daemon runs here: a call to one would leave the page busy or with a problem.
+    assert_eq!(
+        (w.key.key.as_str(), w.key.busy, w.key.problem),
+        (KEY, "", "")
+    );
+    assert!(!w.run.text.contains(KEY), "the key is in the log");
+    w.toggle("key-saved", true);
+    w.press("next");
+    assert_eq!((w.page, w.key.problem), (Page::Done, ""));
+}
+
+#[test]
 fn the_key_page_stays_until_the_key_is_on_the_disk() {
     let Some(daemon) = Daemon::mock("enroll-error") else {
         return;
     };
     let mut w = daemon.wizard();
     install(&mut w);
+    // As with a daemon that leaves the key to the page.
+    w.run.progress.recovery_key.clear();
+    w.make_key();
     save_key(&mut w);
     assert_eq!(w.page, Page::Recovery);
     assert!(notices(&w.screen()).contains("could not be saved"));
@@ -2473,8 +2499,8 @@ fn with_secure_boot_off_the_disk_is_not_sealed_to_the_tpm() {
 
 #[test]
 fn only_a_source_that_lacks_an_asked_feature_holds_the_install() {
-    use crate::install::source_blocked;
-    use bootc_shared::source_check::Request;
+    use crate::install::check_source;
+    use bootc_shared::source_check::{Request, blocks_install};
     let cases = include_str!("../../probe/capabilities-cases.json");
     let cases: serde_json::Value = serde_json::from_str(cases).unwrap();
     let fixtures = concat!(
@@ -2507,9 +2533,288 @@ fn only_a_source_that_lacks_an_asked_feature_holds_the_install() {
                 ))
             }
         };
-        let got = source_blocked(&request, |_| answer);
+        let got = blocks_install(&check_source(&request, |_| answer));
         assert_eq!(got, blocked, "{}", case["name"]);
         held += usize::from(blocked);
     }
     assert!(held > 0);
+}
+
+// What the shipped frontends have, so that no desktop loses it when it moves to Rune.
+
+/// Everything a screen says, its picture and its closed details too.
+fn said(w: &Wizard) -> String {
+    let dialog = w.dialog();
+    format!("{:?} {dialog:?}", w.screen())
+}
+
+/// The state of a page in which each line of the product shows. Not here: the lines of
+/// `step_*`, `validate_*`, `progress_reuse_*` and `confirm_plan_*`, which have tests of their
+/// own, and [`NOT_SHOWN`].
+fn page_with(key: &str, brand: branding::Branding) -> Wizard {
+    let open = |name: &str| {
+        let mut w = preview::open(name, Desktop::default()).unwrap();
+        w.system.brand = brand.clone();
+        w
+    };
+    let check = |state: &str, reason: &str, defaults: serde_json::Value| {
+        let mut w = open("confirm-source");
+        w.source = Some(json!({
+            "state": state, "reason_key": reason, "live_host_image": "example.org/os:1",
+            "defaults": defaults,
+        }));
+        w
+    };
+    let receipt = |state: &str, reason: &str| {
+        let mut w = open("done");
+        w.run.progress.receipt =
+            Some(json!({ "state": state, "install_id": "0a1b", "reason": reason }));
+        w
+    };
+    let failed = |changed: bool, status: &str| {
+        let mut w = open("failed");
+        let error = w.run.progress.error.as_mut().unwrap();
+        error.disk_changed = Some(changed);
+        error.cleanup = (!status.is_empty()).then(|| bootc_shared::progress::Cleanup {
+            status: status.into(),
+            ..Default::default()
+        });
+        w
+    };
+    let part = |start: &str| key.strip_prefix(start).unwrap_or("").to_owned();
+    match key {
+        "welcome_title" | "welcome_subtitle" | "welcome_button" => open("welcome"),
+        "requirements_title" | "requirements_ram" => open("requirements-ram"),
+        "requirements_cpu" => open("requirements-cpu"),
+        "requirements_uefi" => open("requirements-uefi"),
+        "confirm_warning_removable" => {
+            let mut w = open("confirm");
+            w.dialog = None;
+            w.pick_disk("/dev/sdb".into());
+            w.ask_to_begin();
+            w
+        }
+        "confirm_button" => {
+            let mut w = open("confirm");
+            w.mode = bootc_shared::rules::InstallMode::FreeSpace;
+            w
+        }
+        "filesystem_zfs_label" => {
+            let mut w = open("image");
+            let mut leaf = w.system.catalog.leaves[0].clone();
+            leaf.filesystems = vec!["xfs".into(), "zfs".into()];
+            w.image = Image::Listed(Box::new(leaf));
+            w.show(Page::Disk);
+            w
+        }
+        "done_cancelled_title" => open("cancelled"),
+        "done_failed_title" => open("failed"),
+        "done_failed_disk_unchanged" => failed(false, ""),
+        "done_failed_disk_changed" => failed(true, ""),
+        "done_failed_cleanup_failed" => failed(true, "failed"),
+        "done_failed_cleanup_timed_out" => failed(true, "timed_out"),
+        "source_reuse_install_from" => {
+            let mut w = open("confirm-source");
+            w.pick("source", "local");
+            w
+        }
+        "source_check_blocked" => check("blocked", "", json!([])),
+        "done_receipt_none" => {
+            let mut w = open("done");
+            w.system.daemon = false;
+            w
+        }
+        _ if key.starts_with("done_receipt_reason_") => {
+            receipt("not_written", &part("done_receipt_reason_"))
+        }
+        _ if key.starts_with("done_receipt_") => receipt(&part("done_receipt_"), ""),
+        _ if key.starts_with("source_check_default_") => {
+            check("ready", "", json!([{ "key": key, "value": "x" }]))
+        }
+        _ if key.starts_with("source_check_reason_") => check("unavailable", key, json!([])),
+        _ if key.starts_with("source_check_") => check(&part("source_check_"), "", json!([])),
+        "source_live_host" => check("ready", "", json!([])),
+        _ if key.starts_with("bootc_store_kind_") => {
+            let mut w = open("confirm-source");
+            let kind = part("bootc_store_kind_");
+            let mut item = json!({
+                "ref": "example.org/os:1", "owner": "bootc", "context": "live-host",
+                "availability": kind,
+            });
+            if kind == "booted" {
+                item["roles"] = json!(["booted"]);
+            }
+            let store = json!({ "version": 1, "available": true, "items": [item] });
+            w.system.facts.raw = json!({ "protocol_version": 1, "bootc_store": store }).to_string();
+            w
+        }
+        _ if key.starts_with("encryption_") => open("encryption"),
+        _ if key.starts_with("source_") || key.starts_with("bootc_store_") => {
+            open("confirm-source")
+        }
+        _ if key.starts_with("confirm_") => open("confirm-erase"),
+        _ if key.starts_with("progress_") => open("install"),
+        _ if key.starts_with("recovery_key_") => open("recovery-key"),
+        _ if key.starts_with("done_") || key.starts_with("store_") => open("done"),
+        _ => panic!("no page is known to show {key}"),
+    }
+}
+
+/// The lines of the branding contract that no page shows, and why.
+const NOT_SHOWN: [(&str, &str); 5] = [
+    (
+        "welcome_install",
+        "the first page has one button and no row",
+    ),
+    ("welcome_install_subtitle", "the same"),
+    (
+        "source_install_from",
+        "the details have the fact `Installs`",
+    ),
+    (
+        "source_update_ref",
+        "the details have the fact `Updates from`",
+    ),
+    (
+        "source_check_checking",
+        "the details have the answer once it is there",
+    ),
+];
+
+#[test]
+fn a_product_can_say_every_line_its_own_way() {
+    let contract = include_str!("../../branding/copy-defaults.json");
+    let contract: serde_json::Value = serde_json::from_str(contract).unwrap();
+    let elsewhere = [
+        "_",
+        "step_",
+        "validate_",
+        "progress_reuse_",
+        "confirm_plan_",
+    ];
+    let mut lost = Vec::new();
+    for key in contract.as_object().unwrap().keys() {
+        if elsewhere.iter().any(|start| key.starts_with(start)) {
+            continue;
+        }
+        let file = json!({
+            "name": "Hat", "store_url": "https://example.org/hats",
+            "copy": { key: "These are our own words" },
+        });
+        let brand = branding::from_sources(file.as_object(), None, "");
+        if let Some((_, why)) = NOT_SHOWN.iter().find(|(own, _)| own == key) {
+            assert!(!why.is_empty());
+            continue;
+        }
+        if !said(&page_with(key, brand)).contains("These are our own words") {
+            lost.push(key.clone());
+        }
+    }
+    assert!(lost.is_empty(), "nothing shows {lost:#?}");
+}
+
+fn done_with(store: &str) -> Wizard {
+    let file = json!({ "name": "Hat", "store_url": store });
+    let mut w = preview::open("done", Desktop::default()).unwrap();
+    w.system.brand = branding::from_sources(file.as_object(), None, "");
+    w
+}
+
+#[test]
+fn the_store_is_on_the_last_page_when_there_is_one() {
+    let mut w = done_with("https://example.org/hats");
+    w.go("store");
+    w.no_browser = true;
+    judge(&w.screen());
+    assert!(notices(&w.screen()).contains("https://example.org/hats"));
+    for none in ["", "file:///etc/passwd", "--help"] {
+        assert!(!has(&done_with(none).screen(), "store"), "{none}");
+    }
+}
+
+#[test]
+fn the_last_page_says_that_nothing_checked_the_new_system() {
+    const YET: &str = "has not started yet";
+    const NONE: &str = "has no installation receipt";
+    let mut w = done_with("");
+    let screen = said(&w);
+    // fishermand writes no receipt, so a missing one says nothing.
+    assert!(screen.contains(YET) && !screen.contains(NONE), "{screen}");
+    w.system.daemon = false;
+    assert!(said(&w).contains(NONE));
+    // A session that moved runs the new system already.
+    w.handoff.mode = "migrate".into();
+    assert!(!said(&w).contains(YET));
+}
+
+#[test]
+fn artwork_goes_before_the_logo_and_a_missing_file_does_not() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let path = file.path().to_str().unwrap();
+    for (page, key) in [("welcome", "welcome_image"), ("done", "complete_image")] {
+        let picture = |image: &str| {
+            let branding = json!({ "name": "Hat", "logo": "hat", "assets": { key: image } });
+            let mut w = preview::open(page, Desktop::default()).unwrap();
+            w.system.brand = branding::from_sources(branding.as_object(), None, "");
+            w.screen().picture
+        };
+        let is =
+            |picture: &Picture, name: &str| matches!(picture, Picture::Logo(own, _) if own == name);
+        assert!(is(&picture(path), path), "{page}");
+        assert!(!is(&picture("/not/there.png"), "/not/there.png"), "{page}");
+    }
+}
+
+/// The check that can't hold the install is not waited for.
+#[test]
+fn a_check_for_the_details_alone_does_not_hold_install() {
+    let mut w = can_copy();
+    w.dialog = None;
+    w.system.demo = false;
+    let (send, jobs) = std::sync::mpsc::channel::<Job>();
+    w.connect(std::sync::Arc::new(move |job| drop(send.send(job))));
+    w.ask_to_begin();
+    assert!(w.checking);
+    let mut before = None;
+    while w.source.is_none() {
+        before = Some(w.checking);
+        jobs.recv_timeout(Duration::from_secs(30)).unwrap()(&mut w);
+    }
+    assert_eq!(before, Some(false), "Install waited for it");
+    assert!(w.refused.is_empty());
+    judge(&front(&w));
+}
+
+#[test]
+fn the_log_of_a_failed_install_can_be_copied() {
+    let mut w = preview::open("failed", Desktop::default()).unwrap();
+    w.effects();
+    w.go("copy-log");
+    assert_eq!(w.effects(), [Effect::Copy(w.run.text.clone())]);
+    assert!(!w.run.text.is_empty());
+}
+
+#[test]
+fn live_media_can_be_tried() {
+    let mut w = preview::open("welcome", Desktop::default()).unwrap();
+    w.go("close");
+    assert_eq!(w.effects(), [Effect::Close]);
+    w.system.facts.is_live = false;
+    assert!(!has(&w.screen(), "close"));
+}
+
+#[test]
+fn the_disk_page_says_why_there_are_no_disks() {
+    let mut w = preview::open("no-disk", Desktop::default()).unwrap();
+    w.system.probe_error = Some("the daemon is gone".into());
+    assert!(notices(&w.screen()).contains("the daemon is gone"));
+}
+
+#[test]
+fn the_disk_page_warns_about_intel_rst() {
+    let warns = |name| {
+        let w = preview::open(name, Desktop::default()).unwrap();
+        notices(&w.screen()).contains("Intel RST")
+    };
+    assert!(warns("rst") && !warns("disk"));
 }

@@ -1,8 +1,8 @@
 name: Flatpak (frontends)
 
-# Build-only validation of the four imported frontends' Flatpaks on pull
-# requests and dev pushes. Nothing is published here: the reusable workflow
-# runs with publish=false, so a manifest that no longer builds fails the PR
+# Build-only validation of the four imported frontends' Flatpaks in the merge
+# queue and on dev pushes. Nothing is published here: the reusable workflow
+# runs with publish=false, so a manifest that no longer builds leaves the queue
 # instead of failing the release (or, as before the monorepo, failing on the
 # old repos' `main` after the merge, on a branch nobody was looking at).
 #
@@ -34,6 +34,8 @@ jobs:
   changes:
     timeout-minutes: 10 # measured in ci-setup-tax run 51931702778 (#577)
     name: Detect changed frontends
+    # Skipped on a pull request, and the builds with it: they run in the queue.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -51,14 +53,13 @@ jobs:
       - id: filter
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.merge_group.base_sha }}
           HEAD: ${{ github.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "$EVENT_NAME" != "pull_request" ]; then
+          if [ "$EVENT_NAME" != "merge_group" ]; then
             changed=$(git diff --no-renames --name-only "${HEAD}~1" "$HEAD" 2>/dev/null || git ls-files)
-          elif [ -n "$BASE" ] && [ -n "$PR_HEAD" ]; then
-            changed=$(git diff --no-renames --name-only "$BASE...$PR_HEAD" 2>/dev/null || git ls-files)
+          elif [ -n "$BASE" ]; then
+            changed=$(git diff --no-renames --name-only "$BASE...$HEAD" 2>/dev/null || git ls-files)
           else
             changed=$(git ls-files)
           fi
@@ -155,3 +156,26 @@ jobs:
       archs: '["x86_64"]'
     secrets:
       FLATPAK_INDEX_DEPLOY_KEY: ${{ secrets.FLATPAK_INDEX_DEPLOY_KEY }}
+
+  # The one required check of this workflow. A matrix job that is skipped
+  # reports under its unexpanded name, so the ruleset names this job instead.
+  # A skipped job satisfies a required check: on a pull request it runs only
+  # when a job before it failed, and takes no runner otherwise.
+  result:
+    name: Frontend Flatpaks
+    needs: [changes, kde, cosmic, niri, xfce, pantheon]
+    if: >-
+      always() && (github.event_name != 'pull_request' ||
+      contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: No job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

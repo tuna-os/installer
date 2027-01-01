@@ -95,6 +95,9 @@ msgstr ""
 msgid "Boot"
 msgstr ""
 
+msgid "Boot loader that the image's bootc reports: {value}"
+msgstr ""
+
 msgid "Cancel"
 msgstr ""
 
@@ -111,6 +114,9 @@ msgid "Changes work at once, and the new system starts with them."
 msgstr ""
 
 msgid "Checking the connection…"
+msgstr ""
+
+msgid "Checking the selected image…"
 msgstr ""
 
 msgid "Checking what is on the disk…"
@@ -206,6 +212,9 @@ msgstr ""
 msgid "Copy link"
 msgstr ""
 
+msgid "Copy log"
+msgstr ""
+
 msgid "Copy to clipboard"
 msgstr ""
 
@@ -234,6 +243,9 @@ msgid "Disk encryption"
 msgstr ""
 
 msgid "Disk for /var"
+msgstr ""
+
+msgid "Disk setups that the image's bootc reports: {value}"
 msgstr ""
 
 msgid "Done"
@@ -428,10 +440,19 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+msgid "No browser opened. The address is {url}"
+msgstr ""
+
 msgid "No disk found"
 msgstr ""
 
 msgid "No encryption"
+msgstr ""
+
+msgid "No further details are available."
+msgstr ""
+
+msgid "No image is selected."
 msgstr ""
 
 msgid "No image was selected and the live recipe names no image."
@@ -522,6 +543,9 @@ msgid "Remove the installation media and restart the computer."
 msgstr ""
 
 msgid "Restart now"
+msgstr ""
+
+msgid "Root file system that the image's bootc reports: {value}"
 msgstr ""
 
 msgid "Save your open work, then restart into the new system."
@@ -641,6 +665,9 @@ msgstr ""
 msgid "The bootc of this computer cannot copy its system. Update bootc, or choose to download the image."
 msgstr ""
 
+msgid "The check gave a result that the installer cannot read."
+msgstr ""
+
 msgid "The computer name cannot start or end with a dot, or have two dots together."
 msgstr ""
 
@@ -695,10 +722,31 @@ msgstr ""
 msgid "The disk went away. Connect it again, or choose another disk."
 msgstr ""
 
+msgid "The hardware check did not give a result."
+msgstr ""
+
+msgid "The identity of the selected image is not known before the installation."
+msgstr ""
+
 msgid "The identity of this computer's system is not valid. Choose to download the image."
 msgstr ""
 
+msgid "The image capabilities have a newer format than this installer can read."
+msgstr ""
+
+msgid "The image could not be checked before the installation. The installer checks it again when the installation starts."
+msgstr ""
+
+msgid "The image folder on the installation media cannot be read."
+msgstr ""
+
 msgid "The image for updates must be in a registry. Choose to download the image."
+msgstr ""
+
+msgid "The image is in a registry. The check does not connect to the network, so the installer checks the image when it downloads it."
+msgstr ""
+
+msgid "The image keeps /etc only in memory, so the check cannot stay there. On the new system, the command fisherman verify --json --live compares the running system with the receipt."
 msgstr ""
 
 msgid "The image name has a space, a line break or another hidden character, or starts with a dash. Choose the image again."
@@ -708,6 +756,18 @@ msgid "The image reference '{imgref}' matches no entry in the image catalog."
 msgstr ""
 
 msgid "The image that updates come from has a space, a line break or another hidden character, or starts with a dash. Choose the image again."
+msgstr ""
+
+msgid "The image's own bootc answered the check. Nothing blocks the installation."
+msgstr ""
+
+msgid "The installation copies the system that this computer runs now."
+msgstr ""
+
+msgid "The installation has no installation receipt."
+msgstr ""
+
+msgid "The installation receipt has a format that this installer cannot read."
 msgstr ""
 
 msgid "The installation stopped. The install log has the reason."
@@ -770,6 +830,9 @@ msgstr ""
 msgid "The installer could not make sure that it is the only install running. Restart the computer and try again."
 msgstr ""
 
+msgid "The installer could not make the receipt."
+msgstr ""
+
 msgid "The installer could not match the install to the checked plan. Go back and confirm the install again."
 msgstr ""
 
@@ -788,6 +851,12 @@ msgstr ""
 msgid "The installer could not remove the copy. To remove it, run: podman rmi {value}"
 msgstr ""
 
+msgid "The installer could not set up the check. On the new system, the command fisherman verify --json --live compares the running system with the receipt."
+msgstr ""
+
+msgid "The installer could not write the receipt file."
+msgstr ""
+
 msgid "The installer could not write the root mount options into the boot entries."
 msgstr ""
 
@@ -797,7 +866,19 @@ msgstr ""
 msgid "The installer did not accept these settings."
 msgstr ""
 
+msgid "The installer did not find the image on this computer. It looks for the image again when the installation starts."
+msgstr ""
+
+msgid "The installer did not find the installed system to write the receipt to."
+msgstr ""
+
+msgid "The installer did not write an installation receipt. Nothing can check later which image the new system started."
+msgstr ""
+
 msgid "The installer does not know how much space the copy needs."
+msgstr ""
+
+msgid "The installer does not support a feature that these settings ask for."
 msgstr ""
 
 msgid "The installer downloads {value}."
@@ -821,10 +902,19 @@ msgstr ""
 msgid "The installer stops the copy of this computer's system and removes the copy. The disk does not change."
 msgstr ""
 
+msgid "The installer wrote an installation receipt, install ID {value}. The first-boot check is not set up."
+msgstr ""
+
+msgid "The installer wrote an installation receipt, install ID {value}. The first-boot check is set up: at its first start, the new system records which image it started. On that system, the command fisherman verify --json compares the record with the receipt. That check covers the image only, not the hardware, the disk unlock or the desktop."
+msgstr ""
+
 msgid "The key could not be made. The system is installed. Try again."
 msgstr ""
 
 msgid "The key could not be saved on the disk. Press Done to try again."
+msgstr ""
+
+msgid "The new system has not started yet, so nothing has checked it."
 msgstr ""
 
 msgid "The new system uses it. This session stays as it is."
@@ -929,6 +1019,9 @@ msgstr ""
 msgid "This boot loader is not supported."
 msgstr ""
 
+msgid "This computer (the system that runs the installer, not the new system) keeps these images in its bootc storage. The list does not make them install sources or offline copies:"
+msgstr ""
+
 msgid "This computer changed after the install was checked. Go back and confirm the install again."
 msgstr ""
 
@@ -941,10 +1034,22 @@ msgstr ""
 msgid "This computer does not have enough free space for the copy. Free space in /var, or choose to download the image."
 msgstr ""
 
+msgid "This computer does not report the identity of the image that it runs."
+msgstr ""
+
+msgid "This computer does not report which image it runs."
+msgstr ""
+
+msgid "This computer does not run a bootc image."
+msgstr ""
+
 msgid "This computer does not run a bootc image. Choose to download the image."
 msgstr ""
 
 msgid "This computer has a single processor core, so {name} may run slowly."
+msgstr ""
+
+msgid "This computer has different images with that name."
 msgstr ""
 
 msgid "This computer has less than 4 GB of memory, so {name} may run slowly."
@@ -956,13 +1061,25 @@ msgstr ""
 msgid "This computer no longer has that system. Choose to download the image."
 msgstr ""
 
+msgid "This computer runs a different image, so its bootc cannot answer for the selected image."
+msgstr ""
+
 msgid "This computer runs from installation media. Choose to download the image."
+msgstr ""
+
+msgid "This computer runs now: {value}"
+msgstr ""
+
+msgid "This computer runs the selected image, so its bootc answered for the image."
 msgstr ""
 
 msgid "This computer unlocks the disk by itself."
 msgstr ""
 
 msgid "This computer's installed system (experimental)"
+msgstr ""
+
+msgid "This computer's system cannot check the selected image."
 msgstr ""
 
 msgid "This disk is in use"
@@ -987,6 +1104,12 @@ msgid "This install needs a C compiler on this computer, and there is none. Inst
 msgstr ""
 
 msgid "This installer can't install the image that the recipe names."
+msgstr ""
+
+msgid "This installer cannot check the image before the installation."
+msgstr ""
+
+msgid "This installer does not report image capabilities."
 msgstr ""
 
 msgid "This keyboard layout is not valid. Choose another layout."
@@ -1091,6 +1214,9 @@ msgstr ""
 msgid "Uses {size} of free space. {found} stays."
 msgstr ""
 
+msgid "Visit the store"
+msgstr ""
+
 msgid "Waiting for your phone…"
 msgstr ""
 
@@ -1152,6 +1278,18 @@ msgid "e.g. johndoe"
 msgstr ""
 
 msgid "e.g. {hostname}-desktop"
+msgstr ""
+
+msgid "in bootc storage"
+msgstr ""
+
+msgid "installed on this computer"
+msgstr ""
+
+msgid "named by bootc, identity unknown"
+msgstr ""
+
+msgid "running now"
 msgstr ""
 
 msgid "unknown"

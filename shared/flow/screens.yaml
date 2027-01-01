@@ -320,8 +320,8 @@ screens:
       do the same with fishermand. The shipped native frontends ask BEFORE
       confirm and pass it to Install. Encrypted installs only for now: Validate refuses
       `encryption.type: none` with `unsupported_config` (#465, #502). When a frontend calls
-      CryptEnroll.Enroll directly, it passes `luksNode` from the `complete` event (proposed,
-      lands with #500; e.g. /dev/nvme0n1p2), not the whole-disk path.
+      CryptEnroll.Enroll directly, it passes `luksNode` from the `complete` event (tuna-os/fisherman#622;
+      e.g. /dev/nvme0n1p2), not the whole-disk path.
     failure_states: [no-tpm, passphrase-mismatch, passphrase-enroll-failed]
     accessibility: {name: Disk encryption, fields: [Passphrase, Confirm passphrase]}
     gnome_setup: {status: present, note: "Page `Disk Passphrase`, only when /sys/class/tpm has no TPM 2. Comes after the install, before the recovery key."}
@@ -388,7 +388,7 @@ screens:
       phases are validate_block_device, load_credentials, encrypt_credentials, install_partitions,
       mount_partitions, install_kernel, install_bootloader, unmount_partitions (only install_partitions
       has a percent). For io.tunaos.Fisherman.Install, the `complete` event carries `recoveryKey`
-      and `luksNode` (proposed, lands with #500; see `recovery-key`). A frontend ignores a phase it
+      and `luksNode` (tuna-os/fisherman#622; see `recovery-key`). A frontend ignores a phase it
       does not know. Cancel goes over a second connection and only while `cancellable` is true.
     failure_states: [device-lost, repart-error, cancelled, daemon-unreachable]
     accessibility: {name: Installing, progress_bar: Installation progress, buttons: [Cancel]}
@@ -407,20 +407,21 @@ screens:
     skip_when: Never under the daemon.
     blocking: true
     inputs:
-      - "recoveryKey from Install complete event (proposed, lands with #500; string matching recovery_key_shape)"
-      - "luksNode from Install complete event (proposed, lands with #500; LUKS partition node, e.g. /dev/nvme0n1p2, for fallback CryptEnroll.Enroll)"
+      - "recoveryKey from Install complete event (tuna-os/fisherman#622; string matching recovery_key_shape)"
+      - "luksNode from Install complete event (tuna-os/fisherman#622; LUKS partition node, e.g. /dev/nvme0n1p2, for fallback CryptEnroll.Enroll)"
     outputs: [{saved: "bool, the user ticked the box"}]
     varlink: [io.tunaos.Fisherman.Install, io.systemd.CryptEnroll.MakeRecoveryKey, io.systemd.CryptEnroll.Enroll]
     note: >-
       On every encrypted install (encrypted installs only for now; Validate refuses
       `encryption.type: none` with `unsupported_config`), fishermand enrols a recovery key itself
       during io.tunaos.Fisherman.Install and returns it in the `complete` event as `recoveryKey`
-      (proposed, lands with #500; a string matching `recovery_key_shape`). A TPM-only disk must
-      never be left with only the TPM2 slot, not even until the frontend acts. The frontend shows
+      (tuna-os/fisherman#622; a string matching `recovery_key_shape`). A TPM-only disk must
+      never be left with only the TPM2 slot, not even until the frontend acts. An install that gets
+      its passphrase afterwards has no `recoveryKey`. The frontend shows
       `recoveryKey` and calls io.systemd.CryptEnroll.MakeRecoveryKey and io.systemd.CryptEnroll.Enroll
       only as a fallback for a daemon that leaves `recoveryKey` out (gnome-setup makes the key when
       the page opens and enrols it when the user presses Done). In the same `complete` event,
-      `luksNode` (proposed, lands with #500; the LUKS partition node, for example /dev/nvme0n1p2)
+      `luksNode` (tuna-os/fisherman#622; the LUKS partition node, for example /dev/nvme0n1p2)
       is the node a frontend passes to CryptEnroll.Enroll—do not pass the whole-disk path (such
       as /dev/nvme0n1). The key is a text label. Its accessible name is the key itself: match it
       by shape (see the test contract). A QR button opens a dialog with the code. The key never
