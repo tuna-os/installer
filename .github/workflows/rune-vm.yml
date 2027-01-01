@@ -29,23 +29,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        desktop: [xfce] # TEMPORARY: all six
+        desktop: [gnome, kde, cosmic, niri, xfce, pantheon]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           persist-credentials: false
-      - name: TEMPORARY passt alone
-        run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq passt strace >/dev/null
-          uname -r; cat /etc/apparmor.d/usr.bin.passt /etc/apparmor.d/abstractions/passt | grep -v '^#'
-          mkdir /tmp/rune-x; sudo dmesg -C
-          python3 tests/rune-vm/temporary-passt.py 2>&1 | grep -v syslog
-          echo "=== dmesg"; sudo dmesg | tail -20
-          echo "=== without the profile"; sudo apt-get install -y -qq apparmor-utils >/dev/null; sudo aa-complain /usr/bin/passt
-          python3 tests/rune-vm/temporary-passt.py 2>&1 | grep -v syslog
-          sudo dmesg | tail -20
-          exit 1
       - name: free disk space
         run: bash shared/ci/free_disk.sh 50 --tool-cache
       - name: install QEMU and what takes the pictures
@@ -71,6 +60,15 @@ jobs:
           GL: ${{ matrix.desktop == 'niri' && ' ' || '--no-gl' }}
         # shellcheck disable=SC2086 # GL is one switch or none
         run: tests/rune-vm/vm.py "$DESKTOP" --check $GL --out machine
+      - name: open it in a window with sound, as a person does
+        # It stays open until it is closed, so 40 seconds without an error is the answer.
+        if: matrix.desktop == 'xfce'
+        run: |
+          sudo apt-get install -y -qq xvfb xauth pulseaudio qemu-system-gui
+          pulseaudio --start
+          code=0
+          timeout 40 xvfb-run -a tests/rune-vm/vm.py xfce --no-gl || code=$?
+          [ "$code" = 124 ]
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

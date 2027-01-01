@@ -25,20 +25,6 @@ ok "a terminal is there" bash -c 'for t in ptyxis kgx gnome-terminal konsole cos
 mkdir -p /run/rune-vm-port
 (cd /run/rune-vm-port && ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p' >index.html && timeout 20 python3 -m http.server 8443 >/dev/null 2>&1) &
 sleep 3
-# TEMPORARY: why does nothing in the machine answer?
-{ uname -a; dmesg | grep -iE 'virtio|e1000|enp|eth0'; grep -E 'virtio|enp|CPU' /proc/interrupts; lsmod | grep -iE 'virtio|e1000'; ethtool -k enp0s2 | grep ' on'; ip -s link; ip -br link; ip addr; ip route; ip neigh; ss -tlnp; nft list ruleset | head -60; cat /run/rune-vm-port/index.html
-  systemctl --no-pager status NetworkManager firewalld nftables ufw | head -40
-  curl -m 3 -s "http://$(cat /run/rune-vm-port/index.html):8443/"; grep -r . /proc/sys/net/ipv4/conf/*/rp_filter; } 2>&1 | sed 's/^/DIAG /'
-python3 - 2>&1 <<'PY' | sed 's/^/DIAG /' &
-import socket, time
-s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(3)); s.settimeout(2)
-end = time.time() + 14
-while time.time() < end:
-    try: f, a = s.recvfrom(2000)
-    except OSError: continue
-    print(round(time.time(), 1), a[0], a[2], f[:60].hex(), flush=True)
-PY
-sleep 1
 say "port: open"
 sleep 5
 say "screen: desktop"

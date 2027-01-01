@@ -100,28 +100,32 @@ def address():
 
 @contextlib.contextmanager
 def network():
-    """Yields the socket of passt, which gives the machine this computer's own address.
+    """Yields the end of a wire to passt, which gives the machine this computer's own address.
 
     The QR code of the phone form names the address of the machine, so that must be one
     which a phone can reach. QEMU's own network can't do it: a machine in the same network
     as the phone asks there for the phone, and nobody answers.
+
+    The wire has no name in the file system: with the kernel 7.0, AppArmor of Ubuntu 24.04
+    lets passt make a socket in /tmp, but no packet passes through it.
     """
     if not shutil.which("passt"):
         sys.exit("passt is missing. README.md says which packages to install.")
-    with tempfile.TemporaryDirectory(prefix="rune-vm-") as folder:
-        path = Path(folder) / "net"
-        process = subprocess.Popen(["passt", "--foreground", "--quiet", "--socket", str(path),
-                                    "--tcp-ports", str(PHONE_PORT), "--udp-ports", "none"])
-        try:
-            until = time.monotonic() + 10
-            while not path.exists():
-                if process.poll() is not None or time.monotonic() > until:
-                    sys.exit(f"passt didn't start. Is port {PHONE_PORT} taken, by another machine?")
-                time.sleep(0.1)
-            yield path
-        finally:
-            process.terminate()
-            process.wait()
+    ours, theirs = socket.socketpair()
+    process = subprocess.Popen(["passt", "--foreground", "--quiet", "--fd", str(theirs.fileno()),
+                                "--tcp-ports", str(PHONE_PORT), "--udp-ports", "none"],
+                               pass_fds=[theirs.fileno()])
+    theirs.close()
+    try:
+        time.sleep(1)
+        if process.poll() is not None:
+            sys.exit(f"passt didn't start. Is port {PHONE_PORT} taken, by another machine?")
+        ours.set_inheritable(True)  # QEMU takes it: it starts with close_fds=False.
+        yield ours.fileno()
+    finally:
+        ours.close()
+        process.terminate()
+        process.wait()
 
 
 def machine(folder, wire, check, gl):
@@ -137,7 +141,7 @@ def machine(folder, wire, check, gl):
         "-kernel", folder / "vmlinuz", "-initrd", folder / "initramfs.img",
         "-append", words + (" console=ttyS0 rune-vm.check" if check else ""),
         "-device", "qemu-xhci", "-device", "usb-tablet",
-        "-netdev", f"stream,id=net,server=off,addr.type=unix,addr.path={wire}",
+        "-netdev", f"stream,id=net,server=off,addr.type=fd,addr.str={wire}",
         "-device", "virtio-net-pci,netdev=net",
     ]
     if check:
@@ -172,7 +176,7 @@ def check(command, out):
     out.mkdir(parents=True, exist_ok=True)
     log = out / "console.log"
     process = subprocess.Popen([*map(str, command), "-serial", f"file:{log}",
-                                "-vnc", f"127.0.0.1:{CHECK_VNC}"])
+                                "-vnc", f"127.0.0.1:{CHECK_VNC}"], close_fds=False)
     until, seen, result, port = time.monotonic() + CHECK_MINUTES * 60, 0, None, False
     while process.poll() is None and time.monotonic() < until and result is None:
         time.sleep(1)
@@ -228,7 +232,7 @@ def main():
         if asked.check:
             sys.exit(0 if check(command, asked.out.resolve()) else 1)
         print("The account is tester, with the password tester. Closing the window forgets all.")
-        run(*command)
+        run(*command, close_fds=False)
 
 
 if __name__ == "__main__":
