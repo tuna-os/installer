@@ -8,11 +8,11 @@
   "evidence_class": "programmatic-capture",
   "modifications": [],
   "identity": {
-    "run_id": "53055675311",
+    "run_id": "53082736407",
     "attempt": 1,
     "session": "screenshots-niri",
-    "source_revision": "514d019d8867c6e60a0342bf321529ced684092b",
-    "harness_revision": "514d019d8867c6e60a0342bf321529ced684092b",
+    "source_revision": "47a2761e53d75174c24dd3a1b2ce7659e6c889ea",
+    "harness_revision": "47a2761e53d75174c24dd3a1b2ce7659e6c889ea",
     "image": {}
   },
   "observation": {
@@ -77,7 +77,7 @@
     {
       "name": "01-welcome.png",
       "mandatory": true,
-      "sha256": "6c8c6ea7685f5cdb6dfd59b7ff9e45ee6d102382220dd95b82e1f54f1ac81244"
+      "sha256": "17f1bfacfb6de9ad82dbe8a4c716f036adc0d98879d4303d12b0604b9d12b96e"
     },
     {
       "name": "02-session.png",
