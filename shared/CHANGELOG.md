@@ -32,7 +32,7 @@ schema only.
 - The six shipped frontends have nothing to do.
 
 Contracts version: `2.26.0`
-Contracts sha256: `807bfe45ad6d9281642dcc5703c7cc86e5e8e028e5be7c3023788d6688892b3e`
+Contracts sha256: `d3c9002485c24e43a0b76b3b735fc011c835cb9fef051b4decb6a3d7b595f025`
 
 ## 2027-01-01: long facts of the question before the install (#779)
 

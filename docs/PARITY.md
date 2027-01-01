@@ -287,10 +287,10 @@ What a shipped frontend does and Rune does not:
 | Video during the install | GNOME | Dropped. The slides take its place. | `docs/decisions/rune-features.md` |
 | Virtual disk as the target | GNOME | Dropped. It is a developer aid. | `docs/decisions/rune-features.md` |
 | Nested image list | GNOME, KDE, COSMIC | Dropped. One flat list with search is enough. | `docs/decisions/rune-features.md` |
-| Row `welcome_install` with `welcome_install_subtitle` on the first page | GNOME, Niri, XFCE, Pantheon | The first page has one button, and a product names it with `welcome_button`. | proposed, not decided |
-| Random line from `confirm_quotes` on the last question | GNOME | The page asks before a disk is erased. Only the Bluefin example has such lines. | proposed, not decided |
-| Tour page text from `extensions.gnome` | GNOME | The slides say the same during the install. | proposed, not decided |
-| `store_qr` artwork beside the store link | GNOME | The link is there. The artwork was shown only in the US locale. | proposed, not decided |
+| Row `welcome_install` with `welcome_install_subtitle` on the first page | GNOME, Niri, XFCE, Pantheon | Dropped. The first page has one button, and a product names it with `welcome_button`. | `docs/decisions/rune-features.md` |
+| Random line from `confirm_quotes` on the last question | GNOME | Dropped. The page asks before a disk is erased. Only the Bluefin example has such lines. | `docs/decisions/rune-features.md` |
+| Tour page text from `extensions.gnome` | GNOME | Dropped. The slides say the same during the install. | `docs/decisions/rune-features.md` |
+| `store_qr` artwork beside the store link | GNOME | Dropped. The link is there. The artwork was shown only in the US locale. | `docs/decisions/rune-features.md` |
 
 <!-- features-rune:end -->
 

@@ -367,32 +367,32 @@
         "xfce",
         "pantheon"
       ],
-      "decision": "",
-      "why": "The first page has one button, and a product names it with `welcome_button`."
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. The first page has one button, and a product names it with `welcome_button`."
     },
     {
       "what": "Random line from `confirm_quotes` on the last question",
       "had": [
         "gnome"
       ],
-      "decision": "",
-      "why": "The page asks before a disk is erased. Only the Bluefin example has such lines."
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. The page asks before a disk is erased. Only the Bluefin example has such lines."
     },
     {
       "what": "Tour page text from `extensions.gnome`",
       "had": [
         "gnome"
       ],
-      "decision": "",
-      "why": "The slides say the same during the install."
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. The slides say the same during the install."
     },
     {
       "what": "`store_qr` artwork beside the store link",
       "had": [
         "gnome"
       ],
-      "decision": "",
-      "why": "The link is there. The artwork was shown only in the US locale."
+      "decision": "docs/decisions/rune-features.md",
+      "why": "Dropped. The link is there. The artwork was shown only in the US locale."
     }
   ]
 }
