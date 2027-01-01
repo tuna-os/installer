@@ -75,6 +75,11 @@ jobs:
           code=0
           timeout 40 xvfb-run -a tests/rune-vm/vm.py xfce --no-gl || code=$?
           [ "$code" = 124 ]
+      - name: TEMPORARY pictures in the log
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          for p in machine/*.png; do convert "$p" -resize 800x -quality 45 /tmp/p.jpg; echo "PIC $p"; base64 -w 4000 /tmp/p.jpg; echo "ENDPIC"; done
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
