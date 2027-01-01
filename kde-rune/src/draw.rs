@@ -330,8 +330,7 @@ fn rows(b: &mut B<'_>, block: &Block) -> Vec<El> {
             .collect(),
         Block::Key { key, code } => {
             let s = Style::of(&b.look);
-            // It is copied or scanned, never read aloud.
-            let key = label(b, key).font(s.mono()).a11y_hidden();
+            let key = label(b, key).font(s.mono());
             let both = col().w_full().items_center().gap(GAP).padding(SIDE);
             vec![both.child(squares(code, 180.0)).child(key)]
         }
