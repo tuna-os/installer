@@ -23,7 +23,7 @@ fi
 ok "a terminal is there" bash -c 'for t in ptyxis kgx gnome-terminal konsole cosmic-term xfce4-terminal io.elementary.terminal ghostty foot; do command -v $t && exit; done; exit 1'
 # The phone reaches the port of the form through the other computer.
 mkdir -p /run/rune-vm-port
-(cd /run/rune-vm-port && echo reached >index.html && timeout 20 python3 -m http.server 8443 >/dev/null 2>&1) &
+(cd /run/rune-vm-port && ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p' >index.html && timeout 20 python3 -m http.server 8443 >/dev/null 2>&1) &
 sleep 3
 say "port: open"
 sleep 5

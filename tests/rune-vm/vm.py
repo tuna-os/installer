@@ -11,8 +11,7 @@ has what the computer needs, and docs/test-plans/rune-manual-checks-vm.md what t
 do in the machine.
 """
 import argparse
-import ipaddress
-import json
+import contextlib
 import os
 import shutil
 import socket
@@ -92,38 +91,40 @@ def make_disk(image, folder):
     (folder / "disk.part").rename(folder / "disk.img")
 
 
-def lan():
-    """This computer's address on its network, with the prefix, or None."""
+def address():
+    """This computer's address on its network."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            probe.connect(("192.0.2.1", 9))  # It sends nothing.
-        except OSError:
-            return None
-        address = probe.getsockname()[0]
-    listed = json.loads(run("ip", "-j", "-4", "addr", capture_output=True, text=True).stdout)
-    for link in listed:
-        for entry in link["addr_info"]:
-            if entry["local"] == address and entry["prefixlen"] <= 29:
-                return ipaddress.ip_interface(f"{address}/{entry['prefixlen']}")
-    return None
+        probe.connect(("192.0.2.1", 9))  # It sends nothing.
+        return probe.getsockname()[0]
 
 
-def network(here):
-    """QEMU's own network. The machine gets the address of this computer in it.
+@contextlib.contextmanager
+def network():
+    """Yields the socket of passt, which gives the machine this computer's own address.
 
-    The QR code of the phone form names the address of the machine. So that a
-    phone reaches it there, that is the address which the phone can reach, and
-    this computer passes the port on.
+    The QR code of the phone form names the address of the machine, so that must be one
+    which a phone can reach. QEMU's own network can't do it: a machine in the same network
+    as the phone asks there for the phone, and nobody answers.
     """
-    if here is None:
-        return "user,id=net"
-    others = (host for host in here.network.hosts() if host != here.ip)
-    gateway, dns = next(others), next(others)
-    return (f"user,id=net,net={here.network},host={gateway},dns={dns},dhcpstart={here.ip},"
-            f"hostfwd=tcp:{here.ip}:{PHONE_PORT}-{here.ip}:{PHONE_PORT}")
+    if not shutil.which("passt"):
+        sys.exit("passt is missing. README.md says which packages to install.")
+    with tempfile.TemporaryDirectory(prefix="rune-vm-") as folder:
+        path = Path(folder) / "net"
+        process = subprocess.Popen(["passt", "--foreground", "--quiet", "--socket", str(path),
+                                    "--tcp-ports", str(PHONE_PORT), "--udp-ports", "none"])
+        try:
+            until = time.monotonic() + 10
+            while not path.exists():
+                if process.poll() is not None or time.monotonic() > until:
+                    sys.exit(f"passt didn't start. Is port {PHONE_PORT} taken, by another machine?")
+                time.sleep(0.1)
+            yield path
+        finally:
+            process.terminate()
+            process.wait()
 
 
-def machine(folder, check, gl):
+def machine(folder, wire, check, gl):
     """The command that opens the machine. Its disk forgets what was done in it."""
     kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
     if not kvm:
@@ -136,7 +137,8 @@ def machine(folder, check, gl):
         "-kernel", folder / "vmlinuz", "-initrd", folder / "initramfs.img",
         "-append", words + (" console=ttyS0 rune-vm.check" if check else ""),
         "-device", "qemu-xhci", "-device", "usb-tablet",
-        "-netdev", network(lan()), "-device", "virtio-net-pci,netdev=net",
+        "-netdev", f"stream,id=net,server=off,addr.type=unix,addr.path={wire}",
+        "-device", "virtio-net-pci,netdev=net",
     ]
     if check:
         command += ["-display", "egl-headless" if gl else "none"]
@@ -154,13 +156,15 @@ def picture(path):
 
 def port_answers():
     """Whether the phone form's port in the machine answers on this computer's address."""
-    here = lan()
+    link = f"http://{address()}:{PHONE_PORT}/"
     try:
-        with urllib.request.urlopen(f"http://{here.ip}:{PHONE_PORT}/", timeout=10) as answer:
-            return answer.read().strip() == b"reached"
-    except (AttributeError, OSError) as error:
-        print(f"no answer on port {PHONE_PORT} of {here}: {error}")
-        return False
+        # The address that the installer would show is in the answer.
+        with urllib.request.urlopen(link, timeout=10) as answer:
+            said = answer.read().decode().strip()
+    except OSError as error:
+        said = str(error)
+    print(f"{link} says: {said}")
+    return said == address()
 
 
 def check(command, out):
@@ -219,11 +223,12 @@ def main():
     elif about.read_text() != commit:
         print(f"This machine has commit {about.read_text()}, not {commit}. --fresh builds it again.")
 
-    command = machine(folder, asked.check, not asked.no_gl)
-    if asked.check:
-        sys.exit(0 if check(command, asked.out.resolve()) else 1)
-    print("The account is tester, with the password tester. Closing the window forgets all.")
-    run(*command)
+    with network() as wire:
+        command = machine(folder, wire, asked.check, not asked.no_gl)
+        if asked.check:
+            sys.exit(0 if check(command, asked.out.resolve()) else 1)
+        print("The account is tester, with the password tester. Closing the window forgets all.")
+        run(*command)
 
 
 if __name__ == "__main__":

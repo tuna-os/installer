@@ -12,14 +12,14 @@ commit that is checked out, Orca, and a Japanese input method. What to do in it 
 
 ## What the computer needs
 
-An x86-64 Linux with `/dev/kvm`, Git, Python 3, Podman, `mkfs.ext4` and a QEMU that
+An x86-64 Linux with `/dev/kvm`, Git, Python 3, Podman, `passt`, `mkfs.ext4` and a QEMU that
 opens a window with 3D and plays sound. No command needs root.
 
 | | Packages |
 |---|---|
-| Fedora | `podman e2fsprogs qemu-system-x86 qemu-ui-gtk qemu-ui-opengl qemu-audio-pa qemu-device-display-virtio-vga-gl` |
-| Ubuntu, Debian | `podman e2fsprogs qemu-system-x86 qemu-system-gui qemu-system-modules-opengl` |
-| Arch | `podman e2fsprogs qemu-desktop` |
+| Fedora | `podman passt e2fsprogs qemu-system-x86 qemu-ui-gtk qemu-ui-opengl qemu-audio-pa qemu-device-display-virtio-vga-gl` |
+| Ubuntu, Debian | `podman passt e2fsprogs qemu-system-x86 qemu-system-gui qemu-system-modules-opengl` |
+| Arch | `podman passt e2fsprogs qemu-desktop` |
 
 If the window stays black, use `--no-gl`. Niri doesn't start without 3D.
 
@@ -37,8 +37,8 @@ There is no boot loader, no bootc and no SELinux in the machine, so it says noth
 about those. The disk file is opened as a snapshot: nothing that is done in the machine
 is kept.
 
-The QR code of the phone form names the address of the machine. QEMU's network
-therefore gives the machine the address of this computer, and passes port 8443 on.
+The QR code of the phone form names the address of the machine. `passt` therefore gives
+the machine the address of this computer, and passes port 8443 on.
 
 [`rune-vm.yml`](../../.github/workflows/rune-vm.yml) starts all six for a pull request
 that changes this folder. It ticks no box of #780.

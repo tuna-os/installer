@@ -13,6 +13,8 @@ if command -v dnf >/dev/null; then
     if [ $ime = ibus ]; then packages+=(ibus ibus-anthy); else
         packages+=(fcitx5 fcitx5-anthy fcitx5-gtk fcitx5-qt fcitx5-configtool)
     fi
+    # The self-check found no terminal on bonito:niri.
+    [ $desktop != niri ] || packages+=(foot)
     dnf -y install "${packages[@]}"
 elif command -v pacman >/dev/null; then
     packages=(orca speech-dispatcher espeak-ng noto-fonts-cjk vulkan-swrast vulkan-virtio)

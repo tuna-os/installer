@@ -40,7 +40,7 @@ jobs:
       - name: install QEMU and what takes the pictures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 e2fsprogs gvncviewer \
+          sudo apt-get install -y -qq qemu-system-x86 passt e2fsprogs gvncviewer \
             libegl1 libegl-mesa0 libgl1-mesa-dri libgbm1
           sudo chmod a+rw /dev/kvm
       - name: give QEMU a render node
@@ -69,12 +69,6 @@ jobs:
           code=0
           timeout 40 xvfb-run -a tests/rune-vm/vm.py xfce --no-gl || code=$?
           [ "$code" = 124 ]
-      - name: TEMPORARY pictures in the log
-        if: always()
-        run: |
-          sudo apt-get install -y -qq imagemagick >/dev/null
-          for p in machine/*.png; do convert "$p" -resize 800x -quality 50 /tmp/p.jpg; echo "PIC $p"; base64 -w 4000 /tmp/p.jpg; echo "ENDPIC"; done
-          tail -c 15000 machine/console.log | tr -d '\000'
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
