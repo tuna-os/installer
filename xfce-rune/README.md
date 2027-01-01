@@ -13,8 +13,9 @@ cargo run -- --page disk              # one page, filled for a picture; --list-p
 ```
 
 It looks for icons in elementary-xfce, then elementary, then hicolor, whatever theme the user
-has set. It draws dark when Xfce's GTK theme is a `-dark` one, which the toolkit can't see by
-itself: it reads `xsettings.xml`.
+has set. It draws dark when Xfce's GTK theme is a `-dark` one, with more contrast when it is
+`HighContrast`, and both for `HighContrastInverse`. The toolkit can't see this by itself: the
+installer reads `xsettings.xml`, and again each second, so an open window follows a change.
 
 ## Flatpak
 

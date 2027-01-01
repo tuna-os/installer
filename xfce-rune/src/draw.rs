@@ -1,9 +1,10 @@
 //! The wizard's screens with the widgets of Xfce: a heading with a picture on white, as Xfce's
 //! own dialogs have it, the trawl line of this frontend, and the buttons at the bottom right.
 
+use std::cell::Cell;
 use std::f32::consts::TAU;
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::time::Duration;
 
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -57,29 +58,76 @@ fn picture(b: &Build<'_, Installer>, of: Icon, size: f32) -> El {
     icon::any(&of.name("", icon::is_colorful), size, color)
 }
 
-/// Whether `xsettings.xml` names a dark GTK theme, as Xfce's Appearance settings write it.
-/// `None` when the file names no theme.
-pub fn names_dark_theme(xml: &str) -> Option<bool> {
-    let line = xml.lines().find(|l| l.contains("name=\"ThemeName\""))?;
-    let theme = line.split("value=\"").nth(1)?.split('"').next()?;
-    Some(theme.to_ascii_lowercase().ends_with("-dark"))
+/// What the GTK theme of Xfce asks of the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Theme {
+    pub dark: bool,
+    pub high_contrast: bool,
 }
 
-/// Xfce's dark themes don't reach the toolkit: Xfce says nothing to the portal that it asks.
-/// So this reads the user's setting, then the system's (`/run/host` in a Flatpak).
-fn dark_theme() -> bool {
-    static DARK: OnceLock<bool> = OnceLock::new();
-    *DARK.get_or_init(|| {
-        const FILE: &str = "xfce4/xfconf/xfce-perchannel-xml/xsettings.xml";
-        let var = |name| std::env::var_os(name).map(PathBuf::from);
-        let home = var("HOME").map(|home| home.join(".config"));
-        let user = var("HOST_XDG_CONFIG_HOME").or(home);
-        let system = ["/run/host/etc/xdg", "/etc/xdg"].map(PathBuf::from);
-        let mut files = user.into_iter().chain(system);
-        files
-            .find_map(|dir| names_dark_theme(&std::fs::read_to_string(dir.join(FILE)).ok()?))
-            .unwrap_or(false)
+thread_local! {
+    /// The theme of the window of this thread, which is the UI thread.
+    static THEME: Cell<Theme> = Cell::default();
+}
+
+/// What the window is drawn with from its next view on.
+pub fn set_theme(theme: Theme) {
+    THEME.set(theme);
+}
+
+/// The theme that `xsettings.xml` names, as Xfce's Appearance settings write it. `None` when
+/// the file names no theme.
+pub fn theme_of(xml: &str) -> Option<Theme> {
+    let line = xml.lines().find(|l| l.contains("name=\"ThemeName\""))?;
+    let name = line.split("value=\"").nth(1)?.split('"').next()?;
+    let name = name.to_ascii_lowercase();
+    // `HighContrastInverse` is the dark one of the two.
+    Some(Theme {
+        dark: name.ends_with("-dark") || name == "highcontrastinverse",
+        high_contrast: name.starts_with("highcontrast"),
     })
+}
+
+/// Where the theme may be named: the user's setting, then the system's (`/run/host` in a
+/// Flatpak).
+pub fn theme_files() -> Vec<PathBuf> {
+    const FILE: &str = "xfce4/xfconf/xfce-perchannel-xml/xsettings.xml";
+    let var = |name| std::env::var_os(name).map(PathBuf::from);
+    let home = var("HOME").map(|home| home.join(".config"));
+    let user = var("HOST_XDG_CONFIG_HOME").or(home);
+    let system = ["/run/host/etc/xdg", "/etc/xdg"].map(PathBuf::from);
+    let all = user.into_iter().chain(system);
+    all.map(|dir| dir.join(FILE)).collect()
+}
+
+/// The theme of the first of these files that names one.
+///
+/// Xfce's themes don't reach the toolkit: Xfce says nothing to the portal that it asks.
+pub fn read_theme(files: &[PathBuf]) -> Theme {
+    files
+        .iter()
+        .find_map(|file| theme_of(&std::fs::read_to_string(file).ok()?))
+        .unwrap_or_default()
+}
+
+/// Reads the files again and again, on a thread of its own, and says when the theme is no
+/// longer `last`.
+pub fn watch_theme(
+    files: Vec<PathBuf>,
+    mut last: Theme,
+    every: Duration,
+    changed: impl Fn(Theme) + Send + 'static,
+) {
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(every);
+            let now = read_theme(&files);
+            if now != last {
+                last = now;
+                changed(now);
+            }
+        }
+    });
 }
 
 /// Does something in the wizard and then what it asks for.
@@ -103,7 +151,9 @@ pub struct Installer(pub Wizard);
 
 impl App for Installer {
     fn look(&self, mut system: SystemLook) -> SystemLook {
-        system.dark |= dark_theme();
+        let theme = THEME.get();
+        system.dark |= theme.dark;
+        system.high_contrast |= theme.high_contrast;
         system
     }
 

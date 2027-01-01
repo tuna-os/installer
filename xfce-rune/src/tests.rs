@@ -1,5 +1,7 @@
 //! That every page can be drawn and used. What the pages do is tested in `shared/wizard`.
 
+use std::time::Duration;
+
 use bootc_wizard::preview;
 use bootc_wizard::screen::Block;
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
@@ -14,7 +16,7 @@ mod long_facts;
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
-use crate::draw::{Installer, add_icons, names_dark_theme};
+use crate::draw::{Installer, add_icons, read_theme, set_theme, theme_of, watch_theme};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -280,14 +282,58 @@ fn the_computer_name_stands_as_the_other_fields_do() {
     }
 }
 
+fn settings_of(theme: &str) -> String {
+    format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>")
+}
+
 #[test]
-fn a_dark_theme_of_xfce_is_read_from_its_settings() {
-    let of = |theme| format!("<property name=\"ThemeName\" type=\"string\" value=\"{theme}\"/>");
-    assert_eq!(names_dark_theme(&of("Greybird-dark")), Some(true));
-    assert_eq!(names_dark_theme(&of("Adwaita-Dark")), Some(true));
-    assert_eq!(names_dark_theme(&of("Greybird")), Some(false));
+fn the_theme_of_xfce_is_read_from_its_settings() {
+    let of = |name| theme_of(&settings_of(name)).map(|t| (t.dark, t.high_contrast));
+    assert_eq!(of("Greybird-dark"), Some((true, false)));
+    assert_eq!(of("Adwaita-Dark"), Some((true, false)));
+    assert_eq!(of("Greybird"), Some((false, false)));
+    assert_eq!(of("HighContrast"), Some((false, true)));
+    assert_eq!(of("HighContrastInverse"), Some((true, true)));
     let unset = "<property name=\"ThemeName\" type=\"empty\"/>";
-    assert_eq!(names_dark_theme(unset), None);
+    assert_eq!(theme_of(unset), None);
+}
+
+/// The background of the window and the colour of a line on it.
+fn colors(t: &mut Tester<Installer>) -> Vec<(Color, Option<Color>)> {
+    let all = t.runtime().elements();
+    all.iter().map(|e| (e.fill, e.border_color)).collect()
+}
+
+#[test]
+fn an_open_window_follows_a_change_of_the_theme() {
+    let file = std::env::temp_dir().join(format!("xsettings-{}.xml", std::process::id()));
+    let write = |name| std::fs::write(&file, settings_of(name)).unwrap();
+    write("Greybird");
+    let files = vec![file.clone()];
+    let first = read_theme(&files);
+    let (tx, rx) = std::sync::mpsc::channel();
+    watch_theme(files, first, Duration::from_millis(10), move |theme| {
+        let _ = tx.send(theme);
+    });
+    let mut t = open("account");
+    let light = colors(&mut t);
+    let mut drawn = vec![light.clone()];
+    for name in ["Adwaita-dark", "HighContrast", "HighContrastInverse"] {
+        write(name);
+        let theme = rx.recv_timeout(Duration::from_secs(10)).expect(name);
+        assert_eq!(Some(theme), theme_of(&settings_of(name)), "{name}");
+        t.act(move |_, _| set_theme(theme));
+        let now = colors(&mut t);
+        assert!(!drawn.contains(&now), "{name} looks as before");
+        drawn.push(now);
+    }
+    write("Greybird");
+    let theme = rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("light again");
+    t.act(move |_, _| set_theme(theme));
+    assert_eq!(colors(&mut t), light);
+    std::fs::remove_file(file).unwrap();
 }
 
 #[test]
