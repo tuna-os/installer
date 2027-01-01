@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""In the machine, for CI: does the steps of docs/test-plans/rune-manual-checks-vm.md.
+"""In the machine, for CI: does the checks of docs/test-plans/rune-manual-checks.md.
 
     drive DESKTOP [keyboard orca japanese phone access looks]
 
@@ -16,8 +16,10 @@ import signal
 import struct
 import subprocess
 import sys
+import threading
 import time
 import traceback
+import tty
 
 import gi
 
@@ -185,6 +187,12 @@ class App:
                     return Atspi.Text.get_text(node, 0, -1)
         return None
 
+    def rows(self, name):
+        """What the list with this name has in it."""
+        found = [n for n in self.nodes() if n.get_role_name() == "list box" and n.get_name() == name]
+        return [n.get_name()[:20] for root in found for n in nodes(root)
+                if n.get_role_name() == "list item" and n.get_name()]
+
     def names(self):
         """Of each control that can be used now."""
         found = []
@@ -246,12 +254,13 @@ def walk(keys, reader=None):
     """From the first page to the last, with an encrypted disk. With a reader, listens instead
     of trying each stop."""
     with app(keys, "rehearsal", "no-tpm") as it:
-        passed, page = [], it.heading()
+        passed, page, early = [], it.heading(), []
         for _ in range(25):
             passed.append(page)
             say(f"page: {page}, focus on {it.focused()}")
             if reader:
-                good, said = reader.says(page, role=False)
+                good, said = reader.says(page, role=False, said=early)
+                early = []
                 say(f"said: on arrival: {page}: {' | '.join(said)}")
                 check(f"orca: says that this is {page!r}", good, " | ".join(said))
             else:
@@ -263,7 +272,8 @@ def walk(keys, reader=None):
                 page = wait_for(lambda: it.heading() not in ("", page) and it.heading(), 120)
                 time.sleep(0.7)
                 if reader:
-                    say(f"said: while it installs: {' | '.join(reader.said())}")
+                    early = reader.said()  # With the name of the next page, maybe.
+                    say(f"said: while it installs: {' | '.join(early)}")
                 continue
             if page.endswith("?") and reader:
                 wait_for(lambda: any(n.startswith("Erase everything") and "(" not in n
@@ -333,15 +343,18 @@ def walk(keys, reader=None):
 class Orca:
     """Orca, and what it says."""
 
-    LOG = "/tmp/orca-says.log"
     ECHO = {"tab", "return", "space", "left shift", "down", "up", "escape"}  # The keys.
 
     def __enter__(self):
         subprocess.run(["pkill", "-x", "orca"], check=False)
-        self.process = subprocess.Popen(["orca", f"--debug-file={self.LOG}"],
+        # Python writes to a terminal line by line, and to a file only now and then.
+        ours, theirs = os.openpty()
+        tty.setraw(theirs)
+        self.log, self.at = [], 0
+        threading.Thread(target=self.read, args=[ours], daemon=True).start()
+        self.process = subprocess.Popen(["orca", f"--debug-file={os.ttyname(theirs)}"],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(8)
-        self.at = 0
         return self
 
     def __exit__(self, *_):
@@ -351,18 +364,21 @@ class Orca:
             return
         self.process.kill()
 
+    def read(self, terminal):
+        with open(terminal, errors="replace") as lines:
+            for line in lines:
+                if found := re.search(r"SPEECH OUTPUT: '(.*?)'(?: |$)", line):
+                    self.log.append(found[1].strip())
+
     def said(self):
         """What it said since the last time."""
-        with open(self.LOG, errors="replace") as log:
-            log.seek(self.at)
-            new = log.read()
-            self.at = log.tell()
-        found = (text.strip() for text in re.findall(r"SPEECH OUTPUT: '(.*?)'(?: |$)", new, re.M))
-        return [text for text in found if len(text) > 1 and text not in self.ECHO]
+        new = self.log[self.at:]
+        self.at += len(new)
+        return [text for text in new if len(text) > 1 and text not in self.ECHO]
 
-    def says(self, name, role=True):
+    def says(self, name, role=True, said=()):
         """What it said until it said this name, or for some seconds."""
-        said = []
+        said = list(said)
 
         def heard():
             said.extend(self.said())
@@ -384,17 +400,24 @@ def orca(keys, _desktop):
             try:
                 with app(keys, "pages", page) as it:
                     time.sleep(2)
-                    say(f"said: {page}: {' | '.join(reader.said())}")
-                    seen = []
+                    said, seen, rows = reader.said(), [], []
                     for _ in range(STOPS):
                         keys.press("tab")
                         now = it.focused()
                         if now in seen[:1] or len(seen) > 14:
                             break
                         seen.append(now)
-                        good, said = reader.says(now[1][:20])
-                        say(f"said: {page}, {now}: {' | '.join(said)}")
-                        check(f"orca: {page}: names {now[1]!r}", good)
+                        if now[0] == "list box":  # It says the row that is chosen.
+                            rows += it.rows(now[1])
+                        said += reader.says(now[1][:20])[1]
+                    # It can be a stop late, so this looks at all that it said on the page.
+                    said += reader.says(None)[1]
+                    say(f"said: {page}: {' | '.join(said)}")
+                    heard = [name for name in [now[1][:20] for now in seen] + rows
+                             if name and any(name in text for text in said)]
+                    silent = [now for now in seen if now[1][:20] not in heard
+                              and not (now[0] == "list box" and set(rows) & set(heard))]
+                    check(f"orca: {page}: names all {len(seen)} stops of Tab", not silent, str(silent))
             except Exception as error:
                 check(f"orca: {page}", False, str(error))
         with app(keys, "pages", "account") as it:

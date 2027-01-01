@@ -1,12 +1,18 @@
-# Manual checks of the Rune installers (#780)
+# Checks of the Rune installers in a real desktop (#780)
 
-What automatic checks can't show, tried by a person on each of the six
+What the other automatic checks can't show about the six
 [Rune frontends](../../shared/wizard/README.md). The issue is
 [#780](https://github.com/tuna-os/installer/issues/780).
 
-**The short way** is [one command per desktop](rune-manual-checks-vm.md). It opens a
-throwaway machine with everything in it, and has the steps in plain words. This page
-is the full list, and how to do it without that machine.
+The maintainer decided on 2027-01-01 who does them:
+
+- **CI does them on all six desktops**, in a [machine](../../tests/rune-vm/README.md)
+  with the real desktop, Orca and a Japanese input method.
+- **A person does one [short try](rune-manual-checks-vm.md) on GNOME**, of about
+  15 minutes, before the live ISOs and the Flatpaks switch (#802 to #807): hear Orca
+  once, and scan the code with a real phone.
+
+This page is the full list, and how to try any of it by hand, also without the machine.
 
 > [!WARNING]
 > **A full run of an installer can erase a disk.** A run without `--page` uses
@@ -17,18 +23,23 @@ is the full list, and how to do it without that machine.
 
 ## Results
 
-Tick a box only when a person tried that line on that desktop and filed an issue
-for each problem. **A check by CI, an agent or a script never ticks a box.** A VM
-is fine when a person sits in its real desktop session and does the steps.
+| Line | Who | Desktops |
+|---|---|---|
+| 1. Real session | CI opens it, sets the scale and the colors and takes pictures. Someone looks at them | All six |
+| 2. Orca | CI compares what Orca says with what is on the page. A person hears it once | All six, the person on GNOME |
+| 3. Keyboard only | CI | All six |
+| 4. Input method | CI | All six |
+| 5. Phone | CI sends the form from a browser with the size of a phone. A person scans the code once | GNOME. No other frontend offers the phone yet |
+| 6. Accessibility button | CI | COSMIC and XFCE. The others don't have the button |
 
-| Desktop (folder) | 1. Real session | 2. Orca | 3. Keyboard only | 4. Input method | 5. Phone | 6. Accessibility button |
-|---|---|---|---|---|---|---|
-| GNOME (`gnome-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
-| KDE (`kde-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
-| COSMIC (`cosmic-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Niri (`niri-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
-| XFCE (`xfce-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Pantheon (`pantheon-rune/`) | [ ] | [ ] | [ ] | [ ] | [ ] | none |
+What CI found is in the last run of
+[`rune-vm.yml`](https://github.com/tuna-os/installer/actions/workflows/rune-vm.yml?query=branch%3Adev):
+each check is a line in the log, and the pictures are its artifacts.
+
+The short try by a person. **CI, an agent or a script never ticks these:**
+
+- [ ] Orca can be heard and followed on GNOME
+- [ ] A real phone scans the code and sends the form on GNOME
 
 ## How to run
 
@@ -174,7 +185,7 @@ Needs a session with IBus or Fcitx 5 and a Japanese engine (Mozc or Anthy).
 
 ## 5. Companion page on a phone
 
-Needs a full run with checks (not `--page`, not `BOOTC_DEMO`), and a phone on the
+GNOME only: the other frontends don't offer it yet (`phone` in their `main.rs`). Needs a full run with checks (not `--page`, not `BOOTC_DEMO`), and a phone on the
 same network. The computer must let port 8443 in. The button isn't there when
 the medium's recipe lists steps without `qr_companion`.
 
@@ -200,9 +211,11 @@ COSMIC and XFCE only. Use a throwaway machine: this changes the session. It need
 3. On COSMIC, pick each **Size of the display**. Every screen changes at once, each
    page can still be used at 200 %, and 100 % brings the first size back.
 
-## What is covered already
+## What the other checks cover
 
-| Line | Automatic checks | Not covered |
+These run without a desktop. The last column is what the machine, or a person, is for.
+
+| Line | Automatic checks | Not covered by them |
 |---|---|---|
 | 1 | `capture.sh` pictures every `--page` (its `SCALE`, `THEME` and `SIZE` vary it) and `audit.py` fails a blank one. CI takes the default size, scale and theme | Real window managers, fractional scaling, switching themes live, high contrast, how it looks to a person |
 | 2 | `screen-reader.py` reads the AT-SPI tree of every `--page`: names of controls, a heading, the fields | The speech, the reading order, what is announced on a change |
@@ -217,7 +230,7 @@ The `Cargo Tests (rune)` workflow runs the cargo tests, `capture.sh`, `audit.py`
 
 Known gaps that the repository records:
 
-- Nobody has tried IBus or Orca on a desktop
+- No person has tried IBus or Orca on a desktop
   ([`gnome-rune/README.md`](../../gnome-rune/README.md)).
 - Nobody has tried the keyboard page's writing on a running Plasma
   ([`kde-rune/README.md`](../../kde-rune/README.md)). To try it, use a
@@ -238,7 +251,7 @@ Title: `<desktop>-rune, <page>: <what is wrong>`, for example
 `kde-rune, account: Enter on a candidate goes to the next page`.
 
 ```markdown
-Found by hand for #780, line <1-6>.
+Found for #780, by hand or by CI, line <1-6>.
 
 - Desktop and version:
 - Commit:

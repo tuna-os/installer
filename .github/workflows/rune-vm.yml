@@ -12,6 +12,9 @@ on:
     paths:
       - "tests/rune-vm/**"
       - ".github/workflows/rune-vm.yml"
+  # Half an hour and more for each desktop is too much for each pull request.
+  schedule:
+    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 permissions:
