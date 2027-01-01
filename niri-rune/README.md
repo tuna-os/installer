@@ -1,8 +1,8 @@
 # Niri frontend on Rune
 
 Draws the pages of [`shared/wizard`](../shared/wizard/README.md) with
-[Rune](https://github.com/anomalyco/rune) and the `rune-dux` kit of
-[rune-adwaita](https://github.com/hanthor/rune-adwaita): the look of Dank Material Shell. What a
+[Rune](https://github.com/anomalyco/rune) and
+[rune-dux](https://github.com/hanthor/rune-dux): the look of Dank Material Shell. What a
 page says and does is in the wizard, not here. It isn't shipped: `frontends/niri/` is.
 
 ```bash

@@ -1,8 +1,8 @@
 # COSMIC frontend on Rune
 
 Draws the pages of [`shared/wizard`](../shared/wizard/README.md) with
-[Rune](https://github.com/anomalyco/rune) and the `rune-libcosmic` kit of
-[rune-adwaita](https://github.com/hanthor/rune-adwaita): the colours, cards and round buttons
+[Rune](https://github.com/anomalyco/rune) and
+[rune-libcosmic](https://github.com/hanthor/rune-libcosmic): the colours, cards and round buttons
 of libcosmic, and the icons of COSMIC. What a page says and does is in the wizard, not here. It
 isn't shipped: `frontends/cosmic/` is.
 
