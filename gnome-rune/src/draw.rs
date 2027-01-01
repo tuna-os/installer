@@ -397,7 +397,7 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
         Block::Fields(some) => fields(s, all, some),
         Block::Switch(setting) => all.child(switch(setting)),
         Block::Notice(tone, words) => all.child(notice(s, *tone, words)),
-        Block::Summary(facts) => all.child(PreferencesGroup::new().rows(facts.iter().map(fact))),
+        Block::Summary(some) => all.child(PreferencesGroup::new().rows(facts(s, some))),
         Block::Progress(progress) => {
             let count = Label::new(&progress.count)
                 .style(LabelStyle::Numeric)
@@ -448,7 +448,7 @@ fn draw(s: &Style, block: &Block) -> Container<Installer> {
                 });
             let mut rest = Vec::new();
             let more = blocks.iter().fold(more, |more, block| match block {
-                Block::Summary(facts) => facts.iter().map(fact).fold(more, ExpanderRow::row),
+                Block::Summary(some) => facts(s, some).fold(more, ExpanderRow::row),
                 Block::Choices(choices) => rows(choices).fold(more, ExpanderRow::row),
                 other => {
                     rest.push(other);
@@ -608,10 +608,18 @@ fn switch(of: &Setting) -> Container<Installer> {
     vbox(0.0).child(PreferencesGroup::new().row(row.on_toggle(set)))
 }
 
-fn fact(fact: &Fact) -> ActionRow<Installer> {
-    ActionRow::new(format!("fact-{}", fact.name), &fact.name)
-        .icon(name(fact.icon))
-        .value(&fact.value)
+/// Facts. A long value goes under its name, past the icon: at the end of the row the kit
+/// neither breaks inside a word nor leaves the name its room.
+fn facts<'a>(s: &'a Style, all: &'a [Fact]) -> impl Iterator<Item = ActionRow<Installer>> + 'a {
+    all.iter().map(move |fact| {
+        let row = ActionRow::new(format!("fact-{}", fact.name), &fact.name).icon(name(fact.icon));
+        if fact.value.chars().count() <= 32 {
+            return row.value(&fact.value);
+        }
+        let value = text(fact.value.clone()).font(s.body()).color(s.dimmed());
+        let value = value.wrap_anywhere().selectable(true);
+        row.below(Raw(value.w_full().pl(42.0).pr(12.0).pb(8.0)))
+    })
 }
 
 fn notice(s: &Style, tone: Tone, words: &str) -> Container<Installer> {

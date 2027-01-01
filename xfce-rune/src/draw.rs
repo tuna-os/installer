@@ -551,17 +551,32 @@ fn notice(b: &Build<'_, Installer>, tone: Tone, words: &str) -> El {
         .child(words)
 }
 
+/// How wide the names of the facts are beside their values.
+const NAME: f32 = 140.0;
+
+/// The facts in two columns. Not a `grid`: its column of names is as wide as the widest, and
+/// a name can be a whole sentence with no value.
 fn summary(b: &Build<'_, Installer>, facts: &[Fact]) -> El {
     let rows = facts.iter().map(|fact| {
+        let words = dim(b, &fact.name).shrink().min_w(0.0);
+        let words = match fact.value.is_empty() {
+            true => words.grow(1.0),
+            false => words.w(NAME),
+        };
         let name = row()
             .items_center()
             .gap(GAP)
-            .child(picture(b, fact.icon, 24.0));
-        let value = label(b, &fact.value).selectable(true).shrink().min_w(0.0);
-        let value = row().w_full().min_h(24.0).items_center().child(value);
-        (name.child(dim(b, &fact.name)), value)
+            .child(picture(b, fact.icon, 24.0))
+            .child(words);
+        let line = row().w_full().min_h(24.0).items_center().gap(SIDE);
+        if fact.value.is_empty() {
+            return line.child(name.grow(1.0).shrink().min_w(0.0));
+        }
+        // An image reference has no space to break at.
+        let value = label(b, &fact.value).selectable(true).wrap_anywhere();
+        line.child(name).child(value.grow(1.0).shrink().min_w(0.0))
     });
-    grid(SIDE, 8.0, rows.collect())
+    col().w_full().gap(8.0).children(rows)
 }
 
 fn expander(b: &Build<'_, Installer>, id: &'static str, words: &str, open: bool) -> El {
