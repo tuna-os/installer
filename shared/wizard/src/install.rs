@@ -183,18 +183,15 @@ fn told<T>(answer: Result<T, Error>) -> Option<T> {
     answer.ok()
 }
 
-/// Whether the image's bootc lacks a feature that the recipe asks for. Only that holds the
+/// What the image's bootc says about the recipe. Only a feature that it lacks holds the
 /// install: a source that can't be checked doesn't. Blocking.
-pub(crate) fn source_blocked(
+pub(crate) fn check_source(
     request: &Request,
     probe: impl FnOnce(&[String]) -> Result<String, String>,
-) -> bool {
+) -> Value {
     let args = request.probe_args();
-    if request.features.is_empty() || args.is_empty() {
-        return false;
-    }
-    let output = probe(&args).ok();
-    source_check::blocks_install(&source_check::check(output.as_deref(), request))
+    let output = (!args.is_empty()).then(|| probe(&args).ok()).flatten();
+    source_check::check(output.as_deref(), request)
 }
 
 impl Wizard {
@@ -205,6 +202,7 @@ impl Wizard {
         self.visit += 1;
         self.refused.clear();
         self.plan = None;
+        self.source = None;
         self.checking = false;
         self.drop_stale_reuse();
         self.on_battery = self.is_real() && system::on_battery();
@@ -233,6 +231,9 @@ impl Wizard {
             self.checking = true;
             let copies = self.reused().is_some();
             let request = Request::from_recipe(&recipe, self.system.facts.is_live);
+            // Without such a feature the answer can't hold the install, so nobody waits for it.
+            let asks = !request.features.is_empty();
+            let unasked = request.clone();
             let job = move || {
                 let fragment = copies.then(|| source_check::reuse_fragment(&recipe));
                 // No answer is no problem: fisherman checks again when it starts.
@@ -241,20 +242,39 @@ impl Wizard {
                     let answer = answer.inspect_err(|error| eprintln!("not checked: {error}"));
                     answer.ok()
                 });
-                let blocked = source_blocked(&request, probe::run_output);
-                (problems.unwrap_or_default(), legacy::plan(&recipe), blocked)
+                let source = asks.then(|| check_source(&request, probe::run_output));
+                (problems.unwrap_or_default(), legacy::plan(&recipe), source)
             };
             // Without a plan the page says less, and the install does its own checks.
-            self.checked(job, |wizard, (problems, plan, blocked)| {
+            self.checked(job, |wizard, (problems, plan, source)| {
                 wizard.refuse_reuse(&problems);
                 wizard.plan = plan;
-                if blocked {
-                    let brand = &wizard.system.brand;
-                    let why = words::copy(brand, "source_check_blocked", words::SOURCE_BLOCKED);
-                    wizard.refused.push(why);
+                match source {
+                    Some(source) => wizard.take_source(source),
+                    None => wizard.look_at_source(unasked),
                 }
             });
         }
+    }
+
+    fn take_source(&mut self, source: Value) {
+        if source_check::blocks_install(&source) {
+            let brand = &self.system.brand;
+            let why = words::copy(brand, "source_check_blocked", words::SOURCE_BLOCKED);
+            self.refused.push(why);
+        }
+        self.source = Some(source);
+    }
+
+    /// Checks the image for the details alone.
+    fn look_at_source(&mut self, request: Request) {
+        let visit = self.visit;
+        let job = move || check_source(&request, probe::run_output);
+        self.background(job, move |wizard, source| {
+            if wizard.visit == visit {
+                wizard.source = Some(source);
+            }
+        });
     }
 
     /// Shows why the copy of this computer's system would be refused, which holds Install.
@@ -327,6 +347,7 @@ impl Wizard {
         }
         self.run = Run::new(&self.system.brand.name);
         self.run.on = true;
+        self.copied = false;
         self.handoff = Handoff::default();
         if self.system.demo {
             return self.start_demo();
@@ -745,6 +766,24 @@ impl Wizard {
                 wizard.handoff.problem = words::NO_HANDOFF;
             },
         );
+    }
+
+    /// The product's store, when it has one that a browser can open.
+    pub(crate) fn store(&self) -> Option<&str> {
+        let url = self.system.brand.store_url.as_str();
+        let web = url.starts_with("https://") || url.starts_with("http://");
+        web.then_some(url)
+    }
+
+    pub(crate) fn open_store(&mut self) {
+        let Some(url) = self.store().map(str::to_owned) else {
+            return;
+        };
+        if !self.is_real() {
+            return;
+        }
+        let open = move || system::succeeds(&["xdg-open", &url]);
+        self.background(open, |wizard, opened| wizard.no_browser = !opened);
     }
 
     pub(crate) fn restart(&mut self) {

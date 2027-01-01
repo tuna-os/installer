@@ -1216,3 +1216,138 @@ msgstr "Chiffré"
 
 msgid "Free space"
 msgstr "Espace libre"
+
+msgid "Boot loader that the image's bootc reports: {value}"
+msgstr "Chargeur de démarrage selon le bootc de l’image : {value}"
+
+msgid "Checking the selected image…"
+msgstr "Vérification de l’image choisie…"
+
+msgid "Disk setups that the image's bootc reports: {value}"
+msgstr "Configurations de disque selon le bootc de l’image : {value}"
+
+msgid "No browser opened. The address is {url}"
+msgstr "Aucun navigateur ne s’est ouvert. L’adresse est {url}"
+
+msgid "No further details are available."
+msgstr "Aucun autre détail n’est disponible."
+
+msgid "No image is selected."
+msgstr "Aucune image n’est choisie."
+
+msgid "Root file system that the image's bootc reports: {value}"
+msgstr "Système de fichiers racine selon le bootc de l’image : {value}"
+
+msgid "The check gave a result that the installer cannot read."
+msgstr "La vérification a donné un résultat que l’installateur ne peut pas lire."
+
+msgid "The hardware check did not give a result."
+msgstr "La vérification du matériel n’a pas donné de résultat."
+
+msgid "The identity of the selected image is not known before the installation."
+msgstr "L’identité de l’image choisie n’est pas connue avant l’installation."
+
+msgid "The image capabilities have a newer format than this installer can read."
+msgstr "Les capacités de l’image ont un format plus récent que ce que cet installateur peut lire."
+
+msgid "The image could not be checked before the installation. The installer checks it again when the installation starts."
+msgstr "L’image n’a pas pu être vérifiée avant l’installation. L’installateur la vérifie de nouveau au début de l’installation."
+
+msgid "The image folder on the installation media cannot be read."
+msgstr "Le dossier de l’image sur le support d’installation est illisible."
+
+msgid "The image is in a registry. The check does not connect to the network, so the installer checks the image when it downloads it."
+msgstr "L’image est dans un registre. La vérification ne se connecte pas au réseau : l’installateur vérifie donc l’image quand il la télécharge."
+
+msgid "The image keeps /etc only in memory, so the check cannot stay there. On the new system, the command fisherman verify --json --live compares the running system with the receipt."
+msgstr "L’image garde /etc seulement en mémoire, la vérification ne peut donc pas y rester. Sur le nouveau système, la commande fisherman verify --json --live compare le système en cours avec le reçu."
+
+msgid "The image's own bootc answered the check. Nothing blocks the installation."
+msgstr "Le bootc de l’image a répondu à la vérification. Rien ne bloque l’installation."
+
+msgid "The installation copies the system that this computer runs now."
+msgstr "L’installation copie le système que cet ordinateur exécute actuellement."
+
+msgid "The installation has no installation receipt."
+msgstr "L’installation n’a pas de reçu d’installation."
+
+msgid "The installation receipt has a format that this installer cannot read."
+msgstr "Le reçu d’installation a un format que cet installateur ne peut pas lire."
+
+msgid "The installer could not make the receipt."
+msgstr "L’installateur n’a pas pu créer le reçu."
+
+msgid "The installer could not set up the check. On the new system, the command fisherman verify --json --live compares the running system with the receipt."
+msgstr "L’installateur n’a pas pu mettre en place la vérification. Sur le nouveau système, la commande fisherman verify --json --live compare le système en cours avec le reçu."
+
+msgid "The installer could not write the receipt file."
+msgstr "L’installateur n’a pas pu écrire le fichier du reçu."
+
+msgid "The installer did not find the image on this computer. It looks for the image again when the installation starts."
+msgstr "L’installateur n’a pas trouvé l’image sur cet ordinateur. Il la cherche de nouveau au début de l’installation."
+
+msgid "The installer did not find the installed system to write the receipt to."
+msgstr "L’installateur n’a pas trouvé le système installé où écrire le reçu."
+
+msgid "The installer did not write an installation receipt. Nothing can check later which image the new system started."
+msgstr "L’installateur n’a pas écrit de reçu d’installation. Rien ne pourra vérifier plus tard quelle image le nouveau système a démarrée."
+
+msgid "The installer does not support a feature that these settings ask for."
+msgstr "L’installateur ne prend pas en charge une fonction que ces réglages demandent."
+
+msgid "The installer wrote an installation receipt, install ID {value}. The first-boot check is not set up."
+msgstr "L’installateur a écrit un reçu d’installation, identifiant {value}. La vérification au premier démarrage n’est pas en place."
+
+msgid "The installer wrote an installation receipt, install ID {value}. The first-boot check is set up: at its first start, the new system records which image it started. On that system, the command fisherman verify --json compares the record with the receipt. That check covers the image only, not the hardware, the disk unlock or the desktop."
+msgstr "L’installateur a écrit un reçu d’installation, identifiant {value}. La vérification au premier démarrage est en place : à son premier démarrage, le nouveau système note quelle image il a démarrée. Sur ce système, la commande fisherman verify --json compare cette note avec le reçu. La vérification porte seulement sur l’image, pas sur le matériel, le déverrouillage du disque ni le bureau."
+
+msgid "The new system has not started yet, so nothing has checked it."
+msgstr "Le nouveau système n’a pas encore démarré, donc rien ne l’a vérifié."
+
+msgid "This computer (the system that runs the installer, not the new system) keeps these images in its bootc storage. The list does not make them install sources or offline copies:"
+msgstr "Cet ordinateur (le système qui exécute l’installateur, pas le nouveau) garde ces images dans son stockage bootc. Cette liste n’en fait pas des sources d’installation ni des copies hors ligne :"
+
+msgid "This computer does not report the identity of the image that it runs."
+msgstr "Cet ordinateur n’indique pas l’identité de l’image qu’il exécute."
+
+msgid "This computer does not report which image it runs."
+msgstr "Cet ordinateur n’indique pas quelle image il exécute."
+
+msgid "This computer does not run a bootc image."
+msgstr "Cet ordinateur n’exécute pas une image bootc."
+
+msgid "This computer has different images with that name."
+msgstr "Cet ordinateur a plusieurs images différentes de ce nom."
+
+msgid "This computer runs a different image, so its bootc cannot answer for the selected image."
+msgstr "Cet ordinateur exécute une autre image, son bootc ne peut donc pas répondre pour l’image choisie."
+
+msgid "This computer runs now: {value}"
+msgstr "Cet ordinateur exécute actuellement : {value}"
+
+msgid "This computer runs the selected image, so its bootc answered for the image."
+msgstr "Cet ordinateur exécute l’image choisie, son bootc a donc répondu pour elle."
+
+msgid "This computer's system cannot check the selected image."
+msgstr "Le système de cet ordinateur ne peut pas vérifier l’image choisie."
+
+msgid "This installer cannot check the image before the installation."
+msgstr "Cet installateur ne peut pas vérifier l’image avant l’installation."
+
+msgid "This installer does not report image capabilities."
+msgstr "Cet installateur n’indique pas les capacités des images."
+
+msgid "in bootc storage"
+msgstr "dans le stockage bootc"
+
+msgid "installed on this computer"
+msgstr "installée sur cet ordinateur"
+
+msgid "named by bootc, identity unknown"
+msgstr "nommée par bootc, identité inconnue"
+
+msgid "running now"
+msgstr "en cours d’exécution"
+
+msgid "Copy log"
+msgstr "Copier le journal"

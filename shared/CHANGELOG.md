@@ -18,6 +18,22 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
+
+- Added: `walkthrough/features-rune.json`, one manifest for the six frontends
+  on Rune, with the tests that hold each cell and what they leave out.
+  `walkthrough/features.py` writes it into `docs/PARITY.md`.
+- Added to `wizard/`: the store link, the lines `done_verification` and
+  `done_receipt_*`, the check of the image and the images in the bootc storage
+  of this computer, `assets.welcome_image` and `assets.complete_image`, the
+  copy keys that it did not ask for, and a button that copies the log of a
+  failed install.
+- Added: the picture `done-details` of the wizard.
+- The six shipped frontends have nothing to do.
+
+Contracts version: `2.26.0`
+Contracts sha256: `c445eee2e7dbec8e6df8e42bc14cefc310ecd2293e555b19efdf12ea952f8355`
+
 ## 2027-01-01: the frontends on Rune show the recovery key of the install
 
 - Changed (`wizard/src/install.rs`): the recovery key page shows `recoveryKey` of

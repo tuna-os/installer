@@ -18,7 +18,7 @@ use crate::system::System;
 use crate::wizard::{Desktop, Dialog, Effect, Network, PAGES, Page, Wizard};
 
 /// Every page, and every state of one that has another picture.
-pub const NAMES: [&str; 38] = [
+pub const NAMES: [&str; 39] = [
     "welcome",
     "language",
     "keyboard",
@@ -45,6 +45,7 @@ pub const NAMES: [&str; 38] = [
     "recovery-key",
     "leave",
     "done",
+    "done-details",
     "done-soft-reboot",
     "done-migrate",
     "failed",
@@ -250,6 +251,11 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
                 text("Nothing you do is sent anywhere unless you ask for it."),
             ]);
         }
+        // The product has a store, and the deprecated command wrote a receipt.
+        "done-details" => {
+            system.daemon = false;
+            system.brand.store_url = "https://example.org/store".into();
+        }
         "done-migrate" => system.facts.handoff_mode = "migrate".into(),
         "done-soft-reboot" => system.facts.handoff_mode = "soft_reboot".into(),
         _ => {}
@@ -340,6 +346,15 @@ pub fn open(name: &str, desktop: Desktop) -> Option<Wizard> {
         "done" | "done-migrate" | "done-soft-reboot" => {
             wizard.run.outcome = Some(Outcome::Succeeded);
             wizard.show(page);
+        }
+        "done-details" => {
+            wizard.run.outcome = Some(Outcome::Succeeded);
+            wizard.run.progress.receipt = Some(json!({
+                "state": "check_set_up", "reason": "",
+                "install_id": "0123456789abcdef".repeat(2),
+            }));
+            wizard.show(page);
+            wizard.toggle("details", true);
         }
         "failed" | "failed-move" | "failed-log" => {
             let moved = name == "failed-move";

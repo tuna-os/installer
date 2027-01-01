@@ -18,6 +18,16 @@ happens to each one.
 | Nested image list | **Drop** the tree and the breadcrumb rows. The shared wizard keeps one flat list with search. | GNOME (tree), KDE and COSMIC (breadcrumb rows). | A flat list with search is enough. Niri, XFCE and Pantheon already use one. |
 | Password strength label | **Bring back** as one short advisory line in the shared wizard, for the password and the passphrase. It never blocks; the minimum length stays the only rule. | GNOME. | It helps a user choose, and it stops no install. |
 
+The comparison in [`PARITY.md`](../PARITY.md#the-frontends-on-rune) found four
+more. The maintainer decided on 2027-01-01 to drop all four:
+
+| Feature | Decision | Shipped frontends that have it | Reason |
+|---|---|---|---|
+| Row `welcome_install` on the first page | **Drop.** | GNOME, Niri, XFCE, Pantheon. | The first page has one button, and a product names it with `welcome_button`. |
+| Random line from `confirm_quotes` on the last question | **Drop.** | GNOME. | The page asks before a disk is erased. |
+| Tour page text from `extensions.gnome` | **Drop.** | GNOME. | The slides say the same during the install. |
+| `store_qr` artwork | **Drop.** | GNOME. | The store link is on the last page. |
+
 The Bluefin example branding (`shared/branding/examples/bluefin/`) ships an
 install video. That video will stop playing after the GNOME switch, and the
 branding needs slides instead.
@@ -29,6 +39,6 @@ merges, so that all six Rune frontends get it. Each has its own issue, filed
 with this ruling. A feature must land before the switch of each desktop that
 had it.
 
-The dropped items (video playback, the virtual disk and the nested image list)
-are accepted losses in the `features.json` comparison at each switch. The
+The dropped items (video playback, the virtual disk, the nested image list and
+the four of 2027-01-01) are accepted losses in the `features.json` comparison at each switch. The
 shipped frontends keep them until their old code is removed.
