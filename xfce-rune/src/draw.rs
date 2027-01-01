@@ -2,7 +2,6 @@
 //! own dialogs have it, the trawl line of this frontend, and the buttons at the bottom right.
 
 use std::f32::consts::TAU;
-use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use bootc_wizard::icon::Icon;
@@ -11,6 +10,7 @@ use bootc_wizard::screen::{
 };
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
+use bootc_wizard::xsettings;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{
     Align, Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
@@ -60,65 +60,16 @@ fn picture(b: &Build<'_, Installer>, of: Icon, size: f32) -> El {
 /// Whether `xsettings.xml` names a dark GTK theme, as Xfce's Appearance settings write it.
 /// `None` when the file names no theme.
 pub fn names_dark_theme(xml: &str) -> Option<bool> {
-    let theme = setting(xml, "ThemeName")?;
+    let theme = xsettings::setting(xml, "ThemeName")?;
     Some(theme.to_ascii_lowercase().ends_with("-dark"))
 }
 
-/// The value of a property of `xsettings.xml`. `None` when it is absent or empty.
-fn setting<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
-    let name = format!("name=\"{name}\"");
-    let line = xml.lines().find(|l| l.contains(&name))?;
-    line.split("value=\"").nth(1)?.split('"').next()
-}
-
-/// The scale of the window on X11, from the `xsettings.xml` files, the first first. Xfce does
-/// 200 % with its window scaling factor, which the toolkit doesn't read: it takes the DPI only.
-/// `None` without window scaling, so that the toolkit finds the scale by itself. As it then
-/// doesn't read the DPI any more, that is in the scale.
-pub fn x11_scale(files: &[String]) -> Option<f64> {
-    let number = |name| {
-        let value = files.iter().find_map(|xml| setting(xml, name))?;
-        value.parse::<i32>().ok()
-    };
-    let factor = number("WindowScalingFactor").filter(|&factor| factor > 1)?;
-    let dpi = number("DPI").filter(|&dpi| dpi > 0).unwrap_or(96);
-    Some(f64::from(factor) * f64::from(dpi) / 96.0)
-}
-
-/// The user's `xsettings.xml`, then the system's (`/run/host` in a Flatpak).
-fn xsettings() -> Vec<String> {
-    const FILE: &str = "xfce4/xfconf/xfce-perchannel-xml/xsettings.xml";
-    let var = |name| std::env::var_os(name).map(PathBuf::from);
-    let home = var("HOME").map(|home| home.join(".config"));
-    let user = var("HOST_XDG_CONFIG_HOME").or(home);
-    let system = ["/run/host/etc/xdg", "/etc/xdg"].map(PathBuf::from);
-    let files = user.into_iter().chain(system);
-    files
-        .filter_map(|dir| std::fs::read_to_string(dir.join(FILE)).ok())
-        .collect()
-}
-
-/// Gives Xfce's window scaling to the toolkit, which reads `WINIT_X11_SCALE_FACTOR` on X11 and
-/// nowhere else. One that the user has set stays.
-///
-/// # Safety
-///
-/// It writes the environment, so no other thread may run yet.
-pub unsafe fn scale_as_xfce() {
-    const VAR: &str = "WINIT_X11_SCALE_FACTOR";
-    if std::env::var_os(VAR).is_none()
-        && let Some(scale) = x11_scale(&xsettings())
-    {
-        // SAFETY: the caller has no other thread.
-        unsafe { std::env::set_var(VAR, scale.to_string()) };
-    }
-}
-
 /// Xfce's dark themes don't reach the toolkit: Xfce says nothing to the portal that it asks.
+/// So this reads the user's setting, then the system's.
 fn dark_theme() -> bool {
     static DARK: OnceLock<bool> = OnceLock::new();
     *DARK.get_or_init(|| {
-        let mut files = xsettings().into_iter();
+        let mut files = xsettings::files().into_iter();
         files
             .find_map(|xml| names_dark_theme(&xml))
             .unwrap_or(false)

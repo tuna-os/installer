@@ -17,6 +17,7 @@ wizard what the user did. It has no words and no logic of its own;
 | `legacy`, `run` | The deprecated `fisherman` command: `TUNA_INSTALLER_BACKEND=legacy`, or no socket |
 | `autoinstall`, `companion` | A recipe from the command line; the form on a phone |
 | `preview` | Every page, filled for a picture: `--page NAME`, `--list-pages` |
+| `xsettings` | Xfce's `xsettings.xml`: the dark theme, and the window scaling on X11 |
 | `drive` | Goes through it by itself, with the feature `e2e` |
 
 ## This computer's system instead of a download

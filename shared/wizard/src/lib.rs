@@ -33,5 +33,6 @@ pub mod text;
 mod vardisk;
 pub mod wizard;
 pub mod words;
+pub mod xsettings;
 
 pub use bootc_shared;

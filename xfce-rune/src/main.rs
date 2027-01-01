@@ -10,6 +10,7 @@ use std::sync::Arc;
 use bootc_wizard::access::ScreenReader;
 use bootc_wizard::start::Start;
 use bootc_wizard::wizard::Desktop;
+use bootc_wizard::xsettings;
 use rune_xfce::Application;
 
 use draw::{Installer, ask};
@@ -25,7 +26,7 @@ const DESKTOP: Desktop = Desktop {
 
 fn main() {
     // SAFETY: this is the first thing that runs, on the only thread.
-    unsafe { draw::scale_as_xfce() };
+    unsafe { xsettings::scale_as_xfce() };
     let start = Start::from_args(DESKTOP);
     Application::new(DESKTOP.id(), start.title())
         .size(800.0, 600.0)
