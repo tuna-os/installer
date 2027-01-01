@@ -16,7 +16,7 @@ e2e = ["bootc-wizard/e2e"]
 [dependencies]
 bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-rune-pantheon = { git = "https://github.com/hanthor/rune-pantheon", rev = "02fe1f8af46bbcbaf9385374c8a752018093d17f" }
+rune-pantheon = { git = "https://github.com/hanthor/rune-pantheon", rev = "f5249d01c10f16877bae5aef8c46a13443a18566" }
 
 [dev-dependencies]
 # Only for `focused_key()`, which the keyboard walk asks. Same revision as the toolkit pins.
