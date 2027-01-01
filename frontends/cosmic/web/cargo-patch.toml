@@ -17,8 +17,8 @@
 #   refers to its own source. Patch all of them or none: two copies of
 #   iced_core do not link.
 #
-# Renovate bumps each rev to the head of its branch (renovate.json,
-# customManagers), and does not automerge it.
+# Renovate tracks each rev (renovate.json, customManagers) but the updates are
+# held: move a rev by hand, as CARRIED.md says.
 # tests/unit/test_wasm_cosmic.py checks the format.
 
 [patch."https://github.com/pop-os/libcosmic"]
