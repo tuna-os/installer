@@ -1,9 +1,8 @@
 """flatpak-frontends.yml's changes job decides which imported frontends build.
 
 The filter step is extracted from the workflow and run in a temporary git
-repository. On pull_request events it must diff only the PR's own changes
-(via three-dot diff against pull_request.head.sha), even when
-pull_request.base.sha is stale relative to the synthetic merge commit (#713).
+repository. In the merge queue it must diff the whole group against
+merge_group.base_sha. A pull request builds nothing.
 """
 
 import os
@@ -61,15 +60,14 @@ def repo(tmp_path):
     return path
 
 
-def filter_outputs(repo, base, head, pr_head, event="pull_request"):
+def filter_outputs(repo, base, head, event="merge_group"):
     """Run the `changes` job's filter step; return `{frontend: 'true'|'false'}`."""
     changes = jobs()["changes"]
     step = next(s for s in changes["steps"] if s.get("id") == "filter")
     assert step["env"] == {
         "EVENT_NAME": "${{ github.event_name }}",
-        "BASE": "${{ github.event.pull_request.base.sha }}",
+        "BASE": "${{ github.event.merge_group.base_sha }}",
         "HEAD": "${{ github.sha }}",
-        "PR_HEAD": "${{ github.event.pull_request.head.sha }}",
     }
     output = repo.parent / "github-output"
     output.write_text("", encoding="utf-8")
@@ -80,7 +78,6 @@ def filter_outputs(repo, base, head, pr_head, event="pull_request"):
             "EVENT_NAME": event,
             "BASE": base,
             "HEAD": head,
-            "PR_HEAD": pr_head,
             "GITHUB_OUTPUT": str(output),
         },
     )
@@ -113,18 +110,18 @@ def test_each_frontend_waits_for_changes_and_uses_its_output():
     ([".github/workflows/flatpak-frontends.yml"], FRONTENDS),
     ([], ()),
 ])
-def test_pull_request_triggers_only_matching_frontends(repo, paths, built):
+def test_the_queue_builds_only_matching_frontends(repo, paths, built):
     base = git(repo, "rev-parse", "HEAD")
-    pr_head = commit(repo, *paths)
-    assert filter_outputs(repo, base, pr_head, pr_head) == expected(built)
+    head = commit(repo, *paths)
+    assert filter_outputs(repo, base, head) == expected(built)
 
 
 @pytest.mark.parametrize("relative", _data.FILES)
 def test_every_data_file_of_the_shared_package_builds_its_bundlers(repo, relative):
     """XFCE and Pantheon install each file of FILES."""
     base = git(repo, "rev-parse", "HEAD")
-    pr_head = commit(repo, f"shared/{relative}")
-    built = filter_outputs(repo, base, pr_head, pr_head)
+    head = commit(repo, f"shared/{relative}")
+    built = filter_outputs(repo, base, head)
     assert (built["xfce"], built["pantheon"]) == ("true", "true")
 
 
@@ -142,40 +139,29 @@ def test_a_file_moved_out_of_a_frontend_still_builds_it(repo):
     base = git(repo, "rev-parse", "HEAD")
     (repo / "docs").mkdir()
     git(repo, "mv", "frontends/kde/README.md", "docs/kde.md")
-    pr_head = commit(repo)
-    assert filter_outputs(repo, base, pr_head, pr_head) == expected(("kde",))
+    head = commit(repo)
+    assert filter_outputs(repo, base, head) == expected(("kde",))
 
 
-def test_a_stale_base_sha_ignores_unrelated_base_commits(repo):
-    """A PR opened before a base update must not pick up unrelated base commits (#713)."""
-    stale_base = git(repo, "rev-parse", "HEAD")
-    git(repo, "checkout", "-q", "-b", "pr")
-    pr_head = commit(repo, "frontends/kde/src/main.cpp")
-
-    # Base branch advances after the PR opened with changes for other frontends.
-    git(repo, "checkout", "-q", "-")
-    commit(repo, "frontends/cosmic/src/main.rs", "shared/recipe/schema.json")
-    # GitHub checks out the synthetic merge commit (base + PR) as github.sha.
-    git(repo, "merge", "--no-ff", "-q", "-m", "merge PR", "pr")
-    merge_head = git(repo, "rev-parse", "HEAD")
-
-    assert filter_outputs(repo, stale_base, merge_head, pr_head) == expected(("kde",))
+def test_every_commit_of_a_group_counts(repo):
+    """HEAD~1 alone would miss all but the last commit."""
+    base = git(repo, "rev-parse", "HEAD")
+    commit(repo, "frontends/kde/src/main.cpp")
+    head = commit(repo, "frontends/niri/src/main.rs")
+    assert filter_outputs(repo, base, head) == expected(("kde", "niri"))
 
 
 @pytest.mark.parametrize("base", ["0" * 40, ""])
 def test_an_unresolvable_base_builds_all_frontends(repo, base):
-    pr_head = commit(repo, "docs/a.md")
-    assert filter_outputs(repo, base, pr_head, pr_head) == expected(FRONTENDS)
-
-
-@pytest.mark.parametrize("pr_head", ["0" * 40, ""])
-def test_an_unresolvable_pr_head_builds_all_frontends(repo, pr_head):
-    base = git(repo, "rev-parse", "HEAD")
     head = commit(repo, "docs/a.md")
-    assert filter_outputs(repo, base, head, pr_head) == expected(FRONTENDS)
+    assert filter_outputs(repo, base, head) == expected(FRONTENDS)
 
 
-@pytest.mark.parametrize("event", ["push", "merge_group", "workflow_dispatch"])
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
 def test_every_other_event_uses_commit_diff(repo, event):
     head = commit(repo, "frontends/niri/src/main.rs")
-    assert filter_outputs(repo, "", head, "", event=event) == expected(("niri",))
+    assert filter_outputs(repo, "", head, event=event) == expected(("niri",))
+
+
+def test_a_pull_request_builds_nothing():
+    assert jobs()["changes"]["if"] == "github.event_name != 'pull_request'"

@@ -4,25 +4,14 @@ name: E2E (rune)
 # Rune (<name>-rune/): drive it from Welcome to Done through its real backend
 # path, then install the recipe it made in a VM and boot that
 # (shared/e2e/README.md). The ports are not shipped, so they must not hold up a
-# release: release-gate.yml stops at any failed run on dev, and this runs only for
-# pull requests and by hand.
+# release: release-gate.yml stops at any failed run on dev, and this runs only in
+# the merge queue and by hand.
 
+# No path filter: a required check must be reported on every pull request, and
+# merge_group takes none. The `changes` job holds the paths.
 on:
   pull_request:
-    paths:
-      - "cosmic-rune/**"
-      - "gnome-rune/**"
-      - "kde-rune/**"
-      - "niri-rune/**"
-      - "pantheon-rune/**"
-      - "xfce-rune/**"
-      - "tests/e2e/run_rune.py"
-      - "shared/e2e/**"
-      - "shared/recipe/**"
-      - "shared/rust/**"
-      - "shared/wizard/**"
-      - "fisherman"
-      - ".github/workflows/e2e-gnome-rune.yml"
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -34,8 +23,44 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect changed paths (rune)
+    # Skipped on a pull request, and the jobs after it: they run in the queue.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PATHS: |
+            cosmic-rune/**
+            gnome-rune/**
+            kde-rune/**
+            niri-rune/**
+            pantheon-rune/**
+            xfce-rune/**
+            tests/e2e/run_rune.py
+            shared/e2e/**
+            shared/recipe/**
+            shared/rust/**
+            shared/wizard/**
+            fisherman
+            .github/workflows/e2e-gnome-rune.yml
+            shared/ci/paths_changed.py
+        run: python3 shared/ci/paths_changed.py
+
   drive:
     name: E2E (${{ matrix.desktop }}-rune)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     strategy:
@@ -90,7 +115,7 @@ jobs:
     needs: drive
     # One desktop that fails to drive must not skip the installs of the others.
     # Its own leg fails here, as it has no recipe to download.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.drive.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -142,3 +167,25 @@ jobs:
           name: e2e-install-${{ matrix.desktop }}-rune
           path: /tmp/tuna-e2e-vm/
           if-no-files-found: ignore
+
+  # The one required check of this workflow. A matrix job that is skipped
+  # reports under its unexpanded name, so the ruleset names this job instead.
+  # A skipped job satisfies a required check: on a pull request it runs only
+  # when a job before it failed, and takes no runner otherwise.
+  result:
+    name: Rune E2E
+    needs: [changes, drive, install]
+    if: >-
+      always() && (github.event_name != 'pull_request' ||
+      contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: No job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

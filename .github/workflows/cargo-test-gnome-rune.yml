@@ -3,7 +3,8 @@ name: Cargo Tests (rune)
 # The frontends on Rune (<name>-rune/) and the wizard they draw
 # (shared/wizard/). They are not shipped, so they must not hold up a release:
 # release-gate.yml stops at any failed run on dev, and this runs only for pull
-# requests and by hand.
+# requests, in the merge queue and by hand. A pull request runs `wizard` and
+# `cargo-sources`; `test` runs in the queue.
 #
 # `wizard` runs the tests of everything but the drawing. Its walks run against
 # `fishermand --mock`, built from the fisherman submodule; FISHERMAND_REQUIRED
@@ -15,14 +16,11 @@ name: Cargo Tests (rune)
 # with Vulkan, so both need Mesa's lavapipe on a runner without a GPU.
 # `cargo-sources` holds the vendored sources of the Flatpak to Cargo.lock.
 
+# No path filter: a required check must be reported on every pull request, and
+# merge_group takes none. The `changes` job holds the paths.
 on:
   pull_request:
-    paths:
-      - "*-rune/**"
-      - "po/**"
-      - "shared/**"
-      - "fisherman"
-      - ".github/workflows/cargo-test-gnome-rune.yml"
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -33,9 +31,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changed paths (rune)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PATHS: |
+            *-rune/**
+            po/**
+            shared/**
+            fisherman
+            .github/workflows/cargo-test-gnome-rune.yml
+            shared/ci/paths_changed.py
+        run: python3 shared/ci/paths_changed.py
+
   wizard:
     timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Cargo Tests (shared wizard)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -56,6 +80,13 @@ jobs:
         with:
           workspaces: shared/wizard
       - run: cargo fmt --check
+      # Cheap, so a pull request does not first fail on it in the queue.
+      - name: format of every port
+        working-directory: .
+        run: |
+          for desktop in gnome kde cosmic niri xfce pantheon; do
+            cargo fmt --check --manifest-path "$desktop-rune/Cargo.toml"
+          done
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: build fishermand from the submodule
         working-directory: fisherman/fisherman
@@ -69,6 +100,8 @@ jobs:
   test:
     timeout-minutes: 30 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: Cargo Tests (${{ matrix.desktop }}-rune)
+    needs: changes
+    if: needs.changes.outputs.run == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -173,6 +206,8 @@ jobs:
   cargo-sources:
     timeout-minutes: 10 # provisional; reset to ceil(1.5 x p95) from shared/ci/job_minutes.py (#577)
     name: cargo-sources matches Cargo.lock (rune)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -187,3 +222,25 @@ jobs:
           done
           python3 "$script" --selftest --lock gnome-rune/Cargo.lock \
             --sources gnome-rune/flatpak/cargo-sources.json
+
+  # The one required check of this workflow. A matrix job that is skipped
+  # reports under its unexpanded name, so the ruleset names this job instead.
+  # A skipped job satisfies a required check: on a pull request it runs only
+  # when a job before it failed, and takes no runner otherwise.
+  result:
+    name: Rune Cargo Tests
+    needs: [changes, wizard, test, cargo-sources]
+    if: >-
+      always() && (github.event_name != 'pull_request' ||
+      contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: No job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
