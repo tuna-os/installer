@@ -85,9 +85,13 @@ mod tests {
         };
         write("Greybird");
         let (tx, rx) = std::sync::mpsc::channel();
-        watch_theme(vec![file.clone()], Duration::from_millis(10), move |theme| {
-            let _ = tx.send(theme);
-        });
+        watch_theme(
+            vec![file.clone()],
+            Duration::from_millis(10),
+            move |theme| {
+                let _ = tx.send(theme);
+            },
+        );
         let next = || rx.recv_timeout(Duration::from_secs(10)).unwrap();
         assert_eq!(next(), 0);
         for (name, theme) in [

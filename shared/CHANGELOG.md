@@ -26,7 +26,7 @@ schema only.
   Only `xfce-rune` uses it. The other frontends have nothing to do.
 
 Contracts version: `2.26.1`
-Contracts sha256: `81e6d6dd6d0baf0a5ead85749e59d1e8db3229ef612a5e0a54548ba2bd44ea97`
+Contracts sha256: `56de1b4c49994f04bcbef18cf3f99aba5f1536827740f0fe6ee1c97ba90d800d`
 
 ## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
 

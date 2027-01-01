@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 
 use bootc_wizard::preview;
-use bootc_wizard::screen::Block;
+use bootc_wizard::screen::{Block, Step};
 use bootc_wizard::wizard::{Desktop, Page, Wizard};
 use bootc_wizard::xsettings::{HIGH_CONTRAST, theme_of, watch_theme};
 use rune_xfce::icon;
@@ -18,7 +18,7 @@ mod long_facts;
 #[path = "../../shared/wizard/testing/keyboard_walk.rs"]
 mod keyboard_walk;
 
-use crate::draw::{Installer, THEME, add_icons};
+use crate::draw::{Installer, THEME, add_icons, trawl_shape};
 
 fn open(page: &str) -> Tester<Installer> {
     add_icons();
@@ -351,6 +351,24 @@ fn an_open_window_follows_a_change_of_the_theme() {
     t.act(move |_, _| THEME.store(theme, Relaxed));
     assert_eq!(colors(&mut t), light);
     std::fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn the_lines_of_the_step_indicator_are_strong_only_in_high_contrast() {
+    let step = Step { at: 1, of: 4 };
+    let fg = Color::WHITE;
+    let (line, knot) = (
+        format!("{:?}", fg.alpha(0.25)),
+        format!("{:?}", fg.alpha(0.35)),
+    );
+    let light = format!("{:?}", trawl_shape(800.0, step, fg, false));
+    assert!(light.contains(&line) && light.contains(&knot), "light look");
+    let strong = format!("{:?}", trawl_shape(800.0, step, fg, true));
+    assert!(
+        !strong.contains(&line),
+        "the line is faint in high contrast"
+    );
+    assert!(!strong.contains(&knot), "a knot is faint in high contrast");
 }
 
 #[test]

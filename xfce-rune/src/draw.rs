@@ -599,22 +599,26 @@ fn squares(code: &Code, size: f32) -> El {
 
 /// The line at the top, a trawl line with a knot for each page: the ones before are tied.
 fn trawl(b: &Build<'_, Installer>, step: Step) -> El {
+    let shape = trawl_shape(b.width, step, Style::of(b).fg, b.look.high_contrast);
+    canvas(shape)
+        .w_full()
+        .h(28.0)
+        .role("img")
+        .label(step.words())
+}
+
+pub(crate) fn trawl_shape(width: f32, step: Step, fg: Color, high_contrast: bool) -> Shape {
     const Y: f32 = 14.0;
-    let fg = Style::of(b).fg;
-    let accent = if b.look.high_contrast {
+    let accent = if high_contrast {
         fg
     } else {
         Color::srgb(SONAR)
     };
     // Lines that are faint in the light and dark looks are full strength in high contrast.
     let faint = |alpha: f32| {
-        if b.look.high_contrast {
-            fg
-        } else {
-            fg.alpha(alpha)
-        }
+        if high_contrast { fg } else { fg.alpha(alpha) }
     };
-    let span = b.width - 2.0 * SIDE;
+    let span = width - 2.0 * SIDE;
     let gap = span / (step.of.max(2) - 1) as f32;
     let line = |shape: Shape, to: f32, color: Color| {
         shape.line([SIDE, Y], [SIDE + to, Y], 3.0, LineCap::Butt, color)
@@ -638,9 +642,5 @@ fn trawl(b: &Build<'_, Installer>, step: Step) -> El {
             std::cmp::Ordering::Greater => knot(shape, 3.2, faint(0.35)),
         };
     }
-    canvas(shape)
-        .w_full()
-        .h(28.0)
-        .role("img")
-        .label(step.words())
+    shape
 }
