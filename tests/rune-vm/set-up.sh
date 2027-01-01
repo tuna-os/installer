@@ -62,7 +62,7 @@ esac
 mkdir -p $home/.config/autostart
 echo yes >$home/.config/gnome-initial-setup-done
 touch $home/.config/cosmic-initial-setup-done /etc/plasma-setup-done
-printf '[General]\nShouldShow=false\n' >$home/.config/plasma-welcomerc
+printf '[General]\nLastSeenVersion=99.0.0\nShouldShow=false\n' >$home/.config/plasma-welcomerc
 printf '[Desktop Entry]\nType=Application\nName=Onboarding\nHidden=true\n' >$home/.config/autostart/io.elementary.onboarding.desktop
 for folder in DankMaterialShell dms; do
     mkdir -p "$home/.config/$folder"

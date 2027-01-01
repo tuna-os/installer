@@ -31,6 +31,8 @@ You are logged in as `tester`; the password is `tester` too. Press **Ctrl+Alt+G*
 to give the machine your whole keyboard, and again to take it back. Without that,
 your own desktop keeps keys such as Super.
 
+GNOME opens with its overview: press Escape to get the desktop.
+
 The runs are in the app menu, named "Try 1", "Try 2" and so on. You can also open
 a terminal in the machine and type the command in the table.
 

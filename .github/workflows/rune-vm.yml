@@ -60,6 +60,15 @@ jobs:
           GL: ${{ matrix.desktop == 'niri' && ' ' || '--no-gl' }}
         # shellcheck disable=SC2086 # GL is one switch or none
         run: tests/rune-vm/vm.py "$DESKTOP" --check $GL --out machine
+      - name: open it in a window with sound, as a person does
+        # It stays open until it is closed, so 40 seconds without an error is the answer.
+        if: matrix.desktop == 'xfce'
+        run: |
+          sudo apt-get install -y -qq xvfb xauth pulseaudio qemu-system-gui
+          pulseaudio --start
+          code=0
+          timeout 40 xvfb-run -a tests/rune-vm/vm.py xfce --no-gl || code=$?
+          [ "$code" = 124 ]
       - name: TEMPORARY pictures in the log
         if: always()
         run: |

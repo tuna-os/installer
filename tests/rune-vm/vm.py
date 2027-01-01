@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -135,7 +136,7 @@ def machine(folder, check, gl):
         "-kernel", folder / "vmlinuz", "-initrd", folder / "initramfs.img",
         "-append", words + (" console=ttyS0 rune-vm.check" if check else ""),
         "-device", "qemu-xhci", "-device", "usb-tablet",
-        "-netdev", network(None if check else lan()), "-device", "virtio-net-pci,netdev=net",
+        "-netdev", network(lan()), "-device", "virtio-net-pci,netdev=net",
     ]
     if check:
         command += ["-display", "egl-headless" if gl else "none"]
@@ -151,13 +152,24 @@ def picture(path):
     subprocess.run(["gvnccapture", f"127.0.0.1:{CHECK_VNC}", str(path)], check=False, timeout=60)
 
 
+def port_answers():
+    """Whether the phone form's port in the machine answers on this computer's address."""
+    here = lan()
+    try:
+        with urllib.request.urlopen(f"http://{here.ip}:{PHONE_PORT}/", timeout=10) as answer:
+            return answer.read().strip() == b"reached"
+    except (AttributeError, OSError) as error:
+        print(f"no answer on port {PHONE_PORT} of {here}: {error}")
+        return False
+
+
 def check(command, out):
     """Starts the machine without a window and waits for what its self-check says."""
     out.mkdir(parents=True, exist_ok=True)
     log = out / "console.log"
     process = subprocess.Popen([*map(str, command), "-serial", f"file:{log}",
                                 "-vnc", f"127.0.0.1:{CHECK_VNC}"])
-    until, seen, result = time.monotonic() + CHECK_MINUTES * 60, 0, None
+    until, seen, result, port = time.monotonic() + CHECK_MINUTES * 60, 0, None, False
     while process.poll() is None and time.monotonic() < until and result is None:
         time.sleep(1)
         # Only whole lines: the last piece is one that is still being written.
@@ -170,6 +182,9 @@ def check(command, out):
             print(said, flush=True)
             if said.startswith("screen: "):
                 picture(out / f"{said.split()[1]}.png")
+            elif said == "port: open":
+                port = port_answers()
+                print(f"{'ok' if port else 'FAIL'}: the port for the phone", flush=True)
             elif said.startswith("done "):
                 result = said == "done 0"
         seen = len(lines)
@@ -177,7 +192,7 @@ def check(command, out):
         picture(out / "stuck.png")
     process.terminate()
     process.wait()
-    return bool(result)
+    return bool(result and port)
 
 
 def main():
