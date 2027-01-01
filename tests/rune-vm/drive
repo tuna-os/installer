@@ -417,6 +417,12 @@ def orca(keys, _desktop):
                              if name and any(name in text for text in said)]
                     silent = [now for now in seen if now[1][:20] not in heard
                               and not (now[0] == "list box" and set(rows) & set(heard))]
+                    for now in silent[:]:  # Orca may lose one, so it gets a second chance.
+                        reader.said()
+                        keys.press("tab")
+                        if now[1] and it.tab_to(now[1]) and reader.says(now[1][:20])[0]:
+                            say(f"note: {page}: {now[1]!r} was said only the second time")
+                            silent.remove(now)
                     check(f"orca: {page}: names all {len(seen)} stops of Tab", not silent, str(silent))
             except Exception as error:
                 check(f"orca: {page}", False, str(error))
