@@ -3,7 +3,9 @@
 
 use adw::prelude::*;
 use adw::rune::edit::{Key, KeyEvent};
-use adw::rune::{Align, Color, El, OverscrollBehavior, ScrollSpec, Shape, canvas, col, row, text};
+use adw::rune::{
+    Align, Color, El, LiveRegion, OverscrollBehavior, ScrollSpec, Shape, canvas, col, row, text,
+};
 use adw::{Build, Raw, Style, icon};
 use bootc_wizard::icon::Icon;
 use bootc_wizard::screen::{
@@ -41,6 +43,7 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
             Effect::CopySecret(text, stays) => {
                 ev.tx.copy_secret(text, stays);
             }
+            Effect::Say(title) => ev.tx.announce(title, LiveRegion::Polite),
             Effect::Close => ev.close(),
         }
     }

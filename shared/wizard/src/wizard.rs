@@ -77,6 +77,9 @@ pub enum Effect {
     Copy(String),
     /// Copies a secret, and empties the clipboard after this long.
     CopySecret(String, Duration),
+    /// A screen reader says this. The focus moves to a field of a new page, or to nothing, and
+    /// neither tells someone who doesn't see it which page that is.
+    Say(String),
     Close,
 }
 
@@ -176,6 +179,8 @@ pub struct Wizard {
     pub desktop: Desktop,
     remote: Option<Remote>,
     pub(crate) effects: Vec<Effect>,
+    /// The title of the page that a screen reader was last told.
+    said: String,
     pub page: Page,
     pub gate: Option<GateKind>,
     pub(crate) dialog: Option<Dialog>,
@@ -255,6 +260,7 @@ impl Wizard {
             desktop,
             remote: None,
             effects: Vec::new(),
+            said: String::new(),
             page: Page::Welcome,
             gate: None,
             dialog: None,
@@ -334,6 +340,11 @@ impl Wizard {
 
     /// What the renderer has to do since it last asked.
     pub fn effects(&mut self) -> Vec<Effect> {
+        let title = self.screen().title;
+        if title != self.said {
+            self.said.clone_from(&title);
+            self.effect(Effect::Say(title));
+        }
         std::mem::take(&mut self.effects)
     }
 

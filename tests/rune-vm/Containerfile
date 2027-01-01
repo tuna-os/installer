@@ -22,6 +22,7 @@ ARG DESKTOP COMMIT
 COPY --from=fishermand /fishermand /usr/bin/fishermand-mock
 COPY --from=installer /bootc-installer /usr/bin/bootc-installer-rune
 COPY tests/rune-vm/try /usr/bin/try
+COPY tests/rune-vm/drive /usr/libexec/rune-vm-drive
 COPY tests/rune-vm/self-check /usr/libexec/rune-vm-self-check
 COPY tests/rune-vm/set-up.sh /usr/libexec/rune-vm-set-up
 RUN bash /usr/libexec/rune-vm-set-up "${DESKTOP}" "${COMMIT}"

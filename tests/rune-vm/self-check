@@ -29,14 +29,9 @@ say "port: open"
 sleep 5
 say "screen: desktop"
 sleep 8
-for run in typing access rehearsal; do
-    systemd-run --quiet --user --machine=tester@ --collect --unit="try-$run" try "$run"
-    sleep 12
-    ok "try $run: the installer stays open" pgrep -u tester -f bootc-installer-rune
-    ok "try $run: the mock runs" pgrep -u tester -f 'fishermand-mock --mock'
-    say "screen: $run"
-    sleep 8
-    as systemctl --user stop "try-$run"
-done
+# All the checks that a machine can do for a person. It types on a keyboard of its own.
+modprobe uinput
+chmod 0666 /dev/uinput
+as rune-vm-drive "$(sed -n 's/^desktop: //p' /usr/share/rune-vm)" || bad=1
 say "done $bad"
 systemctl poweroff

@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: a screen reader is told which page opened (#780)
+
+- Added to `wizard/`: `Effect::Say`, the title of a page that opened. Each
+  frontend on Rune announces it, as the focus alone doesn't tell.
+- Fixed in `wizard/`: on XFCE, the switch of the accessibility page stops Orca.
+  It ran `orca --quit`, which Orca doesn't have.
+
+Contracts version: `2.27.0`
+Contracts sha256: `469810a0c157d7ca90a64e29049de5e38e12f5b33af989bd4137a689ebe3a8ea`
+
 ## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
 
 - Added: `walkthrough/features-rune.json`, one manifest for the six frontends

@@ -114,6 +114,18 @@ elif [ $desktop = pantheon ]; then
     printf '[Desktop Entry]\nType=Application\nName=IBus\nExec=ibus-daemon --daemonize --replace --xim\n' >$home/.config/autostart/ibus.desktop
 fi
 
+# The recipe of the image leaves out the account and other pages, and the phone with them.
+python3 - /etc/bootc-installer/recipe.json <<'EOF'
+import json, os, sys
+path = sys.argv[1]
+recipe = json.load(open(path)) if os.path.exists(path) else {}
+pages = ["welcome", "language", "keyboard", "timezone", "disk", "encryption", "user"]
+recipe["steps"] = {page: {"template": page} for page in pages + ["qr_companion"]}
+recipe["images"] = [{"needs_user_creation": True}]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+json.dump(recipe, open(path, "w"), indent=2)
+EOF
+
 # The phone form.
 if command -v firewall-offline-cmd >/dev/null; then firewall-offline-cmd --add-port=8443/tcp; fi
 
@@ -139,5 +151,6 @@ StandardError=journal+console
 EOF
 mkdir -p /etc/systemd/system/graphical.target.wants
 ln -s ../rune-vm-self-check.service /etc/systemd/system/graphical.target.wants/
-chmod 0755 /usr/bin/try /usr/libexec/rune-vm-self-check
+chmod 0755 /usr/bin/try /usr/libexec/rune-vm-{self-check,drive}
+ln -s ../libexec/rune-vm-drive /usr/bin/rune-vm-drive
 chown -R $user: $home

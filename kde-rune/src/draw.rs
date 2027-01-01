@@ -10,7 +10,9 @@ use bootc_wizard::screen::{
 use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_plasma::rune::edit::{Key, KeyEvent};
-use rune_plasma::rune::{Align, Color, El, ScrollSpec, Shape, canvas, col, el, row, text};
+use rune_plasma::rune::{
+    Align, Color, El, LiveRegion, ScrollSpec, Shape, canvas, col, el, row, text,
+};
 use rune_plasma::{
     App, Build, Button, Dialog, Event, FormCard, InlineMessage, MessageKind, PickerList, RadioRow,
     Style, TextField, center_row, centered_page, check_row, expander_row, growing_view, heading,
@@ -68,6 +70,7 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
             Effect::CopySecret(text, stays) => {
                 ev.tx.copy_secret(text, stays);
             }
+            Effect::Say(title) => ev.tx.announce(title, LiveRegion::Polite),
             Effect::Close => ev.close(),
         }
     }

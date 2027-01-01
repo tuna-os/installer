@@ -170,8 +170,11 @@ Each desktop must then pass all of these:
    [`PARITY.md`](../PARITY.md#the-frontends-on-rune) has the comparison for all
    six, held by tests, and lists what is left out, with the decision.
 4. No language of the shipped frontend is lost (#779).
-5. A person tried it in a real session of the desktop, with the keyboard
-   only, Orca, an input method and the phone page (#780).
+5. CI did the checks of #780 in a real session of the desktop
+   (`tests/rune-vm/`): the keyboard only, Orca, an input method, and the phone
+   page where there is one. Once, for all six, a person heard Orca and used a real
+   phone on GNOME. The maintainer decided this on 2027-01-01; before, a person had
+   to do all of it on each desktop.
 6. On the new medium, for KDE, COSMIC, Niri and XFCE: its cell passes what the
    shipped frontend passes there.
 7. Each live ISO that ships the old frontend, built with the Rune Flatpak,

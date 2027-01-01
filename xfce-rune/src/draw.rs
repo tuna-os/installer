@@ -13,7 +13,8 @@ use bootc_wizard::wizard::{Effect, Wizard};
 use bootc_wizard::words;
 use rune_xfce::rune::edit::Key;
 use rune_xfce::rune::{
-    Align, Color, El, GridTrack, KeyEvent, LineCap, ScrollSpec, Shape, canvas, col, el, row,
+    Align, Color, El, GridTrack, KeyEvent, LineCap, LiveRegion, ScrollSpec, Shape, canvas, col, el,
+    row,
 };
 use rune_xfce::{
     App, Build, Button, CheckButton, Dialog, Entry, Event, ListBox, ListRow, LogView, Style,
@@ -94,6 +95,7 @@ pub fn ask(app: &mut Installer, ev: &mut Event<'_>, job: impl FnOnce(&mut Wizard
             Effect::CopySecret(text, stays) => {
                 ev.tx.copy_secret(text, stays);
             }
+            Effect::Say(title) => ev.tx.announce(title, LiveRegion::Polite),
             Effect::Close => ev.close(),
         }
     }
