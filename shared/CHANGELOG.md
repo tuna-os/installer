@@ -18,6 +18,16 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: the xfce frontend on Rune follows the theme while it is open (#902)
+
+- Changed (`wizard/src/xsettings.rs`, `wizard/src/lib.rs`): the Xfce theme name
+  is read again while the window is open; a `-dark` theme gives the dark look,
+  `HighContrast` the high contrast look, and `HighContrastInverse` both.
+  Only `xfce-rune` uses it. The other frontends have nothing to do.
+
+Contracts version: `2.26.1`
+Contracts sha256: `81e6d6dd6d0baf0a5ead85749e59d1e8db3229ef612a5e0a54548ba2bd44ea97`
+
 ## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
 
 - Added: `walkthrough/features-rune.json`, one manifest for the six frontends
