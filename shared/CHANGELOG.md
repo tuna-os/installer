@@ -18,6 +18,14 @@ change increases which part of the version.
 The history before 2026-11-10 comes from `git log`. It has the recipe
 schema only.
 
+## 2027-01-01: a screen reader is told which page opened (#780)
+
+- Added to `wizard/`: `Effect::Say`, the title of a page that opened. Each
+  frontend on Rune announces it, as the focus alone doesn't tell.
+
+Contracts version: `2.27.0`
+Contracts sha256: `2a8524695376b6df64961e5f642d7f9dbb930e20b627aa19c13191765d203597`
+
 ## 2027-01-01: what the Rune frontends have beside the shipped ones (#774)
 
 - Added: `walkthrough/features-rune.json`, one manifest for the six frontends
