@@ -389,6 +389,30 @@ class Orca:
         return wait_for(heard, 4), said
 
 
+def stops_said(keys, reader, page):
+    """The stops of Tab on a page, and those of them that Orca didn't name."""
+    reader.said()
+    with app(keys, "pages", page) as it:
+        time.sleep(2)
+        said, seen, rows = reader.said(), [], []
+        for _ in range(STOPS):
+            keys.press("tab")
+            now = it.focused()
+            if now in seen[:1] or len(seen) > 14:
+                break
+            seen.append(now)
+            if now[0] == "list box":  # It says the row that is chosen.
+                rows += it.rows(now[1])
+            said += reader.says(now[1][:20])[1]
+        # It can be a stop late, so this looks at all that it said on the page.
+        said += reader.says(None)[1]
+    say(f"said: {page}: {' | '.join(said)}")
+    heard = [name for name in [now[1][:20] for now in seen] + rows
+             if name and any(name in text for text in said)]
+    return seen, [now for now in seen if now[1][:20] not in heard
+                  and not (now[0] == "list box" and set(rows) & set(heard))]
+
+
 def orca(keys, _desktop):
     """Line 2: what it says on each page, and at each stop of Tab."""
     pages = subprocess.run([INSTALLER, "--list-pages"], capture_output=True, text=True).stdout
@@ -396,34 +420,14 @@ def orca(keys, _desktop):
         # Opened with --page, a page isn't arrived at: that is what the walk is for.
         walk(keys, reader)
         for page in pages.split():
-            reader.said()
             try:
-                with app(keys, "pages", page) as it:
-                    time.sleep(2)
-                    said, seen, rows = reader.said(), [], []
-                    for _ in range(STOPS):
-                        keys.press("tab")
-                        now = it.focused()
-                        if now in seen[:1] or len(seen) > 14:
-                            break
-                        seen.append(now)
-                        if now[0] == "list box":  # It says the row that is chosen.
-                            rows += it.rows(now[1])
-                        said += reader.says(now[1][:20])[1]
-                    # It can be a stop late, so this looks at all that it said on the page.
-                    said += reader.says(None)[1]
-                    say(f"said: {page}: {' | '.join(said)}")
-                    heard = [name for name in [now[1][:20] for now in seen] + rows
-                             if name and any(name in text for text in said)]
-                    silent = [now for now in seen if now[1][:20] not in heard
-                              and not (now[0] == "list box" and set(rows) & set(heard))]
-                    for now in silent[:]:  # Orca may lose one, so it gets a second chance.
-                        reader.said()
-                        keys.press("tab")
-                        if now[1] and it.tab_to(now[1]) and reader.says(now[1][:20])[0]:
-                            say(f"note: {page}: {now[1]!r} was said only the second time")
-                            silent.remove(now)
-                    check(f"orca: {page}: names all {len(seen)} stops of Tab", not silent, str(silent))
+                # Orca may lose one, so a page gets a second chance.
+                seen, silent = stops_said(keys, reader, page)
+                if silent:
+                    say(f"note: {page}: once more, Orca didn't say {silent}")
+                    again = stops_said(keys, reader, page)[1]
+                    silent = [now for now in silent if now in again]
+                check(f"orca: {page}: names all {len(seen)} stops of Tab", not silent, str(silent))
             except Exception as error:
                 check(f"orca: {page}", False, str(error))
         with app(keys, "pages", "account") as it:
