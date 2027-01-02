@@ -20,7 +20,7 @@ rune-dux = { git = "https://github.com/hanthor/rune-dux", rev = "a886379dd7709ae
 
 [dev-dependencies]
 # Only for `focused_key()`, which the keyboard walk asks. Same revision as the toolkit pins.
-rune-runtime = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75", features = ["test-helpers"] }
+rune-runtime = { git = "https://github.com/anomalyco/rune", rev = "26c526a09936743457cdbff4c0e137e5aa0857ed", features = ["test-helpers"] }
 
 [profile.dev]
 debug = "line-tables-only"
