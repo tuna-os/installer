@@ -741,7 +741,7 @@ dependencies = [
 [[package]]
 name = "rune-dux"
 version = "0.1.0"
-source = "git+https://github.com/hanthor/rune-dux?rev=a886379dd7709ae61aa35016a351dc090b076720#a886379dd7709ae61aa35016a351dc090b076720"
+source = "git+https://github.com/hanthor/rune-dux?rev=27f7a3a4637f3c668cf26e08a1a94acc748b3e49#27f7a3a4637f3c668cf26e08a1a94acc748b3e49"
 dependencies = [
  "rune",
  "rune-desktop",
