@@ -957,7 +957,7 @@ dependencies = [
 [[package]]
 name = "rune-pantheon"
 version = "0.1.0"
-source = "git+https://github.com/hanthor/rune-pantheon?rev=02fe1f8af46bbcbaf9385374c8a752018093d17f#02fe1f8af46bbcbaf9385374c8a752018093d17f"
+source = "git+https://github.com/hanthor/rune-pantheon?rev=f5249d01c10f16877bae5aef8c46a13443a18566#f5249d01c10f16877bae5aef8c46a13443a18566"
 dependencies = [
  "rune",
  "rune-desktop",
