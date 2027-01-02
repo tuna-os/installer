@@ -77,7 +77,7 @@ jobs:
           # plan_test.go reads fisherman's golden plans.
           submodules: true
 
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: frontends/niri/installer/go.mod
           # No go.sum: the backend is standard-library only.
