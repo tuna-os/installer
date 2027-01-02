@@ -16,7 +16,7 @@ e2e = ["bootc-wizard/e2e"]
 [dependencies]
 bootc-wizard = { path = "../shared/wizard" }
 # The toolkit and the Rune revision it pins. There are no releases of either yet.
-rune-plasma = { git = "https://github.com/hanthor/rune-plasma", rev = "fae40bbab515aa52fdc9828d8871f662f9fad309" }
+rune-plasma = { git = "https://github.com/hanthor/rune-plasma", rev = "dd452121656473098061921198655c2b1b9826fa" }
 
 [dev-dependencies]
 # Only for `focused_key()`, which the keyboard walk asks. Same revision as the toolkit pins.
