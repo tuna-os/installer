@@ -895,7 +895,7 @@ source = "git+https://github.com/anomalyco/rune?rev=fe9b5cfd5409a32d66958d3ecad4
 [[package]]
 name = "rune-libcosmic"
 version = "0.1.0"
-source = "git+https://github.com/hanthor/rune-libcosmic?rev=e8072876a539cb400b1b03cc1622d97da98ae11f#e8072876a539cb400b1b03cc1622d97da98ae11f"
+source = "git+https://github.com/hanthor/rune-libcosmic?rev=ace9dcfdb426955f85bdb4ee0e4d8fac1e5ed246#ace9dcfdb426955f85bdb4ee0e4d8fac1e5ed246"
 dependencies = [
  "rune",
  "rune-desktop",
